@@ -7,7 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.19.0+29] - 2026-11-29
+
 ### Added
+- **Termux-grade Terminal** - real PTY sessions inside PRoot Ubuntu (`script -qefc`), a custom VT100/xterm emulator (ANSI/256/truecolor, alternate screen, mouse, OSC title, focus, bracketed paste), live resize, the exact Termux 16-color palette on pure black, hardware/IME keys, an extra-key row, multiple sessions, search, transcript/history, and a pipe-backed fallback when PRoot is unavailable. Ships W^X-safe native PRoot, loader, `libtalloc`, and `libandroid-shmem` as `lib*.so` for Android 15 (targetSdk 36), with `.cubiclmrc` providing the Termux prompt, colors, title, and resize watcher. Toolkit UI is unchanged.
 - **Agent Workspace — IDE upgrade (OpenCode/Claude Code parity)** - adaptive Chat/Files/Terminal layout (two-pane on desktop ≥840px), chat-style transcript with expandable tool cards showing tool output, collapsed reasoning blocks, @-file mention suggestions in the composer, plan/local mode chips, project file tree with viewer + rename/delete/mention, changed-file diff cards with per-file accept/undo, checkpoint browser with restore/delete, and a project-jailed terminal pane routed through the same risk-classified `run_command` tool the agent uses.
 - **Agent Workspace composer — chat-composer parity** - model-switcher pill (same `Switch Model` sheet as chat, local/cloud follows the global mode), `+` Add-to-prompt sheet (camera/photo/file with text extraction; images ride to cloud models as vision input), voice-input mic (STT), Plan/Build chip, and attachment + listening previews above the box.
 - **System Logs → Saved Files — every generated file, one place** - the tab now lists all file types (exports, downloads, generated artifacts) from every feature folder, grouped as a tree (feature folder → file type → files) with each file's folder path, size and age. Per-file view/share/swipe-delete plus multi-select (tap, long-press, folder mark-all, top Mark all) with delete-selected and share-selected. Tab label shows the live saved-file count.

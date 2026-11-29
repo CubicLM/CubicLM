@@ -72,6 +72,31 @@ gh release create vX.Y.Z --title "vX.Y.Z" --notes-file CHANGELOG.md `
   cubiclm-vX.Y.Z-x86_64.apk cubiclm-vX.Y.Z-windows-x64.zip checksums.sha256
 ```
 
+## 4b. Manual publish (GitHub web UI, no CLI/AI)
+
+Use this when the APKs are already built and renamed on your PC.
+
+1. Push the release commit and tag first:
+   ```powershell
+   git add pubspec.yaml CHANGELOG.md README.md
+   git commit -m "release: vX.Y.Z"
+   git push origin main
+   git tag vX.Y.Z
+   git push origin vX.Y.Z
+   ```
+2. Open <https://github.com/CubicLM/CubicLM/releases/new>.
+3. **Choose a tag** → type `vX.Y.Z` → click **Create new tag: vX.Y.Z on publish**.
+   Target branch: `main`.
+4. **Release title:** `CubicLM vX.Y.Z`. Paste the changelog section into the description.
+5. Drag the renamed APKs and `checksums.sha256` into **Attach binaries by dropping them here or selecting them**.
+   - GitHub limit: 2 GB per file.
+   - Keep the filename stable; it becomes part of the download URL.
+6. Click **Publish release**. Use **Save draft** first if you want to verify the assets before going live.
+7. Open the published page and confirm every asset downloads:
+   `https://github.com/CubicLM/CubicLM/releases/tag/vX.Y.Z`
+
+**Add or replace an asset later:** Releases → open the release → pencil (**Edit release**) → drop new files or delete the old asset → **Update release**. The tag and release notes stay the same.
+
 ## 5. Verify
 
 - [ ] `https://github.com/CubicLM/CubicLM/releases/tag/vX.Y.Z` — 5 assets.

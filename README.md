@@ -25,7 +25,7 @@ Computational Universe for Building Intelligent Learning Machines
 <br/>
 
 
-[![Release](https://img.shields.io/github/v/release/CubicLM/CubicLM?label=Latest%20Release&style=for-the-badge&color=FF4D00&labelColor=0d1117&logo=github)](https://github.com/CubicLM/CubicLM/releases/tag/v1.18.0)
+[![Release](https://img.shields.io/github/v/release/CubicLM/CubicLM?label=Latest%20Release&style=for-the-badge&color=FF4D00&labelColor=0d1117&logo=github)](https://github.com/CubicLM/CubicLM/releases/tag/v1.19.0)
 [![Downloads](https://img.shields.io/github/downloads/CubicLM/CubicLM/total?style=for-the-badge&color=22c55e&labelColor=0d1117&logo=github)](https://github.com/CubicLM/CubicLM/releases)
 [![Stars](https://img.shields.io/github/stars/CubicLM/CubicLM?style=for-the-badge&color=facc15&labelColor=0d1117&logo=github)](https://github.com/CubicLM/CubicLM/stargazers)
 [![Forks](https://img.shields.io/github/forks/CubicLM/CubicLM?style=for-the-badge&color=3b82f6&labelColor=0d1117&logo=github)](https://github.com/CubicLM/CubicLM/network/members)
@@ -130,11 +130,11 @@ Computational Universe for Building Intelligent Learning Machines
 
 <div align="center">
   <img src="https://github.com/abir2afridi/abir2afridi/blob/main/asset/download/installing-updates.gif" width="60" style="display: block; margin: 0 auto -5px auto;" />
-  <h2 style="border-bottom: none; margin-top: 0; padding-top: 0;">Download — v1.18.0
+  <h2 style="border-bottom: none; margin-top: 0; padding-top: 0;">Download — v1.19.0
 </h2>
 </div>
 
-> 🎉 **Latest release** · Build date: current · [View full changelog →](CHANGELOG.md)
+> 🎉 **Latest release** · Build date: 2026-11-29 · [View full changelog →](CHANGELOG.md)
 
 </div>
 
@@ -151,28 +151,28 @@ Computational Universe for Building Intelligent Learning Machines
 <tbody>
 <tr>
 <td align="center"><img src="https://github.com/abir2afridi/abir2afridi/blob/main/asset/android/android.png" width="120" /></td>
-<td><b>Android</b><br/><sub>arm64-v8a · modern phones</sub></td>
-<td><code>cubiclm-v1.18.0-arm64-v8a.apk</code></td>
-<td align="right"><b>72 MB</b></td>
-<td align="center"><a href="https://github.com/CubicLM/CubicLM/releases/download/v1.18.0/cubiclm-v1.18.0-arm64-v8a.apk"><img src="https://img.shields.io/badge/⬇_GET-FF4D00?style=for-the-badge&logo=android&logoColor=white" alt="Download"/></a></td>
+<td><b>Android</b><br/><sub>arm64-v8a · modern phones · Termux Terminal</sub></td>
+<td><code>cubiclm-v1.19.0-arm64-v8a.apk</code></td>
+<td align="right"><b>74 MB</b></td>
+<td align="center"><a href="https://github.com/CubicLM/CubicLM/releases/download/v1.19.0/cubiclm-v1.19.0-arm64-v8a.apk"><img src="https://img.shields.io/badge/⬇_GET-FF4D00?style=for-the-badge&logo=android&logoColor=white" alt="Download"/></a></td>
 </tr>
 <tr>
 <td align="center"><img src="https://github.com/abir2afridi/abir2afridi/blob/main/asset/android/android.png" width="120" /></td>
 <td><b>Android</b><br/><sub>armeabi-v7a · older devices</sub></td>
-<td><code>cubiclm-v1.18.0-armeabi-v7a.apk</code></td>
-<td align="right"><b>26 MB</b></td>
-<td align="center"><a href="https://github.com/CubicLM/CubicLM/releases/download/v1.18.0/cubiclm-v1.18.0-armeabi-v7a.apk"><img src="https://img.shields.io/badge/⬇_GET-FF4D00?style=for-the-badge&logo=android&logoColor=white" alt="Download"/></a></td>
+<td><code>cubiclm-v1.19.0-armeabi-v7a.apk</code></td>
+<td align="right"><b>28 MB</b></td>
+<td align="center"><a href="https://github.com/CubicLM/CubicLM/releases/download/v1.19.0/cubiclm-v1.19.0-armeabi-v7a.apk"><img src="https://img.shields.io/badge/⬇_GET-FF4D00?style=for-the-badge&logo=android&logoColor=white" alt="Download"/></a></td>
 </tr>
 <tr>
 <td align="center"><img src="https://github.com/abir2afridi/abir2afridi/blob/main/asset/android/android.png" width="120" /></td>
 <td><b>Android</b><br/><sub>x86_64 · emulators, tablets</sub></td>
-<td><code>cubiclm-v1.18.0-x86_64.apk</code></td>
-<td align="right"><b>38 MB</b></td>
-<td align="center"><a href="https://github.com/CubicLM/CubicLM/releases/download/v1.18.0/cubiclm-v1.18.0-x86_64.apk"><img src="https://img.shields.io/badge/⬇_GET-FF4D00?style=for-the-badge&logo=android&logoColor=white" alt="Download"/></a></td>
+<td><code>cubiclm-v1.19.0-x86_64.apk</code></td>
+<td align="right"><b>39 MB</b></td>
+<td align="center"><a href="https://github.com/CubicLM/CubicLM/releases/download/v1.19.0/cubiclm-v1.19.0-x86_64.apk"><img src="https://img.shields.io/badge/⬇_GET-FF4D00?style=for-the-badge&logo=android&logoColor=white" alt="Download"/></a></td>
 </tr>
 <tr>
 <td align="center"><img src="https://github.com/abir2afridi/abir2afridi/blob/main/asset/windows/windows%20(2).png" width="120" /></td>
-<td><b>Windows</b><br/><sub>x64 · requires WebView2</sub></td>
+<td><b>Windows</b><br/><sub>x64 · v1.18.0 build · requires WebView2</sub></td>
 <td><code>cubiclm-v1.18.0-windows-x64.zip</code><br/><sub>unzip & run <code>cubiclm.exe</code></sub></td>
 <td align="right"><b>26 MB</b></td>
 <td align="center"><a href="https://github.com/CubicLM/CubicLM/releases/download/v1.18.0/cubiclm-v1.18.0-windows-x64.zip"><img src="https://img.shields.io/badge/⬇_GET-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Download"/></a></td>
@@ -182,7 +182,7 @@ Computational Universe for Building Intelligent Learning Machines
 <td><b>Checksums</b><br/><sub>SHA-256 verification</sub></td>
 <td><code>checksums.sha256</code></td>
 <td align="right">—</td>
-<td align="center"><a href="https://github.com/CubicLM/CubicLM/releases/download/v1.18.0/checksums.sha256"><img src="https://img.shields.io/badge/⬇_VERIFY-6b7280?style=for-the-badge&logo=shield&logoColor=white" alt="Verify"/></a></td>
+<td align="center"><a href="https://github.com/CubicLM/CubicLM/releases/download/v1.19.0/checksums.sha256"><img src="https://img.shields.io/badge/⬇_VERIFY-6b7280?style=for-the-badge&logo=shield&logoColor=white" alt="Verify"/></a></td>
 </tr>
 </tbody>
 </table>
@@ -199,8 +199,9 @@ Computational Universe for Building Intelligent Learning Machines
 
 > [!NOTE]
 > **🌐 Website:** [cubiclm.vercel.app](https://cubiclm.vercel.app) — landing page + direct APK / Windows downloads
-> **📝 Full release notes:** [CHANGELOG.md](CHANGELOG.md) · [GitHub Release page](https://github.com/CubicLM/CubicLM/releases/tag/v1.16.0)
-> **ℹ️ Platform status:** Web (`dart:ffi`-blocked) is tracked for a future release — **Android + Windows** are the supported targets for `v1.12.0`.
+> **📝 Full release notes:** [CHANGELOG.md](CHANGELOG.md) · [GitHub Release page](https://github.com/CubicLM/CubicLM/releases/tag/v1.19.0)
+> **🪟 Windows:** v1.19.0 is an Android/Terminal release; the Windows x64 build remains available from v1.18.0.
+> **ℹ️ Platform status:** Web (`dart:ffi`-blocked) is tracked for a future release — **Android + Windows** are the supported targets for `v1.19.0`.
 
 ---
 
@@ -242,7 +243,7 @@ Computational Universe for Building Intelligent Learning Machines
 *Get to know CubicLM*
 
 🎯 [What is CubicLM?](#-what-is-cubiclm)
-📥 [Download — v1.12.0](#-download--v1160)
+📥 [Download — v1.19.0](#-download--v1190)
 
 ---
 
