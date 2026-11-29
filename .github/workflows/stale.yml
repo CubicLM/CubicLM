@@ -28,6 +28,6 @@ jobs:
           days-before-pr-close: 14
           stale-issue-label: stale
           stale-pr-label: stale
-          exempt-issue-labels: security,priority: critical,blocked
-          exempt-pr-labels: security,priority: critical,blocked
+          exempt-issue-labels: "security,priority: critical,blocked"
+          exempt-pr-labels: "security,priority: critical,blocked"
           operations-per-run: 100
