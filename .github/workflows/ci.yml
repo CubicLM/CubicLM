@@ -16,9 +16,14 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      # Pin to the release toolchain. Flutter 3.50+ deprecates
+      # package:flutter/material.dart in favor of package:material_ui/material_ui.dart;
+      # migrate all imports before bumping this version.
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.47.5'
           channel: stable
+          cache: true
       - run: flutter pub get
       - run: flutter analyze
       # Sequential: test files share Hive backing paths on disk, so
