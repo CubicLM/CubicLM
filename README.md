@@ -1026,6 +1026,47 @@ curl http://<device-ip>:8080/v1/chat/completions \
 
 ---
 
+## 🖥️ Termux-grade Terminal *(Toolkit → Terminal)*
+
+> A **real PTY shell** inside PRoot Ubuntu — not a command runner. Custom VT100/xterm emulator, exact Termux palette, pure-black background, and live resize.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 🐧 Real Shell
+- **PTY via `script -qefc`** inside PRoot Ubuntu
+- **Live resize** (SIGWINCH), job control, `vim` / `htop`
+- **Pipe-backed fallback** when PRoot is unavailable
+- Multi-session tabs + transcript/history
+
+### 🎨 Termux Look
+- **Exact Termux 16-color palette** on pure black
+- `.cubiclmrc` prompt, colors, OSC title, resize watcher
+- Hardware/IME keys + extra-key row
+- Paste, search, links, selection
+
+</td>
+<td width="50%" valign="top">
+
+### 🧠 Emulator
+- Custom **VT100/xterm** parser
+- ANSI, **256/truecolor**, alternate screen
+- Mouse tracking, bracketed paste, focus events
+- OSC title + clipboard integration
+
+### 🔒 Android 15 Ready
+- PRoot, loader, `libtalloc`, `libandroid-shmem` ship as `lib*.so`
+- **W^X-safe**, `targetSdk 36`, `extractNativeLibs=true`
+- **arm64-v8a** required for the PRoot terminal
+- Toolkit page stays visually unchanged
+
+</td>
+</tr>
+</table>
+
+---
+
 ## 🖥️ Universal Multi-Platform — *One Codebase, Three Shells*
 
 > [!IMPORTANT]
