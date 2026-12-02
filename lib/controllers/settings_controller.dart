@@ -61,6 +61,7 @@ class SettingsController extends GetxController {
     AppConstants.keyAgentRouterKey,
     AppConstants.keyOrcaRouterKey,
     AppConstants.keyApinexKey,
+    AppConstants.keyOpperKey,
     AppConstants.keyCustomCloudKey,
     AppConstants.keyServerApiKey,
   ];
@@ -97,6 +98,7 @@ class SettingsController extends GetxController {
   final agentrouterKey = ''.obs;
   final orcarouterKey = ''.obs;
   final apinexKey = ''.obs;
+  final opperKey = ''.obs;
   final customCloudName = 'Custom API'.obs;
   final customCloudBaseUrl = ''.obs;
   final customCloudKey = ''.obs;
@@ -126,6 +128,7 @@ class SettingsController extends GetxController {
   final agentrouterModel = 'claude-opus-4-8'.obs;
   final orcarouterModel = 'orcarouter/auto'.obs;
   final apinexModel = 'gpt-4o'.obs;
+  final opperModel = 'claude-sonnet-4-6'.obs;
   final customCloudModel = ''.obs;
   final globalSystemPrompt = AppConstants.systemPrompt.obs;
   final nvidiaModels = <String>[].obs;
@@ -372,6 +375,7 @@ class SettingsController extends GetxController {
   final agentrouterKeyController = TextEditingController();
   final orcarouterKeyController = TextEditingController();
   final apinexKeyController = TextEditingController();
+  final opperKeyController = TextEditingController();
   final customCloudNameController = TextEditingController();
   final customCloudBaseUrlController = TextEditingController();
   final customCloudKeyController = TextEditingController();
@@ -401,6 +405,7 @@ class SettingsController extends GetxController {
   final agentrouterModelController = TextEditingController();
   final orcarouterModelController = TextEditingController();
   final apinexModelController = TextEditingController();
+  final opperModelController = TextEditingController();
   final customCloudModelController = TextEditingController();
 
   Timer? _apiKeyDebounceTimer;

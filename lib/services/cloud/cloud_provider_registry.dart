@@ -22,6 +22,7 @@ import 'providers/tokenrouter_provider.dart';
 import 'providers/agentrouter_provider.dart';
 import 'providers/orcarouter_provider.dart';
 import 'providers/apinex_provider.dart';
+import 'providers/opper_provider.dart';
 
 /// Registry of all cloud AI providers.
 ///
@@ -53,6 +54,7 @@ class CloudProviderRegistry {
     'agentrouter': AgentRouterProvider(),
     'orcarouter': OrcaRouterProvider(),
     'apinex': ApinexProvider(),
+    'opper': OpperProvider(),
   };
 
   /// Get a provider by its ID.

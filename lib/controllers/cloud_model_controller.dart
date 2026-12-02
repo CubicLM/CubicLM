@@ -301,6 +301,14 @@ class CloudModelController extends GetxController {
       'gemini-2.5-flash',
       'deepseek-chat',
     ],
+    'opper': [
+      'claude-sonnet-4-6',
+      'gpt-5.5',
+      'gpt-5.4-mini',
+      'gemini-3.8-flash',
+      'deepseek-v4-pro',
+      'kimi-k3',
+    ],
   };
 
   final allProviders = <CloudProviderInfo>[].obs;

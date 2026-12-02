@@ -52,6 +52,7 @@ extension SettingsControllerLoading on SettingsController {
     agentrouterKey.value = _keys.read(AppConstants.keyAgentRouterKey);
     orcarouterKey.value = _keys.read(AppConstants.keyOrcaRouterKey);
     apinexKey.value = _keys.read(AppConstants.keyApinexKey);
+    opperKey.value = _keys.read(AppConstants.keyOpperKey);
     customCloudName.value = _hive.getSetting(AppConstants.keyCustomCloudName,
             defaultValue: 'Custom API') ??
         'Custom API';
@@ -500,6 +501,7 @@ extension SettingsControllerLoading on SettingsController {
     agentrouterKeyController.text = agentrouterKey.value;
     orcarouterKeyController.text = orcarouterKey.value;
     apinexKeyController.text = apinexKey.value;
+    opperKeyController.text = opperKey.value;
     customCloudNameController.text = customCloudName.value;
     customCloudBaseUrlController.text = customCloudBaseUrl.value;
     customCloudKeyController.text = customCloudKey.value;
@@ -529,6 +531,7 @@ extension SettingsControllerLoading on SettingsController {
     agentrouterModelController.text = agentrouterModel.value;
     orcarouterModelController.text = orcarouterModel.value;
     apinexModelController.text = apinexModel.value;
+    opperModelController.text = opperModel.value;
     customCloudModelController.text = customCloudModel.value;
   }
 
@@ -578,6 +581,8 @@ extension SettingsControllerLoading on SettingsController {
         return orcarouterKeyController;
       case 'apinex':
         return apinexKeyController;
+      case 'opper':
+        return opperKeyController;
       case 'custom':
         return customCloudKeyController;
       default:
@@ -631,6 +636,8 @@ extension SettingsControllerLoading on SettingsController {
         return orcarouterModelController;
       case 'apinex':
         return apinexModelController;
+      case 'opper':
+        return opperModelController;
       case 'custom':
         return customCloudModelController;
       default:

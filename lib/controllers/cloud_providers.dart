@@ -147,6 +147,8 @@ extension CloudModelControllerProviders on CloudModelController {
         return _settings.orcarouterModel.value;
       case 'apinex':
         return _settings.apinexModel.value;
+      case 'opper':
+        return _settings.opperModel.value;
       case 'custom':
         return _settings.customCloudModel.value;
       default:
@@ -202,6 +204,8 @@ extension CloudModelControllerProviders on CloudModelController {
         return _settings.orcarouterKey.value;
       case 'apinex':
         return _settings.apinexKey.value;
+      case 'opper':
+        return _settings.opperKey.value;
       case 'stability':
         return _settings.stabilityKey.value;
       case 'custom':
