@@ -14,13 +14,18 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../agent_workspace.dart';
 import '../cloud_service.dart';
+import '../hive_service.dart';
 import '../inference_service.dart';
+import '../mcp/mcp_registry_service.dart';
+import '../sandbox/sandbox_manager.dart';
 import '../tools/local_tool_parser.dart';
 import '../tools/tool_interface.dart';
 import '../tools/tool_registry.dart';
@@ -55,7 +60,13 @@ class AgentRunner extends GetxService {
   }
 
   /// Run the agent for [prompt] with [config], yielding trace events.
-  Stream<AgentEvent> run(String prompt, {AgentConfig? config}) async* {
+  /// [history] is the prior conversation (user/assistant turns) so a
+  /// follow-up in the same chat keeps its thread.
+  Stream<AgentEvent> run(
+    String prompt, {
+    AgentConfig? config,
+    List<Map<String, dynamic>>? history,
+  }) async* {
     final cfg = config ?? const AgentConfig();
     _cancelled = false;
     final workspacePath = await _workspacePathFor(cfg.projectId);
@@ -79,9 +90,9 @@ class AgentRunner extends GetxService {
     }
 
     if (cfg.useLocal) {
-      yield* _runLocal(effectivePrompt, cfg, workspacePath);
+      yield* _runLocal(effectivePrompt, cfg, workspacePath, history);
     } else {
-      yield* _runCloud(effectivePrompt, cfg, workspacePath);
+      yield* _runCloud(effectivePrompt, cfg, workspacePath, history);
     }
   }
 
@@ -104,10 +115,15 @@ class AgentRunner extends GetxService {
         plan = raw;
       } else {
         if (!Get.isRegistered<CloudService>()) return null;
-        plan = await Get.find<CloudService>().sendMessage(messages: [
-          {'role': 'system', 'content': _kPlanSystemPrompt},
-          {'role': 'user', 'content': prompt},
-        ]);
+        // Tools stay OFF for planning: a plan must never touch the project
+        // before the user approves it.
+        final turn = await Get.find<CloudService>().sendAgentTurn(
+          messages: [
+            {'role': 'system', 'content': _kPlanSystemPrompt},
+            {'role': 'user', 'content': prompt},
+          ],
+        );
+        plan = turn.text;
       }
     } catch (_) {
       return null;
@@ -156,6 +172,7 @@ class AgentRunner extends GetxService {
     String prompt,
     AgentConfig config,
     String workspacePath,
+    List<Map<String, dynamic>>? history,
   ) async* {
     if (!Get.isRegistered<CloudService>()) {
       yield AgentEvent.error('CloudService is not running.');
@@ -166,84 +183,275 @@ class AgentRunner extends GetxService {
       return;
     }
 
-    final sessionId = 'cloud_${DateTime.now().microsecondsSinceEpoch}';
-    memory.startSession(sessionId);
-    memory.addMessage(sessionId, 'user', prompt);
-
     final registry = Get.find<ToolRegistry>();
     final cloud = Get.find<CloudService>();
+    final schemas = _agentToolSchemas(registry, workspacePath);
 
-    // Cloud providers resolve their own tool loop internally and return
-    // the final answer, so the cloud path is a single pass (per-tool
-    // progress arrives via ToolRegistry.executions, subscribed below).
-    if (_cancelled) {
-      yield AgentEvent.cancelled();
-      return;
-    }
-    final context =
-        memory.getContext(sessionId, maxChars: config.maxContextChars);
+    final loop = AgentLoop(
+      memory: memory,
+      isCancelled: () => _cancelled,
+      llmCall: (messages, system) async {
+        final withSystem = <Map<String, dynamic>>[
+          if (system != null && system.trim().isNotEmpty)
+            {'role': 'system', 'content': system},
+          ...messages,
+        ];
+        return cloud.sendAgentTurn(
+          messages: withSystem,
+          tools: schemas.isEmpty ? null : schemas,
+          imageBase64: config.imageBase64,
+        );
+      },
+      execTool: (name, args) => _execTool(name, args, workspacePath),
+    );
 
-    // Collect tool executions that fire during this LLM call.
-    final executed = <ToolExecutionRecord>[];
-    final sub = registry.executions.listen(executed.add);
-    String reply;
-    try {
-      final system = _cloudSystem(config);
-      final messages = system == null
-          ? context
-          : [
-              {'role': 'system', 'content': system},
-              ...context,
-            ];
-      reply = await cloud.sendMessage(
-        messages: messages,
-        imageBase64: config.imageBase64,
-      );
-    } catch (e) {
-      await sub.cancel();
-      yield AgentEvent.error('Cloud call failed: $e');
-      return;
-    }
-    await sub.cancel();
-
-    if (_cancelled) {
-      yield AgentEvent.cancelled();
-      return;
-    }
-
-    // Surface each executed tool as trace events.
-    for (final rec in executed) {
-      yield AgentEvent.toolStarted(rec.toolName);
-      yield AgentEvent.toolCompleted(
-        rec.toolName,
-        argsPreview: rec.argsPreview,
-        output: rec.outputPreview,
-        success: rec.success,
-        outputChars: rec.outputChars,
-      );
-      memory.addToolResult(
-        sessionId,
-        'cloud_${rec.timestampMs}',
-        rec.toolName,
-        rec.success
-            ? '(tool ran, result folded into reply)'
-            : '(tool failed — see reply)',
-        maxChars: config.maxCharsPerToolResult,
-      );
-    }
-
-    if (reply.trim().isNotEmpty) {
-      memory.addMessage(sessionId, 'assistant', reply);
-      yield AgentEvent.text(reply);
-    }
-
-    yield AgentEvent.complete();
+    yield* loop.run(
+      prompt,
+      config: config,
+      systemPrompt: await _agentSystemPrompt(workspacePath),
+      history: history,
+    );
   }
 
-  String? _cloudSystem(AgentConfig config) {
-    final extra = config.systemPrompt?.trim() ?? '';
-    if (extra.isEmpty) return kAgentSystemPrompt.trim();
-    return '${kAgentSystemPrompt.trim()}\n\n$extra';
+  /// Tools the agent may see for this run. With no project open, only
+  /// workspace-independent tools are exposed — file/shell/git tools must
+  /// never run against an empty (root) path.
+  List<Map<String, dynamic>> _agentToolSchemas(
+    ToolRegistry registry,
+    String workspacePath,
+  ) {
+    const qaTools = {'fetch_url', 'web_search', 'todo_write', 'todo_list'};
+    final out = <Map<String, dynamic>>[];
+    for (final schema in registry.getOpenAITools()) {
+      final fn = schema['function'];
+      final name = fn is Map ? fn['name']?.toString() ?? '' : '';
+      if (workspacePath.isEmpty && !qaTools.contains(name)) continue;
+      out.add(schema);
+    }
+
+    // MCP tools ride along when a server is connected. Built-in names win.
+    try {
+      if (Get.isRegistered<McpRegistryService>()) {
+        final mcp = Get.find<McpRegistryService>();
+        final cfg = mcp.config.value;
+        if (cfg != null && cfg.enabled && mcp.tools.isNotEmpty) {
+          final names = <String>{
+            for (final s in out)
+              if (s['function'] is Map)
+                (s['function'] as Map)['name']?.toString() ?? '',
+          };
+          for (final tool in mcp.tools) {
+            if (names.contains(tool.name)) continue;
+            out.add(tool.toOpenAITool());
+          }
+        }
+      }
+    } catch (_) {}
+
+    return out;
+  }
+
+  /// Execute one agent tool call. Built-ins go through [ToolRegistry]
+  /// (which owns the risk-based approval gate); MCP tools get the same
+  /// approval semantics before dispatch.
+  Future<AgentToolOutcome> _execTool(
+    String name,
+    Map<String, dynamic> args,
+    String workspacePath,
+  ) async {
+    try {
+      final registry = Get.find<ToolRegistry>();
+      if (registry.getTool(name) != null) {
+        final result = await registry.callTool(
+          name,
+          args,
+          ToolContext(
+            workspacePath: workspacePath,
+            // Registry owns the risk-based approval dialog; this callback
+            // is only a fallback for tools that ask explicitly.
+            approve: (_, __) async => true,
+          ),
+        );
+        return AgentToolOutcome(
+          output: result.output,
+          success: result.success,
+          modifiedFiles: result.modifiedFiles,
+        );
+      }
+
+      if (Get.isRegistered<McpRegistryService>()) {
+        final mcp = Get.find<McpRegistryService>();
+        final known = mcp.tools.any((t) => t.name == name);
+        if (known) {
+          if (!await _approveMcpTool(name, args)) {
+            return const AgentToolOutcome(
+              output: 'Tool call denied by user.',
+              success: false,
+            );
+          }
+          final raw = await mcp.callTool(name, args);
+          return AgentToolOutcome(
+            output: _mcpResultText(raw),
+            success: raw['isError'] != true,
+          );
+        }
+      }
+      return AgentToolOutcome(output: 'Unknown tool: $name', success: false);
+    } catch (e) {
+      return AgentToolOutcome(output: 'Tool $name failed: $e', success: false);
+    }
+  }
+
+  static String _mcpResultText(Map<String, dynamic> result) {
+    final content = result['content'];
+    if (content is List) {
+      return content
+          .map((c) => c is Map
+              ? c['text']?.toString() ?? jsonEncode(c)
+              : c.toString())
+          .join('\n');
+    }
+    try {
+      return jsonEncode(result);
+    } catch (_) {
+      return result.toString();
+    }
+  }
+
+  /// Approval gate for MCP tools (same settings keys as the chat path).
+  Future<bool> _approveMcpTool(
+      String name, Map<String, dynamic> args) async {
+    try {
+      HiveService? hive;
+      if (Get.isRegistered<HiveService>()) hive = Get.find<HiveService>();
+      final always = (hive?.getSetting<List>('mcp_always_allow_tools') ??
+              const [])
+          .map((e) => e.toString())
+          .toSet();
+      if (always.contains(name)) return true;
+      final require = hive?.getSetting<bool>('mcp_require_approval',
+              defaultValue: true) ??
+          true;
+      if (!require) return true;
+
+      String argsText;
+      try {
+        final s = const JsonEncoder.withIndent('  ').convert(args);
+        argsText = s.length > 800 ? '${s.substring(0, 800)}…' : s;
+      } catch (_) {
+        argsText = args.toString();
+      }
+      final decision = await Get.dialog<String>(
+        AlertDialog(
+          title: const Text('Allow MCP tool call?'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SelectableText(name,
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              Container(
+                width: double.maxFinite,
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.05),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: SelectableText(argsText,
+                    style: const TextStyle(
+                        fontFamily: 'monospace', fontSize: 12)),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Get.back(result: 'deny'),
+                child: const Text('Deny')),
+            TextButton(
+                onPressed: () => Get.back(result: 'always'),
+                child: const Text('Always allow')),
+            FilledButton(
+                onPressed: () => Get.back(result: 'once'),
+                child: const Text('Allow once')),
+          ],
+        ),
+        barrierDismissible: false,
+      );
+      if (decision == 'always') {
+        try {
+          await hive?.setSetting(
+              'mcp_always_allow_tools', [...always, name].toList());
+        } catch (_) {}
+        return true;
+      }
+      return decision == 'once';
+    } catch (_) {
+      return false; // fail closed
+    }
+  }
+
+  String _agentSystemPromptBase(String workspacePath) {
+    final platform = Platform.isAndroid
+        ? 'Android'
+        : Platform.isWindows
+            ? 'Windows'
+            : Platform.isMacOS
+                ? 'macOS'
+                : Platform.isLinux
+                    ? 'Linux'
+                    : 'unknown';
+    var backend = 'host shell';
+    try {
+      if (Get.isRegistered<SandboxManager>()) {
+        backend = Get.find<SandboxManager>().activeBackendName.value;
+      }
+    } catch (_) {}
+    final ws = workspacePath.isEmpty
+        ? 'No project is open. File, git and shell tools are disabled; '
+            'use web/todo tools only.'
+        : workspacePath;
+    return '${kAgentSystemPrompt.trim()}\n\n'
+        'Environment:\n'
+        '- Workspace root: $ws\n'
+        '- Platform: $platform\n'
+        '- Command backend: $backend\n'
+        '- All paths passed to tools MUST be relative to the workspace root.\n'
+        '- Never claim a file was changed unless a tool confirmed it.';
+  }
+
+  /// Rules files the agent obeys (Claude-Code `CLAUDE.md` / OpenCode
+  /// `AGENTS.md` parity), first non-empty wins, capped so a giant file
+  /// cannot blow the context window.
+  static const rulesFileNames = [
+    'AGENTS.md',
+    'CLAUDE.md',
+    '.cubiclm/rules.md',
+    '.cursorrules',
+  ];
+
+  /// Full system prompt: base instructions + environment + project rules.
+  Future<String> _agentSystemPrompt(String workspacePath) async {
+    final base = _agentSystemPromptBase(workspacePath);
+    final rules = await _loadRules(workspacePath);
+    if (rules.isEmpty) return base;
+    return '$base\n\n'
+        'Project rules (follow these exactly):\n'
+        '---\n$rules\n---';
+  }
+
+  Future<String> _loadRules(String workspacePath) async {
+    if (workspacePath.isEmpty) return '';
+    for (final name in rulesFileNames) {
+      try {
+        final file = File('$workspacePath/$name');
+        if (!await file.exists()) continue;
+        final text = await file.readAsString();
+        if (text.trim().isEmpty) continue;
+        return text.length > 8000 ? '${text.substring(0, 8000)}…' : text;
+      } catch (_) {}
+    }
+    return '';
   }
 
   // ── Local path ───────────────────────────────────────────────────
@@ -252,6 +460,7 @@ class AgentRunner extends GetxService {
     String prompt,
     AgentConfig config,
     String workspacePath,
+    List<Map<String, dynamic>>? history,
   ) async* {
     if (!Get.isRegistered<InferenceService>()) {
       yield AgentEvent.error('InferenceService is not running.');
@@ -268,7 +477,7 @@ class AgentRunner extends GetxService {
       return;
     }
     final registry = Get.find<ToolRegistry>();
-    final schemas = registry.getOpenAITools();
+    final schemas = _agentToolSchemas(registry, workspacePath);
 
     final loop = AgentLoop(
       memory: memory,
@@ -278,10 +487,17 @@ class AgentRunner extends GetxService {
             ? (system ?? '')
             : '${LocalToolParser.buildToolSystemPrompt(schemas)}\n\n${system ?? ''}';
         final last = messages.isNotEmpty ? messages.last : {'content': prompt};
-        final history =
-            messages.length > 1 ? messages.sublist(0, messages.length - 1) : null;
+        final history = messages.length > 1
+            ? [
+                for (final m in messages.sublist(0, messages.length - 1))
+                  {
+                    'role': m['role'] == 'assistant' ? 'assistant' : 'user',
+                    'content': _localHistoryContent(m),
+                  }
+              ]
+            : null;
         final raw = await inference.generate(
-          prompt: (last['content'] ?? '').toString(),
+          prompt: _localHistoryContent(last),
           conversationHistory: history,
           systemPrompt: toolPrompt.isEmpty ? null : toolPrompt,
           source: 'agent',
@@ -302,28 +518,35 @@ class AgentRunner extends GetxService {
         }
         return AgentLlmResponse(text: parsed.reasoning);
       },
-      execTool: (name, args) async {
-        final result = await registry.callTool(
-          name,
-          args,
-          ToolContext(
-            workspacePath: workspacePath,
-            approve: (_, __) async => true,
-          ),
-        );
-        return AgentToolOutcome(
-          output: result.output,
-          success: result.success,
-          modifiedFiles: result.modifiedFiles,
-        );
-      },
+      execTool: (name, args) => _execTool(name, args, workspacePath),
     );
 
     yield* loop.run(
       prompt,
       config: config,
-      systemPrompt: kAgentSystemPrompt,
+      systemPrompt: await _agentSystemPrompt(workspacePath),
+      history: history,
     );
+  }
+
+  /// Flattens an OpenAI-protocol message into text for the on-device
+  /// model, which has no tool role. Tool calls/results stay legible.
+  static String _localHistoryContent(Map<String, dynamic> m) {
+    final content = (m['content'] ?? '').toString();
+    if (m['role'] == 'tool') return '[tool result]\n$content';
+    final calls = m['tool_calls'];
+    if (m['role'] == 'assistant' && calls is List && calls.isNotEmpty) {
+      final names = <String>[];
+      for (final c in calls) {
+        if (c is Map && c['function'] is Map) {
+          final name = (c['function'] as Map)['name']?.toString() ?? '';
+          if (name.isNotEmpty) names.add(name);
+        }
+      }
+      final suffix = names.isEmpty ? '' : '(called tools: ${names.join(', ')})';
+      return content.isEmpty ? suffix : '$content\n$suffix';
+    }
+    return content;
   }
 
   // ── Helpers ──────────────────────────────────────────────────────

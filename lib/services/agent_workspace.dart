@@ -65,13 +65,35 @@ class AgentChat {
   String answer;
   int updatedMs;
 
+  /// Compact transcript trace (tool cards, reasoning, completion), so
+  /// reopening a chat shows what the agent actually did — not just the
+  /// final answer. Stored as JSON-safe maps.
+  List<Map<String, dynamic>> events;
+
+  /// Prior turns in OpenAI chat shape (user/assistant), replayed to the
+  /// model so follow-ups like "now add tests" keep the thread. Tool calls
+  /// from past runs are summarized in the assistant answers, not replayed
+  /// (their ids are no longer executable).
+  List<Map<String, dynamic>> history;
+
   AgentChat({
     required this.id,
     required this.title,
     required this.prompt,
     required this.answer,
     required this.updatedMs,
+    this.events = const [],
+    this.history = const [],
   });
+
+  /// Max trace events persisted per chat.
+  static const maxEvents = 200;
+
+  /// Max prior messages kept for context (newest win).
+  static const maxHistoryMessages = 40;
+
+  /// Max total chars of persisted history.
+  static const maxHistoryChars = 40000;
 
   /// Auto-title from the first user message (42 chars, MH parity).
   static String autoTitle(String prompt) {
@@ -88,6 +110,22 @@ class AgentChat {
         updatedMs: (m['updatedMs'] is int)
             ? m['updatedMs'] as int
             : int.tryParse(m['updatedMs'].toString()) ?? 0,
+        events: (m['events'] is List)
+            ? [
+                for (final e in m['events'] as List)
+                  if (e is Map) Map<String, dynamic>.from(e),
+              ]
+            : const [],
+        history: (m['history'] is List)
+            ? [
+                for (final h in m['history'] as List)
+                  if (h is Map)
+                    {
+                      'role': (h['role'] ?? 'user').toString(),
+                      'content': (h['content'] ?? '').toString(),
+                    },
+              ]
+            : const [],
       );
 
   Map<String, dynamic> toMap() => {
@@ -100,7 +138,40 @@ class AgentChat {
             ? answer.substring(0, maxAnswerChars)
             : answer,
         'updatedMs': updatedMs,
+        'events': events.length > maxEvents
+            ? events.sublist(events.length - maxEvents)
+            : events,
+        'history': capHistory(history),
       };
+
+  /// Keep the newest [maxHistoryMessages] / [maxHistoryChars] worth of
+  /// turns, never starting with an assistant message.
+  static List<Map<String, dynamic>> capHistory(
+      List<Map<String, dynamic>> input) {
+    final out = <Map<String, dynamic>>[];
+    var used = 0;
+    for (var i = input.length - 1; i >= 0; i--) {
+      final m = input[i];
+      final role = (m['role'] ?? 'user').toString();
+      if (role != 'user' && role != 'assistant') continue;
+      final content = (m['content'] ?? '').toString();
+      if (content.trim().isEmpty) continue;
+      if (out.length >= maxHistoryMessages) break;
+      if (out.isNotEmpty && used + content.length > maxHistoryChars) break;
+      out.add({'role': role, 'content': content});
+      used += content.length;
+    }
+    final ordered = out.reversed.toList();
+    while (ordered.isNotEmpty && ordered.first['role'] == 'assistant') {
+      ordered.removeAt(0);
+    }
+    // A turn with no assistant reply (failed/cancelled run) must not leave
+    // two user messages in a row for the next request.
+    while (ordered.isNotEmpty && ordered.last['role'] == 'user') {
+      ordered.removeLast();
+    }
+    return ordered;
+  }
 }
 /// A snapshot of project files at a point in time.
 class ProjectCheckpoint {
@@ -208,8 +279,15 @@ class AgentWorkspaceService extends GetxService {
   static const maxFileChars = 200000;
   static const maxTotalChars = 5000000;
 
+  /// Import caps (disk copy, not model context). A real project can be
+  /// large; the agent's generated-file writes stay text-sized, while
+  /// imports may carry assets and archives.
+  static const maxBinaryFileBytes = 32 * 1024 * 1024; // 32 MB / file
+  static const maxProjectBytes = 1024 * 1024 * 1024; // 1 GB / project
+  static const maxImportFiles = 5000;
+
   /// File-tree cap (Mobile-Harness parity: 2000 entries).
-  static const maxListEntries = 2000;
+  static const maxListEntries = 10000;
 
   /// Viewer truncation (Mobile-Harness parity: 512 KB). Tools, checkpoints,
   /// fork, and export keep using full [readFile]; only UI display goes
@@ -384,10 +462,14 @@ class AgentWorkspaceService extends GetxService {
     final src = projects[i];
     final np = await createProject('${src.name} (fork)', src.framework);
     try {
-      for (final f in await listFiles(projectId)) {
+      final srcDir = await dirFor(projectId);
+      for (final f
+          in await listFiles(projectId, includeHidden: true)) {
         if (f.startsWith('.checkpoints/')) continue;
-        final content = await readFile(projectId, f);
-        if (content != null) await writeFile(np.id, f, content);
+        try {
+          final bytes = await File('${srcDir.path}/$f').readAsBytes();
+          await importFileBytes(np.id, f, bytes);
+        } catch (_) {}
       }
       await saveCheckpoint(np.id, label: 'Forked from ${src.name}');
     } catch (_) {}
@@ -398,16 +480,16 @@ class AgentWorkspaceService extends GetxService {
       String projectId, String path, Uint8List bytes) async {
     final clean = sanitize(path);
     if (clean.isEmpty) return 'Rejected path.';
-    if (bytes.length > maxFileChars) return 'File too large.';
+    if (bytes.length > maxBinaryFileBytes) return 'File too large.';
     try {
       final dir = await dirFor(projectId);
-      final files = await listFiles(projectId);
+      final files = await listFiles(projectId, includeHidden: true);
       var total = 0;
       for (final f in files) {
         if (f == clean) continue;
         total += await _fileLength(dir, f);
       }
-      if (total + bytes.length > maxTotalChars) {
+      if (total + bytes.length > maxProjectBytes) {
         return 'Project too large.';
       }
       final out = await _resolveInside(dir, clean);
@@ -423,6 +505,25 @@ class AgentWorkspaceService extends GetxService {
     }
   }
 
+  /// Fast raw copy used by project import: no per-file project scan, so
+  /// importing thousands of files stays linear. Returns null on success.
+  Future<String?> importFileBytes(
+      String projectId, String path, Uint8List bytes) async {
+    final clean = sanitize(path);
+    if (clean.isEmpty) return 'Rejected path.';
+    if (bytes.length > maxBinaryFileBytes) return 'File too large.';
+    try {
+      final dir = await dirFor(projectId);
+      final out = await _resolveInside(dir, clean);
+      if (out == null) return 'Rejected path.';
+      await out.parent.create(recursive: true);
+      await out.writeAsBytes(bytes, flush: false);
+      return null;
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
   /// Write (create/overwrite) one file. Returns error string or null.
   Future<String?> writeFile(
       String projectId, String path, String content) async {
@@ -431,7 +532,7 @@ class AgentWorkspaceService extends GetxService {
     if (content.length > maxFileChars) return 'File too large.';
     try {
       final dir = await dirFor(projectId);
-      final files = await listFiles(projectId);
+      final files = await listFiles(projectId, includeHidden: true);
       var total = 0;
       for (final f in files) {
         if (f == clean) continue;
@@ -583,7 +684,8 @@ class AgentWorkspaceService extends GetxService {
   /// Relative file paths, sorted, deepest last. Capped at
   /// [maxListEntries] (Mobile-Harness 2000-entry parity); symlinks are
   /// never listed.
-  Future<List<String>> listFiles(String projectId) async {
+  Future<List<String>> listFiles(String projectId,
+      {bool includeHidden = false}) async {
     try {
       final dir = await dirFor(projectId);
       if (!await dir.exists()) return [];
@@ -596,7 +698,10 @@ class AgentWorkspaceService extends GetxService {
           continue;
         }
         final rel = e.path.substring(dir.path.length + 1).replaceAll('\\', '/');
-        if (rel.startsWith('.') || rel.contains('/.')) continue;
+        if (!includeHidden &&
+            (rel.startsWith('.') || rel.contains('/.'))) {
+          continue;
+        }
         if (e is File) {
           out.add(rel);
         }
@@ -680,10 +785,11 @@ class AgentWorkspaceService extends GetxService {
     final targetDir = Directory('${cpDir.path}/$cpId');
     await targetDir.create(recursive: true);
 
-    // Copy all project files into the checkpoint directory.
+    // Copy all project files into the checkpoint directory (including
+    // dotfiles, so `.env`/CI configs can be undone too).
     final projectDir = await dirFor(projectId);
     var fileCount = 0;
-    for (final path in await listFiles(projectId)) {
+    for (final path in await listFiles(projectId, includeHidden: true)) {
       try {
         final src = File('${projectDir.path}/$path');
         final dst = File('${targetDir.path}/$path');

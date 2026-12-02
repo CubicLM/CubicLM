@@ -68,6 +68,15 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
         ),
         actions: [
           IconButton(
+            tooltip: 'Rescan toolchains',
+            icon: const Icon(LucideIcons.refreshCw, size: 18),
+            onPressed: () async {
+              await _installer.detectHost();
+              await _installer.refresh();
+              if (mounted) setState(() {});
+            },
+          ),
+          IconButton(
             tooltip: 'Bundle source (self-hosting)',
             icon: const Icon(LucideIcons.server, size: 18),
             onPressed: () => _editBaseUrl(context),
@@ -169,15 +178,18 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
     return Obx(() {
       final core = _installer.statuses[ToolchainId.core] ??
           const StackStatus();
+      final hostCore = _installer.hostVersions[ToolchainId.core];
+      final hostCount = _installer.hostVersions.length;
       final rows = <({IconData icon, String title, String detail, bool ok})>[
         (
           icon: LucideIcons.smartphone,
           title: 'Platform',
           detail: Platform.isAndroid
-              ? 'Android — full toolchain setup supported'
+              ? 'Android — bundled ARM64 runtime + overlays supported'
               : kIsWeb
                   ? 'Web — runtimes need Android or desktop'
-                  : '${Platform.operatingSystem} — isolated runtimes are Android-only; the agent uses your native shell here',
+                  : '${Platform.operatingSystem} — host mode: your system '
+                      'toolchains are used directly, no download needed',
           ok: true,
         ),
         (
@@ -185,17 +197,34 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
           title: 'Architecture',
           detail: Platform.isAndroid
               ? 'ARM64 required for Core (checked before download)'
-              : 'Host arch used for host-side tools',
+              : 'Host arch — desktop never runs the ARM64 rootfs',
           ok: true,
         ),
         (
           icon: LucideIcons.packageCheck,
-          title: 'Core Ubuntu runtime',
+          title: 'Core runtime',
           detail: core.state == ToolchainState.ready
-              ? 'Installed — terminal + agent shell run isolated'
-              : 'Not installed — install it in the next step (one-time download)',
+              ? (hostCore != null && !Platform.isAndroid
+                  ? 'Host shell detected — terminal + agent run in your '
+                      'system shell with the same approval gates'
+                  : 'Installed — terminal + agent shell run isolated')
+              : Platform.isAndroid
+                  ? 'Not installed — install it in the next step (one-time '
+                      'download)'
+                  : 'Not found — install bash or use Android for isolation',
           ok: core.state == ToolchainState.ready,
         ),
+        if (!Platform.isAndroid && !kIsWeb)
+          (
+            icon: LucideIcons.terminal,
+            title: 'Toolchains on PATH',
+            detail: hostCount == 0
+                ? 'None detected yet — tap Rescan after installing Node, '
+                    'Python, a JDK, GCC or PHP'
+                : '$hostCount of 6 stacks ready from your system '
+                    '(no downloads)',
+            ok: hostCount > 0,
+          ),
       ];
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -297,7 +326,11 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
             child: Text(
               kIsWeb
                   ? 'Toolchain installs need Android or desktop — the web build is cloud-only.'
-                  : 'Isolated Ubuntu runtimes need Android (PRoot). On desktop the agent workspace and terminal run in your native shell with the same approval gates — nothing to install here.',
+                  : 'Desktop uses the toolchains already on your PATH — nothing '
+                      'is downloaded. Stacks marked Ready were detected by the '
+                      'rescan; install the rest with your package manager '
+                      '(winget, brew, apt) and tap Rescan. Android additionally '
+                      'supports the isolated ARM64 runtime.',
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 11.5,
                 height: 1.45,
@@ -310,9 +343,19 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
     );
   }
 
+  String _hostHintFor(ToolchainId id) => switch (id) {
+        ToolchainId.core => 'bash',
+        ToolchainId.node => 'Node.js',
+        ToolchainId.python => 'Python 3',
+        ToolchainId.android => 'a JDK (javac)',
+        ToolchainId.cpp => 'GCC/Clang',
+        ToolchainId.php => 'PHP',
+      };
+
   Widget _stackCard(BuildContext context, bool isDark, ToolchainStack s) {
     final st =
         _installer.statuses[s.id] ?? const StackStatus();
+    final hostVersion = _installer.hostVersions[s.id];
     final busy = _installer.busy.value;
     final inFlight = st.state == ToolchainState.downloading ||
         st.state == ToolchainState.verifying ||
@@ -394,13 +437,46 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
             ),
           ],
           const SizedBox(height: 8),
-          if (!runtimeSupported)
+          if (!runtimeSupported && !kIsWeb)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    hostVersion != null
+                        ? Icons.check_circle_rounded
+                        : Icons.info_outline_rounded,
+                    size: 13,
+                    color: hostVersion != null
+                        ? Colors.green
+                        : Theme.of(context).hintColor,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      hostVersion != null
+                          ? 'Host toolchain detected: $hostVersion'
+                          : 'Not on PATH — desktop uses your system toolchain '
+                              'here, so install ${_hostHintFor(s.id)} with your '
+                              'package manager, then tap Rescan.',
+                      style: GoogleFonts.firaCode(
+                        fontSize: 10.5,
+                        height: 1.5,
+                        color: hostVersion != null
+                            ? Colors.green
+                            : Theme.of(context).hintColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (!runtimeSupported && kIsWeb)
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
               child: Text(
-                s.id == ToolchainId.core
-                    ? 'Android-only runtime — install is disabled on this platform.'
-                    : 'Needs the Core runtime (Android-only) — install is disabled on this platform.',
+                'Web build is cloud-only — installs need Android or desktop.',
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 11,
                   fontStyle: FontStyle.italic,

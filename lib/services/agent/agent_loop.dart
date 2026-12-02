@@ -14,7 +14,7 @@ import 'agent_types.dart';
 /// LLM call: given budgeted messages + optional system prompt, return text
 /// plus any requested tool calls.
 typedef AgentLlmCall = Future<AgentLlmResponse> Function(
-  List<Map<String, String>> messages,
+  List<Map<String, dynamic>> messages,
   String? systemPrompt,
 );
 
@@ -46,14 +46,17 @@ class AgentLoop {
     String prompt, {
     AgentConfig config = const AgentConfig(),
     String? systemPrompt,
-    List<Map<String, String>>? history,
+    List<Map<String, dynamic>>? history,
   }) async* {
     final sessionId = 'agent_${DateTime.now().microsecondsSinceEpoch}';
     memory.startSession(sessionId);
     if (history != null) {
       for (final h in history) {
-        memory.addMessage(
-            sessionId, h['role'] ?? 'user', h['content'] ?? '');
+        final role = (h['role'] ?? 'user').toString();
+        if (role != 'user' && role != 'assistant') continue;
+        final content = (h['content'] ?? '').toString();
+        if (content.trim().isEmpty) continue;
+        memory.addMessage(sessionId, role, content);
       }
     }
     memory.addMessage(sessionId, 'user', prompt);
@@ -83,9 +86,18 @@ class AgentLoop {
         yield AgentEvent.reasoning(response.reasoning);
       }
 
-      if (response.text.isNotEmpty) {
-        memory.addMessage(sessionId, 'assistant', response.text);
-        yield AgentEvent.text(response.text);
+      if (response.text.isNotEmpty || response.toolCalls.isNotEmpty) {
+        // One assistant turn: visible text plus the tool calls it asked
+        // for. Cloud providers require these calls to precede their
+        // matching `tool` results in the next request.
+        memory.addAssistant(
+          sessionId,
+          response.text,
+          toolCalls: response.toolCalls,
+        );
+        if (response.text.isNotEmpty) {
+          yield AgentEvent.text(response.text);
+        }
       }
 
       if (!response.wantsTools) {

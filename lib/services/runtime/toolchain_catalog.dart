@@ -84,6 +84,8 @@ class ToolchainCatalog {
           bundles: [
             RuntimeBundle(
               fileName: 'cubiclm-core-arm64.tar.gz',
+              sha256:
+                  'cc850e833386a4116c1e966bc1197cdbc3208a7892fb969ff77fa0448138ebea',
               version: 'ubuntu-20.04.5-arm64',
               title: 'Core rootfs',
             ),
@@ -98,6 +100,8 @@ class ToolchainCatalog {
           bundles: [
             RuntimeBundle(
               fileName: 'cubiclm-node-arm64.tar.gz',
+              sha256:
+                  'edd2afb0ab122bb3a6838f7cff67c8af63b3832ca5c28348ee09c0a030682f9e',
               version: 'node-24.21.0-arm64',
               title: 'Node.js overlay',
             ),
@@ -111,6 +115,8 @@ class ToolchainCatalog {
           bundles: [
             RuntimeBundle(
               fileName: 'cubiclm-python-arm64.tar.gz',
+              sha256:
+                  '36991a23d9c9fd5f5387b9debb4240dc3e1099d94e2a771a83c7b6a1d81c4f60',
               version: 'python-3.8-arm64',
               title: 'Python overlay',
             ),
@@ -124,6 +130,8 @@ class ToolchainCatalog {
           bundles: [
             RuntimeBundle(
               fileName: 'cubiclm-android-arm64.tar.gz',
+              sha256:
+                  'f4a8968f957e332afd2bed8f8c651b9c6d065ba9b57fd7df9dbce59a2149fed7',
               version: 'jdk-17.0.21.1-gradle-8.7-bt-34.0.3-arm64',
               title: 'Android & JVM overlay',
             ),
@@ -138,6 +146,8 @@ class ToolchainCatalog {
           bundles: [
             RuntimeBundle(
               fileName: 'cubiclm-cpp-arm64.tar.gz',
+              sha256:
+                  '26685bf3a1d0009a6810a3b69b1958d4f2d1c0451ed483c9352dd0c8a8c9bd0a',
               version: 'gcc-9.3.0-clang-10.0.0-cmake-3.16.3-arm64',
               title: 'Compiler overlay',
             ),
@@ -151,6 +161,8 @@ class ToolchainCatalog {
           bundles: [
             RuntimeBundle(
               fileName: 'cubiclm-php-arm64.tar.gz',
+              sha256:
+                  '4afc75b5ceeaacc822cb26bedfab0c4a325ff38cee2f5410bea1cb0e3519bc41',
               version: 'php-7.4.3-composer-2.2-arm64',
               title: 'PHP overlay',
             ),
@@ -161,6 +173,30 @@ class ToolchainCatalog {
 
   static ToolchainStack stackOf(ToolchainId id) =>
       stacks().firstWhere((s) => s.id == id);
+
+  /// System binaries that satisfy each stack on desktop ("host mode").
+  /// The PRoot rootfs is ARM64-only, so Windows/macOS/Linux desktops use
+  /// the toolchains already on PATH instead of downloading anything.
+  /// Probed in order; the first binary that answers `--version` wins.
+  static const hostProbes = <ToolchainId, List<String>>{
+    ToolchainId.core: ['bash'],
+    ToolchainId.node: ['node'],
+    ToolchainId.python: ['python3', 'python'],
+    ToolchainId.android: ['javac', 'java'],
+    ToolchainId.cpp: ['gcc', 'clang', 'cc'],
+    ToolchainId.php: ['php'],
+  };
+
+  /// Companion binaries reported alongside the probe (advisory only —
+  /// a missing one downgrades the note, never the readiness).
+  static const hostCompanions = <ToolchainId, List<String>>{
+    ToolchainId.core: ['git', 'tar'],
+    ToolchainId.node: ['npm', 'npx'],
+    ToolchainId.python: ['pip3', 'pip'],
+    ToolchainId.android: ['java'],
+    ToolchainId.cpp: ['g++', 'make', 'cmake'],
+    ToolchainId.php: ['composer'],
+  };
 
   /// Full download URL for [bundle] under [baseUrl].
   static String bundleUrl(String baseUrl, RuntimeBundle bundle) {

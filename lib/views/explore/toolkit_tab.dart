@@ -45,7 +45,7 @@ List<_ToolSpec> _toolSpecs() => [
         icon: LucideIcons.bot,
         title: 'Agent Workspace',
         description:
-            'OpenCode-style coding agent for any imported project: chat transcript with tool cards, file tree + viewer, jailed terminal, @-file mentions, checkpoints and per-file undo. Cloud or on-device.',
+            'OpenCode / Claude-Code-class coding workspace for any imported project: chat with tool cards, real PTY terminal jailed to the folder, file editor, @-mentions, /commands, !shell escapes, AGENTS.md rules, checkpoints and per-file undo. Cloud or on-device.',
         open: () => const AgentWorkspaceView(),
       ),
       _ToolSpec(
@@ -59,7 +59,7 @@ List<_ToolSpec> _toolSpecs() => [
         icon: LucideIcons.package,
         title: 'Runtime & Toolchains',
         description:
-            'One core Ubuntu runtime, then only the stacks you need — Node, Python, Android, C++, PHP. Isolated agent + terminal execution, on-device.',
+            'Android: one core Ubuntu runtime plus Node, Python, Android/JVM, C/C++ and PHP bundles from the release channel. Desktop: the same stacks are detected on your PATH. Both feed the terminal and the agent shell.',
         open: () => const RuntimeSetupView(),
       ),
       _ToolSpec(

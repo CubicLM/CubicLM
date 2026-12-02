@@ -80,14 +80,68 @@ extension _AgentWorkspaceFiles on _AgentWorkspaceViewState {
   Widget _filesHeader(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Text(
-        '${controller.files.length} files',
-        style: GoogleFonts.plusJakartaSans(
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-            color: Theme.of(context).hintColor),
+      child: Row(
+        children: [
+          Text(
+            '${controller.files.length} files',
+            style: GoogleFonts.plusJakartaSans(
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                color: Theme.of(context).hintColor),
+          ),
+          const Spacer(),
+          TextButton.icon(
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              minimumSize: const Size(0, 28),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            icon: const Icon(LucideIcons.filePlus, size: 13),
+            label: const Text('New file', style: TextStyle(fontSize: 11)),
+            onPressed: controller.projectId.value == null
+                ? null
+                : () => _newFileDialog(context),
+          ),
+        ],
       ),
     );
+  }
+
+  Future<void> _newFileDialog(BuildContext context) async {
+    final pid = controller.projectId.value;
+    if (pid == null) return;
+    final ctrl = TextEditingController();
+    final path = await Get.dialog<String>(AlertDialog(
+      title: const Text('New file'),
+      content: TextField(
+        controller: ctrl,
+        autofocus: true,
+        style: GoogleFonts.firaCode(fontSize: 12),
+        decoration: const InputDecoration(
+          hintText: 'src/components/Button.tsx',
+          helperText: 'Relative to the project root',
+        ),
+        onSubmitted: (v) => Get.back(result: v.trim()),
+      ),
+      actions: [
+        TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
+        FilledButton(
+          onPressed: () => Get.back(result: ctrl.text.trim()),
+          child: const Text('Create'),
+        ),
+      ],
+    ));
+    if (path == null || path.isEmpty) return;
+    final err =
+        await Get.find<AgentWorkspaceService>().writeFile(pid, path, '');
+    if (err != null) {
+      AppSnackbar.showTop('Could not create file', err);
+      return;
+    }
+    await controller.refreshFiles();
+    await controller.openProjectFile(path);
+    _openFile = path;
+    _refresh(() {});
   }
 
   WsFileNode _buildWsTree(List<String> paths) {
@@ -355,12 +409,62 @@ extension _AgentWorkspaceFiles on _AgentWorkspaceViewState {
                       style: GoogleFonts.firaCode(fontSize: 11.5),
                     ),
                   ),
-                  TextButton.icon(
-                    icon: const Icon(LucideIcons.atSign, size: 13),
-                    label: const Text('Mention',
-                        style: TextStyle(fontSize: 11)),
-                    onPressed: () => controller.insertMention(path),
-                  ),
+                  if (_editing && _editPath == path) ...[
+                    if (_editDirty)
+                      Container(
+                        margin: const EdgeInsets.only(right: 6),
+                        width: 6,
+                        height: 6,
+                        decoration: const BoxDecoration(
+                            shape: BoxShape.circle, color: Colors.orange),
+                      ),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: const Size(0, 28),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      onPressed: () => _cancelEdit(),
+                      child: const Text('Cancel',
+                          style: TextStyle(fontSize: 11)),
+                    ),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Dt.accent,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        minimumSize: const Size(0, 28),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      onPressed: () => _saveEdit(pid, path),
+                      child: const Text('Save',
+                          style: TextStyle(fontSize: 11)),
+                    ),
+                  ] else ...[
+                    TextButton.icon(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: const Size(0, 28),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      icon: const Icon(LucideIcons.pencil, size: 12),
+                      label:
+                          const Text('Edit', style: TextStyle(fontSize: 11)),
+                      onPressed: rec.truncated
+                          ? null
+                          : () => _beginEdit(path, rec.text),
+                    ),
+                    TextButton.icon(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: const Size(0, 28),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      icon: const Icon(LucideIcons.atSign, size: 12),
+                      label: const Text('Mention',
+                          style: TextStyle(fontSize: 11)),
+                      onPressed: () => controller.insertMention(path),
+                    ),
+                  ],
                   if (rec.truncated)
                     Padding(
                       padding: const EdgeInsets.only(left: 6),
@@ -373,15 +477,84 @@ extension _AgentWorkspaceFiles on _AgentWorkspaceViewState {
               ),
             ),
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(12),
-                child: _numberedCode(context, rec.text, isDark),
-              ),
+              child: (_editing && _editPath == path)
+                  ? _editorBody(context, isDark)
+                  : SingleChildScrollView(
+                      padding: const EdgeInsets.all(12),
+                      child: _numberedCode(context, rec.text, isDark),
+                    ),
             ),
           ],
         ),
       );
       }
+    );
+  }
+
+  // ── In-jail editor ───────────────────────────────────────────────
+
+  void _beginEdit(String path, String text) {
+    _refresh(() {
+      _editing = true;
+      _editPath = path;
+      _editDirty = false;
+      _editCtrl.text = text;
+      _editCtrl.selection =
+          TextSelection.collapsed(offset: _editCtrl.text.length);
+    });
+  }
+
+  void _cancelEdit() {
+    _refresh(() {
+      _editing = false;
+      _editPath = null;
+      _editDirty = false;
+    });
+  }
+
+  Future<void> _saveEdit(String? pid, String path) async {
+    if (pid == null) return;
+    final err = await Get.find<AgentWorkspaceService>()
+        .writeFile(pid, path, _editCtrl.text);
+    if (err != null) {
+      AppSnackbar.showTop('Save failed', err);
+      return;
+    }
+    await controller.openProjectFile(path);
+    await controller.refreshFiles();
+    _refresh(() {
+      _editing = false;
+      _editPath = null;
+      _editDirty = false;
+    });
+    AppSnackbar.showTop('Saved', path);
+  }
+
+  Widget _editorBody(BuildContext context, bool isDark) {
+    return Container(
+      color: isDark ? const Color(0xFF0D0D12) : const Color(0xFFFBFBFD),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      child: TextField(
+        controller: _editCtrl,
+        maxLines: null,
+        expands: true,
+        keyboardType: TextInputType.multiline,
+        textAlignVertical: TextAlignVertical.top,
+        style: GoogleFonts.firaCode(
+          fontSize: 11.5,
+          height: 1.5,
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.92)
+              : const Color(0xFF1F2430),
+        ),
+        decoration: const InputDecoration(
+          border: InputBorder.none,
+          isCollapsed: true,
+        ),
+        onChanged: (_) {
+          if (!_editDirty) _refresh(() => _editDirty = true);
+        },
+      ),
     );
   }
 

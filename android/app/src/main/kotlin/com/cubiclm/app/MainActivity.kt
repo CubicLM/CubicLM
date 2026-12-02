@@ -47,6 +47,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var crashHandlerInstalled = false
     private var pendingImportResult: MethodChannel.Result? = null
     private var pendingExportFolderResult: MethodChannel.Result? = null
+    private var pendingExportReadOnly = false
     private var pendingModelsDir: String? = null
     private var pendingSharedText: String? = null
     private val monitoredInAppDownloads = ConcurrentHashMap.newKeySet<Long>()
@@ -2129,16 +2130,36 @@ class MainActivity : FlutterFragmentActivity() {
                         return@setMethodCallHandler
                     }
                     pendingExportFolderResult = result
+                    pendingExportReadOnly = call.argument<Boolean>("readOnly") ?: false
                     try {
                         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                            if (!pendingExportReadOnly) {
+                                addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                            }
                             addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
                         }
                         startActivityForResult(intent, exportFolderRequestCode)
                     } catch (e: Exception) {
                         pendingExportFolderResult = null
                         result.error("NO_FILE_MANAGER", e.message ?: e.toString(), null)
+                    }
+                }
+                "copyTreeToCache" -> {
+                    val treeUri = call.argument<String>("treeUri")
+                    if (treeUri.isNullOrBlank()) {
+                        result.error("INVALID_TREE", "Folder URI is missing.", null)
+                        return@setMethodCallHandler
+                    }
+                    thread(name = "copy-project-tree") {
+                        try {
+                            val staged = copyTreeToCache(Uri.parse(treeUri))
+                            mainHandler.post { result.success(staged) }
+                        } catch (e: Exception) {
+                            mainHandler.post {
+                                result.error("COPY_FAILED", e.message ?: e.toString(), null)
+                            }
+                        }
                     }
                 }
                 "checkTreeFolderAccess" -> {
@@ -3312,12 +3333,19 @@ class MainActivity : FlutterFragmentActivity() {
         return try {
             val canon = dir.canonicalPath
             val roots = listOfNotNull(
-                filesDir?.canonicalPath,
-                cacheDir?.canonicalPath,
-                noBackupFilesDir?.canonicalPath,
-                getExternalFilesDir(null)?.canonicalPath,
-                codeCacheDir?.canonicalPath,
-            )
+                applicationInfo.dataDir,
+                filesDir?.path,
+                cacheDir?.path,
+                noBackupFilesDir?.path,
+                getExternalFilesDir(null)?.path,
+                codeCacheDir?.path,
+            ).mapNotNull { path ->
+                try {
+                    File(path).canonicalPath
+                } catch (_: Exception) {
+                    null
+                }
+            }
             roots.any { canon == it || canon.startsWith("$it/") }
         } catch (_: Exception) {
             false
@@ -3433,6 +3461,142 @@ class MainActivity : FlutterFragmentActivity() {
             throw e
         }
         return "${treeDisplayName(treeUri)}/$filename"
+    }
+
+    /// Recursively copies a user-picked SAF tree into app-private cache so
+    /// Dart can import it with ordinary file I/O (scoped storage forbids
+    /// direct reads of shared folders). Skips VCS/dependency/build output,
+    /// caps file count/size, never follows provider links.
+    /// Returns {path, files, bytes, skipped}.
+    private fun copyTreeToCache(treeUri: android.net.Uri): Map<String, Any?> {
+        val dest = File(cacheDir, "project_import/${System.currentTimeMillis()}")
+        if (dest.exists()) dest.deleteRecursively()
+        if (!dest.mkdirs()) throw Exception("Could not create import staging folder")
+        // Drop staging folders left behind by earlier failed imports.
+        try {
+            val cutoff = System.currentTimeMillis() - 24L * 60 * 60 * 1000
+            File(cacheDir, "project_import").listFiles()?.forEach { old ->
+                if (old.absolutePath != dest.absolutePath &&
+                    old.lastModified() < cutoff
+                ) {
+                    old.deleteRecursively()
+                }
+            }
+        } catch (_: Exception) {
+        }
+
+        val maxFiles = 5000
+        val maxTotalBytes = 1024L * 1024 * 1024 // 1 GB
+        val maxFileBytes = 32L * 1024 * 1024 // 32 MB
+        val skipDirs = setOf(
+            ".git", "node_modules", "build", "dist", ".dart_tool", ".gradle",
+            ".idea", ".vs", ".checkpoints", ".next", ".nuxt", "pods",
+            "__pycache__", "target", "vendor",
+        )
+        var files = 0
+        var bytes = 0L
+        var skipped = 0
+
+        fun safeName(raw: String): String =
+            raw.replace('/', '_').replace('\\', '_').trim()
+
+        fun copyDir(docId: String, rel: String, depth: Int) {
+            if (depth > 64 || files >= maxFiles || bytes >= maxTotalBytes) return
+            val childrenUri =
+                DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, docId)
+            val cursor = try {
+                contentResolver.query(
+                    childrenUri,
+                    arrayOf(
+                        DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                        DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                        DocumentsContract.Document.COLUMN_MIME_TYPE,
+                        DocumentsContract.Document.COLUMN_SIZE,
+                    ),
+                    null, null, null,
+                )
+            } catch (_: Exception) {
+                null
+            } ?: return
+
+            cursor.use { c ->
+                while (c.moveToNext()) {
+                    if (files >= maxFiles || bytes >= maxTotalBytes) return
+                    val id = c.getString(0) ?: continue
+                    val rawName = c.getString(1) ?: continue
+                    val name = safeName(rawName)
+                    if (name.isEmpty() || name == "." || name == "..") {
+                        skipped++
+                        continue
+                    }
+                    val mime = c.getString(2) ?: ""
+                    val size = if (c.isNull(3)) -1L else c.getLong(3)
+                    val childRel = if (rel.isEmpty()) name else "$rel/$name"
+                    if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
+                        if (name.lowercase() in skipDirs) {
+                            skipped++
+                            continue
+                        }
+                        copyDir(id, childRel, depth + 1)
+                        continue
+                    }
+                    if (name.lowercase().endsWith(".tmp")) {
+                        skipped++
+                        continue
+                    }
+                    if (size > maxFileBytes) {
+                        skipped++
+                        continue
+                    }
+                    try {
+                        val out = File(dest, childRel)
+                        out.parentFile?.mkdirs()
+                        val childUri =
+                            DocumentsContract.buildDocumentUriUsingTree(treeUri, id)
+                        contentResolver.openInputStream(childUri)?.use { input ->
+                            out.outputStream().use { output -> input.copyTo(output) }
+                        } ?: run {
+                            skipped++
+                            continue
+                        }
+                        if (out.length() > maxFileBytes) {
+                            out.delete()
+                            skipped++
+                            continue
+                        }
+                        files++
+                        bytes += out.length()
+                    } catch (_: Exception) {
+                        skipped++
+                    }
+                }
+            }
+        }
+
+        val rootDocId = DocumentsContract.getTreeDocumentId(treeUri)
+        try {
+            copyDir(rootDocId, "", 0)
+            return mapOf(
+                "path" to dest.absolutePath,
+                "files" to files,
+                "bytes" to bytes,
+                "skipped" to skipped,
+            )
+        } catch (e: Exception) {
+            try {
+                dest.deleteRecursively()
+            } catch (_: Exception) {
+            }
+            throw e
+        } finally {
+            // Import only reads once; don't burn a persisted grant on it.
+            try {
+                contentResolver.releasePersistableUriPermission(
+                    treeUri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            } catch (_: Exception) {
+            }
+        }
     }
 
     /// Human name of a picked tree (e.g. "MyExports"), "Downloads" style
@@ -3979,7 +4143,9 @@ class MainActivity : FlutterFragmentActivity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == exportFolderRequestCode) {
             val pending = pendingExportFolderResult
+            val readOnly = pendingExportReadOnly
             pendingExportFolderResult = null
+            pendingExportReadOnly = false
             if (pending == null) return
             if (resultCode != RESULT_OK || data?.data == null) {
                 pending.success(null)
@@ -3989,8 +4155,12 @@ class MainActivity : FlutterFragmentActivity() {
             try {
                 contentResolver.takePersistableUriPermission(
                     treeUri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                        Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    if (readOnly) {
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    } else {
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    }
                 )
             } catch (e: Exception) {
                 pending.error("PERMISSION_DENIED", e.message ?: e.toString(), null)

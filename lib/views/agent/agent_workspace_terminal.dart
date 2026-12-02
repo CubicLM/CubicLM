@@ -1,149 +1,107 @@
-/// Agent Workspace — Terminal tab: project-jailed shell pane.
+/// Agent Workspace — Terminal tab.
 ///
-/// Runs commands through the same [RunCommandTool] the agent uses, so the
-/// sandbox routing (PRoot Ubuntu when installed, host shell otherwise),
-/// command risk classification and approval gating all apply. Safe reads
-/// (ls, git status, cat) auto-run; side effects ask once / always.
+/// A real interactive terminal, not a command log: [AgentTerminalPane]
+/// runs a persistent PTY shell (PRoot Ubuntu on Android, host shell on
+/// desktop) started inside the selected project directory, rendered by
+/// the Termux-grade xterm emulator. `cd`, history, env vars, background
+/// jobs and full-screen apps all behave exactly like the standalone
+/// Terminal screen — the difference is only the starting directory and
+/// the session id (`agent-<projectId>`), so project terminals never
+/// trample the global one.
 part of 'agent_workspace_view.dart';
 
 extension _AgentWorkspaceTerminal on _AgentWorkspaceViewState {
-  void _clearTerm() {
-    controller.termLines.clear();
-    controller.termAppend(
-        'CubicLM agent shell — commands run '
-        '${controller.projectId.value == null ? 'in the host sandbox' : 'inside the project workspace'}.',
-        muted: true);
-  }
-
-  /// Seed the welcome line (never called during an Obx build).
-  void _ensureTermWelcome() {
-    if (controller.termLines.isEmpty) {
-      controller.termAppend(
-          'CubicLM agent shell — commands run '
-          '${controller.projectId.value == null ? 'in the host sandbox' : 'inside the project workspace'}.',
-          muted: true);
+  /// Resolve the project's host directory for the shell's cwd.
+  void _syncTerminalCwd() {
+    final pid = controller.projectId.value;
+    if (pid == null || pid.isEmpty) {
+      if (_termCwd != null) {
+        _termCwd = null;
+      }
+      _termCwdProject = null;
+      return;
     }
+    if (_termCwdProject == pid) return;
+    _termCwdProject = pid;
+    _termCwd = null;
+    final ws = Get.isRegistered<AgentWorkspaceService>()
+        ? Get.find<AgentWorkspaceService>()
+        : null;
+    if (ws == null) return;
+    ws.dirFor(pid).then((dir) {
+      if (!mounted || _termCwdProject != pid) return;
+      _refresh(() => _termCwd = dir.path);
+    }).catchError((_) {
+      if (!mounted || _termCwdProject != pid) return;
+      // Unresolvable project dir: boot the shell in its default cwd
+      // instead of leaving the tab on a spinner.
+      _refresh(() => _termCwd = '');
+    });
   }
 
   Widget _terminalPane(BuildContext context, bool isDark) {
-    _ensureTermWelcome();
+    _syncTerminalCwd();
+    final pid = controller.projectId.value;
+    // Wait for the project directory before booting the shell: starting
+    // in the wrong cwd would leave every later command there.
+    if (pid != null && pid.isNotEmpty && _termCwd == null) {
+      return const Center(
+        child: SizedBox(
+          width: 18,
+          height: 18,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: Obx(() {
-            final lines = controller.termLines.toList();
-            return ListView.builder(
-              padding: const EdgeInsets.all(12),
-              itemCount: lines.length,
-              itemBuilder: (context, i) {
-                final l = lines[i];
-                return SelectableText(
-                  l.text,
-                  style: GoogleFonts.firaCode(
-                    fontSize: 11.5,
-                    height: 1.5,
-                    color: l.muted
-                        ? Theme.of(context).hintColor
-                        : l.ok
-                            ? (isDark
-                                ? Colors.white.withValues(alpha: 0.9)
-                                : const Color(0xFF1F2430))
-                            : AppColors.error,
+        if (pid == null)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            color: const Color(0xFF101014),
+            child: Row(
+              children: [
+                const Icon(LucideIcons.info, size: 13, color: Color(0xFF8A8A96)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'No project selected — this shell is a scratch session. '
+                    'Pick a project to start it inside that folder.',
+                    style: GoogleFonts.firaCode(
+                        fontSize: 10.5, color: const Color(0xFF8A8A96)),
                   ),
-                );
-              },
-            );
-          }),
-        ),
-        Container(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF16161E) : const Color(0xFFF7F7FA),
-            border: Border(
-              top: BorderSide(color: isDark ? Colors.white10 : Dt.hairline),
+                ),
+              ],
             ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                children: [
-                  for (final cmd in const [
-                    'ls -la',
-                    'git status',
-                    'node -v',
-                    'python3 --version',
-                    'gcc --version',
-                    'php -v',
-                  ])
-                    ActionChip(
-                      label: Text(cmd,
-                          style: GoogleFonts.firaCode(fontSize: 10.5)),
-                      onPressed: () => _submitTerm(cmd),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  const Icon(LucideIcons.terminal, size: 16),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: TextField(
-                      controller: _termCtrl,
-                      enabled: !controller.termRunning.value,
-                      style: GoogleFonts.firaCode(fontSize: 12),
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => _submitTerm(_termCtrl.text),
-                      decoration: InputDecoration(
-                        isDense: true,
-                        hintText: controller.termRunning.value
-                            ? 'Running…'
-                            : 'Shell command (Enter to run)',
-                        hintStyle: GoogleFonts.firaCode(
-                            fontSize: 11.5,
-                            color: Theme.of(context).hintColor),
-                        border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10)),
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 8),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Obx(() => controller.termRunning.value
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2))
-                      : IconButton(
-                          tooltip: 'Run',
-                          icon: const Icon(Icons.play_arrow_rounded,
-                              color: Dt.accent, size: 20),
-                          onPressed: () => _submitTerm(_termCtrl.text),
-                        )),
-                  IconButton(
-                    tooltip: 'Clear',
-                    icon: const Icon(Icons.delete_sweep_outlined, size: 18),
-                    onPressed: _clearTerm,
-                  ),
-                ],
-              ),
-            ],
+        Expanded(
+          child: AgentTerminalPane(
+            projectId: pid,
+            cwd: _termCwd ?? '',
+            controller: _termHandle,
+            onCopied: (text) => AppSnackbar.showTop(
+                  'Copied',
+                  text.length > 60 ? '${text.length} characters' : text,
+                ),
+            onOpenUrl: (url) => _openPreviewUrl(url),
           ),
         ),
       ],
     );
   }
 
-  void _submitTerm(String text) {
-    final cmd = text.trim();
-    if (cmd.isEmpty) return;
-    _termCtrl.clear();
-    FocusScope.of(context).unfocus();
-    controller.runTermCommand(cmd);
+  Future<void> _openPreviewUrl(String url) async {
+    try {
+      final uri = Uri.tryParse(url);
+      if (uri == null) return;
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {}
+  }
+
+  /// Run a one-off command in the project terminal (used by `!cmd`).
+  void _runInTerminal(String command) {
+    _tabs.animateTo(2);
+    _termHandle.sendCommand(command);
   }
 }

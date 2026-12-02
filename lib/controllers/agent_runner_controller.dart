@@ -457,7 +457,7 @@ class AgentRunnerController extends GetxController {
     if (loaded.isEmpty) {
       await newChat(silent: true);
     } else {
-      activeChatId.value = loaded.first.id;
+      _showChat(loaded.first);
     }
   }
 
@@ -487,16 +487,31 @@ class AgentRunnerController extends GetxController {
   }
 
   /// Load a saved chat into the composer + trace display.
-  void selectChat(String id) {
+  Future<void> selectChat(String id) async {
     if (running.value) return;
+    await _persistCurrentChat();
     final i = chats.indexWhere((c) => c.id == id);
     if (i < 0) return;
-    final chat = chats[i];
-    activeChatId.value = id;
+    _showChat(chats[i]);
+  }
+
+  /// Render one chat's saved turns (no persistence side effects).
+  void _showChat(AgentChat chat) {
+    activeChatId.value = chat.id;
     prompt.value = chat.prompt;
     answer.value = chat.answer;
+    if (chat.history.isEmpty && chat.answer.trim().isNotEmpty) {
+      chat.history = AgentChat.capHistory([
+        {'role': 'user', 'content': chat.prompt},
+        {'role': 'assistant', 'content': chat.answer},
+      ]);
+    }
     events.clear();
-    if (chat.answer.isNotEmpty) {
+    for (final raw in chat.events) {
+      final event = _eventFromMap(raw);
+      if (event != null) events.add(event);
+    }
+    if (events.isEmpty && chat.answer.isNotEmpty) {
       events.add(AgentEvent.text(chat.answer));
     }
     changedFiles.clear();
@@ -513,14 +528,16 @@ class AgentRunnerController extends GetxController {
     if (chats.isEmpty) {
       await newChat(silent: true);
     } else if (activeChatId.value == null) {
-      activeChatId.value = chats.first.id;
+      _showChat(chats.first);
     }
     await _saveChats();
   }
 
   /// Persist the active chat's prompt + answer (called when a run ends
   /// and when leaving a chat). No-op for empty composers.
-  Future<void> _persistCurrentChat() async {
+  Future<void> _persistCurrentChat({
+    List<Map<String, dynamic>>? history,
+  }) async {
     try {
       final text = prompt.value.trim();
       if (text.isEmpty) return;
@@ -533,6 +550,20 @@ class AgentRunnerController extends GetxController {
       chat.prompt = text;
       chat.answer = answer.value;
       chat.updatedMs = now;
+      chat.events = [
+        for (final event in events)
+          if (event.kind != AgentEventKind.toolStarted)
+            _eventToMap(event),
+      ];
+      if (history != null) {
+        chat.history = AgentChat.capHistory(history);
+      } else if (chat.history.isEmpty && chat.answer.trim().isNotEmpty) {
+        // Backward compatibility: older chats stored only prompt+answer.
+        chat.history = AgentChat.capHistory([
+          {'role': 'user', 'content': text},
+          {'role': 'assistant', 'content': chat.answer},
+        ]);
+      }
       if (chat.title == 'New chat') {
         chat.title = AgentChat.autoTitle(text);
       }
@@ -540,6 +571,51 @@ class AgentRunnerController extends GetxController {
       chats.sort((a, b) => b.updatedMs.compareTo(a.updatedMs));
       await _saveChats();
     } catch (_) {}
+  }
+
+  /// Compact, JSON-safe trace event for chat persistence.
+  static Map<String, dynamic> _eventToMap(AgentEvent e) {
+    String cap(String s) =>
+        s.length > 4000 ? '${s.substring(0, 4000)}…' : s;
+    return {
+      'kind': e.kind.name,
+      'text': cap(e.text),
+      'toolName': e.toolName,
+      'argsPreview': e.argsPreview,
+      'output': cap(e.output),
+      'success': e.success,
+      'outputChars': e.outputChars,
+      'modifiedFiles': e.modifiedFiles.take(50).toList(),
+      'checkpointId': e.checkpointId,
+      'maxIterations': e.maxIterations,
+      'timestampMs': e.timestampMs,
+    };
+  }
+
+  static AgentEvent? _eventFromMap(Map raw) {
+    AgentEventKind kind;
+    try {
+      kind = AgentEventKind.values
+          .firstWhere((k) => k.name == raw['kind']?.toString());
+    } catch (_) {
+      return null;
+    }
+    final modified = raw['modifiedFiles'];
+    return AgentEvent(
+      kind: kind,
+      text: (raw['text'] ?? '').toString(),
+      toolName: (raw['toolName'] ?? '').toString(),
+      argsPreview: (raw['argsPreview'] ?? '').toString(),
+      output: (raw['output'] ?? '').toString(),
+      success: raw['success'] != false,
+      outputChars: (raw['outputChars'] as num?)?.toInt() ?? 0,
+      modifiedFiles: modified is List
+          ? modified.map((e) => e.toString()).toList()
+          : const [],
+      checkpointId: (raw['checkpointId'] ?? '').toString(),
+      maxIterations: raw['maxIterations'] == true,
+      timestampMs: (raw['timestampMs'] as num?)?.toInt() ?? 0,
+    );
   }
 
   Future<void> _saveChats() async {
@@ -649,7 +725,14 @@ class AgentRunnerController extends GetxController {
 
     _cancelled = false;
     running.value = true;
-    events.clear();
+    // Continuing a chat keeps its transcript (newChat() already cleared a
+    // fresh one); echo this turn so the conversation reads top-to-bottom.
+    final displayPrompt = text;
+    final activeIdx = chats.indexWhere((c) => c.id == activeChatId.value);
+    final priorHistory = activeIdx < 0
+        ? <Map<String, dynamic>>[]
+        : List<Map<String, dynamic>>.from(chats[activeIdx].history);
+    events.add(AgentEvent.user(displayPrompt));
     answer.value = '';
     changedFiles.clear();
     checkpointId.value = null;
@@ -709,6 +792,7 @@ class AgentRunnerController extends GetxController {
           planMode: planMode.value,
           imageBase64: imageBase64,
         ),
+        history: priorHistory,
       );
       await for (final event in stream) {
         if (_cancelled) break;
@@ -717,6 +801,8 @@ class AgentRunnerController extends GetxController {
           case AgentEventKind.text:
             answer.value +=
                 (answer.value.isEmpty ? '' : '\n\n') + event.text;
+            break;
+          case AgentEventKind.user:
             break;
           case AgentEventKind.reasoning:
             break;
@@ -752,7 +838,14 @@ class AgentRunnerController extends GetxController {
       } else {
         AppLogService.trailAction('agent run finished');
       }
-      await _persistCurrentChat();
+      final finalAnswer = answer.value.trim();
+      final updatedHistory = <Map<String, dynamic>>[
+        ...priorHistory,
+        {'role': 'user', 'content': displayPrompt},
+        if (finalAnswer.isNotEmpty)
+          {'role': 'assistant', 'content': finalAnswer},
+      ];
+      await _persistCurrentChat(history: updatedHistory);
       await refreshDiff();
       await refreshFiles();
       await refreshCheckpoints();
@@ -770,6 +863,196 @@ class AgentRunnerController extends GetxController {
   void cancel() {
     _cancelled = true;
     _runner?.cancel();
+  }
+
+  // ── Slash commands (Claude-Code / OpenCode parity) ──────────────
+  //
+  // The composer accepts `/command` lines that act on the workspace
+  // itself instead of being sent to the model. `!cmd` is handled by the
+  // view (it pushes the line into the live project terminal).
+
+  static const slashCommands = <String, String>{
+    '/help': 'Show every workspace command',
+    '/init': 'Create AGENTS.md describing this project',
+    '/rules': 'Show the project rules the agent follows',
+    '/clear': 'Start a fresh chat (history stays in the switcher)',
+    '/new': 'Same as /clear',
+    '/undo': 'Undo every file the last run changed',
+    '/accept': 'Accept every changed file as the new baseline',
+    '/compact': 'Trim the replayed history to the last few turns',
+    '/terminal': 'Run the rest of the line in the project terminal',
+    '/model': 'Open the model switcher',
+  };
+
+  /// Rules files the agent reads, in priority order.
+  static const rulesFiles = [
+    'AGENTS.md',
+    'CLAUDE.md',
+    '.cubiclm/rules.md',
+    '.cursorrules',
+  ];
+
+  /// Execute a `/command`. Returns true when [text] was a command (and
+  /// must not be sent to the model). Never throws.
+  Future<bool> handleSlashCommand(String text) async {
+    final raw = text.trim();
+    if (!raw.startsWith('/')) return false;
+    final space = raw.indexOf(' ');
+    final cmd = (space < 0 ? raw : raw.substring(0, space)).toLowerCase();
+    final rest = space < 0 ? '' : raw.substring(space + 1).trim();
+
+    switch (cmd) {
+      case '/help':
+        _systemNote(
+          '**Workspace commands**\n\n'
+          '${slashCommands.entries.map((e) => '- `${e.key}` — ${e.value}').join('\n')}\n\n'
+          'Anything else goes to the agent. Prefix a line with `!` to run it '
+          'in the project terminal (e.g. `!npm test`).',
+        );
+        return true;
+      case '/new':
+      case '/clear':
+        await newChat();
+        prompt.value = '';
+        return true;
+      case '/undo':
+        await undoAll();
+        _systemNote('Reverted every file changed by the last run.');
+        return true;
+      case '/accept':
+        await acceptAll();
+        _systemNote('Accepted the current files as the new baseline.');
+        return true;
+      case '/compact':
+        await _compactHistory();
+        return true;
+      case '/rules':
+        final body = await _readRulesText();
+        _systemNote(body.isEmpty
+            ? 'No rules file yet. Run `/init` to create `AGENTS.md`.'
+            : '**Project rules in effect**\n\n```\n$body\n```');
+        return true;
+      case '/init':
+        final created = await _writeAgentsFile();
+        _systemNote(created);
+        return true;
+      case '/terminal':
+        _systemNote(rest.isEmpty
+            ? 'Usage: `/terminal <command>` — or type `!<command>`.'
+            : 'Handled by the terminal pane.');
+        return rest.isNotEmpty;
+      default:
+        _systemNote(
+          'Unknown command `$cmd`. Try `/help` for the full list.',
+        );
+        return true;
+    }
+  }
+
+  /// Append a synthetic assistant card (no model call).
+  void _systemNote(String markdown) {
+    events.add(AgentEvent.text(markdown));
+    answer.value =
+        (answer.value.isEmpty ? '' : '${answer.value}\n\n') + markdown;
+  }
+
+  Future<String> _readRulesText() async {
+    final pid = projectId.value;
+    final ws = _ws;
+    if (pid == null || pid.isEmpty || ws == null) return '';
+    for (final name in AgentRunnerController.rulesFiles) {
+      final text = await ws.readFile(pid, name);
+      if (text != null && text.trim().isNotEmpty) {
+        return text.length > 8000 ? '${text.substring(0, 8000)}…' : text;
+      }
+    }
+    return '';
+  }
+
+  /// `/init` — write a factual AGENTS.md from the file tree (no model
+  /// call, so it works offline and never invents files).
+  Future<String> _writeAgentsFile() async {
+    final pid = projectId.value;
+    final ws = _ws;
+    if (pid == null || pid.isEmpty || ws == null) {
+      return 'Open a project first.';
+    }
+    final existing = await ws.readFile(pid, 'AGENTS.md');
+    if (existing != null && existing.trim().isNotEmpty) {
+      return '`AGENTS.md` already exists — edit it in the Files tab, or '
+          'delete it and run `/init` again.';
+    }
+    final files = await ws.listFiles(pid);
+    if (files.isEmpty) return 'This project has no files yet.';
+
+    final exts = <String, int>{};
+    for (final f in files) {
+      final dot = f.lastIndexOf('.');
+      final ext = dot < 0 ? '(none)' : f.substring(dot + 1).toLowerCase();
+      exts[ext] = (exts[ext] ?? 0) + 1;
+    }
+    final langs = exts.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final project = _ws?.projects.firstWhereOrNull((p) => p.id == pid);
+    final topDirs = <String>{};
+    for (final f in files) {
+      final slash = f.indexOf('/');
+      if (slash > 0) topDirs.add(f.substring(0, slash));
+    }
+
+    final buffer = StringBuffer()
+      ..writeln('# AGENTS.md')
+      ..writeln()
+      ..writeln('Instructions for AI coding agents working in this project.')
+      ..writeln()
+      ..writeln('## Project')
+      ..writeln('- Name: ${project?.name ?? 'Untitled'}')
+      ..writeln('- Framework: ${project?.framework ?? 'unknown'}')
+      ..writeln('- Files: ${files.length}')
+      ..writeln('- Languages: '
+          '${langs.take(6).map((e) => '.${e.key} (${e.value})').join(', ')}')
+      ..writeln('- Top-level: '
+          '${topDirs.isEmpty ? '(flat)' : topDirs.take(12).join(', ')}')
+      ..writeln()
+      ..writeln('## Working agreement')
+      ..writeln('- Read a file before editing it; never invent contents.')
+      ..writeln('- Prefer `edit_file` over rewriting whole files.')
+      ..writeln('- Keep diffs small and focused on the request.')
+      ..writeln('- Run the project\'s tests/build after changing code.')
+      ..writeln('- Summarize what changed and how to verify it.')
+      ..writeln()
+      ..writeln('## Key files')
+      ..writeln(files.take(30).map((f) => '- `$f`').join('\n'));
+
+    final err = await ws.writeFile(pid, 'AGENTS.md', buffer.toString());
+    if (err != null) return 'Could not write AGENTS.md: $err';
+    await refreshFiles();
+    return 'Created `AGENTS.md` from the project tree '
+        '(${files.length} files). The agent now follows it on every run.';
+  }
+
+  /// `/compact` — keep the newest turns so long sessions stay in budget.
+  Future<void> _compactHistory() async {
+    final i = chats.indexWhere((c) => c.id == activeChatId.value);
+    if (i < 0) {
+      _systemNote('Nothing to compact yet.');
+      return;
+    }
+    final chat = chats[i];
+    final before = chat.history.length;
+    if (before <= 4) {
+      _systemNote('History is already short ($before messages).');
+      return;
+    }
+    final keep = chat.history.sublist(before - 4);
+    chat.history = AgentChat.capHistory(keep);
+    chats[i] = chat;
+    await _saveChats();
+    _systemNote(
+      'Compacted history: $before → ${chat.history.length} messages. '
+      'The chat transcript is unchanged; only what gets replayed to the '
+      'model was trimmed.',
+    );
   }
 
   /// Re-diff the project against the run's checkpoint baseline.
@@ -913,29 +1196,65 @@ class AgentRunnerController extends GetxController {
       return;
     }
     importing.value = true;
+    String? stagedDir;
     try {
       String? dir;
-      try {
-        dir = await FilePicker.getDirectoryPath(
-          dialogTitle: 'Pick a project folder to import',
-        );
-      } catch (e) {
-        AppSnackbar.showTop('Picker failed', '$e');
-        return;
+      var name = 'Imported';
+      if (!kIsWeb && Platform.isAndroid) {
+        // Scoped storage blocks direct reads of shared folders: pick a SAF
+        // tree, copy it into app-private cache, then import from there.
+        final picked = await ExportFile.pickExportFolder(readOnly: true);
+        if (picked == null) return; // user cancelled
+        name = picked['name']?.trim() ?? '';
+        final copied = await ExportFile.copyTreeToCache(picked['uri'] ?? '');
+        stagedDir = copied?['path']?.toString();
+        if (stagedDir == null || stagedDir.isEmpty) {
+          AppSnackbar.showTop(
+              'Import failed',
+              'Could not read that folder. Try a local folder (not a '
+                  'cloud/SAF provider) and retry.');
+          _agentLog('project import failed', warn: true,
+              details: picked['uri']);
+          return;
+        }
+        dir = stagedDir;
+      } else {
+        try {
+          dir = await FilePicker.getDirectoryPath(
+            dialogTitle: 'Pick a project folder to import',
+          );
+        } catch (e) {
+          AppSnackbar.showTop('Picker failed', '$e');
+          return;
+        }
+        if (dir == null || dir.isEmpty) return; // user cancelled
+        name = dir.split(Platform.pathSeparator).last;
       }
-      if (dir == null || dir.isEmpty) return; // user cancelled
-      final name = dir.split(Platform.pathSeparator).last;
       final project = await Get.find<WorkspaceManager>()
           .importExternalDirectory(dir, name.isEmpty ? 'Imported' : name);
       if (project == null) {
         AppSnackbar.showTop(
-            'Import failed', 'Could not read that folder.');
+            'Import failed',
+            'Could not read that folder. On Android, pick a folder in '
+                'internal storage (not a cloud/SAF provider) and grant '
+                'storage access, then retry.');
+        _agentLog('project import failed', warn: true, details: dir);
         return;
       }
       projectId.value = project.id;
-      AppSnackbar.showTop('Imported', '${project.name} is ready.');
+      await loadChatsFor(project.id);
+      await refreshFiles();
+      await refreshCheckpoints();
+      AppSnackbar.showTop(
+          'Imported', '${project.name} is ready (${files.length} files).');
+      AppLogService.trailAction('project imported (${project.id})');
     } finally {
       importing.value = false;
+      if (stagedDir != null) {
+        try {
+          await Directory(stagedDir).delete(recursive: true);
+        } catch (_) {}
+      }
     }
   }
 }

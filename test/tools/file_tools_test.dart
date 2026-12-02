@@ -90,5 +90,21 @@ void main() {
         expect(r.success, isFalse, reason: bad);
       }
     });
+
+    test('no workspace fails closed instead of using the filesystem root',
+        () async {
+      final ctx = _ctx('');
+      final listed = await ListFilesTool().execute({'path': ''}, ctx);
+      expect(listed.success, isFalse);
+      final searched =
+          await SearchCodeTool().execute({'pattern': 'root'}, ctx);
+      expect(searched.success, isFalse);
+      final read = await ReadFileTool().execute({'path': 'a.txt'}, ctx);
+      expect(read.success, isFalse);
+      final write = await WriteFileTool()
+          .execute({'path': 'a.txt', 'content': 'x'}, ctx);
+      expect(write.success, isFalse);
+      expect(File('${tmp.path}/a.txt').existsSync(), isFalse);
+    });
   });
 }

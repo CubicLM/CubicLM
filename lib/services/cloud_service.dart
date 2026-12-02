@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../core/constants.dart';
+import 'agent/agent_types.dart';
 import 'hive_service.dart';
 import 'secure_key_store.dart';
 import 'stats_service.dart';
@@ -83,15 +84,51 @@ class CloudService extends GetxService {
     return out;
   }
 
+  /// One tool-calling turn for the agent loop.
+  ///
+  /// [messages] use the OpenAI chat-completions shape (including
+  /// `tool_calls` / `tool_call_id`). [tools] are OpenAI-format function
+  /// schemas; providers convert them to their native format. Returns the
+  /// model's text plus any tool calls it wants executed — no tool is run
+  /// here, the agent loop owns dispatch and approval.
+  Future<AgentLlmResponse> sendAgentTurn({
+    required List<Map<String, dynamic>> messages,
+    List<Map<String, dynamic>>? tools,
+    String? imageBase64,
+    double? temperature,
+    int? maxTokens,
+  }) async {
+    final provider = _getActiveProvider();
+    final out = await provider.sendAgentMessage(
+      messages: messages,
+      apiKey: _apiKey,
+      model: _model,
+      tools: tools,
+      imageBase64: imageBase64,
+      temperature: temperature,
+      maxTokens: maxTokens,
+    );
+    var inChars = 0;
+    for (final m in messages) {
+      inChars += (m['content'] ?? '').toString().length;
+    }
+    _trackUsageChars(inChars, out.text);
+    return out;
+  }
+
   /// Fire-and-forget usage record (never blocks or throws).
   void _trackUsage(List<Map<String, String>> messages, String out) {
+    var inChars = 0;
+    for (final m in messages) {
+      inChars += (m['content'] ?? '').length;
+    }
+    _trackUsageChars(inChars, out);
+  }
+
+  void _trackUsageChars(int inChars, String out) {
     try {
       StatsService.tap(StatsService.eventCloudCall);
       if (!Get.isRegistered<UsageTrackerService>()) return;
-      var inChars = 0;
-      for (final m in messages) {
-        inChars += (m['content'] ?? '').length;
-      }
       Get.find<UsageTrackerService>().record(
         provider: _provider,
         model: _model,

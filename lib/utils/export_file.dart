@@ -179,17 +179,37 @@ class ExportFile {
   /// Opens the system folder picker (Android file manager) for the export
   /// destination. Returns {'uri', 'name'} or null when cancelled.
   /// Caller persists via SettingsController.setExportTree.
-  static Future<Map<String, String>?> pickExportFolder() async {
+  /// [readOnly] requests read-only access (used by project import).
+  static Future<Map<String, String>?> pickExportFolder(
+      {bool readOnly = false}) async {
     if (kIsWeb) return null;
     try {
       if (!Platform.isAndroid) return null;
-      final res = await _androidChannel
-          .invokeMapMethod<String, dynamic>('pickExportFolder');
+      final res = await _androidChannel.invokeMapMethod<String, dynamic>(
+          'pickExportFolder', {'readOnly': readOnly});
       if (res == null) return null;
       final uri = res['uri']?.toString() ?? '';
       final name = res['name']?.toString() ?? '';
       if (uri.isEmpty) return null;
       return {'uri': uri, 'name': name.isEmpty ? 'Picked folder' : name};
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Copies a picked SAF tree into app-private cache (Android only) and
+  /// returns {path, files, bytes, skipped}, or null on failure/cancel.
+  /// Caller imports from [path] then deletes that staging directory.
+  static Future<Map<String, dynamic>?> copyTreeToCache(String treeUri) async {
+    if (kIsWeb || !Platform.isAndroid) return null;
+    if (treeUri.trim().isEmpty) return null;
+    try {
+      final res = await _androidChannel.invokeMapMethod<String, dynamic>(
+          'copyTreeToCache', {'treeUri': treeUri});
+      if (res == null) return null;
+      final path = res['path']?.toString() ?? '';
+      if (path.isEmpty) return null;
+      return Map<String, dynamic>.from(res);
     } catch (_) {
       return null;
     }

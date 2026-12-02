@@ -72,6 +72,8 @@ extension _AgentWorkspaceChat on _AgentWorkspaceViewState {
   Widget _eventBlock(BuildContext context, int index, AgentEvent e,
       int todoCount, bool isDark) {
     switch (e.kind) {
+      case AgentEventKind.user:
+        return _userCard(context, e.text, isDark);
       case AgentEventKind.text:
         return _assistantCard(context, e.text, isDark);
       case AgentEventKind.reasoning:
@@ -188,6 +190,30 @@ extension _AgentWorkspaceChat on _AgentWorkspaceViewState {
 
   Color _textColor(BuildContext context, bool isDark) =>
       isDark ? Colors.white.withValues(alpha: 0.92) : const Color(0xFF1F2430);
+
+  Widget _userCard(BuildContext context, String text, bool isDark) {
+    return Align(
+      alignment: Alignment.centerRight,
+      child: Container(
+        margin: const EdgeInsets.only(top: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        constraints: const BoxConstraints(maxWidth: 640),
+        decoration: BoxDecoration(
+          color: Dt.accent.withValues(alpha: isDark ? 0.22 : 0.10),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Dt.accent.withValues(alpha: 0.35)),
+        ),
+        child: SelectableText(
+          text,
+          style: GoogleFonts.plusJakartaSans(
+              fontSize: 13,
+              height: 1.45,
+              fontWeight: FontWeight.w600,
+              color: _textColor(context, isDark)),
+        ),
+      ),
+    );
+  }
 
   Widget _reasoningCard(
       BuildContext context, int index, String text, bool isDark) {
@@ -537,9 +563,11 @@ extension _AgentWorkspaceChat on _AgentWorkspaceViewState {
             minLines: 1,
             maxLines: 5,
             style: GoogleFonts.plusJakartaSans(fontSize: 13.5, height: 1.4),
+            onSubmitted: (_) => _submitPrompt(),
             decoration: InputDecoration(
               hintText:
-                  'Describe a task — e.g. "add a settings screen with dark mode toggle". @ to mention files…',
+                  'Describe a task — e.g. "add a settings screen". @ files, '
+                  '/ commands, ! shell…',
               hintStyle: GoogleFonts.plusJakartaSans(
                   fontSize: 12.5, color: Theme.of(context).hintColor),
               filled: true,
@@ -639,8 +667,7 @@ extension _AgentWorkspaceChat on _AgentWorkspaceViewState {
                       if (controller.running.value) {
                         controller.cancel();
                       } else {
-                        controller.prompt.value = _promptCtrl.text;
-                        controller.run();
+                        _submitPrompt();
                       }
                     },
                   )),
@@ -659,6 +686,54 @@ extension _AgentWorkspaceChat on _AgentWorkspaceViewState {
         ],
       ),
     );
+  }
+
+  /// One entry point for every composer submission: plain prompts go to
+  /// the agent, `!cmd` goes to the live project terminal, `/cmd` runs a
+  /// workspace command (Claude-Code / OpenCode parity).
+  Future<void> _submitPrompt() async {
+    final text = _promptCtrl.text.trim();
+    if (text.isEmpty || controller.running.value) return;
+
+    if (text.startsWith('!')) {
+      final cmd = text.substring(1).trim();
+      _promptCtrl.clear();
+      controller.prompt.value = '';
+      if (cmd.isEmpty) return;
+      controller.events.add(AgentEvent.user(text));
+      _runInTerminal(cmd);
+      return;
+    }
+
+    if (text.startsWith('/')) {
+      final lower = text.toLowerCase();
+      if (lower.startsWith('/model')) {
+        _promptCtrl.clear();
+        controller.prompt.value = '';
+        showModelSwitcherSheet(context);
+        return;
+      }
+      if (lower.startsWith('/terminal ')) {
+        final cmd = text.substring('/terminal '.length).trim();
+        _promptCtrl.clear();
+        controller.prompt.value = '';
+        if (cmd.isNotEmpty) {
+          controller.events.add(AgentEvent.user(text));
+          _runInTerminal(cmd);
+        }
+        return;
+      }
+      final handled = await controller.handleSlashCommand(text);
+      if (handled) {
+        _promptCtrl.clear();
+        controller.prompt.value = '';
+        _scrollToBottom();
+      }
+      return;
+    }
+
+    controller.prompt.value = text;
+    await controller.run();
   }
 
   /// Label for the workspace model pill (same shape as the chat

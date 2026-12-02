@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 
 import '../cloud_provider.dart';
+import '../../agent/agent_types.dart';
 import '../../hive_service.dart';
 import '../../mcp/mcp_registry_service.dart';
 import '../../tools/tool_interface.dart';
@@ -186,6 +187,200 @@ class AnthropicProvider extends CloudProvider {
     } catch (e) {
       return 'Tool $name failed: $e';
     }
+  }
+
+  @override
+  bool get supportsToolCalling => true;
+
+  static Map<String, dynamic> _parseArgs(dynamic raw) {
+    if (raw is Map) return Map<String, dynamic>.from(raw);
+    final text = raw?.toString().trim() ?? '';
+    if (text.isEmpty) return {};
+    try {
+      final decoded = jsonDecode(text);
+      if (decoded is Map) return Map<String, dynamic>.from(decoded);
+    } catch (_) {}
+    return {};
+  }
+
+  /// Convert OpenAI-protocol messages (what [AgentMemory] emits) into
+  /// Anthropic's content-block format. Tool results become `tool_result`
+  /// blocks grouped into one user turn; assistant tool calls become
+  /// `tool_use` blocks. Pure — unit tested.
+  static ({List<Map<String, dynamic>> messages, String? system})
+      toAnthropicMessages(
+    List<Map<String, dynamic>> messages,
+    String? imageBase64,
+  ) {
+    final out = <Map<String, dynamic>>[];
+    final systemParts = <String>[];
+    var lastWasToolResults = false;
+
+    for (var i = 0; i < messages.length; i++) {
+      final m = messages[i];
+      final role = m['role']?.toString() ?? 'user';
+      if (role == 'system') {
+        final text = m['content']?.toString() ?? '';
+        if (text.trim().isNotEmpty) systemParts.add(text);
+        continue;
+      }
+
+      if (role == 'tool') {
+        final block = <String, dynamic>{
+          'type': 'tool_result',
+          'tool_use_id': m['tool_call_id']?.toString() ?? '',
+          'content': m['content']?.toString() ?? '',
+        };
+        if (lastWasToolResults &&
+            out.isNotEmpty &&
+            out.last['role'] == 'user') {
+          final content = out.last['content'];
+          if (content is List) content.add(block);
+        } else {
+          out.add({
+            'role': 'user',
+            'content': [block],
+          });
+          lastWasToolResults = true;
+        }
+        continue;
+      }
+      lastWasToolResults = false;
+
+      if (role == 'assistant') {
+        final content = <Map<String, dynamic>>[];
+        final text = m['content']?.toString() ?? '';
+        if (text.isNotEmpty) {
+          content.add({'type': 'text', 'text': text});
+        }
+        final calls = m['tool_calls'];
+        if (calls is List) {
+          for (final c in calls) {
+            if (c is! Map) continue;
+            final fn = c['function'] is Map ? c['function'] as Map : const {};
+            content.add({
+              'type': 'tool_use',
+              'id': c['id']?.toString() ?? '',
+              'name': fn['name']?.toString() ?? '',
+              'input': _parseArgs(fn['arguments']),
+            });
+          }
+        }
+        if (content.isEmpty) content.add({'type': 'text', 'text': ''});
+        out.add({'role': 'assistant', 'content': content});
+        continue;
+      }
+
+      final content = <Map<String, dynamic>>[];
+      final image = imageBase64?.trim() ?? '';
+      if (image.isNotEmpty && i == messages.length - 1) {
+        content.add({
+          'type': 'image',
+          'source': {
+            'type': 'base64',
+            'media_type': 'image/jpeg',
+            'data': image,
+          },
+        });
+      }
+      content.add({'type': 'text', 'text': m['content']?.toString() ?? ''});
+      out.add({'role': 'user', 'content': content});
+    }
+
+    // Anthropic requires the first turn to be a user message.
+    if (out.isNotEmpty && out.first['role'] == 'assistant') {
+      out.insert(0, {
+        'role': 'user',
+        'content': [
+          {'type': 'text', 'text': '(continue)'}
+        ],
+      });
+    }
+    return (
+      messages: out,
+      system: systemParts.isEmpty ? null : systemParts.join('\n\n'),
+    );
+  }
+
+  /// OpenAI function schemas → Anthropic tool definitions. Pure.
+  static List<Map<String, dynamic>> toAnthropicTools(
+      List<Map<String, dynamic>> tools) {
+    final out = <Map<String, dynamic>>[];
+    for (final t in tools) {
+      final fn = t['function'];
+      if (fn is! Map) continue;
+      final name = fn['name']?.toString() ?? '';
+      if (name.isEmpty) continue;
+      out.add({
+        'name': name,
+        'description': fn['description']?.toString() ?? '',
+        'input_schema': fn['parameters'] ??
+            {
+              'type': 'object',
+              'properties': <String, dynamic>{},
+            },
+      });
+    }
+    return out;
+  }
+
+  @override
+  Future<AgentLlmResponse> sendAgentMessage({
+    required List<Map<String, dynamic>> messages,
+    required String apiKey,
+    required String model,
+    List<Map<String, dynamic>>? tools,
+    String? imageBase64,
+    double? temperature,
+    int? maxTokens,
+  }) async {
+    final converted = toAnthropicMessages(messages, imageBase64);
+    final anthropicTools =
+        tools == null ? const <Map<String, dynamic>>[] : toAnthropicTools(tools);
+    final body = <String, dynamic>{
+      'model': model,
+      'messages': converted.messages,
+      'max_tokens': maxTokens ?? 8192,
+      if (converted.system != null) 'system': converted.system,
+      if (anthropicTools.isNotEmpty) 'tools': anthropicTools,
+    };
+    final cloudTemp = clampCloudTemperature(temperature);
+    if (cloudTemp != null) body['temperature'] = cloudTemp;
+
+    final response = await http
+        .post(
+          Uri.parse(endpoint),
+          headers: {
+            ...buildAuthHeaders(apiKey),
+            'Content-Type': 'application/json',
+          },
+          body: jsonEncode(body),
+        )
+        .timeout(const Duration(minutes: 3));
+
+    if (response.statusCode != 200) {
+      throw Exception(
+          'Anthropic agent API error: ${response.statusCode} ${response.body}');
+    }
+
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    final content = data['content'] as List? ?? const [];
+    final text = content
+        .whereType<Map>()
+        .where((b) => b['type'] == 'text')
+        .map((b) => b['text']?.toString() ?? '')
+        .join('\n');
+    final calls = <AgentToolCall>[];
+    for (final block in content) {
+      if (block is! Map || block['type'] != 'tool_use') continue;
+      calls.add(AgentToolCall(
+        id: block['id']?.toString() ??
+            'toolu_${DateTime.now().microsecondsSinceEpoch}_${calls.length}',
+        name: block['name']?.toString() ?? '',
+        args: _parseArgs(block['input']),
+      ));
+    }
+    return AgentLlmResponse(text: text, toolCalls: calls);
   }
 
   @override

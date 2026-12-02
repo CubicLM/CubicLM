@@ -46,6 +46,43 @@ void main() {
       expect(llmCalls, 2);
     });
 
+    test('second LLM call sees matching assistant tool_calls + tool result',
+        () async {
+      final seen = <List<Map<String, dynamic>>>[];
+      var calls = 0;
+      final loop = AgentLoop(
+        memory: AgentMemory(),
+        llmCall: (messages, _) async {
+          seen.add(messages);
+          calls++;
+          if (calls == 1) {
+            return const AgentLlmResponse(
+              toolCalls: [
+                AgentToolCall(
+                    id: 'call_9',
+                    name: 'read_file',
+                    args: {'path': 'a.txt'}),
+              ],
+            );
+          }
+          return const AgentLlmResponse(text: 'ok');
+        },
+        execTool: (_, __) async =>
+            const AgentToolOutcome(output: 'contents'),
+      );
+      await loop.run('go').toList();
+
+      expect(seen, hasLength(2));
+      final second = seen.last;
+      final assistant =
+          second.firstWhere((m) => m['role'] == 'assistant');
+      final tool = second.firstWhere((m) => m['role'] == 'tool');
+      final callsJson = (assistant['tool_calls'] as List).cast<Map>();
+      expect(callsJson.single['id'], 'call_9');
+      expect(tool['tool_call_id'], callsJson.single['id']);
+      expect(tool['content'], 'contents');
+    });
+
     test('plain answer completes without tools', () async {
       final loop = AgentLoop(
         memory: AgentMemory(),

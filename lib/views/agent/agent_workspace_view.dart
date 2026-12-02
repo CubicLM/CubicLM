@@ -20,6 +20,7 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../controllers/agent_runner_controller.dart';
 import '../../controllers/file_watcher_controller.dart';
@@ -29,13 +30,16 @@ import '../../services/agent/agent_types.dart';
 import '../../services/agent_workspace.dart';
 import '../../services/diff/lcs_diff.dart';
 import '../../services/inference_service.dart';
+import '../../services/sandbox/sandbox_manager.dart';
 import '../../services/tools/todo_tools.dart';
 import '../../services/workspace/file_watcher.dart';
 import '../../theme/design_tokens.dart';
+import '../../utils/app_snackbar.dart';
 import '../../widgets/app_ui.dart';
 import '../../widgets/attachment_preview.dart';
 import '../../widgets/model_switcher_sheet.dart';
 import '../chat/template_sheets.dart' show showAddToChatSheet;
+import 'agent_terminal_pane.dart';
 import 'diff_viewer.dart';
 
 part 'agent_workspace_chat.dart';
@@ -62,12 +66,22 @@ class _AgentWorkspaceViewState extends State<AgentWorkspaceView>
   late final TabController _tabs;
   final _promptCtrl = TextEditingController();
   final _promptFocus = FocusNode();
-  final _termCtrl = TextEditingController();
   final _chatScroll = ScrollController();
   final _expandedFolders = <String>{}.obs;
   final _expandedTools = <int>{}.obs;
   final _expandedReasoning = <int>{}.obs;
   String? _openFile;
+
+  // ── Embedded project terminal (real PTY, per-project session) ────
+  final _termHandle = AgentTerminalHandle();
+  String? _termCwd;
+  String? _termCwdProject;
+
+  // ── File editor (write access inside the jail) ───────────────────
+  bool _editing = false;
+  String? _editPath;
+  final _editCtrl = TextEditingController();
+  bool _editDirty = false;
 
   bool get isWide => Get.width >= 840;
 
@@ -91,7 +105,11 @@ class _AgentWorkspaceViewState extends State<AgentWorkspaceView>
       _expandedFolders.clear();
       _openFile = null;
       controller.openFile.value = null;
-      _clearTerm();
+      _editing = false;
+      _editPath = null;
+      _editDirty = false;
+      _termCwd = null;
+      _termCwdProject = null;
       _scrollToBottom();
     });
     ever(controller.events, (_) => _scrollToBottom());
@@ -112,7 +130,7 @@ class _AgentWorkspaceViewState extends State<AgentWorkspaceView>
     _tabs.dispose();
     _promptCtrl.dispose();
     _promptFocus.dispose();
-    _termCtrl.dispose();
+    _editCtrl.dispose();
     _chatScroll.dispose();
     super.dispose();
   }
@@ -179,6 +197,7 @@ class _AgentWorkspaceViewState extends State<AgentWorkspaceView>
                     child: Column(
                       children: [
                         _tabStrip(context, isDark),
+                        _statusBar(context, isDark),
                         Expanded(
                           child: TabBarView(
                             controller: _tabs,
@@ -197,6 +216,7 @@ class _AgentWorkspaceViewState extends State<AgentWorkspaceView>
             : Column(
                 children: [
                   _tabStrip(context, isDark),
+                  _statusBar(context, isDark),
                   Expanded(
                     child: TabBarView(
                       controller: _tabs,
@@ -241,6 +261,80 @@ class _AgentWorkspaceViewState extends State<AgentWorkspaceView>
   }
 
   // ── Sidebar (desktop) ────────────────────────────────────────────
+
+  /// Thin status line under the tabs: where commands run, which project,
+  /// and how many files the last run touched. Gives the workspace the
+  /// at-a-glance context a desktop coding agent has.
+  Widget _statusBar(BuildContext context, bool isDark) {
+    return Obx(() {
+      final pid = controller.projectId.value;
+      AgentProject? project;
+      try {
+        if (pid != null && Get.isRegistered<AgentWorkspaceService>()) {
+          project = Get.find<AgentWorkspaceService>()
+              .projects
+              .firstWhereOrNull((p) => p.id == pid);
+        }
+      } catch (_) {}
+      var backend = 'host shell';
+      try {
+        if (Get.isRegistered<SandboxManager>()) {
+          backend = Get.find<SandboxManager>().activeBackendName.value;
+        }
+      } catch (_) {}
+      final changed = controller.changedFiles.length;
+      final muted = isDark ? const Color(0xFF8A8A96) : const Color(0xFF6B7280);
+      return Container(
+        height: 26,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF101014) : const Color(0xFFF2F2F6),
+          border: Border(
+            bottom: BorderSide(
+                color: isDark ? Colors.white10 : Dt.hairline),
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: controller.running.value
+                    ? Colors.orange
+                    : Colors.green.withValues(alpha: 0.8),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                '${controller.running.value ? 'working' : backend}'
+                '${project == null ? '' : ' · ${project.framework}'}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.firaCode(fontSize: 10, color: muted),
+              ),
+            ),
+            const Spacer(),
+            if (changed > 0)
+              Padding(
+                padding: const EdgeInsets.only(right: 10),
+                child: Text(
+                  '$changed changed',
+                  style: GoogleFonts.firaCode(
+                      fontSize: 10, color: Dt.accent),
+                ),
+              ),
+            Text(
+              '/help · !cmd',
+              style: GoogleFonts.firaCode(fontSize: 10, color: muted),
+            ),
+          ],
+        ),
+      );
+    });
+  }
 
   Widget _sidebar(BuildContext context, bool isDark) {
     return SingleChildScrollView(

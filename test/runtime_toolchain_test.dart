@@ -28,6 +28,27 @@ void main() {
       );
     });
 
+    test('every published bundle ships an embedded SHA-256', () {
+      // Pinned from the runtime-2026.09 release sidecars: verification
+      // must work offline instead of relying on a fetched .sha256.
+      for (final stack in ToolchainCatalog.stacks()) {
+        for (final bundle in stack.bundles) {
+          expect(bundle.hasEmbeddedChecksum, isTrue,
+              reason: '${bundle.fileName} has no pinned checksum');
+          expect(bundle.sha256, matches(RegExp(r'^[0-9a-f]{64}$')));
+        }
+      }
+    });
+
+    test('host probes cover every stack (desktop mode)', () {
+      for (final stack in ToolchainCatalog.stacks()) {
+        expect(ToolchainCatalog.hostProbes[stack.id], isNotEmpty,
+            reason: '${stack.id.name} has no host probe');
+      }
+      expect(ToolchainCatalog.hostProbes[ToolchainId.node], contains('node'));
+      expect(ToolchainCatalog.hostProbes[ToolchainId.php], contains('php'));
+    });
+
     test('safeJoin blocks escapes, allows normal entries', () {
       expect(ToolchainCatalog.safeJoin('/r', 'usr/bin/bash'),
           '/r/usr/bin/bash');

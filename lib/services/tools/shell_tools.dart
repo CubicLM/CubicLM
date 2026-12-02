@@ -36,7 +36,7 @@ class RunCommandTool extends Tool implements RiskAwareTool {
           'timeout_seconds': {
             'type': 'integer',
             'description':
-                'Maximum seconds to wait for the command. Default: 30. Max: 300.',
+                'Maximum seconds to wait for the command. Default: 120. Max: 300.',
           },
         },
         'required': ['command'],
@@ -67,7 +67,8 @@ class RunCommandTool extends Tool implements RiskAwareTool {
       return ToolResult.error('Command is required.');
     }
 
-    final timeout = ((args['timeout_seconds'] as num?) ?? 30).toInt().clamp(1, 300);
+    final timeout =
+        ((args['timeout_seconds'] as num?) ?? 120).toInt().clamp(1, 300);
 
     // Dangerous command detection (shared with the terminal + sandbox).
     final verdict = SandboxService.classifyCommand(command);

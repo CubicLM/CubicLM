@@ -4,6 +4,8 @@
 /// Pure Dart — no Flutter dependencies, fully unit-testable.
 library;
 
+import 'dart:convert';
+
 /// A tool call requested by the LLM.
 class AgentToolCall {
   final String id;
@@ -93,6 +95,7 @@ class AgentConfig {
 
 /// Kinds of agent-loop events streamed to the UI.
 enum AgentEventKind {
+  user,
   text,
   reasoning,
   toolStarted,
@@ -134,6 +137,14 @@ class AgentEvent {
     this.maxIterations = false,
     required this.timestampMs,
   });
+
+  /// Echo of the user's turn, so a continued chat shows the full
+  /// conversation instead of only the newest answer.
+  factory AgentEvent.user(String text) => AgentEvent(
+        kind: AgentEventKind.user,
+        text: text,
+        timestampMs: DateTime.now().millisecondsSinceEpoch,
+      );
 
   factory AgentEvent.text(String text) => AgentEvent(
         kind: AgentEventKind.text,
@@ -204,12 +215,45 @@ class AgentMessage {
   final String? toolCallId;
   final String? toolName;
 
+  /// Tool calls requested by an assistant message. Carried through the
+  /// context window so cloud providers can match `tool` results to the
+  /// exact `tool_call_id` the model asked for.
+  final List<AgentToolCall> toolCalls;
+
   const AgentMessage({
     required this.role,
     required this.content,
     this.toolCallId,
     this.toolName,
+    this.toolCalls = const [],
   });
 
-  Map<String, String> toMap() => {'role': role, 'content': content};
+  /// OpenAI chat-completions message shape (also the canonical internal
+  /// shape every cloud provider converts from).
+  Map<String, dynamic> toMap() => {
+        'role': role,
+        'content': content,
+        if (role == 'tool' && (toolCallId?.isNotEmpty ?? false))
+          'tool_call_id': toolCallId,
+        if (role == 'assistant' && toolCalls.isNotEmpty)
+          'tool_calls': [
+            for (final call in toolCalls)
+              {
+                'id': call.id,
+                'type': 'function',
+                'function': {
+                  'name': call.name,
+                  'arguments': _encodeArgs(call.args),
+                },
+              },
+          ],
+      };
+
+  static String _encodeArgs(Map<String, dynamic> args) {
+    try {
+      return const JsonEncoder().convert(args);
+    } catch (_) {
+      return '{}';
+    }
+  }
 }

@@ -27,6 +27,21 @@ class AgentMemory {
     list.add(AgentMessage(role: role, content: content));
   }
 
+  /// Append an assistant turn, preserving the tool calls it requested so
+  /// the next request can pair them with their `tool` results.
+  void addAssistant(
+    String sessionId,
+    String content, {
+    List<AgentToolCall> toolCalls = const [],
+  }) {
+    final list = _sessions.putIfAbsent(sessionId, () => []);
+    list.add(AgentMessage(
+      role: 'assistant',
+      content: content,
+      toolCalls: toolCalls,
+    ));
+  }
+
   /// Append a tool result (stored as a `tool` message, rendered for the
   /// next LLM call with its call id + name for traceability).
   void addToolResult(
@@ -43,7 +58,7 @@ class AgentMemory {
     }
     list.add(AgentMessage(
       role: 'tool',
-      content: 'Result of $toolName ($toolCallId):\n$capped',
+      content: capped,
       toolCallId: toolCallId,
       toolName: toolName,
     ));
@@ -55,9 +70,10 @@ class AgentMemory {
   /// Build the budgeted context for the next LLM call.
   ///
   /// Keeps the first user message plus the newest messages that fit inside
-  /// [maxChars]. Tool messages are mapped to `user` role (most chat APIs
-  /// only accept user/assistant/system).
-  List<Map<String, String>> getContext(String sessionId,
+  /// [maxChars]. Emits OpenAI-protocol messages (assistant `tool_calls` +
+  /// `tool` results with matching ids) so multi-turn tool use survives the
+  /// window trim. Pure Dart.
+  List<Map<String, dynamic>> getContext(String sessionId,
       {int maxChars = 60000}) {
     final all = _sessions[sessionId] ?? const <AgentMessage>[];
     if (all.isEmpty) return const [];
@@ -66,12 +82,26 @@ class AgentMemory {
     final picked = <AgentMessage>[];
     for (var i = all.length - 1; i >= 0; i--) {
       final m = all[i];
-      final cost = m.content.length;
+      final cost = _cost(m);
       if (picked.isNotEmpty && used + cost > maxChars) break;
       picked.add(m);
       used += cost;
       if (used >= maxChars) break;
     }
+
+    // A tool result without the assistant message that requested it is an
+    // invalid provider request. Walk back to the owning assistant turn.
+    if (picked.isNotEmpty && picked.last.role == 'tool') {
+      final oldest = all.indexOf(picked.last);
+      for (var j = oldest - 1; j >= 0; j--) {
+        if (all[j].role == 'assistant' && all[j].toolCalls.isNotEmpty) {
+          picked.add(all[j]);
+          break;
+        }
+        if (all[j].role != 'tool') break;
+      }
+    }
+
     final ordered = picked.reversed.toList();
 
     // Always keep the task (first user message) when trimming dropped it.
@@ -82,13 +112,21 @@ class AgentMemory {
       ordered.insert(0, firstUser);
     }
 
-    return [
-      for (final m in ordered)
-        {
-          'role': m.role == 'assistant' ? 'assistant' : 'user',
-          'content': m.content,
-        }
-    ];
+    // Never start a request with an orphaned tool result.
+    while (ordered.isNotEmpty && ordered.first.role == 'tool') {
+      ordered.removeAt(0);
+    }
+
+    return [for (final m in ordered) m.toMap()];
+  }
+
+  /// Rough context cost: text plus a small allowance for tool-call JSON.
+  static int _cost(AgentMessage m) {
+    var cost = m.content.length;
+    for (final call in m.toolCalls) {
+      cost += 48 + call.id.length + call.name.length;
+    }
+    return cost;
   }
 
   AgentMessage? _firstUser(List<AgentMessage> all) {

@@ -114,7 +114,7 @@ class CheckpointManager extends GetxService {
     final out = <String, String>{};
     try {
       final dir = await ws.dirFor(projectId);
-      for (final path in await ws.listFiles(projectId)) {
+      for (final path in await ws.listFiles(projectId, includeHidden: true)) {
         try {
           out[path] = await sha256File(File('${dir.path}/$path'));
         } catch (_) {}

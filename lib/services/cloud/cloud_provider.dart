@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+import '../agent/agent_types.dart';
+
 /// Clamp sampling temperature to the 0.0–1.0 range every cloud API accepts.
 ///
 /// The in-app temperature slider goes to 2.0 (valid for local llama
@@ -68,6 +70,43 @@ abstract class CloudProvider {
     double? temperature,
     int? maxTokens,
   });
+
+  /// Whether this provider supports native function/tool calling.
+  bool get supportsToolCalling => false;
+
+  /// One tool-calling turn for the agent loop.
+  ///
+  /// [messages] use the OpenAI chat-completions shape. [tools] are
+  /// OpenAI-format function schemas. Implementations must NOT execute
+  /// tools — return the requested calls and let the agent loop dispatch
+  /// them (approval, tracing, checkpoints live there).
+  ///
+  /// Default: plain text turn for providers without native tool support.
+  Future<AgentLlmResponse> sendAgentMessage({
+    required List<Map<String, dynamic>> messages,
+    required String apiKey,
+    required String model,
+    List<Map<String, dynamic>>? tools,
+    String? imageBase64,
+    double? temperature,
+    int? maxTokens,
+  }) async {
+    final text = await sendMessage(
+      messages: [
+        for (final m in messages)
+          {
+            'role': m['role']?.toString() ?? 'user',
+            'content': m['content']?.toString() ?? '',
+          }
+      ],
+      apiKey: apiKey,
+      model: model,
+      imageBase64: imageBase64,
+      temperature: temperature,
+      maxTokens: maxTokens,
+    );
+    return AgentLlmResponse(text: text);
+  }
 
   /// Send a streaming chat completion request.
   ///

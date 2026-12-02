@@ -53,8 +53,10 @@ class WorkspaceManager extends GetxService {
   /// Copy an external directory into a new agent project.
   ///
   /// Used by SAF / folder-picker flows: the picker grants access, Dart
-  /// copies the tree into the sandboxed workspace. Returns the project,
-  /// or null when the source is unreadable.
+  /// copies the tree into the sandboxed workspace. Copies every file as
+  /// raw bytes (so images, fonts, archives and non-UTF-8 sources survive),
+  /// skips VCS/dependency/build output, and never follows symlinks.
+  /// Returns the project, or null when the source is unreadable.
   Future<AgentProject?> importExternalDirectory(
     String sourceDirPath,
     String name,
@@ -65,36 +67,85 @@ class WorkspaceManager extends GetxService {
     try {
       if (!await src.exists()) return null;
       final project = await ws.createProject(name, 'Imported');
-      final dst = await ws.dirFor(project.id);
-      var count = 0;
-      await for (final entity in src.list(recursive: true, followLinks: false)) {
-        if (count >= AgentWorkspaceService.maxFiles) break;
+      final srcRoot = src.absolute.path
+          .replaceAll('\\', '/')
+          .replaceAll(RegExp(r'/+$'), '');
+      var copied = 0;
+      var totalBytes = 0;
+
+      await for (final entity
+          in src.list(recursive: true, followLinks: false)) {
+        if (copied >= AgentWorkspaceService.maxImportFiles) break;
         // Never follow or copy symlinks (canonical-path parity).
         try {
           if (FileSystemEntity.isLinkSync(entity.path)) continue;
         } catch (_) {
           continue;
         }
-        final rel = entity.path
-            .substring(src.path.length)
-            .replaceAll('\\', '/')
-            .replaceAll(RegExp(r'^/+'), '');
-        if (rel.isEmpty || rel.startsWith('.')) continue;
+        if (entity is! File) continue;
+
+        final full = entity.absolute.path.replaceAll('\\', '/');
+        if (!full.startsWith('$srcRoot/')) continue;
+        final rel = full.substring(srcRoot.length + 1);
+        if (rel.isEmpty || _skipImportPath(rel)) continue;
+
         try {
-          if (entity is File) {
-            final content = await entity.readAsString();
-            final err = await ws.writeFile(project.id, rel, content);
-            if (err == null) count++;
+          final size = await entity.length();
+          if (size > AgentWorkspaceService.maxBinaryFileBytes) {
+            continue;
           }
-        } catch (_) {}
+          if (totalBytes + size >
+              AgentWorkspaceService.maxProjectBytes) {
+            break;
+          }
+          final bytes = await entity.readAsBytes();
+          final err = await ws.importFileBytes(project.id, rel, bytes);
+          if (err == null) {
+            copied++;
+            totalBytes += bytes.length;
+          }
+        } catch (_) {
+          // Unreadable file — skip it, keep the rest of the import.
+        }
       }
-      await ws.saveCheckpoint(project.id, label: 'Imported $count files');
-      // Touch the destination so linters see the use.
-      await dst.exists();
+
+      // No import checkpoint: the agent's pre-run checkpoint captures the
+      // imported state, and duplicating a multi-GB tree wastes storage.
+      await ws.touch(project.id);
       return project;
     } catch (_) {
       return null;
     }
+  }
+
+  /// Directories that never belong in an imported source workspace.
+  static const _importSkipPrefixes = [
+    '.git/',
+    '.dart_tool/',
+    '.gradle/',
+    '.idea/',
+    '.vs/',
+    '.checkpoints/',
+    'node_modules/',
+    'build/',
+    'dist/',
+    '.next/',
+    '.nuxt/',
+    'pods/',
+    '__pycache__/',
+    'target/',
+    'vendor/',
+  ];
+
+  static bool _skipImportPath(String rel) {
+    final lower = rel.toLowerCase();
+    for (final prefix in _importSkipPrefixes) {
+      if (lower == prefix.substring(0, prefix.length - 1) ||
+          lower.startsWith(prefix)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   CheckpointManager? get checkpoints =>

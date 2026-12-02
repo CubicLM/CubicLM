@@ -79,16 +79,26 @@ class RuntimeInstaller extends GetxService {
   /// Observable status per stack id.
   final statuses = <ToolchainId, StackStatus>{}.obs;
 
+  /// Host-mode toolchains found on PATH (desktop). Maps a stack to the
+  /// version line it reported, e.g. `v22.11.0`.
+  final hostVersions = <ToolchainId, String>{}.obs;
+
   /// Overall busy flag (one install at a time, like the CLI queue).
   final busy = false.obs;
 
   String _root = '';
   bool _cancelRequested = false;
 
+  /// True on Windows/macOS/Linux — the PRoot rootfs cannot run there,
+  /// so stacks are satisfied by system toolchains instead.
+  static bool get hostModeSupported =>
+      !kIsWeb && !Platform.isAndroid;
+
   Future<RuntimeInstaller> init() async {
     for (final s in ToolchainCatalog.stacks()) {
       statuses[s.id] = const StackStatus();
     }
+    await detectHost();
     await refresh();
     await _reportRuntimeRoot();
     return this;
@@ -144,7 +154,9 @@ class RuntimeInstaller extends GetxService {
     try {
       await _runtimeRoot;
       for (final s in ToolchainCatalog.stacks()) {
-        final ready = await _isStackReady(s.id);
+        final installed = await _isStackReady(s.id);
+        final host = hostVersions[s.id];
+        final ready = installed || host != null;
         final cur = statuses[s.id] ?? const StackStatus();
         // Never clobber an in-flight state.
         if (cur.state == ToolchainState.downloading ||
@@ -154,11 +166,60 @@ class RuntimeInstaller extends GetxService {
         }
         statuses[s.id] = cur.copyWith(
           state: ready ? ToolchainState.ready : ToolchainState.notInstalled,
+          line: host != null ? 'Host toolchain: $host' : cur.line,
           error: null,
         );
       }
     } catch (_) {}
   }
+
+  /// Probe the host PATH for desktop toolchains (Windows/macOS/Linux).
+  /// The PRoot rootfs is ARM64-only, so on desktop the stacks are
+  /// satisfied by what is already installed — no download involved.
+  Future<void> detectHost() async {
+    if (!hostModeSupported) return;
+    final found = <ToolchainId, String>{};
+    for (final entry in ToolchainCatalog.hostProbes.entries) {
+      final version = await _probeFirst(entry.value);
+      if (version == null) continue;
+      final extras = <String>[];
+      for (final companion
+          in ToolchainCatalog.hostCompanions[entry.key] ?? const <String>[]) {
+        final v = await _probeBinary(companion);
+        if (v != null) extras.add('$companion ${_short(v)}');
+      }
+      found[entry.key] =
+          extras.isEmpty ? version : '$version · ${extras.join(' · ')}';
+    }
+    hostVersions.assignAll(found);
+  }
+
+  Future<String?> _probeFirst(List<String> bins) async {
+    for (final bin in bins) {
+      final v = await _probeBinary(bin);
+      if (v != null) return v;
+    }
+    return null;
+  }
+
+  Future<String?> _probeBinary(String bin) async {
+    try {
+      final r = await Process.run(
+        bin,
+        ['--version'],
+        runInShell: true,
+      ).timeout(const Duration(seconds: 6));
+      final out = '${r.stdout}\n${r.stderr}'.trim();
+      if (out.isEmpty) return r.exitCode == 0 ? bin : null;
+      final first = out.split('\n').first.trim();
+      return first.isEmpty ? bin : _short(first);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String _short(String line) =>
+      line.length > 46 ? '${line.substring(0, 46)}…' : line;
 
   Future<bool> _isStackReady(ToolchainId id) async {
     try {
@@ -190,6 +251,15 @@ class RuntimeInstaller extends GetxService {
     if (kIsWeb) {
       return ['Toolchain install needs Android or desktop.'];
     }
+    if (hostModeSupported) {
+      // Desktop never downloads the ARM64 rootfs; it uses PATH tools.
+      if (hostVersions[id] != null) return warnings;
+      return [
+        'Desktop uses your system toolchain instead of the ARM64 bundle. '
+            '${_hostHint(id)} was not found on PATH — install it with your '
+            'package manager, then reopen this page.',
+      ];
+    }
     if (id == ToolchainId.core && !Platform.isAndroid) {
       warnings.add('Core Ubuntu runtime needs Android (PRoot).');
     }
@@ -205,6 +275,15 @@ class RuntimeInstaller extends GetxService {
     }
     return warnings;
   }
+
+  String _hostHint(ToolchainId id) => switch (id) {
+        ToolchainId.core => 'bash',
+        ToolchainId.node => 'Node.js',
+        ToolchainId.python => 'Python 3',
+        ToolchainId.android => 'a JDK (javac)',
+        ToolchainId.cpp => 'GCC/Clang',
+        ToolchainId.php => 'PHP',
+      };
 
   Future<String> _androidAbi() async {
     try {

@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 
 import '../cloud_provider.dart';
+import '../../agent/agent_types.dart';
 import '../../hive_service.dart';
 import '../../mcp/mcp_registry_service.dart';
 import '../../tools/tool_interface.dart';
@@ -378,6 +379,106 @@ abstract class OpenAICompatibleProvider extends CloudProvider {
     // The follow-up itself can come back content-empty while the first
     // turn carried reasoning — preserve it instead of blank.
     return withReasoningFallback(finalText, pickReasoning(firstMessage));
+  }
+
+  @override
+  bool get supportsToolCalling => true;
+
+  /// Parse a tool call's JSON arguments. Invalid JSON → `{}` (the tool then
+  /// reports its own missing-argument error instead of crashing the loop).
+  static Map<String, dynamic> parseToolArguments(String raw) {
+    final text = raw.trim();
+    if (text.isEmpty) return {};
+    try {
+      final decoded = jsonDecode(text);
+      if (decoded is Map) return Map<String, dynamic>.from(decoded);
+    } catch (_) {}
+    return {};
+  }
+
+  /// Deep-ish copy of OpenAI-protocol messages with an optional image
+  /// attached to the last user turn. Pure — unit tested.
+  static List<Map<String, dynamic>> agentMessagesWithImage(
+    List<Map<String, dynamic>> messages,
+    String? imageBase64,
+  ) {
+    final out = <Map<String, dynamic>>[
+      for (final m in messages) Map<String, dynamic>.from(m),
+    ];
+    final image = imageBase64?.trim() ?? '';
+    if (image.isEmpty) return out;
+    for (var i = out.length - 1; i >= 0; i--) {
+      if (out[i]['role'] != 'user') continue;
+      final text = out[i]['content']?.toString() ?? '';
+      out[i]['content'] = [
+        {'type': 'text', 'text': text},
+        {
+          'type': 'image_url',
+          'image_url': {'url': 'data:image/jpeg;base64,$image'},
+        },
+      ];
+      break;
+    }
+    return out;
+  }
+
+  @override
+  Future<AgentLlmResponse> sendAgentMessage({
+    required List<Map<String, dynamic>> messages,
+    required String apiKey,
+    required String model,
+    List<Map<String, dynamic>>? tools,
+    String? imageBase64,
+    double? temperature,
+    int? maxTokens,
+  }) async {
+    final hasTools = tools != null && tools.isNotEmpty;
+    final body = <String, dynamic>{
+      'model': model,
+      'messages': agentMessagesWithImage(messages, imageBase64),
+      'stream': false,
+      if (hasTools) 'tools': tools,
+      if (hasTools) 'tool_choice': 'auto',
+      if (maxTokens != null) 'max_tokens': maxTokens,
+    };
+    final cloudTemp = clampCloudTemperature(temperature);
+    if (cloudTemp != null) body['temperature'] = cloudTemp;
+
+    final response = await http
+        .post(
+          Uri.parse(endpoint),
+          headers: {
+            ...buildAuthHeaders(apiKey),
+            'Content-Type': 'application/json',
+          },
+          body: jsonEncode(body),
+        )
+        .timeout(const Duration(minutes: 3));
+
+    if (response.statusCode != 200) {
+      throw Exception(
+          '${runtimeType.toString()} agent API error: ${response.statusCode} ${response.body}');
+    }
+
+    final data = jsonDecode(response.body);
+    final message =
+        data['choices'][0]['message'] as Map<String, dynamic>? ?? const {};
+    final normalized = normalizeToolCalls(
+        (message['tool_calls'] as List?) ?? const []);
+    return AgentLlmResponse(
+      text: message['content']?.toString() ?? '',
+      reasoning: pickReasoning(message) ?? '',
+      toolCalls: [
+        for (final call in normalized)
+          AgentToolCall(
+            id: call['id']?.toString() ?? '',
+            name: ((call['function'] as Map?)?['name'] ?? '').toString(),
+            args: parseToolArguments(
+              ((call['function'] as Map?)?['arguments'] ?? '{}').toString(),
+            ),
+          ),
+      ],
+    );
   }
 
   @override

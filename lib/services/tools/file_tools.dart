@@ -203,6 +203,10 @@ class ListFilesTool extends Tool {
     final relPath = (args['path'] as String? ?? '').trim();
     final recursive = args['recursive'] as bool? ?? false;
 
+    if (context.workspacePath.trim().isEmpty) {
+      return ToolResult.error('No workspace is open.');
+    }
+
     final dirPath = relPath.isEmpty
         ? context.workspacePath
         : _safePath(relPath, context.workspacePath);
@@ -284,6 +288,9 @@ class SearchCodeTool extends Tool {
     final include = args['include'] as String? ?? '';
 
     if (pattern.isEmpty) return ToolResult.error('Pattern is required.');
+    if (context.workspacePath.trim().isEmpty) {
+      return ToolResult.error('No workspace is open.');
+    }
 
     final searchDir = relPath.isEmpty
         ? context.workspacePath
@@ -342,6 +349,7 @@ class SearchCodeTool extends Tool {
 /// Validate and resolve a relative path against the workspace.
 /// Returns null if the path attempts traversal or is absolute.
 String? _safePath(String relativePath, String workspacePath) {
+  if (workspacePath.trim().isEmpty) return null; // fail closed
   if (relativePath.startsWith('/') || relativePath.contains(':')) {
     return null; // Absolute path rejected
   }
@@ -352,7 +360,10 @@ String? _safePath(String relativePath, String workspacePath) {
   final parts = sanitized.split('/').where((p) => p.isNotEmpty).toList();
   if (parts.isEmpty) return null;
 
-  return '$workspacePath${Platform.pathSeparator}${parts.join(Platform.pathSeparator)}';
+  final root = workspacePath
+      .replaceAll('\\', '/')
+      .replaceAll(RegExp(r'/+$'), '');
+  return '$root/${parts.join('/')}';
 }
 
 /// Get all built-in file tools.
