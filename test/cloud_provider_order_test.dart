@@ -262,6 +262,29 @@ void main() {
       expect(c.isConfigured('openrouter'), isFalse);
     });
 
+    test('Opper registered with its compat endpoints', () {
+      final opper = CloudProviderRegistry.getById('opper')!;
+      expect(opper.name, 'Opper');
+      expect(opper.endpoint, 'https://api.opper.ai/v3/compat/chat/completions');
+      expect(opper.supportsStreaming, isTrue);
+      expect(opper.getModelListCandidates('k').first,
+          'https://api.opper.ai/v3/compat/models');
+    });
+
+    test('Opper starts unkeyed with an isolated key and default model', () {
+      final c = makeController();
+      final s = Get.find<SettingsController>();
+      expect(c.apiKeyFor('opper'), isEmpty);
+      expect(c.isConfigured('opper'), isFalse);
+      expect(c.activeModelFor('opper'), 'claude-sonnet-4-6');
+      // Setting the Opper key touches no other provider.
+      s.opperKey.value = 'opper-test-key';
+      expect(c.apiKeyFor('opper'), 'opper-test-key');
+      expect(c.isConfigured('opper'), isTrue);
+      expect(c.isConfigured('openrouter'), isFalse);
+      expect(c.isConfigured('apinex'), isFalse);
+    });
+
     test('orderedProviders excludes unkeyed providers', () {
       final c = makeController();
       c.allProviders.clear();

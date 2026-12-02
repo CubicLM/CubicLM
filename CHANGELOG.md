@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **New cloud provider** - Opper (European AI gateway, OpenAI-compatible at `api.opper.ai/v3/compat`, bare pool IDs like `claude-sonnet-4-6`). 24 providers total.
+
 ## [1.19.0+29] - 2026-11-29
 
 ### Added

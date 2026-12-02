@@ -283,6 +283,9 @@ class CloudService extends GetxService {
       case 'apinex':
         key = AppConstants.keyApinexKey;
         break;
+      case 'opper':
+        key = AppConstants.keyOpperKey;
+        break;
       case 'openai':
         key = AppConstants.keyOpenaiKey;
         break;
@@ -360,6 +363,9 @@ class CloudService extends GetxService {
             'orcarouter/auto';
       case 'apinex':
         return _hive.getSetting(AppConstants.keyApinexModel) ?? 'gpt-4o';
+      case 'opper':
+        return _hive.getSetting(AppConstants.keyOpperModel) ??
+            'claude-sonnet-4-6';
       case 'custom':
         return _hive.getSetting(AppConstants.keyCustomCloudModel) ?? '';
       default:
