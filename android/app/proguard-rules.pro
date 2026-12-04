@@ -35,3 +35,15 @@
 # "Share failed" with no other symptom.
 -keep class dev.fluttercommunity.plus.share.** { *; }
 -keep class androidx.core.content.FileProvider { *; }
+
+# google_mlkit_text_recognition references the optional script-specific
+# recognizers (Chinese/Devanagari/Japanese/Korean); only the Latin model is
+# bundled, so R8 reports them as missing classes. Suppress the warnings.
+-dontwarn com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
+-dontwarn com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions$Builder
+-dontwarn com.google.mlkit.vision.text.devanagari.DevanagariTextRecognizerOptions
+-dontwarn com.google.mlkit.vision.text.devanagari.DevanagariTextRecognizerOptions$Builder
+-dontwarn com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
+-dontwarn com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions$Builder
+-dontwarn com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
+-dontwarn com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions$Builder

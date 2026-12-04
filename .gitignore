@@ -122,3 +122,6 @@ windows/installer/Output/
 
 # Local AI-assistant scratch/memory, never committed
 .workbuddy-ai/
+
+# Gradle/Kotlin compiler session temps
+android/.kotlin/
