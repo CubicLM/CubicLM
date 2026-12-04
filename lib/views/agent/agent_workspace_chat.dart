@@ -11,7 +11,7 @@ extension _AgentWorkspaceChat on _AgentWorkspaceViewState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!isWide) _projectBar(context, isDark),
+        if (!isWide || splitActive) _projectBar(context, isDark),
         Expanded(
           child: Obx(() {
             // Touch an always-present observable first: the todos getter
@@ -26,7 +26,7 @@ extension _AgentWorkspaceChat on _AgentWorkspaceViewState {
               itemCount: todos.length + controller.events.length + 1,
               itemBuilder: (context, i) {
                 if (i < todos.length) {
-                  return _todoRow(context, todos[i], isDark);
+                  return _todoRow(context, todos[i], i, isDark);
                 }
                 final idx = i - todos.length;
                 if (idx == controller.events.length) {
@@ -58,7 +58,7 @@ extension _AgentWorkspaceChat on _AgentWorkspaceViewState {
             );
           }),
         ),
-        if (!isWide) _changedFilesStrip(context, isDark),
+        if (!isWide || splitActive) _changedFilesStrip(context, isDark),
         _composer(context, isDark),
       ],
     );
@@ -109,13 +109,29 @@ extension _AgentWorkspaceChat on _AgentWorkspaceViewState {
                     : Colors.green.withValues(alpha: 0.8),
               ),
               const SizedBox(width: 8),
-              Text(
-                e.maxIterations
-                    ? 'Stopped at the iteration limit — continue with a follow-up prompt.'
-                    : 'Done.',
-                style: GoogleFonts.plusJakartaSans(
-                    fontSize: 11.5, color: Theme.of(context).hintColor),
+              Expanded(
+                child: Text(
+                  e.maxIterations
+                      ? 'Stopped at the iteration limit — continue to finish remaining steps.'
+                      : 'Done.',
+                  style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11.5, color: Theme.of(context).hintColor),
+                ),
               ),
+              if (e.maxIterations)
+                Obx(() => TextButton.icon(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        minimumSize: const Size(0, 28),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      icon: const Icon(Icons.play_arrow_rounded, size: 15),
+                      label: const Text('Continue',
+                          style: TextStyle(fontSize: 11.5)),
+                      onPressed: controller.running.value
+                          ? null
+                          : () => controller.continueRun(),
+                    )),
             ],
           ),
         );
@@ -420,41 +436,45 @@ extension _AgentWorkspaceChat on _AgentWorkspaceViewState {
     );
   }
 
-  Widget _todoRow(BuildContext context, TodoItem t, bool isDark) {
+  Widget _todoRow(BuildContext context, TodoItem t, int index, bool isDark) {
     final done = t.status == 'completed';
     final active = t.status == 'in_progress';
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            done
-                ? Icons.check_circle_rounded
-                : active
-                    ? Icons.play_circle_rounded
-                    : Icons.circle_outlined,
-            size: 15,
-            color: done
-                ? Colors.green
-                : active
-                    ? Dt.accent
-                    : Theme.of(context).hintColor,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              t.content,
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 12.5,
-                height: 1.4,
-                decoration:
-                    done ? TextDecoration.lineThrough : null,
-                color: active ? Dt.accent : _textColor(context, isDark),
+    return InkWell(
+      onTap: () => controller.toggleTodo(index),
+      borderRadius: BorderRadius.circular(4),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 4),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              done
+                  ? Icons.check_circle_rounded
+                  : active
+                      ? Icons.play_circle_rounded
+                      : Icons.circle_outlined,
+              size: 15,
+              color: done
+                  ? Colors.green
+                  : active
+                      ? Dt.accent
+                      : Theme.of(context).hintColor,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                t.content,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 12.5,
+                  height: 1.4,
+                  decoration:
+                      done ? TextDecoration.lineThrough : null,
+                  color: active ? Dt.accent : _textColor(context, isDark),
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -484,6 +504,15 @@ extension _AgentWorkspaceChat on _AgentWorkspaceViewState {
                 style: GoogleFonts.plusJakartaSans(
                     fontSize: 11.5, color: Dt.accent),
               ),
+            ),
+            IconButton(
+              tooltip: 'Commit changes (auto message)',
+              icon: const Icon(Icons.commit_rounded,
+                  size: 18, color: Dt.accent),
+              visualDensity: VisualDensity.compact,
+              onPressed: controller.running.value
+                  ? null
+                  : () => controller.commitChanges(),
             ),
             TextButton(
               onPressed: controller.running.value
@@ -557,121 +586,154 @@ extension _AgentWorkspaceChat on _AgentWorkspaceViewState {
               ),
             );
           }),
-          TextField(
-            controller: _promptCtrl,
-            focusNode: _promptFocus,
-            minLines: 1,
-            maxLines: 5,
-            style: GoogleFonts.plusJakartaSans(fontSize: 13.5, height: 1.4),
-            onSubmitted: (_) => _submitPrompt(),
-            decoration: InputDecoration(
-              hintText:
-                  'Describe a task — e.g. "add a settings screen". @ files, '
-                  '/ commands, ! shell…',
-              hintStyle: GoogleFonts.plusJakartaSans(
-                  fontSize: 12.5, color: Theme.of(context).hintColor),
-              filled: true,
-              fillColor:
-                  isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-              border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12)),
-              contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 12, vertical: 10),
+          // Quick Slash Commands Bar
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              children: [
+                _quickChip(context, '/plan', isDark, onTap: () {
+                  controller.planMode.value = !controller.planMode.value;
+                }, active: controller.planMode.value),
+                const SizedBox(width: 6),
+                _quickChip(context, '/undo', isDark, onTap: () => _submitCommand('/undo')),
+                const SizedBox(width: 6),
+                _quickChip(context, '/test', isDark, onTap: () => _submitCommand('/test')),
+                const SizedBox(width: 6),
+                _quickChip(context, '/lint', isDark, onTap: () => _submitCommand('/lint')),
+                const SizedBox(width: 6),
+                _quickChip(context, '/help', isDark, onTap: () => _submitCommand('/help')),
+              ],
             ),
           ),
-          const SizedBox(height: 8),
-          // Controls row — same shape as the chat composer:
-          // + (add) / model pill / plan chip … mic / run-stop.
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              AppCircleButton(
-                icon: LucideIcons.plus,
-                tooltip: 'Add to prompt',
-                onTap: () {
-                  if (!controller.running.value) {
-                    showAddToChatSheet(
-                      context,
-                      isDark: isDark,
-                      onCamera: controller.takePhoto,
-                      onImage: controller.pickImage,
-                      onFile: controller.pickFile,
-                    );
-                  }
-                },
+          // Unified Chat Box Container holding BOTH TextField and Controls Row
+          Container(
+            padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+            decoration: BoxDecoration(
+              color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.25),
               ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Obx(() {
-                  // Touch an always-present observable first: the label
-                  // getter reads none when SettingsController is missing
-                  // (fresh install/tests), and a zero-observable Obx
-                  // throws GetX's improper-use error.
-                  controller.running.value;
-                  return AppModelPill(
-                    label: _agentModelLabel(),
-                    onTap: () {
-                      if (!controller.running.value) {
-                        showModelSwitcherSheet(context);
-                      }
-                    },
-                  );
-                }),
-              ),
-              const SizedBox(width: 4),
-              Obx(() => _modeChip(
-                    context,
-                    icon: LucideIcons.listOrdered,
-                    label: controller.planMode.value ? 'Plan' : 'Build',
-                    active: controller.planMode.value,
-                    onTap: controller.running.value
-                        ? null
-                        : () => controller.planMode.value =
-                            !controller.planMode.value,
-                  )),
-              Obx(() {
-                final micAvailable = controller.sttAvailable.value ||
-                    controller.isListening.value;
-                return Row(mainAxisSize: MainAxisSize.min, children: [
-                  if (micAvailable && !controller.running.value)
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: _promptCtrl,
+                  focusNode: _promptFocus,
+                  minLines: 1,
+                  maxLines: 5,
+                  style: GoogleFonts.plusJakartaSans(fontSize: 13.5, height: 1.4),
+                  onSubmitted: (_) => _submitPrompt(),
+                  decoration: InputDecoration(
+                    hintText:
+                        'Describe a task — e.g. "add a settings screen". @ files, '
+                        '/ commands, ! shell…',
+                    hintStyle: GoogleFonts.plusJakartaSans(
+                        fontSize: 12.5, color: Theme.of(context).hintColor),
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 4, vertical: 8),
+                    isDense: true,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                // Controls row inside the chat box container
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
                     AppCircleButton(
-                      icon: LucideIcons.mic,
-                      tooltip: 'Voice input',
-                      iconColor: controller.isListening.value
-                          ? AppColors.error
-                          : null,
-                      onTap: () => controller.toggleListening(),
+                      icon: LucideIcons.plus,
+                      tooltip: 'Add to prompt',
+                      onTap: () {
+                        if (!controller.running.value) {
+                          showAddToChatSheet(
+                            context,
+                            isDark: isDark,
+                            onCamera: controller.takePhoto,
+                            onImage: controller.pickImage,
+                            onFile: controller.pickFile,
+                          );
+                        }
+                      },
                     ),
-                  if (micAvailable && !controller.running.value)
-                    const SizedBox(width: 8),
-                ]);
-              }),
-              Obx(() => FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: controller.running.value
-                          ? AppColors.error
-                          : Dt.accent,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 10),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Obx(() {
+                        controller.running.value;
+                        return AppModelPill(
+                          label: _agentModelLabel(),
+                          onTap: () {
+                            if (!controller.running.value) {
+                              showModelSwitcherSheet(context);
+                            }
+                          },
+                        );
+                      }),
                     ),
-                    icon: Icon(controller.running.value
-                        ? Icons.stop_rounded
-                        : Icons.play_arrow_rounded,
-                        size: 18),
-                    label: Text(
-                      controller.running.value ? 'Stop' : 'Run agent',
-                      style: GoogleFonts.plusJakartaSans(
-                          fontWeight: FontWeight.w700, fontSize: 13),
-                    ),
-                    onPressed: () {
-                      if (controller.running.value) {
-                        controller.cancel();
-                      } else {
-                        _submitPrompt();
-                      }
-                    },
-                  )),
-            ],
+                    const SizedBox(width: 4),
+                    Obx(() => _modeChip(
+                          context,
+                          icon: LucideIcons.listOrdered,
+                          label: controller.planMode.value ? 'Plan' : 'Build',
+                          active: controller.planMode.value,
+                          onTap: controller.running.value
+                              ? null
+                              : () => controller.planMode.value =
+                                  !controller.planMode.value,
+                        )),
+                    Obx(() {
+                      final micAvailable = controller.sttAvailable.value ||
+                          controller.isListening.value;
+                      return Row(mainAxisSize: MainAxisSize.min, children: [
+                        if (micAvailable && !controller.running.value) ...[
+                          const SizedBox(width: 4),
+                          AppCircleButton(
+                            icon: LucideIcons.mic,
+                            tooltip: 'Voice input',
+                            iconColor: controller.isListening.value
+                                ? AppColors.error
+                                : null,
+                            onTap: () => controller.toggleListening(),
+                          ),
+                        ],
+                      ]);
+                    }),
+                    const SizedBox(width: 4),
+                    Obx(() => FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: controller.running.value
+                                ? AppColors.error
+                                : Dt.accent,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 8),
+                            minimumSize: const Size(0, 32),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          icon: Icon(controller.running.value
+                              ? Icons.stop_rounded
+                              : Icons.play_arrow_rounded,
+                              size: 16),
+                          label: Text(
+                            controller.running.value ? 'Stop' : 'Run agent',
+                            style: GoogleFonts.plusJakartaSans(
+                                fontWeight: FontWeight.w700, fontSize: 12),
+                          ),
+                          onPressed: () {
+                            if (controller.running.value) {
+                              controller.cancel();
+                            } else {
+                              _submitPrompt();
+                            }
+                          },
+                        )),
+                  ],
+                ),
+              ],
+            ),
           ),
           Obx(() => controller.error.value == null
               ? const SizedBox.shrink()
@@ -734,6 +796,46 @@ extension _AgentWorkspaceChat on _AgentWorkspaceViewState {
 
     controller.prompt.value = text;
     await controller.run();
+  }
+
+  Future<void> _submitCommand(String cmd) async {
+    _promptCtrl.text = cmd;
+    await _submitPrompt();
+  }
+
+  Widget _quickChip(
+    BuildContext context,
+    String label,
+    bool isDark, {
+    required VoidCallback onTap,
+    bool active = false,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: active
+              ? Dt.accent.withValues(alpha: 0.18)
+              : (isDark ? Colors.white.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.05)),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: active
+                ? Dt.accent
+                : (isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.2)),
+          ),
+        ),
+        child: Text(
+          label,
+          style: GoogleFonts.firaCode(
+            fontSize: 11,
+            fontWeight: active ? FontWeight.bold : FontWeight.w500,
+            color: active ? Dt.accent : (isDark ? Colors.white70 : Colors.black87),
+          ),
+        ),
+      ),
+    );
   }
 
   /// Label for the workspace model pill (same shape as the chat

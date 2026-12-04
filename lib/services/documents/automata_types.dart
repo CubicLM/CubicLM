@@ -64,7 +64,14 @@ class Automaton {
     var isDfa = forceDfa;
     for (final raw in text.split('\n')) {
       final line = raw.trim();
-      if (line.isEmpty || line.startsWith('#')) continue;
+      if (line.isEmpty) continue;
+      if (line.startsWith('#')) {
+        final kind = RegExp(r'^#\s*kind\s*:\s*(\S+)').firstMatch(line)?[1];
+        if (kind != null && !forceDfa) {
+          isDfa = kind.toLowerCase() == 'dfa' || kind == 'true';
+        }
+        continue;
+      }
       if (line.contains('->')) {
         final parts = line.split('->');
         final left = parts[0].trim();

@@ -102,7 +102,7 @@ List<_ToolSpec> _toolSpecs() => [
         icon: LucideIcons.fileText,
         title: 'CubicDocuments Converter',
         description:
-            'Organize, convert, edit, compress, protect, sign and summarize PDFs & Office documents — merge, split, rotate, Word/Excel/PowerPoint/JPG conversions, OCR, image extraction, AI summary and a full Automata Theory solver. All on-device.',
+            'Organize, convert, edit, compress, protect, sign and summarize PDFs & Office documents — merge, split, rotate, Word/Excel/PowerPoint/JPG conversions, OCR, image extraction, AI summary and a full Automata Theory solver. File processing stays on-device; AI Summary uses your configured model.',
         open: () => const CubicDocumentsView(),
       ),
       _ToolSpec(

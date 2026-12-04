@@ -32,7 +32,13 @@ extension _AgentWorkspaceFiles on _AgentWorkspaceViewState {
       );
     }
     return Obx(() {
-      final root = _buildWsTree(controller.files.toList());
+      final q = _fileFilter.trim().toLowerCase();
+      final visibleFiles = q.isEmpty
+          ? controller.files.toList()
+          : controller.files
+              .where((f) => f.toLowerCase().contains(q))
+              .toList();
+      final root = _buildWsTree(visibleFiles);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -47,6 +53,7 @@ extension _AgentWorkspaceFiles on _AgentWorkspaceViewState {
                           padding: const EdgeInsets.fromLTRB(12, 10, 12, 24),
                           children: [
                             _filesHeader(context),
+                            _fileSearchField(context),
                             ..._renderWsTree(
                                 context, isDark, root.children, 0),
                           ],
@@ -60,6 +67,7 @@ extension _AgentWorkspaceFiles on _AgentWorkspaceViewState {
                     padding: const EdgeInsets.fromLTRB(12, 10, 12, 24),
                     children: [
                       _filesHeader(context),
+                      _fileSearchField(context),
                       ..._renderWsTree(
                           context, isDark, root.children, 0),
                       if (_openFile != null) ...[
@@ -75,6 +83,34 @@ extension _AgentWorkspaceFiles on _AgentWorkspaceViewState {
         ],
       );
     });
+  }
+
+  Widget _fileSearchField(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: TextField(
+        controller: _fileFilterCtrl,
+        onChanged: (v) => _refresh(() => _fileFilter = v),
+        style: GoogleFonts.firaCode(fontSize: 11.5),
+        decoration: InputDecoration(
+          isDense: true,
+          hintText: 'Filter files…',
+          prefixIcon: const Icon(LucideIcons.search, size: 13),
+          suffixIcon: _fileFilter.isEmpty
+              ? null
+              : IconButton(
+                  icon: const Icon(Icons.close, size: 13),
+                  onPressed: () {
+                    _fileFilterCtrl.clear();
+                    _refresh(() => _fileFilter = '');
+                  },
+                ),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+        ),
+      ),
+    );
   }
 
   Widget _filesHeader(BuildContext context) {
@@ -180,19 +216,25 @@ extension _AgentWorkspaceFiles on _AgentWorkspaceViewState {
       List<WsFileNode> nodes, int depth) {
     final items = <Widget>[];
     for (final node in nodes) {
-      final isExpanded = _expandedFolders.contains(node.path);
+      final isExpanded =
+          _fileFilter.trim().isNotEmpty || _expandedFolders.contains(node.path);
       final changed = controller.changedFiles.contains(node.path);
       items.add(InkWell(
-        onTap: () {
+        onTap: () async {
           if (node.isDir) {
-            isExpanded
+            _expandedFolders.contains(node.path)
                 ? _expandedFolders.remove(node.path)
                 : _expandedFolders.add(node.path);
           } else {
-            controller.openProjectFile(node.path);
-            _openFile = node.path;
+            if (!await _confirmDiscardIfDirty()) return;
+            await controller.openProjectFile(node.path);
+            _refresh(() {
+              _editing = false;
+              _editPath = null;
+              _editDirty = false;
+              _openFile = node.path;
+            });
             if (!isWide) _tabs.animateTo(1);
-            _refresh(() {});
           }
         },
         child: Container(
@@ -498,13 +540,36 @@ extension _AgentWorkspaceFiles on _AgentWorkspaceViewState {
       _editing = true;
       _editPath = path;
       _editDirty = false;
+      _editCtrl.path = path;
       _editCtrl.text = text;
       _editCtrl.selection =
           TextSelection.collapsed(offset: _editCtrl.text.length);
     });
   }
 
-  void _cancelEdit() {
+  Future<bool> _confirmDiscardIfDirty() async {
+    if (!_editing || !_editDirty) return true;
+    final discard = await Get.dialog<bool>(
+      AlertDialog(
+        title: const Text('Discard unsaved edits?'),
+        content: Text('You have unsaved changes in "${_editPath ?? 'this file'}".'),
+        actions: [
+          TextButton(
+              onPressed: () => Get.back(result: false),
+              child: const Text('Keep editing')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            onPressed: () => Get.back(result: true),
+            child: const Text('Discard'),
+          ),
+        ],
+      ),
+    );
+    return discard == true;
+  }
+
+  Future<void> _cancelEdit() async {
+    if (!await _confirmDiscardIfDirty()) return;
     _refresh(() {
       _editing = false;
       _editPath = null;
@@ -531,35 +596,93 @@ extension _AgentWorkspaceFiles on _AgentWorkspaceViewState {
   }
 
   Widget _editorBody(BuildContext context, bool isDark) {
+    _editCtrl
+      ..path = _editPath ?? ''
+      ..isDark = isDark;
     return Container(
       color: isDark ? const Color(0xFF0D0D12) : const Color(0xFFFBFBFD),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      child: TextField(
-        controller: _editCtrl,
-        maxLines: null,
-        expands: true,
-        keyboardType: TextInputType.multiline,
-        textAlignVertical: TextAlignVertical.top,
-        style: GoogleFonts.firaCode(
-          fontSize: 11.5,
-          height: 1.5,
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.92)
-              : const Color(0xFF1F2430),
+      child: Column(
+        children: [
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              child: TextField(
+                controller: _editCtrl,
+                maxLines: null,
+                expands: true,
+                keyboardType: TextInputType.multiline,
+                textAlignVertical: TextAlignVertical.top,
+                style: GoogleFonts.firaCode(
+                  fontSize: 11.5,
+                  height: 1.5,
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.92)
+                      : const Color(0xFF1F2430),
+                ),
+                decoration: const InputDecoration(
+                  border: InputBorder.none,
+                  isCollapsed: true,
+                ),
+                onChanged: (_) {
+                  if (!_editDirty) _refresh(() => _editDirty = true);
+                },
+              ),
+            ),
+          ),
+          _editorStatusBar(context, isDark),
+        ],
+      ),
+    );
+  }
+
+  /// Ln/Col + language readout, Claude-Code editor parity.
+  Widget _editorStatusBar(BuildContext context, bool isDark) {
+    final muted = Theme.of(context).hintColor;
+    return Container(
+      height: 24,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: isDark ? Colors.white.withValues(alpha: 0.03) : Colors.black12,
+        border: Border(
+          top: BorderSide(
+            color: isDark ? Colors.white10 : Dt.hairline,
+          ),
         ),
-        decoration: const InputDecoration(
-          border: InputBorder.none,
-          isCollapsed: true,
-        ),
-        onChanged: (_) {
-          if (!_editDirty) _refresh(() => _editDirty = true);
-        },
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              _editPath ?? '',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.firaCode(fontSize: 10, color: muted),
+            ),
+          ),
+          const SizedBox(width: 8),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _editCtrl,
+            builder: (context, value, _) {
+              final offset = value.selection.isValid
+                  ? value.selection.extentOffset.clamp(0, value.text.length)
+                  : 0;
+              final before = value.text.substring(0, offset);
+              final line = '\n'.allMatches(before).length + 1;
+              final col = offset - before.lastIndexOf('\n');
+              return Text(
+                'Ln $line, Col $col · ${detectLangFromPath(_editPath ?? '')}',
+                style: GoogleFonts.firaCode(fontSize: 10, color: muted),
+              );
+            },
+          ),
+        ],
       ),
     );
   }
 
   Widget _numberedCode(BuildContext context, String text, bool isDark) {
     final lines = text.split('\n');
+    final tokens = highlight(text, _openFile ?? '', isDark: isDark);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -581,14 +704,22 @@ extension _AgentWorkspaceFiles on _AgentWorkspaceViewState {
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: SelectableText(
-            text,
-            style: GoogleFonts.firaCode(
-                fontSize: 11.5,
-                height: 1.5,
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.9)
-                    : const Color(0xFF1F2430)),
+          child: SelectableText.rich(
+            TextSpan(
+              style: GoogleFonts.firaCode(
+                  fontSize: 11.5,
+                  height: 1.5,
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.9)
+                      : const Color(0xFF1F2430)),
+              children: [
+                for (final token in tokens)
+                  TextSpan(
+                    text: token.text,
+                    style: TextStyle(color: token.color),
+                  ),
+              ],
+            ),
           ),
         ),
       ],
@@ -720,6 +851,16 @@ extension _AgentWorkspaceFiles on _AgentWorkspaceViewState {
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
+              TextButton.icon(
+                icon: const Icon(LucideIcons.maximize2, size: 13),
+                label: const Text('Full diff', style: TextStyle(fontSize: 12)),
+                onPressed: () async {
+                  final lines = await _computeDiff(controller, filePath);
+                  if (!context.mounted) return;
+                  await showDiffDialog(context,
+                      filePath: filePath, lines: lines);
+                },
+              ),
               TextButton(
                 onPressed: controller.running.value
                     ? null

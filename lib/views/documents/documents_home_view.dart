@@ -232,7 +232,7 @@ class _CubicDocumentsViewState extends State<CubicDocumentsView> {
           ),
           const SizedBox(height: 8),
           Text(
-            '$count tools · 100% on-device · PDF, Office, images & automata',
+            '$count tools · file processing on-device · PDF, Office, images & automata',
             style: GoogleFonts.firaCode(fontSize: 11, color: DocInk.muted),
           ),
         ],

@@ -65,8 +65,9 @@ class OfficeIO {
 
   static Future<OfficeDoc> read(DocFile file) async {
     final ext = file.ext;
+    final modern = {'doc': 'docx', 'xls': 'xlsx', 'ppt': 'pptx'}[ext] ?? ext;
     final unsupported =
-        'Legacy binary .$ext files are not supported. Open the file in Word / Excel / PowerPoint and save it as the newer .$ext x format (DOCX / XLSX / PPTX).';
+        'Legacy binary .$ext files are not supported. Open the file in Word / Excel / PowerPoint and save it as .$modern (DOCX / XLSX / PPTX).';
     if (ext == 'doc' || ext == 'xls' || ext == 'ppt') {
       // Many ".doc" files are really something else — sniff the bytes.
       final head = String.fromCharCodes(file.bytes.take(64));

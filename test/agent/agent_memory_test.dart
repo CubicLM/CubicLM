@@ -79,5 +79,49 @@ void main() {
       mem.clearSession('s');
       expect(mem.messageCount('s'), 0);
     });
+
+    test('compactMemory keeps tool_calls paired with tool results', () {
+      final mem = AgentMemory()..startSession('s');
+      mem.addMessage('s', 'user', 'TASK');
+      for (var i = 0; i < 4; i++) {
+        mem.addMessage('s', 'user', 'step $i');
+        mem.addMessage('s', 'assistant', 'reply $i');
+      }
+      mem.addAssistant('s', '', toolCalls: const [
+        AgentToolCall(id: 'c_last', name: 'read_file', args: {'path': 'a'}),
+      ]);
+      mem.addToolResult('s', 'c_last', 'read_file', 'ok');
+
+      mem.compactMemory('s');
+      final ctx = mem.getContext('s');
+      expect(ctx.first['content'], 'TASK');
+      expect(ctx.any((m) => (m['content'] ?? '').toString().contains('[Prior conversation summary]')), isTrue);
+      for (var i = 0; i < ctx.length; i++) {
+        if (ctx[i]['role'] != 'tool') continue;
+        final id = ctx[i]['tool_call_id'];
+        final hasOwner = ctx
+            .take(i)
+            .where((m) => m['role'] == 'assistant')
+            .any((m) => ((m['tool_calls'] as List?) ?? const [])
+                .any((c) => c is Map && c['id'] == id));
+        expect(hasOwner, isTrue);
+      }
+    });
+
+    test('summarizeChatHistory condenses older turns', () {
+      final turns = [
+        {'role': 'user', 'content': 'u1'},
+        {'role': 'assistant', 'content': 'a1'},
+        {'role': 'user', 'content': 'u2'},
+        {'role': 'assistant', 'content': 'a2'},
+        {'role': 'user', 'content': 'u3'},
+        {'role': 'assistant', 'content': 'a3'},
+      ];
+      final out = AgentMemory.summarizeChatHistory(turns, keepLast: 2);
+      expect(out.length, 3);
+      expect(out.first['content'], contains('[Compacted earlier turns]'));
+      expect(out[1]['content'], 'u3');
+      expect(out[2]['content'], 'a3');
+    });
   });
 }

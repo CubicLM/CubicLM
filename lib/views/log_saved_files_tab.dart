@@ -81,6 +81,7 @@ class LogSavedFilesTabState extends State<LogSavedFilesTab> {
     'CubicDataSheet',
     'Agent Runs',
     'Backups',
+    'App Cache',
   ];
 
   int _folderRank(String label) {
@@ -324,7 +325,7 @@ class LogSavedFilesTabState extends State<LogSavedFilesTab> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 32),
               child: Text(
-                'Exports, downloads and generated files from every tool appear here with their folder paths',
+                'Exports, downloads, generated and cached files from every tool appear here with their folder paths',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.plusJakartaSans(
                     fontSize: 12,
@@ -484,8 +485,13 @@ class LogSavedFilesTabState extends State<LogSavedFilesTab> {
                                   fontWeight: FontWeight.w800)),
                           const SizedBox(height: 2),
                           Text(
-                            '${ExportFile.exportLocationLabel()}/${folder.isEmpty ? '' : '$folder/'}'
-                                .replaceAll('//', '/'),
+                            // Cache files live outside the export tree —
+                            // show their real parent directory, not the
+                            // Downloads/CubicLM prefix.
+                            folder.startsWith('App Cache') && files.isNotEmpty
+                                ? files.first.parentPath
+                                : '${ExportFile.exportLocationLabel()}/${folder.isEmpty ? '' : '$folder/'}'
+                                    .replaceAll('//', '/'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.firaCode(

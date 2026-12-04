@@ -32,6 +32,16 @@ class _DocToolScreenState extends State<DocToolScreen> {
   (int done, int total)? _progress;
   List<DocOutput> _outputs = [];
 
+  Future<void> _share(DocOutput out) async {
+    try {
+      await Share.shareXFiles([
+        XFile.fromData(out.bytes, name: out.name, mimeType: out.mime)
+      ]);
+    } catch (e) {
+      AppSnackbar.showTop('Share failed', e.toString(), logHistory: false);
+    }
+  }
+
   bool get _isPdf =>
       widget.tool.extensions.length == 1 &&
       widget.tool.extensions.first == 'pdf';
@@ -44,6 +54,7 @@ class _DocToolScreenState extends State<DocToolScreen> {
     );
     if (res == null) return;
     final added = <DocFile>[];
+    final skipped = <String>[];
     for (final f in res.files) {
       var bytes = f.bytes;
       if ((bytes == null || bytes.isEmpty) && f.path != null) {
@@ -51,10 +62,18 @@ class _DocToolScreenState extends State<DocToolScreen> {
           bytes = await File(f.path!).readAsBytes();
         } catch (_) {}
       }
-      if (bytes == null || bytes.isEmpty) continue;
+      if (bytes == null || bytes.isEmpty) {
+        skipped.add(f.name);
+        continue;
+      }
       added.add(DocFile(name: f.name, bytes: bytes));
     }
-    if (added.isEmpty) return;
+    if (added.isEmpty) {
+      if (skipped.isNotEmpty) {
+        setState(() => _error = _skippedMessage(skipped));
+      }
+      return;
+    }
     setState(() {
       if (widget.tool.multiple) {
         _files.addAll(added);
@@ -64,24 +83,38 @@ class _DocToolScreenState extends State<DocToolScreen> {
           ..add(added.first);
       }
       _outputs = [];
-      _error = '';
+      _error = skipped.isEmpty ? '' : _skippedMessage(skipped);
     });
   }
-
   Future<void> _addDropped(List<XFile> dropped) async {
     final added = <DocFile>[];
+    final skipped = <String>[];
     for (final x in dropped) {
       final ext =
           x.name.contains('.') ? x.name.split('.').last.toLowerCase() : '';
-      if (!widget.tool.extensions.contains(ext)) continue;
+      if (!widget.tool.extensions.contains(ext)) {
+        skipped.add(x.name);
+        continue;
+      }
       try {
         final bytes = x.path.isNotEmpty
             ? await File(x.path).readAsBytes()
             : await x.readAsBytes();
+        if (bytes.isEmpty) {
+          skipped.add(x.name);
+          continue;
+        }
         added.add(DocFile(name: x.name, bytes: bytes));
-      } catch (_) {}
+      } catch (_) {
+        skipped.add(x.name);
+      }
     }
-    if (added.isEmpty) return;
+    if (added.isEmpty) {
+      if (skipped.isNotEmpty) {
+        setState(() => _error = _skippedMessage(skipped));
+      }
+      return;
+    }
     setState(() {
       if (widget.tool.multiple) {
         _files.addAll(added);
@@ -91,10 +124,15 @@ class _DocToolScreenState extends State<DocToolScreen> {
           ..add(added.first);
       }
       _outputs = [];
-      _error = '';
+      _error = skipped.isEmpty ? '' : _skippedMessage(skipped);
     });
   }
 
+  String _skippedMessage(List<String> names) {
+    final shown = names.take(3).join(', ');
+    final more = names.length > 3 ? ' (+${names.length - 3} more)' : '';
+    return 'Skipped ${names.length} file(s): $shown$more';
+  }
   Future<void> _run() async {
     if (_files.isEmpty) {
       setState(() => _error = 'Choose a file first.');
@@ -372,10 +410,7 @@ class _DocToolScreenState extends State<DocToolScreen> {
                               child: _smallButton(
                                 icon: LucideIcons.share2,
                                 label: 'Share',
-                                onTap: () => Share.shareXFiles([
-                                  XFile.fromData(out.bytes,
-                                      name: out.name, mimeType: out.mime)
-                                ]),
+                                onTap: () => _share(out),
                               ),
                             ),
                           ],

@@ -549,16 +549,62 @@ class ExportFile {
             absorb(await _listAndroidFiles(subfolder: folder, all: true));
           } catch (_) {}
         }
-        return out.values.toList()
-          ..sort((a, b) => b.modified.compareTo(a.modified));
+      } else {
+        final dir = await _desktopExportDir();
+        absorb(await _listDirFilesDeep(dir));
       }
-      final dir = await _desktopExportDir();
-      absorb(await _listDirFilesDeep(dir));
-      return out.values.toList()
-        ..sort((a, b) => b.modified.compareTo(a.modified));
-    } catch (_) {
-      return out.values.toList();
+      // App-generated cache/temp files (share staging, previews, partial
+      // downloads, converted documents) are files too — surface them so
+      // they can be reviewed and deleted from the same Saved Files tab.
+      absorb(await listAppCacheFiles());
+    } catch (_) {}
+    return out.values.toList()
+      ..sort((a, b) => b.modified.compareTo(a.modified));
+  }
+
+  /// Lists files inside the app's cache/temp directories (every type).
+  /// `relPath` is prefixed with `App Cache/` so the Saved Files tree groups
+  /// them separately from exports. Best effort; never throws.
+  static Future<List<ExportedFile>> listAppCacheFiles() async {
+    if (kIsWeb) return const [];
+    final out = <ExportedFile>[];
+    final dirs = <Directory>[];
+    try {
+      dirs.add(await getTemporaryDirectory());
+    } catch (_) {}
+    try {
+      final cache = await getApplicationCacheDirectory();
+      if (!dirs.any((d) => d.path == cache.path)) dirs.add(cache);
+    } catch (_) {}
+
+    for (final dir in dirs) {
+      try {
+        if (!await dir.exists()) continue;
+        await for (final e in dir.list(recursive: true, followLinks: false)) {
+          if (e is! File) continue;
+          try {
+            final stat = await e.stat();
+            final name = e.path.split(Platform.pathSeparator).last;
+            if (name.isEmpty) continue;
+            final rel = e.path.startsWith(dir.path)
+                ? e.path
+                    .substring(dir.path.length + 1)
+                    .replaceAll('\\', '/')
+                : name;
+            out.add(ExportedFile(
+              name: name,
+              path: e.path,
+              sizeBytes: stat.size,
+              modified: stat.modified,
+              relPath: 'App Cache/$rel',
+            ));
+            // A pathological cache must not hang the tab.
+            if (out.length >= 3000) return out;
+          } catch (_) {}
+        }
+      } catch (_) {}
     }
+    return out;
   }
 
   /// Recursively lists files under [dir] (all types, follows the export
@@ -835,6 +881,15 @@ class ExportedFile {
       }
     }
     return '';
+  }
+
+  /// Real parent directory on disk for plain paths (cache/temp files);
+  /// content URIs and export-relative paths fall back to [folderLabel].
+  String get parentPath {
+    final norm = path.replaceAll('\\', '/');
+    if (norm.startsWith('content://')) return folderLabel;
+    final i = norm.lastIndexOf('/');
+    return i > 0 ? norm.substring(0, i) : norm;
   }
 
   String get sizeLabel {

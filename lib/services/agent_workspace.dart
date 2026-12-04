@@ -374,6 +374,100 @@ class AgentWorkspaceService extends GetxService {
     return p;
   }
 
+  /// Create a project pre-populated with starter template files.
+  Future<AgentProject> createProjectFromTemplate(String name, String templateType) async {
+    final proj = await createProject(name, templateType);
+    final pid = proj.id;
+    if (templateType == 'React ESM') {
+      await writeFile(pid, 'index.html', '''<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>${proj.name}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://esm.sh/react@18"></script>
+  <script src="https://esm.sh/react-dom@18/client"></script>
+</head>
+<body class="bg-gray-900 text-white p-6">
+  <div id="root"></div>
+  <script type="module" src="src/main.jsx"></script>
+</body>
+</html>''');
+      await writeFile(pid, 'src/App.jsx', '''import React from "https://esm.sh/react@18";
+
+export default function App() {
+  return (
+    <div className="max-w-md mx-auto p-6 bg-gray-800 rounded-xl shadow-md">
+      <h1 className="text-2xl font-bold text-indigo-400">${proj.name}</h1>
+      <p className="mt-2 text-gray-300">React ESM Starter ready in CubicLM Workspace!</p>
+    </div>
+  );
+}''');
+      await writeFile(pid, 'src/main.jsx', '''import React from "https://esm.sh/react@18";
+import { createRoot } from "https://esm.sh/react-dom@18/client";
+import App from "./App.jsx";
+
+createRoot(document.getElementById("root")).render(<App />);''');
+    } else if (templateType == 'Flutter Web') {
+      await writeFile(pid, 'lib/main.dart', '''import 'package:flutter/material.dart';
+
+void main() => runApp(const MyApp());
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      home: Scaffold(
+        appBar: AppBar(title: const Text('${proj.name}')),
+        body: const Center(child: Text('Hello from CubicLM Agent Workspace!')),
+      ),
+    );
+  }
+}''');
+    } else if (templateType == 'Python') {
+      await writeFile(pid, 'main.py', '''def main():
+    print("Hello from ${proj.name}!")
+
+
+if __name__ == "__main__":
+    main()
+''');
+      await writeFile(pid, 'README.md',
+          '# ${proj.name}\n\nRun with `python3 main.py`.\n');
+    } else if (templateType == 'Node') {
+      await writeFile(pid, 'index.js',
+          'console.log("Hello from ${proj.name}!");\n');
+      await writeFile(pid, 'package.json', '''{
+  "name": "${proj.name.toLowerCase().replaceAll(' ', '-')}",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test"
+  }
+}
+''');
+    } else {
+      await writeFile(pid, 'index.html', '''<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>${proj.name}</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <h1>${proj.name}</h1>
+  <script src="app.js"></script>
+</body>
+</html>''');
+      await writeFile(pid, 'styles.css', 'body { font-family: sans-serif; padding: 20px; }');
+      await writeFile(pid, 'app.js', 'console.log("${proj.name} loaded");');
+    }
+    return proj;
+  }
+
   Future<void> touch(String projectId) async {
     final i = projects.indexWhere((p) => p.id == projectId);
     if (i < 0) return;

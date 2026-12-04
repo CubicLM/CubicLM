@@ -158,4 +158,34 @@ void main() {
       expect(result.success, isFalse);
     });
   });
+
+  group('ToolRegistry per-project approvals', () {
+    test('scope approval does not leak to another workspace', () {
+      final reg = ToolRegistry();
+      reg.allowForScope('/work/a', 'write_file');
+
+      expect(reg.isAlwaysAllowedFor('/work/a', 'write_file'), isTrue);
+      expect(reg.isAlwaysAllowedFor('/work/b', 'write_file'), isFalse);
+      expect(reg.isAlwaysAllowedFor('', 'write_file'), isFalse);
+      expect(reg.alwaysAllowForScope('/work/a'), {'write_file'});
+    });
+
+    test('clearing a scope forgets only that project', () {
+      final reg = ToolRegistry();
+      reg.allowForScope('/work/a', 'write_file');
+      reg.allowForScope('/work/a', 'run_command');
+      reg.allowForScope('/work/b', 'write_file');
+
+      reg.clearAlwaysAllowForScope('/work/a');
+      expect(reg.isAlwaysAllowedFor('/work/a', 'write_file'), isFalse);
+      expect(reg.isAlwaysAllowedFor('/work/a', 'run_command'), isFalse);
+      expect(reg.isAlwaysAllowedFor('/work/b', 'write_file'), isTrue);
+    });
+
+    test('empty scope is never persisted', () {
+      final reg = ToolRegistry();
+      reg.allowForScope('', 'write_file');
+      expect(reg.isAlwaysAllowedFor('', 'write_file'), isFalse);
+    });
+  });
 }

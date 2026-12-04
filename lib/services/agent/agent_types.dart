@@ -82,7 +82,7 @@ class AgentConfig {
   final String? imageBase64;
 
   const AgentConfig({
-    this.maxIterations = 12,
+    this.maxIterations = 24,
     this.maxCharsPerToolResult = 12000,
     this.maxContextChars = 60000,
     this.useLocal = false,

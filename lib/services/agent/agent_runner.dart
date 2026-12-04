@@ -25,13 +25,16 @@ import '../cloud_service.dart';
 import '../hive_service.dart';
 import '../inference_service.dart';
 import '../mcp/mcp_registry_service.dart';
+import '../sandbox/host_backend.dart';
 import '../sandbox/sandbox_manager.dart';
 import '../tools/local_tool_parser.dart';
 import '../tools/tool_interface.dart';
 import '../tools/tool_registry.dart';
+import 'agent_diagnostics.dart';
 import 'agent_loop.dart';
 import 'agent_memory.dart';
 import 'agent_types.dart';
+import 'edit_verifier.dart';
 
 /// System instructions for plan-mode: numbered plan only, no tools.
 const String _kPlanSystemPrompt = '''
@@ -90,10 +93,38 @@ class AgentRunner extends GetxService {
     }
 
     if (cfg.useLocal) {
-      yield* _runLocal(effectivePrompt, cfg, workspacePath, history);
+      yield* _runLocal(effectivePrompt, cfg, workspacePath, history,
+          turnCheck: _turnCheckFor(workspacePath));
     } else {
-      yield* _runCloud(effectivePrompt, cfg, workspacePath, history);
+      yield* _runCloud(effectivePrompt, cfg, workspacePath, history,
+          turnCheck: _turnCheckFor(workspacePath));
     }
+  }
+
+  /// Post-edit syntax verification wired to the active sandbox. Returns
+  /// null when no project is open (Q&A runs never touch files).
+  AgentTurnCheck? _turnCheckFor(String workspacePath) {
+    if (workspacePath.isEmpty) return null;
+    final verifier = EditVerifier(
+      run: (command, {required workDir, required timeout}) async {
+        final result = Get.isRegistered<SandboxManager>()
+            ? await Get.find<SandboxManager>()
+                .run(command, workDir: workDir, timeout: timeout)
+            : await HostBackend()
+                .run(command, workDir: workDir, timeout: timeout);
+        return VerifyRunResult(
+          stdout: result.stdout,
+          stderr: result.stderr,
+          exitCode: result.exitCode,
+          timedOut: result.timedOut,
+        );
+      },
+    );
+    return (modifiedFiles) async {
+      final finding = await verifier.verify(modifiedFiles, workspacePath);
+      if (finding == null) return null;
+      return AgentTurnCheckResult(output: finding.output, success: false);
+    };
   }
 
   /// Ask the LLM for a numbered plan, then the user to approve it.
@@ -172,8 +203,9 @@ class AgentRunner extends GetxService {
     String prompt,
     AgentConfig config,
     String workspacePath,
-    List<Map<String, dynamic>>? history,
-  ) async* {
+    List<Map<String, dynamic>>? history, {
+    AgentTurnCheck? turnCheck,
+  }) async* {
     if (!Get.isRegistered<CloudService>()) {
       yield AgentEvent.error('CloudService is not running.');
       return;
@@ -203,6 +235,7 @@ class AgentRunner extends GetxService {
         );
       },
       execTool: (name, args) => _execTool(name, args, workspacePath),
+      turnCheck: turnCheck,
     );
 
     yield* loop.run(
@@ -272,6 +305,9 @@ class AgentRunner extends GetxService {
             approve: (_, __) async => true,
           ),
         );
+        if (!result.success) {
+          AgentDiagnostics.toolFailed(name, args, result.output);
+        }
         return AgentToolOutcome(
           output: result.output,
           success: result.success,
@@ -290,14 +326,20 @@ class AgentRunner extends GetxService {
             );
           }
           final raw = await mcp.callTool(name, args);
+          final text = _mcpResultText(raw);
+          if (raw['isError'] == true) {
+            AgentDiagnostics.toolFailed(name, args, text);
+          }
           return AgentToolOutcome(
-            output: _mcpResultText(raw),
+            output: text,
             success: raw['isError'] != true,
           );
         }
       }
+      AgentDiagnostics.toolFailed(name, args, 'Unknown tool: $name');
       return AgentToolOutcome(output: 'Unknown tool: $name', success: false);
     } catch (e) {
+      AgentDiagnostics.toolFailed(name, args, 'Tool $name failed: $e');
       return AgentToolOutcome(output: 'Tool $name failed: $e', success: false);
     }
   }
@@ -460,8 +502,9 @@ class AgentRunner extends GetxService {
     String prompt,
     AgentConfig config,
     String workspacePath,
-    List<Map<String, dynamic>>? history,
-  ) async* {
+    List<Map<String, dynamic>>? history, {
+    AgentTurnCheck? turnCheck,
+  }) async* {
     if (!Get.isRegistered<InferenceService>()) {
       yield AgentEvent.error('InferenceService is not running.');
       return;
@@ -519,6 +562,7 @@ class AgentRunner extends GetxService {
         return AgentLlmResponse(text: parsed.reasoning);
       },
       execTool: (name, args) => _execTool(name, args, workspacePath),
+      turnCheck: turnCheck,
     );
 
     yield* loop.run(

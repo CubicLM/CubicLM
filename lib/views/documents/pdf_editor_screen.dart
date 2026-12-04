@@ -30,6 +30,7 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
   List<ui.Size> _dims = [];
   List<int> _rotations = [];
   final Map<int, List<EditShape>> _shapes = {};
+  double _displayScale = 1;
   int _page = 0;
   EditKind _tool = EditKind.text;
   int _color = 0xffef4444;
@@ -52,6 +53,10 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
     _password.dispose();
     super.dispose();
   }
+
+  /// Gestures arrive in display pixels; shapes are stored in render pixels
+  /// at [_dpi] so `applyEdits` places them at the same page coordinates.
+  double _render(double displayPx) => displayPx / _displayScale;
 
   Future<void> _pick() async {
     final res = await FilePicker.pickFiles(
@@ -151,6 +156,7 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
     }
     setState(() {
       (_shapes[_page] ??= <EditShape>[]).add(shape);
+      _result = null;
     });
   }
 
@@ -178,27 +184,25 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
 
   void _onPanStart(DragStartDetails d) {
     if (_tool == EditKind.text) return;
-    _draft = [
-      d.localPosition.dx,
-      d.localPosition.dy,
-      d.localPosition.dx,
-      d.localPosition.dy
-    ];
+    final x = _render(d.localPosition.dx);
+    final y = _render(d.localPosition.dy);
+    _draft = [x, y, x, y];
     setState(() {});
   }
 
   void _onPanUpdate(DragUpdateDetails d) {
     if (_draft == null) return;
-    final p = d.localPosition;
+    final x = _render(d.localPosition.dx);
+    final y = _render(d.localPosition.dy);
     if (_tool == EditKind.pen || _tool == EditKind.highlight) {
       final lastX = _draft![_draft!.length - 2];
       final lastY = _draft![_draft!.length - 1];
-      if ((p.dx - lastX).abs() + (p.dy - lastY).abs() < 3) return;
-      _draft!.add(p.dx);
-      _draft!.add(p.dy);
+      if ((x - lastX).abs() + (y - lastY).abs() < 3 / _displayScale) return;
+      _draft!.add(x);
+      _draft!.add(y);
     } else {
-      _draft![2] = p.dx;
-      _draft![3] = p.dy;
+      _draft![2] = x;
+      _draft![3] = y;
     }
     setState(() {});
   }
@@ -214,6 +218,7 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
     _draft = null;
     setState(() {
       (_shapes[_page] ??= <EditShape>[]).add(shape);
+      _result = null;
     });
   }
 
@@ -349,18 +354,24 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
                 tooltip: 'Undo',
                 icon: const Icon(LucideIcons.undo2, size: 17),
                 color: DocInk.text,
-                onPressed: () {
-                  final list = _shapes[_page];
-                  if (list != null && list.isNotEmpty) {
-                    setState(() => list.removeLast());
-                  }
-                },
+                  onPressed: () {
+                    final list = _shapes[_page];
+                    if (list != null && list.isNotEmpty) {
+                      setState(() {
+                        list.removeLast();
+                        _result = null;
+                      });
+                    }
+                  },
               ),
               IconButton(
                 tooltip: 'Clear page',
                 icon: const Icon(LucideIcons.eraser, size: 17),
                 color: DocInk.text,
-                onPressed: () => setState(() => _shapes[_page] = []),
+                onPressed: () => setState(() {
+                      _shapes[_page] = [];
+                      _result = null;
+                    }),
               ),
               IconButton(
                 tooltip: 'Save',
@@ -383,6 +394,7 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
       final h = dim.height * scale;
       final maxH = (cons.maxHeight - 16).clamp(100.0, double.infinity);
       final finalScale = h > maxH ? maxH / dim.height : scale;
+      _displayScale = finalScale;
       final w = dim.width * finalScale;
       final hh = dim.height * finalScale;
       return SingleChildScrollView(

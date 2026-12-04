@@ -65,7 +65,12 @@ class DocToolRunner {
         ];
 
       case 'split_pdf':
-        final n = (await PdfOps.probe(first.bytes)).$1;
+        final probed = await PdfOps.probe(first.bytes, password: password);
+        if (probed.$2) {
+          throw const DocException(
+              'This PDF is password-protected. Enter its password to split it.');
+        }
+        final n = probed.$1;
         final pages = (parsePageRanges(opt.pageSpec, n).toList()..sort());
         if (pages.isEmpty) throw const DocException('No pages selected.');
         if (opt.splitEach) {
@@ -91,7 +96,12 @@ class DocToolRunner {
         ];
 
       case 'delete_pages':
-        final n = (await PdfOps.probe(first.bytes)).$1;
+        final probed = await PdfOps.probe(first.bytes, password: password);
+        if (probed.$2) {
+          throw const DocException(
+              'This PDF is password-protected. Enter its password to delete pages.');
+        }
+        final n = probed.$1;
         final remove = parsePageRanges(opt.pageSpec, n);
         if (remove.isEmpty) throw const DocException('No pages selected.');
         return [
@@ -104,7 +114,12 @@ class DocToolRunner {
         ];
 
       case 'rotate_pdf':
-        final n = (await PdfOps.probe(first.bytes)).$1;
+        final probed = await PdfOps.probe(first.bytes, password: password);
+        if (probed.$2) {
+          throw const DocException(
+              'This PDF is password-protected. Enter its password to rotate it.');
+        }
+        final n = probed.$1;
         final picked =
             parsePageRanges(opt.pageSpec, n).map((p) => p - 1).toSet();
         return [
@@ -193,11 +208,15 @@ class DocToolRunner {
             quality: opt.quality,
             dpi: opt.dpi,
             password: password,
+            nameStem: first.stem,
             onProgress: onProgress);
 
       case 'extract_images':
         onStage?.call('Scanning PDF objects…');
-        final found = await PdfImageExtractor.extract(first.bytes,
+        final source = password == null
+            ? first.bytes
+            : await PdfOps.unlock(first.bytes, password: password);
+        final found = await PdfImageExtractor.extract(source,
             onProgress: (a, b) => onProgress?.call(a, b));
         if (found.isEmpty) {
           throw const DocException('No extractable raster images were found.');
@@ -239,6 +258,10 @@ class DocToolRunner {
 
       case 'ocr_pdf':
         onStage?.call('Running on-device OCR…');
+        if (password != null) {
+          onStage?.call(
+              'Note: the OCR output is decrypted. Use Protect PDF afterwards if needed.');
+        }
         return [
           DocOutput(
             name: '${first.stem}-searchable.pdf',

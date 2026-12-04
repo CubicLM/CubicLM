@@ -19,6 +19,11 @@ import 'tool_interface.dart';
 class ToolRegistry {
   final Map<String, Tool> _builtInTools = {};
   final Set<String> _alwaysAllow = {};
+
+  /// Per-workspace approvals: workspace path → tool names the user allowed
+  /// for that project only. Separate from the global [_alwaysAllow] list so
+  /// "always allow in this repo" never leaks into another project.
+  final Map<String, Set<String>> _alwaysAllowByScope = {};
   bool _approvalEnabled = true;
 
   final _execController = StreamController<ToolExecutionRecord>.broadcast();
@@ -121,7 +126,7 @@ class ToolRegistry {
     }
 
     // Approval gate
-    if (!await _approveToolCall(tool, args)) {
+    if (!await _approveToolCall(tool, args, context)) {
       _emit(name, false, 0, 0, argsPreview: _argsPreview(args),
           output: 'Tool call denied by user.');
       return const ToolResult(
@@ -211,7 +216,8 @@ class ToolRegistry {
   // ── Approval Gate ────────────────────────────────────────────────
 
   /// Check if a tool call should be approved.
-  Future<bool> _approveToolCall(Tool tool, Map<String, dynamic> args) async {
+  Future<bool> _approveToolCall(
+      Tool tool, Map<String, dynamic> args, ToolContext context) async {
     // Per-arguments risk for tools that classify their own calls.
     ToolRisk risk;
     if (tool is RiskAwareTool) {
@@ -222,18 +228,19 @@ class ToolRegistry {
     // Safe tools always pass
     if (risk == ToolRisk.safe) return true;
 
-    // Always-allow list
-    if (_alwaysAllow.contains(tool.name)) return true;
+    // Global or per-project always-allow list
+    if (isAlwaysAllowedFor(context.workspacePath, tool.name)) return true;
 
     // Approval toggle off
     if (!_approvalEnabled) return true;
 
     // Show approval dialog
-    return _showApprovalDialog(tool, args, risk);
+    return _showApprovalDialog(tool, args, risk, context.workspacePath);
   }
 
   Future<bool> _showApprovalDialog(
-      Tool tool, Map<String, dynamic> args, ToolRisk risk) async {
+      Tool tool, Map<String, dynamic> args, ToolRisk risk,
+      [String scope = '']) async {
     final argsText = _truncateArgs(args);
     final decision = await Get.dialog<String>(
       AlertDialog(
@@ -277,9 +284,14 @@ class ToolRegistry {
             onPressed: () => Get.back(result: 'deny'),
             child: const Text('Deny'),
           ),
+          if (scope.isNotEmpty)
+            TextButton(
+              onPressed: () => Get.back(result: 'project'),
+              child: const Text('This project'),
+            ),
           TextButton(
             onPressed: () => Get.back(result: 'always'),
-            child: const Text('Always allow'),
+            child: const Text('All projects'),
           ),
           FilledButton(
             onPressed: () => Get.back(result: 'once'),
@@ -293,6 +305,10 @@ class ToolRegistry {
     if (decision == 'always') {
       _alwaysAllow.add(tool.name);
       _saveApprovalSettings();
+      return true;
+    }
+    if (decision == 'project') {
+      allowForScope(scope, tool.name);
       return true;
     }
     return decision == 'once';
@@ -320,6 +336,16 @@ class ToolRegistry {
       if (list != null) {
         _alwaysAllow.addAll(list.map((e) => e.toString()));
       }
+      final scoped = hive.getSetting<Map>('tool_always_allow_by_scope');
+      if (scoped != null) {
+        for (final entry in scoped.entries) {
+          final scope = entry.key.toString();
+          final tools = entry.value;
+          if (scope.isEmpty || tools is! List) continue;
+          _alwaysAllowByScope[scope] =
+              tools.map((e) => e.toString()).toSet();
+        }
+      }
     } catch (_) {}
   }
 
@@ -328,6 +354,10 @@ class ToolRegistry {
       final hive = Get.find<HiveService>();
       hive.setSetting('tool_approval_enabled', _approvalEnabled);
       hive.setSetting('tool_always_allow', _alwaysAllow.toList());
+      hive.setSetting('tool_always_allow_by_scope', {
+        for (final entry in _alwaysAllowByScope.entries)
+          entry.key: entry.value.toList(),
+      });
     } catch (_) {}
   }
 
@@ -342,9 +372,51 @@ class ToolRegistry {
   /// Whether the approval gate is enabled.
   bool get isApprovalEnabled => _approvalEnabled;
 
-  /// Clear the always-allow list.
+  /// Whether [toolName] is always allowed globally or for [scope].
+  bool isAlwaysAllowedFor(String scope, String toolName) {
+    if (_alwaysAllow.contains(toolName)) return true;
+    if (scope.isEmpty) return false;
+    return _alwaysAllowByScope[scope]?.contains(toolName) ?? false;
+  }
+
+  /// Remember that [toolName] is allowed for the workspace [scope].
+  void allowForScope(String scope, String toolName) {
+    if (scope.isEmpty || toolName.isEmpty) return;
+    _alwaysAllowByScope.putIfAbsent(scope, () => <String>{}).add(toolName);
+    _saveApprovalSettings();
+  }
+
+  /// Clear the always-allow list (global and per-project).
   void clearAlwaysAllow() {
     _alwaysAllow.clear();
+    _alwaysAllowByScope.clear();
+    _saveApprovalSettings();
+  }
+
+  // ── Per-project approvals ────────────────────────────────────────
+
+  /// True when [toolName] is pre-approved globally or for [scope]
+  /// (the workspace path; empty scope means Q&A / no project).
+  bool isAlwaysAllowedFor(String scope, String toolName) {
+    if (_alwaysAllow.contains(toolName)) return true;
+    if (scope.isEmpty) return false;
+    return _alwaysAllowByScope[scope]?.contains(toolName) ?? false;
+  }
+
+  /// Remember [toolName] as approved for this project only.
+  void allowForScope(String scope, String toolName) {
+    if (scope.isEmpty || toolName.isEmpty) return;
+    (_alwaysAllowByScope[scope] ??= <String>{}).add(toolName);
+    _saveApprovalSettings();
+  }
+
+  /// Tool names approved for [scope] (does not include the global list).
+  Set<String> alwaysAllowForScope(String scope) =>
+      Set<String>.from(_alwaysAllowByScope[scope] ?? const <String>{});
+
+  /// Forget every per-project approval for [scope].
+  void clearAlwaysAllowForScope(String scope) {
+    _alwaysAllowByScope.remove(scope);
     _saveApprovalSettings();
   }
 }

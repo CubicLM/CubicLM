@@ -38,6 +38,8 @@ class OcrService {
       working = await PdfOps.unlock(working, password: password);
     }
     final rotations = await PdfOps.pageRotations(working);
+    final layers = <int, List<OcrTextBox>>{};
+    final pageRotations = <int, int>{};
     final recognizer = TextRecognizer(script: script);
     final dir = await getTemporaryDirectory();
     try {
@@ -67,8 +69,7 @@ class OcrService {
 
         final result =
             await recognizer.processImage(InputImage.fromFilePath(tmp.path));
-        final lines =
-            <({String text, double x, double y, double w, double h})>[];
+        final lines = <OcrTextBox>[];
         for (final block in result.blocks) {
           for (final line in block.lines) {
             final t = line.text.trim();
@@ -87,16 +88,17 @@ class OcrService {
           await tmp.delete();
         } catch (_) {}
         onProgress?.call(page + 1, rotations.length, lines.length.toString());
-        if (lines.isEmpty) continue;
-        working = await PdfOps.writeOcrLayer(
-          working,
-          page,
-          lines,
-          rotation: rot,
-          dpi: dpi,
-        );
+        pageRotations[page] = rot;
+        if (lines.isNotEmpty) layers[page] = lines;
       }
-      return working;
+      // One open/save cycle for the whole document instead of re-serializing
+      // the PDF once per page (quadratic on long scans).
+      return await PdfOps.writeOcrLayers(
+        working,
+        layers,
+        rotations: pageRotations,
+        dpi: dpi,
+      );
     } finally {
       recognizer.close();
     }

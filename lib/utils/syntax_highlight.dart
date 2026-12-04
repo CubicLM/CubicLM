@@ -316,15 +316,44 @@ TextSpan buildHighlightedSpan(List<SyntaxToken> tokens,
 
 /// A specialized controller that applies syntax highlighting as you type.
 class SyntaxHighlightingController extends TextEditingController {
-  final String path;
-  final bool isDark;
+  /// File path used to pick the language (mutable so one controller can
+  /// serve every file opened in the workspace editor).
+  String path;
+
+  /// Theme flag (mutable for the same reason).
+  bool isDark;
+
+  /// Files larger than this render as plain text to keep typing responsive.
+  int maxHighlightChars;
+
   String? ghostText;
+
+  String? _cachedText;
+  String? _cachedPath;
+  bool? _cachedDark;
+  List<SyntaxToken>? _cachedTokens;
 
   SyntaxHighlightingController({
     super.text,
     required this.path,
     this.isDark = true,
+    this.maxHighlightChars = 200000,
   });
+
+  List<SyntaxToken> _tokens(bool dark) {
+    if (_cachedText == text &&
+        _cachedPath == path &&
+        _cachedDark == dark &&
+        _cachedTokens != null) {
+      return _cachedTokens!;
+    }
+    final tokens = highlight(text, path, isDark: dark);
+    _cachedText = text;
+    _cachedPath = path;
+    _cachedDark = dark;
+    _cachedTokens = tokens;
+    return tokens;
+  }
 
   @override
   TextSpan buildTextSpan({
@@ -332,32 +361,39 @@ class SyntaxHighlightingController extends TextEditingController {
     TextStyle? style,
     required bool withComposing,
   }) {
+    // Let the framework draw the IME composing underline while a
+    // composition is active; highlighting resumes on the next keystroke.
+    if (withComposing && value.composing.isValid) {
+      return super.buildTextSpan(
+        context: context,
+        style: style,
+        withComposing: withComposing,
+      );
+    }
+    if (text.length > maxHighlightChars) {
+      return TextSpan(text: text, style: style);
+    }
+
     final dark =
         isDark && (Theme.of(context).brightness == Brightness.dark || isDark);
-    final tokens = highlight(text, path, isDark: dark);
-    final baseSpan =
-        buildHighlightedSpan(tokens, fontSize: style?.fontSize ?? 12);
+    final tokens = _tokens(dark);
     final pal = SyntaxPalette(dark);
+    final base = style ?? const TextStyle(fontSize: 12);
+
+    final children = <InlineSpan>[
+      for (final t in tokens)
+        TextSpan(text: t.text, style: TextStyle(color: t.color)),
+    ];
 
     if (ghostText != null &&
         selection.isCollapsed &&
         selection.baseOffset == text.length) {
-      return TextSpan(
-        children: [
-          baseSpan,
-          TextSpan(
-            text: ghostText,
-            style: TextStyle(
-              color: pal.ghost,
-              fontFamily: 'FiraCode',
-              fontSize: style?.fontSize ?? 12,
-              height: 1.5,
-            ),
-          ),
-        ],
-      );
+      children.add(TextSpan(
+        text: ghostText,
+        style: base.copyWith(color: pal.ghost),
+      ));
     }
 
-    return baseSpan;
+    return TextSpan(style: base, children: children);
   }
 }

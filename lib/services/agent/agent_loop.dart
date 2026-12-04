@@ -24,6 +24,23 @@ typedef AgentToolExec = Future<AgentToolOutcome> Function(
   Map<String, dynamic> args,
 );
 
+/// Result of the automatic post-edit check.
+class AgentTurnCheckResult {
+  /// Compact report the model receives (only when not clean).
+  final String output;
+
+  /// True when the changed files are valid; false when the model must fix.
+  final bool success;
+
+  const AgentTurnCheckResult({required this.output, this.success = false});
+}
+
+/// Post-edit verification hook: receives the files changed in this turn.
+/// Return null when everything is clean or nothing was checkable.
+typedef AgentTurnCheck = Future<AgentTurnCheckResult?> Function(
+  List<String> modifiedFiles,
+);
+
 /// Cancellation probe: return true to stop after the current step.
 typedef AgentCancelCheck = bool Function();
 
@@ -34,11 +51,16 @@ class AgentLoop {
   final AgentToolExec execTool;
   final AgentCancelCheck? isCancelled;
 
+  /// Optional post-edit check (syntax/lint). When it reports problems the
+  /// report is appended to memory and the model gets a chance to fix them.
+  final AgentTurnCheck? turnCheck;
+
   AgentLoop({
     required this.memory,
     required this.llmCall,
     required this.execTool,
     this.isCancelled,
+    this.turnCheck,
   });
 
   /// Run the loop for [prompt], yielding trace events.
@@ -63,14 +85,30 @@ class AgentLoop {
 
     final effectiveSystem = _composeSystem(systemPrompt, config.systemPrompt);
 
+    var checkPending = false;
+    var autoFixRounds = 0;
+
     for (var i = 0; i < config.maxIterations; i++) {
       if (isCancelled?.call() ?? false) {
         yield AgentEvent.cancelled();
         return;
       }
 
-      final context = memory.getContext(sessionId,
+      if (memory.messageCount(sessionId) >= 24) {
+        memory.compactMemory(sessionId);
+      }
+
+      var context = memory.getContext(sessionId,
           maxChars: config.maxContextChars);
+
+      // Long sessions: compact older turns before the window overflows.
+      // The summary is template-built (no extra LLM call, works offline),
+      // and the cut never splits an assistant tool-call from its results.
+      if (_contextChars(context) > (config.maxContextChars * 0.85).round()) {
+        memory.compactMemory(sessionId);
+        context = memory.getContext(sessionId,
+            maxChars: config.maxContextChars);
+      }
 
       AgentLlmResponse response;
       try {
@@ -101,10 +139,25 @@ class AgentLoop {
       }
 
       if (!response.wantsTools) {
+        // A syntax check already flagged problems: give the model two
+        // chances to fix them before letting the run finish. The flag is
+        // only cleared by a later clean check (or a new tool turn), so a
+        // text-only reply does not silently dismiss the errors.
+        if (checkPending && autoFixRounds < 2) {
+          autoFixRounds++;
+          memory.addMessage(
+            sessionId,
+            'user',
+            'The automatic syntax check still reports problems in the files '
+            'you changed. Fix them now, then re-run the check.',
+          );
+          continue;
+        }
         yield AgentEvent.complete();
         return;
       }
 
+      final modified = <String>{};
       for (final call in response.toolCalls) {
         if (isCancelled?.call() ?? false) {
           yield AgentEvent.cancelled();
@@ -117,6 +170,7 @@ class AgentLoop {
         } catch (e) {
           outcome = AgentToolOutcome(output: 'Error: $e', success: false);
         }
+        modified.addAll(outcome.modifiedFiles);
         memory.addToolResult(
           sessionId,
           call.id,
@@ -133,9 +187,46 @@ class AgentLoop {
           modifiedFiles: outcome.modifiedFiles,
         );
       }
+
+      // Post-edit verification: syntax-check the files this turn changed and
+      // feed failures back into the conversation (self-correction loop).
+      if (turnCheck != null && modified.isNotEmpty) {
+        AgentTurnCheckResult? check;
+        try {
+          check = await turnCheck!(modified.toList());
+        } catch (_) {
+          check = null;
+        }
+        if (check != null) {
+          checkPending = !check.success;
+          if (check.output.trim().isNotEmpty) {
+            memory.addMessage(
+              sessionId,
+              'user',
+              '[Automatic syntax check]\n${check.output}',
+            );
+            yield AgentEvent.toolCompleted(
+              'auto_check',
+              argsPreview: modified.take(3).join(', '),
+              output: check.output,
+              success: check.success,
+              outputChars: check.output.length,
+            );
+          }
+        }
+      }
     }
 
     yield AgentEvent.complete(maxIterations: true);
+  }
+
+  /// Approximate character cost of the outgoing request messages.
+  static int _contextChars(List<Map<String, dynamic>> messages) {
+    var total = 0;
+    for (final m in messages) {
+      total += (m['content'] ?? '').toString().length;
+    }
+    return total;
   }
 
   static String? _composeSystem(String? a, String? b) {

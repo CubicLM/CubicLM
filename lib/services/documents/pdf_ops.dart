@@ -31,6 +31,9 @@ class EditShape {
   });
 }
 
+/// One invisible text box produced by OCR, in pixels of a [dpi] render.
+typedef OcrTextBox = ({String text, double x, double y, double w, double h});
+
 /// Pure-PDF operations. Everything runs on-device.
 class PdfOps {
   PdfOps._();
@@ -62,7 +65,20 @@ class PdfOps {
   }
 
   /// Page count + whether a password is needed.
-  static Future<(int, bool)> probe(Uint8List bytes) async {
+  ///
+  /// When [password] is supplied, the count is read from the decrypted
+  /// document; nothing is cached for password-protected files.
+  static Future<(int, bool)> probe(Uint8List bytes, {String? password}) async {
+    if (password != null && password.isNotEmpty) {
+      try {
+        final d = await open(bytes, password: password);
+        final r = (d.pages.count, false);
+        d.dispose();
+        return r;
+      } on DocException {
+        return (0, true);
+      }
+    }
     final key = '${bytes.length}:${_hash(bytes)}';
     final hit = _probeCache[key];
     if (hit != null) return hit;
@@ -322,11 +338,14 @@ class PdfOps {
     int quality = 90,
     double dpi = 150,
     String? password,
+    String? nameStem,
     void Function(int done, int total)? onProgress,
   }) async {
     final src = password == null || password.isEmpty
         ? bytes
         : await unlock(bytes, password: password);
+    final total = (await probe(src)).$1;
+    final stem = nameStem == null || nameStem.isEmpty ? 'document' : nameStem;
     final out = <DocOutput>[];
     var idx = 0;
     await for (final r in Printing.raster(src, dpi: dpi)) {
@@ -341,11 +360,11 @@ class PdfOps {
           : await r.toPng();
       idx++;
       out.add(DocOutput(
-        name: 'page-$idx.${jpeg ? 'jpg' : 'png'}',
+        name: '$stem-page-$idx.${jpeg ? 'jpg' : 'png'}',
         bytes: data,
         mime: jpeg ? 'image/jpeg' : 'image/png',
       ));
-      onProgress?.call(idx, idx);
+      onProgress?.call(idx, total < idx ? idx : total);
     }
     if (out.isEmpty) throw const DocException('Could not render this PDF.');
     return out;
@@ -667,44 +686,65 @@ class PdfOps {
   static Future<Uint8List> writeOcrLayer(
     Uint8List bytes,
     int page,
-    List<({String text, double x, double y, double w, double h})> lines, {
+    List<OcrTextBox> lines, {
     required int rotation,
     String? password,
     double dpi = 150,
+  }) =>
+      writeOcrLayers(
+        bytes,
+        {page: lines},
+        rotations: {page: rotation},
+        password: password,
+        dpi: dpi,
+      );
+
+  /// Bakes OCR text for many pages in a single open/save cycle.
+  static Future<Uint8List> writeOcrLayers(
+    Uint8List bytes,
+    Map<int, List<OcrTextBox>> layers, {
+    required Map<int, int> rotations,
+    String? password,
+    double dpi = 150,
   }) async {
+    if (layers.isEmpty) return bytes;
     final doc = await open(bytes, password: password);
     try {
-      if (page < 0 || page >= doc.pages.count) {
-        return Uint8List.fromList(await doc.save());
+      for (final entry in layers.entries) {
+        final page = entry.key;
+        if (page < 0 || page >= doc.pages.count || entry.value.isEmpty) {
+          continue;
+        }
+        final pg = doc.pages[page];
+        final g = pg.graphics;
+        final size = pg.size;
+        final rotation = rotations[page] ?? 0;
+        final state = g.save();
+        g.setTransparency(0);
+        for (final l in entry.value) {
+          final fs = (l.h * 72 / dpi * 0.92).clamp(3.0, 80.0);
+          final f = await textFont(fs);
+          final a = toPagePoint(l.x, l.y, size, rotation, dpi);
+          final c = toPagePoint(l.x + l.w, l.y + l.h, size, rotation, dpi);
+          g.drawString(
+            l.text,
+            f,
+            brush: PdfSolidBrush(_pdfColor(0xff000000)),
+            bounds: Rect.fromLTWH(
+              a.dx < c.dx ? a.dx : c.dx,
+              a.dy < c.dy ? a.dy : c.dy,
+              (a.dx - c.dx).abs().clamp(1.0, double.infinity),
+              (a.dy - c.dy).abs().clamp(1.0, double.infinity),
+            ),
+            format: PdfStringFormat(
+              alignment: PdfTextAlignment.left,
+              lineAlignment: PdfVerticalAlignment.top,
+              wordWrap: PdfWordWrapType.none,
+            ),
+          );
+        }
+        g.restore(state);
       }
-      final pg = doc.pages[page];
-      final g = pg.graphics;
-      final size = pg.size;
-      final state = g.save();
-      g.setTransparency(0);
-      for (final l in lines) {
-        final fs = (l.h * 72 / dpi * 0.92).clamp(3.0, 80.0);
-        final f = await textFont(fs);
-        final a = toPagePoint(l.x, l.y, size, rotation, dpi);
-        final c = toPagePoint(l.x + l.w, l.y + l.h, size, rotation, dpi);
-        g.drawString(
-          l.text,
-          f,
-          brush: PdfSolidBrush(_pdfColor(0xff000000)),
-          bounds: Rect.fromLTWH(
-            a.dx < c.dx ? a.dx : c.dx,
-            a.dy < c.dy ? a.dy : c.dy,
-            (a.dx - c.dx).abs().clamp(1.0, double.infinity),
-            (a.dy - c.dy).abs().clamp(1.0, double.infinity),
-          ),
-          format: PdfStringFormat(
-            alignment: PdfTextAlignment.left,
-            lineAlignment: PdfVerticalAlignment.top,
-            wordWrap: PdfWordWrapType.none,
-          ),
-        );
-      }
-      g.restore(state);
       doc.compressionLevel = PdfCompressionLevel.normal;
       return Uint8List.fromList(await doc.save());
     } finally {

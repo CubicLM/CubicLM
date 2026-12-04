@@ -120,6 +120,79 @@ class AgentMemory {
     return [for (final m in ordered) m.toMap()];
   }
 
+  /// Compact intermediate messages in a session into a summary snippet.
+  /// Walks the cut boundary backward so a `tool` result is never separated
+  /// from its owning `assistant` turn.
+  void compactMemory(String sessionId) {
+    final list = _sessions[sessionId];
+    if (list == null || list.length < 8) return;
+
+    final firstUser = _firstUser(list);
+    var cut = list.length - 4;
+    while (cut > 1 && list[cut].role == 'tool') {
+      cut--;
+    }
+    if (cut <= 1) return;
+
+    final recent = list.sublist(cut);
+    final middle = list.sublist(1, cut);
+
+    final summaryParts = <String>[];
+    for (final m in middle) {
+      if (m.role == 'user') {
+        final s = m.content.replaceAll('\n', ' ');
+        summaryParts.add('User asked: ${s.length > 80 ? '${s.substring(0, 80)}…' : s}');
+      } else if (m.role == 'assistant' && m.content.isNotEmpty) {
+        final short = m.content.split('\n').first;
+        summaryParts.add('Agent replied: ${short.length > 80 ? '${short.substring(0, 80)}…' : short}');
+      } else if (m.role == 'assistant' && m.toolCalls.isNotEmpty) {
+        final names = m.toolCalls.map((c) => c.name).join(', ');
+        summaryParts.add('Agent called tools: $names');
+      }
+    }
+
+    if (summaryParts.isEmpty) return;
+
+    final summaryMsg = AgentMessage(
+      role: 'user',
+      content: '[Prior conversation summary]\n${summaryParts.take(8).join('\n')}',
+    );
+
+    _sessions[sessionId] = [
+      if (firstUser != null) firstUser,
+      summaryMsg,
+      ...recent,
+    ];
+  }
+
+  /// Summarize older plain-text chat turns for `/compact` while keeping
+  /// the newest [keepLast] turns intact.
+  static List<Map<String, dynamic>> summarizeChatHistory(
+    List<Map<String, dynamic>> input, {
+    int keepLast = 4,
+  }) {
+    if (input.length <= keepLast) return input;
+    final cut = input.length - keepLast;
+    final older = input.sublist(0, cut);
+    final recent = input.sublist(cut);
+    final parts = <String>[];
+    for (final m in older) {
+      final role = (m['role'] ?? 'user').toString();
+      final raw = (m['content'] ?? '').toString().replaceAll('\n', ' ').trim();
+      if (raw.isEmpty) continue;
+      final clipped = raw.length > 100 ? '${raw.substring(0, 100)}…' : raw;
+      parts.add('${role == 'assistant' ? 'Agent' : 'User'}: $clipped');
+    }
+    if (parts.isEmpty) return recent;
+    return [
+      {
+        'role': 'user',
+        'content': '[Compacted earlier turns]\n${parts.take(8).join('\n')}',
+      },
+      ...recent,
+    ];
+  }
+
   /// Rough context cost: text plus a small allowance for tool-call JSON.
   static int _cost(AgentMessage m) {
     var cost = m.content.length;

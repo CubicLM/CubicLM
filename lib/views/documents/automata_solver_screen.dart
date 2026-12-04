@@ -63,22 +63,34 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
               .toSet();
           if (alpha.isEmpty) throw const FormatException('Set an alphabet.');
           final nfa = AutomataEngine.fromRegex(_regex.text, alpha);
-          setState(() => _result = nfa);
+          // Keep the editable table in sync so the next mode converts the
+          // automaton the user just built, not a stale sample.
+          setState(() {
+            _result = nfa;
+            _table.text = nfa.toText();
+          });
         case _Mode.nfaToDfa:
           final nfa = Automaton.fromText(_table.text);
-          setState(() => _result = AutomataEngine.toDfa(nfa));
+          final dfa = AutomataEngine.toDfa(nfa);
+          setState(() {
+            _result = dfa;
+            _table.text = dfa.toText();
+          });
         case _Mode.minimize:
           final dfa = Automaton.fromText(_table.text, forceDfa: true);
           if (!dfa.isDfa) {
             throw const FormatException(
                 'Minimize needs a DFA (one target per symbol).');
           }
-          setState(() => _result = AutomataEngine.minimize(dfa));
+          final min = AutomataEngine.minimize(dfa);
+          setState(() {
+            _result = min;
+            _table.text = min.toText();
+          });
         case _Mode.test:
-          final a = _result;
-          if (a == null) {
-            throw const FormatException('Build an automaton first.');
-          }
+          // Test exactly what is in the editable table, including manual
+          // edits that have not been rebuilt into the graph yet.
+          final a = Automaton.fromText(_table.text);
           setState(() => _run = AutomataEngine.run(a, _input.text));
       }
     } catch (e) {
@@ -93,6 +105,8 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
       _table.text = _mode == _Mode.minimize
           ? Automaton.sampleDfa().toText()
           : Automaton.sampleNfa().toText();
+      _result = null;
+      _run = null;
       _error = '';
     });
   }

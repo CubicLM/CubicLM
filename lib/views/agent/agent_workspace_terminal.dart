@@ -56,6 +56,28 @@ extension _AgentWorkspaceTerminal on _AgentWorkspaceViewState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          color: isDark ? const Color(0xFF16161E) : const Color(0xFFF0F0F5),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _termActionChip('Ctrl+C', () => _termHandle.sendCommand('\x03')),
+                const SizedBox(width: 6),
+                _termActionChip('Ctrl+D', () => _termHandle.sendCommand('\x04')),
+                const SizedBox(width: 6),
+                _termActionChip('clear', () => _termHandle.sendCommand('clear\n')),
+                const SizedBox(width: 6),
+                _termActionChip('ls -la', () => _termHandle.sendCommand('ls -la\n')),
+                const SizedBox(width: 6),
+                _termActionChip('git status', () => _termHandle.sendCommand('git status\n')),
+                const SizedBox(width: 6),
+                _termActionChip('npm test', () => _termHandle.sendCommand('npm test\n')),
+              ],
+            ),
+          ),
+        ),
         if (pid == null)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
@@ -88,6 +110,29 @@ extension _AgentWorkspaceTerminal on _AgentWorkspaceViewState {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _termActionChip(String label, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(6),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: Dt.accent.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: Dt.accent.withValues(alpha: 0.3)),
+        ),
+        child: Text(
+          label,
+          style: GoogleFonts.firaCode(
+            fontSize: 10.5,
+            fontWeight: FontWeight.w600,
+            color: Dt.accent,
+          ),
+        ),
+      ),
     );
   }
 

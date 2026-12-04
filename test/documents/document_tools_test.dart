@@ -175,4 +175,39 @@ void main() {
     expect(parsePageRanges('1-3,5,9-', 10), {1, 2, 3, 5, 9, 10});
     expect(parsePageRanges('4-2', 6), {2, 3, 4});
   });
+
+  test('probe respects a supplied password', () async {
+    final locked = await PdfOps.protect(makePdf(['secret']),
+        userPassword: 'cubic123');
+    expect((await PdfOps.probe(locked)).$2, true);
+    final opened = await PdfOps.probe(locked, password: 'cubic123');
+    expect(opened.$1, 1);
+    expect(opened.$2, false);
+    expect((await PdfOps.probe(locked, password: 'wrong')).$2, true);
+  });
+
+  test('regex complement shorthands respect the alphabet', () {
+    final notDigit = AutomataEngine.fromRegex(r'\D', {'a', '0', 'b'});
+    expect(AutomataEngine.run(notDigit, 'a').accepted, true);
+    expect(AutomataEngine.run(notDigit, '0').accepted, false);
+
+    final notWord = AutomataEngine.fromRegex(r'\W', {'a', '_', '-'});
+    expect(AutomataEngine.run(notWord, '-').accepted, true);
+    expect(AutomataEngine.run(notWord, 'a').accepted, false);
+    expect(AutomataEngine.run(notWord, '_').accepted, false);
+
+    final notSpace = AutomataEngine.fromRegex(r'\S', {'a', ' '});
+    expect(AutomataEngine.run(notSpace, 'a').accepted, true);
+    expect(AutomataEngine.run(notSpace, ' ').accepted, false);
+
+    expect(() => AutomataEngine.fromRegex('(a', {'a'}),
+        throwsA(isA<FormatException>()));
+  });
+
+  test('automaton text round trip preserves DFA kind', () {
+    final dfa = Automaton.sampleDfa();
+    expect(Automaton.fromText(dfa.toText()).isDfa, true);
+    final nfa = Automaton.sampleNfa();
+    expect(Automaton.fromText(nfa.toText()).isDfa, false);
+  });
 }

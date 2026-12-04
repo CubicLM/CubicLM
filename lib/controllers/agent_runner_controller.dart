@@ -19,9 +19,14 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 import '../controllers/settings_controller.dart';
+import '../services/agent/agent_memory.dart';
+import '../services/agent/agent_diagnostics.dart';
 import '../services/agent/agent_runner.dart';
 import '../services/agent/agent_types.dart';
+import '../services/agent/edit_verifier.dart';
 import '../services/agent_progress_service.dart';
+import '../services/sandbox/host_backend.dart';
+import '../services/sandbox/sandbox_manager.dart';
 import '../services/agent_workspace.dart';
 import '../services/app_log_service.dart';
 import '../services/document_extractor_service.dart';
@@ -32,6 +37,7 @@ import '../services/workspace/checkpoint_manager.dart';
 import '../services/workspace/workspace_manager.dart';
 import '../utils/app_snackbar.dart';
 import '../utils/export_file.dart';
+import '../services/deploy_service.dart';
 
 /// One line in the agent terminal pane.
 class TerminalLine {
@@ -65,10 +71,60 @@ class AgentRunnerController extends GetxController {
   final importing = false.obs;
 
   final events = <AgentEvent>[].obs;
+
+  /// Latest activity label for the floating progress banner shown while the
+  /// user is on the Files / Terminal / Preview tabs.
+  final activity = ''.obs;
   final answer = ''.obs;
   final changedFiles = <String>[].obs;
   final checkpointId = RxnString();
   final error = RxnString();
+  final maxIterations = 24.obs;
+
+  // ── Git & Version Control ───────────────────────────────────────
+  final gitBranch = RxnString();
+  final gitStatusSummary = RxnString();
+
+  /// Refresh git status & branch info for the active project.
+  Future<void> refreshGitStatus() async {
+    final pid = projectId.value;
+    final ws = _ws;
+    if (pid == null || pid.isEmpty || ws == null) {
+      gitBranch.value = null;
+      gitStatusSummary.value = null;
+      return;
+    }
+    try {
+      final dir = await ws.dirFor(pid);
+      if (!await Directory('${dir.path}/.git').exists()) {
+        gitBranch.value = null;
+        gitStatusSummary.value = null;
+        return;
+      }
+      final res = Get.isRegistered<SandboxManager>()
+          ? await Get.find<SandboxManager>().run(
+              'git status --short --branch',
+              workDir: dir.path,
+              timeout: const Duration(seconds: 10),
+            )
+          : await HostBackend().run(
+              'git status --short --branch',
+              workDir: dir.path,
+              timeout: const Duration(seconds: 10),
+            );
+      if (res.exitCode == 0) {
+        final lines = res.stdout.trim().split('\n');
+        if (lines.isNotEmpty && lines.first.startsWith('## ')) {
+          final branchLine = lines.first.substring(3).trim();
+          gitBranch.value = branchLine.split('...').first;
+          gitStatusSummary.value = '${lines.length - 1} changed';
+          return;
+        }
+      }
+    } catch (_) {}
+    gitBranch.value = null;
+    gitStatusSummary.value = null;
+  }
 
   // ── Project file explorer (OpenCode/Claude-Code parity) ─────────
   final files = <String>[].obs;
@@ -118,12 +174,18 @@ class AgentRunnerController extends GetxController {
       );
       final out = result.output.trim();
       if (out.isNotEmpty) {
-        for (final l in out.split('\n').take(200)) {
+        final lines = out.split('\n');
+        for (final l in lines.take(200)) {
           termAppend(l, ok: result.success);
         }
+        final preview = lines.take(60).join('\n');
+        _systemNote('```text\n$preview${lines.length > 60 ? '\n…(${lines.length - 60} more lines)' : ''}\n```');
+      } else {
+        _systemNote(result.success ? 'Command completed with no output.' : 'Command failed.');
       }
     } catch (e) {
       termAppend('$e', ok: false);
+      _systemNote('Command failed: $e');
     } finally {
       termRunning.value = false;
     }
@@ -137,10 +199,13 @@ class AgentRunnerController extends GetxController {
     final ws = _ws;
     if (pid == null || pid.isEmpty || ws == null) {
       files.clear();
+      gitBranch.value = null;
+      gitStatusSummary.value = null;
       return;
     }
     final list = await ws.listFiles(pid);
     files.assignAll(list);
+    await refreshGitStatus();
   }
 
   /// Open a file in the viewer (preview-truncated read).
@@ -442,6 +507,44 @@ class AgentRunnerController extends GetxController {
     await refreshCheckpoints();
   }
 
+  /// One-click commit with a generated conventional-commit message.
+  Future<void> commitChanges() async {
+    final message = autoCommitMessage();
+    _systemNote('Committing: `$message`');
+    await runTermCommand('git add -A && git commit -m "$message"');
+  }
+
+  /// Derive a readable commit message from the files the last run touched.
+  String autoCommitMessage() {
+    final files = changedFiles.toList();
+    if (files.isEmpty) return 'chore: update workspace';
+    final lower = files.map((f) => f.toLowerCase()).toList();
+    bool any(bool Function(String) test) => lower.any(test);
+    bool all(bool Function(String) test) => lower.every(test);
+
+    var prefix = 'feat';
+    if (all((f) => f.endsWith('.md'))) {
+      prefix = 'docs';
+    } else if (any((f) => f.contains('test'))) {
+      prefix = 'test';
+    } else if (all((f) =>
+        f.endsWith('.json') ||
+        f.endsWith('.yaml') ||
+        f.endsWith('.yml') ||
+        f.endsWith('.toml'))) {
+      prefix = 'chore';
+    } else if (any((f) => f.endsWith('.css'))) {
+      prefix = 'style';
+    } else if (any((f) => f.contains('fix'))) {
+      prefix = 'fix';
+    }
+    final names = files.take(3).map((f) => f.split('/').last).join(', ');
+    final suffix = files.length > 3 ? ' +${files.length - 3} more' : '';
+    return '$prefix: update $names$suffix'
+        .replaceAll('\n', ' ')
+        .replaceAll('"', "'");
+  }
+
   /// Load chats for a scope; guarantees at least one (fresh) chat.
   Future<void> loadChatsFor(String? pid) async {
     final ws = _ws;
@@ -482,8 +585,15 @@ class AgentRunnerController extends GetxController {
     _diff = const FileDiff();
     await _saveChats();
     if (!silent) {
-      AppSnackbar.showTop('New chat', 'Previous chats stay in the switcher.');
+      _notify('New chat', 'Previous chats stay in the switcher.');
     }
+  }
+
+  void _notify(String title, String message) {
+    if (Get.overlayContext == null && Get.context == null) return;
+    try {
+      AppSnackbar.showTop(title, message);
+    } catch (_) {}
   }
 
   /// Load a saved chat into the composer + trace display.
@@ -713,6 +823,21 @@ class AgentRunnerController extends GetxController {
     return const [];
   }
 
+  /// Toggle done status of a todo item at [index].
+  void toggleTodo(int index) {
+    try {
+      if (!Get.isRegistered<ToolRegistry>()) return;
+      final tool = Get.find<ToolRegistry>().getTool('todo_write');
+      if (tool is TodoWriteTool && index >= 0 && index < tool.current.length) {
+        final item = tool.current[index];
+        final newStatus = item.status == 'completed' ? 'pending' : 'completed';
+        final updated = List<TodoItem>.from(tool.current);
+        updated[index] = TodoItem(content: item.content, status: newStatus);
+        tool.current.assignAll(updated);
+      }
+    } catch (_) {}
+  }
+
   /// Start a run with the current prompt/project/attachments.
   Future<void> run() async {
     final runner = _runner;
@@ -725,6 +850,7 @@ class AgentRunnerController extends GetxController {
 
     _cancelled = false;
     running.value = true;
+    activity.value = 'Thinking…';
     // Continuing a chat keeps its transcript (newChat() already cleared a
     // fresh one); echo this turn so the conversation reads top-to-bottom.
     final displayPrompt = text;
@@ -782,11 +908,13 @@ class AgentRunnerController extends GetxController {
     } catch (_) {}
 
     await _progress?.showStarted(useLocal.value ? 'Local agent' : 'Agent');
+    final runTools = <String>[];
 
     try {
       final stream = runner.run(
         text,
         config: AgentConfig(
+          maxIterations: maxIterations.value,
           useLocal: useLocal.value,
           projectId: pid,
           planMode: planMode.value,
@@ -801,15 +929,20 @@ class AgentRunnerController extends GetxController {
           case AgentEventKind.text:
             answer.value +=
                 (answer.value.isEmpty ? '' : '\n\n') + event.text;
+            activity.value = 'Writing response…';
             break;
           case AgentEventKind.user:
             break;
           case AgentEventKind.reasoning:
             break;
           case AgentEventKind.toolCompleted:
+            runTools.add(event.toolName);
             for (final f in event.modifiedFiles) {
               if (!changedFiles.contains(f)) changedFiles.add(f);
             }
+            activity.value = event.argsPreview.isEmpty
+                ? event.toolName
+                : '${event.toolName} ${event.argsPreview}';
             await _progress?.showProgress(event.toolName);
             break;
           case AgentEventKind.checkpoint:
@@ -821,6 +954,8 @@ class AgentRunnerController extends GetxController {
           case AgentEventKind.cancelled:
             break;
           case AgentEventKind.toolStarted:
+            activity.value = '${event.toolName}…';
+            break;
           case AgentEventKind.complete:
             break;
         }
@@ -829,16 +964,25 @@ class AgentRunnerController extends GetxController {
       error.value = e.toString();
     } finally {
       running.value = false;
+      activity.value = '';
       _stopElapsed();
       if (error.value != null) {
         _agentLog('agent run failed',
             warn: true, details: error.value);
+        // Environment/workspace failures the model cannot fix get their own
+        // ERROR row so the workspace's weaknesses stay visible in System Logs.
+        AgentDiagnostics.runFailed(error.value!);
       } else if (_cancelled) {
         AppLogService.trailAction('agent run cancelled');
       } else {
         AppLogService.trailAction('agent run finished');
       }
-      final finalAnswer = answer.value.trim();
+      var finalAnswer = answer.value.trim();
+      if (finalAnswer.isEmpty && (runTools.isNotEmpty || changedFiles.isNotEmpty)) {
+        final uniqueTools = runTools.toSet().join(', ');
+        final touched = changedFiles.isEmpty ? '' : ' Modified: ${changedFiles.join(', ')}.';
+        finalAnswer = '[Executed tools: $uniqueTools.$touched]';
+      }
       final updatedHistory = <Map<String, dynamic>>[
         ...priorHistory,
         {'role': 'user', 'content': displayPrompt},
@@ -857,6 +1001,71 @@ class AgentRunnerController extends GetxController {
         await _progress?.showFinished('Agent finished');
       }
     }
+  }
+
+  /// Continue an interrupted or iteration-limited run without wiping the
+  /// user's composer draft.
+  Future<void> continueRun() async {
+    await runWithPrompt(
+        'Continue from where you stopped and finish the remaining steps.');
+  }
+
+  /// Run the agent with an explicit prompt (e.g. Preview error auto-fix).
+  Future<void> runWithPrompt(String overridePrompt) async {
+    if (running.value || overridePrompt.trim().isEmpty) return;
+    final previous = prompt.value;
+    prompt.value = overridePrompt.trim();
+    try {
+      await run();
+    } finally {
+      if (prompt.value == overridePrompt.trim()) {
+        prompt.value = previous;
+      }
+    }
+  }
+
+  /// Create a new project from a starter template and select it.
+  Future<AgentProject?> createTemplateProject(
+      String name, String templateType) async {
+    final ws = _ws;
+    if (ws == null || running.value) return null;
+    final proj = await ws.createProjectFromTemplate(name, templateType);
+    await selectProject(proj.id);
+    _notify('Project created', '${proj.name} ($templateType)');
+    return proj;
+  }
+
+  /// Rename the active project.
+  Future<void> renameCurrentProject(String newName) async {
+    final pid = projectId.value;
+    final ws = _ws;
+    if (pid == null || pid.isEmpty || ws == null || newName.trim().isEmpty) {
+      return;
+    }
+    await ws.renameProject(pid, newName.trim());
+    ws.projects.refresh();
+  }
+
+  /// Fork the active project and switch to the fork.
+  Future<void> forkCurrentProject() async {
+    final pid = projectId.value;
+    final ws = _ws;
+    if (pid == null || pid.isEmpty || ws == null || running.value) return;
+    final forked = await ws.forkProject(pid);
+    if (forked != null) {
+      await selectProject(forked.id);
+      _notify('Project forked', forked.name);
+    }
+  }
+
+  /// Delete the active project and clear selection.
+  Future<void> deleteCurrentProject() async {
+    final pid = projectId.value;
+    final ws = _ws;
+    if (pid == null || pid.isEmpty || ws == null || running.value) return;
+    await ws.deleteProject(pid);
+    await selectProject(null);
+    _notify('Deleted', 'Project removed.');
   }
 
   /// Request cancellation (checked between loop steps).
@@ -879,9 +1088,13 @@ class AgentRunnerController extends GetxController {
     '/new': 'Same as /clear',
     '/undo': 'Undo every file the last run changed',
     '/accept': 'Accept every changed file as the new baseline',
+    '/plan': 'Toggle Plan mode (numbered steps before tools)',
     '/compact': 'Trim the replayed history to the last few turns',
     '/terminal': 'Run the rest of the line in the project terminal',
     '/model': 'Open the model switcher',
+    '/test': 'Run project tests in terminal',
+    '/commit': 'Stage all changes and git commit (optional message)',
+    '/lint': 'Perform workspace syntax and lint check',
   };
 
   /// Rules files the agent reads, in priority order.
@@ -916,8 +1129,43 @@ class AgentRunnerController extends GetxController {
         prompt.value = '';
         return true;
       case '/undo':
+        if (checkpointId.value == null && changedFiles.isEmpty) {
+          _systemNote('Nothing to undo — no active run changes.');
+          return true;
+        }
         await undoAll();
-        _systemNote('Reverted every file changed by the last run.');
+        _systemNote('Reverted changed files back to the checkpoint baseline.');
+        return true;
+      case '/plan':
+        if (rest.isEmpty) {
+          planMode.value = !planMode.value;
+          _systemNote(
+            planMode.value
+                ? 'Plan mode ON — the next run asks for a numbered plan and your approval before any tool runs.'
+                : 'Plan mode OFF — the agent works directly.',
+          );
+          return true;
+        }
+        prompt.value = rest;
+        planMode.value = true;
+        await run();
+        return true;
+      case '/test':
+        final detected = await _detectTestCommand();
+        _systemNote('Running `$detected` …');
+        await runTermCommand(detected);
+        return true;
+      case '/commit':
+        final message = (rest.isEmpty ? 'chore: agent workspace update' : rest)
+            .replaceAll('\n', ' ')
+            .replaceAll('"', "'")
+            .trim();
+        _systemNote('Committing staged + unstaged changes: `$message`');
+        await runTermCommand('git add -A && git commit -m "$message"');
+        return true;
+      case '/lint':
+        _systemNote('Running workspace syntax and lint check...');
+        await _runWorkspaceLintCheck();
         return true;
       case '/accept':
         await acceptAll();
@@ -947,6 +1195,87 @@ class AgentRunnerController extends GetxController {
         );
         return true;
     }
+  }
+
+  /// Workspace-wide syntax check using the same verifier the agent loop
+  /// uses after every edit (JSON parse, `node --check`, `python ast.parse`,
+  /// `php -l`). Files whose runtime is missing are skipped, not failed.
+  Future<void> _runWorkspaceLintCheck() async {
+    final pid = projectId.value;
+    final ws = _ws;
+    if (pid == null || pid.isEmpty || ws == null) {
+      _systemNote('No active project to lint.');
+      return;
+    }
+    try {
+      final dir = await ws.dirFor(pid);
+      final verifier = EditVerifier(
+        maxFiles: 25,
+        run: (command, {required workDir, required timeout}) async {
+          final result = Get.isRegistered<SandboxManager>()
+              ? await Get.find<SandboxManager>()
+                  .run(command, workDir: workDir, timeout: timeout)
+              : await HostBackend()
+                  .run(command, workDir: workDir, timeout: timeout);
+          return VerifyRunResult(
+            stdout: result.stdout,
+            stderr: result.stderr,
+            exitCode: result.exitCode,
+            timedOut: result.timedOut,
+          );
+        },
+      );
+      final files = await ws.listFiles(pid);
+      final finding = await verifier.verify(files, dir.path);
+      if (finding == null) {
+        _systemNote(
+          '**Lint passed** — no syntax issues in the checkable files '
+          '(JSON / JS / Python / PHP).',
+        );
+      } else {
+        _systemNote('**Lint warnings**\n\n```\n${finding.output}\n```');
+      }
+    } catch (e) {
+      _systemNote('Lint check failed to run: $e');
+    }
+  }
+
+  /// Best-effort test command for the open project, from its manifests.
+  Future<String> _detectTestCommand() async {
+    final pid = projectId.value;
+    final ws = _ws;
+    if (pid == null || pid.isEmpty || ws == null) return 'npm test';
+    Future<String?> read(String path) => ws.readFile(pid, path);
+
+    final pkg = await read('package.json');
+    if (pkg != null) {
+      try {
+        final json = jsonDecode(pkg);
+        final scripts = json is Map ? json['scripts'] : null;
+        final test = scripts is Map ? (scripts['test']?.toString() ?? '') : '';
+        final t = test.toLowerCase();
+        if (t.contains('react-scripts')) return 'npm test -- --watchAll=false';
+        if (t.contains('vitest')) return 'npm test -- --run';
+        if (t.contains('jest')) return 'npm test -- --watchAll=false';
+      } catch (_) {}
+      return 'npm test';
+    }
+    if (await read('pubspec.yaml') != null) return 'flutter test';
+    if (await read('Cargo.toml') != null) return 'cargo test';
+    if (await read('go.mod') != null) return 'go test ./...';
+    if (await read('pyproject.toml') != null ||
+        await read('pytest.ini') != null ||
+        await read('requirements.txt') != null ||
+        await read('setup.py') != null) {
+      return 'python3 -m pytest -q';
+    }
+    if (await read('composer.json') != null) return 'composer test';
+    final makefile = await read('Makefile');
+    if (makefile != null &&
+        RegExp(r'^test\s*:', multiLine: true).hasMatch(makefile)) {
+      return 'make test';
+    }
+    return 'npm test';
   }
 
   /// Append a synthetic assistant card (no model call).
@@ -1031,7 +1360,7 @@ class AgentRunnerController extends GetxController {
         '(${files.length} files). The agent now follows it on every run.';
   }
 
-  /// `/compact` — keep the newest turns so long sessions stay in budget.
+  /// `/compact` — summarize older turns while keeping the newest turns intact.
   Future<void> _compactHistory() async {
     final i = chats.indexWhere((c) => c.id == activeChatId.value);
     if (i < 0) {
@@ -1044,14 +1373,13 @@ class AgentRunnerController extends GetxController {
       _systemNote('History is already short ($before messages).');
       return;
     }
-    final keep = chat.history.sublist(before - 4);
-    chat.history = AgentChat.capHistory(keep);
+    final summarized = AgentMemory.summarizeChatHistory(chat.history, keepLast: 4);
+    chat.history = AgentChat.capHistory(summarized);
     chats[i] = chat;
     await _saveChats();
     _systemNote(
-      'Compacted history: $before → ${chat.history.length} messages. '
-      'The chat transcript is unchanged; only what gets replayed to the '
-      'model was trimmed.',
+      'Compacted history: $before → ${chat.history.length} messages '
+      '(older turns summarized). The chat transcript is unchanged.',
     );
   }
 
@@ -1187,6 +1515,47 @@ class AgentRunnerController extends GetxController {
     }
   }
 
+  /// Deploy project files to Vercel or Netlify via DeployService.
+  Future<void> deployProject(String provider, String token) async {
+    final pid = projectId.value;
+    final ws = _ws;
+    if (pid == null || pid.isEmpty || ws == null) {
+      AppSnackbar.showTop('Deploy failed', 'No project selected.');
+      return;
+    }
+    try {
+      AppSnackbar.showTop('Deploying...', 'Preparing project files for $provider');
+      final dir = await ws.dirFor(pid);
+      final binaryMap = <String, Uint8List>{};
+      final list = await ws.listFiles(pid);
+      for (final path in list) {
+        if (path.endsWith('/')) continue;
+        if (exportZipExcludedPrefixes.any((p) => path.startsWith(p))) continue;
+        try {
+          final bytes = await File('${dir.path}/$path').readAsBytes();
+          if (bytes.length > 5 * 1024 * 1024) continue;
+          binaryMap[path] = bytes;
+        } catch (_) {}
+      }
+      final deployService = Get.isRegistered<DeployService>()
+          ? Get.find<DeployService>()
+          : Get.put(DeployService());
+      final project = ws.projects.firstWhereOrNull((p) => p.id == pid);
+      final projName = project?.name ?? 'cubiclm-app';
+      final result = await deployService.deploy(
+        provider: provider,
+        token: token,
+        projectName: projName,
+        files: const {},
+        binaryFiles: binaryMap,
+      );
+      AppSnackbar.showTop('Deployed successfully!', result.url);
+      _systemNote('**Deployment successful!**\n\n- Provider: ${result.provider}\n- URL: [${result.url}](${result.url})');
+    } catch (e) {
+      AppSnackbar.showTop('Deploy failed', '$e');
+    }
+  }
+
   /// Import an external folder (SAF picker on Android) as a new project.
   Future<void> importFolder() async {
     if (importing.value || running.value) return;
@@ -1256,5 +1625,64 @@ class AgentRunnerController extends GetxController {
         } catch (_) {}
       }
     }
+  }
+
+  // ── Enhanced Workspace & Agent Features (1, 2, 3, 4) ─────────────
+
+  /// Create a new file in the active project workspace.
+  Future<void> createNewProjectFile(String path, String content) async {
+    final pid = projectId.value;
+    final ws = _ws;
+    if (pid == null || pid.isEmpty || ws == null) {
+      AppSnackbar.showTop('Error', 'No active project selected.');
+      return;
+    }
+    try {
+      await ws.writeFile(pid, path, content);
+      await ws.touch(pid);
+      await refreshFiles();
+      AppSnackbar.showTop('File Created', 'Successfully created $path');
+      AppLogService.trailAction('agent file created: $path');
+    } catch (e) {
+      AppSnackbar.showTop('Creation Failed', '$e');
+    }
+  }
+
+  /// Delete a file from the active project workspace.
+  Future<void> deleteProjectFile(String path) async {
+    final pid = projectId.value;
+    final ws = _ws;
+    if (pid == null || pid.isEmpty || ws == null) return;
+    try {
+      await ws.deleteFile(pid, path);
+      await ws.touch(pid);
+      await refreshFiles();
+      if (openFile.value == path) {
+        openFile.value = null;
+      }
+      fileContents.remove(path);
+      AppSnackbar.showTop('File Deleted', 'Successfully deleted $path');
+      AppLogService.trailAction('agent file deleted: $path');
+    } catch (e) {
+      AppSnackbar.showTop('Deletion Failed', '$e');
+    }
+  }
+
+  /// Clear terminal output lines.
+  void clearTerminal() {
+    termLines.clear();
+    AppSnackbar.showTop('Terminal Cleared', 'Terminal output buffer cleared.');
+  }
+
+  /// Retry the last agent run prompt if available.
+  Future<void> retryLastRun() async {
+    final lastPrompt = prompt.value.trim().isNotEmpty ? prompt.value : (chats.isNotEmpty ? chats.first.prompt : '');
+    if (lastPrompt.isEmpty) {
+      AppSnackbar.showTop('Nothing to Retry', 'No recent prompt found to retry.');
+      return;
+    }
+    AppSnackbar.showTop('Retrying Run', 'Re-submitting last prompt with diagnostics...');
+    prompt.value = lastPrompt;
+    await run();
   }
 }

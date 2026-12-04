@@ -80,7 +80,10 @@ class RegexParser {
     switch (ch) {
       case '(':
         final inner = _alternation();
-        if (_peek == ')') _i++;
+        if (_peek != ')') {
+          throw FormatException('Missing ")" for group at ${_i - 1}');
+        }
+        _i++;
         return inner;
       case ')':
         _i--;
@@ -116,9 +119,12 @@ class RegexParser {
       case 's':
         return _setFrom(' \t\n');
       case 'D':
+        return _complement('0123456789');
       case 'W':
+        return _complement(
+            'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_');
       case 'S':
-        return RegexNode(RegexKind.set, symbols: Set.of(alphabet));
+        return _complement(' \t\n');
       case 'n':
         alphabet.add('\n');
         return const RegexNode(RegexKind.symbol, symbol: '\n');
@@ -139,6 +145,17 @@ class RegexParser {
     if (set.isEmpty) set.addAll(chars.split('').take(10));
     alphabet.addAll(set);
     return RegexNode(RegexKind.set, symbols: set);
+  }
+
+  /// Complement of [chars] over the current alphabet. When no alphabet was
+  /// supplied, seed a small mixed universe so `\D`, `\W` and `\S` stay useful.
+  RegexNode _complement(String chars) {
+    final excluded = chars.split('').toSet();
+    if (alphabet.isEmpty) alphabet.addAll('abc'.split(''));
+    final universe = <String>{...alphabet, ...excluded};
+    alphabet.addAll(universe);
+    return RegexNode(RegexKind.set,
+        symbols: universe.where((c) => !excluded.contains(c)).toSet());
   }
 
   RegexNode _class() {

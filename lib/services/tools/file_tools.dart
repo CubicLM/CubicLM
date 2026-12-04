@@ -4,6 +4,7 @@
 /// All paths are relative to the workspace and validated for safety.
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'tool_interface.dart';
@@ -14,7 +15,8 @@ class ReadFileTool extends Tool {
   String get name => 'read_file';
 
   @override
-  String get description => 'Read the content of a file. Returns the full text content.';
+  String get description =>
+      'Read the content of a text file (optionally by 1-based line range).';
 
   @override
   Map<String, dynamic> get parameters => {
@@ -23,6 +25,14 @@ class ReadFileTool extends Tool {
           'path': {
             'type': 'string',
             'description': 'Relative path to the file (e.g. "src/main.dart")',
+          },
+          'start_line': {
+            'type': 'integer',
+            'description': 'Optional 1-based start line (inclusive).',
+          },
+          'end_line': {
+            'type': 'integer',
+            'description': 'Optional 1-based end line (inclusive).',
           },
         },
         'required': ['path'],
@@ -43,13 +53,35 @@ class ReadFileTool extends Tool {
     if (!await file.exists()) return ToolResult.error('File not found: $path');
 
     try {
-      final content = await file.readAsString();
+      final bytes = await file.readAsBytes();
+      final probeLen = bytes.length < 8192 ? bytes.length : 8192;
+      for (var i = 0; i < probeLen; i++) {
+        if (bytes[i] == 0) {
+          return ToolResult.error(
+              'Binary file ($path, ${bytes.length} bytes) cannot be read as text.');
+        }
+      }
+      final content = utf8.decode(bytes);
+      final startLine = (args['start_line'] as num?)?.toInt();
+      final endLine = (args['end_line'] as num?)?.toInt();
+      if (startLine != null || endLine != null) {
+        final lines = content.split('\n');
+        final from = ((startLine ?? 1) - 1).clamp(0, lines.length);
+        final to = (endLine ?? lines.length).clamp(from, lines.length);
+        final slice = lines.sublist(from, to).join('\n');
+        if (slice.length > 50000) {
+          return ToolResult.truncated(slice.substring(0, 50000));
+        }
+        return ToolResult(output: slice);
+      }
       if (content.length > 50000) {
         return ToolResult.truncated(
           content.substring(0, 50000),
         );
       }
       return ToolResult(output: content);
+    } on FormatException {
+      return ToolResult.error('File "$path" is not valid UTF-8 text.');
     } catch (e) {
       return ToolResult.error('Failed to read file: $e');
     }
@@ -97,8 +129,12 @@ class WriteFileTool extends Tool {
       final file = File(safePath);
       await file.parent.create(recursive: true);
       await file.writeAsString(content);
+      final syntaxWarn = _validateFileSyntax(path, content);
+      final outMsg = syntaxWarn != null
+          ? 'File written: $path (${content.length} chars)\n$syntaxWarn'
+          : 'File written: $path (${content.length} chars)';
       return ToolResult(
-        output: 'File written: $path (${content.length} chars)',
+        output: outMsg,
         modifiedFiles: [path],
       );
     } catch (e) {
@@ -160,8 +196,12 @@ class EditFileTool extends Tool {
       }
       content = content.replaceFirst(oldText, newText);
       await file.writeAsString(content);
+      final syntaxWarn = _validateFileSyntax(path, content);
+      final outMsg = syntaxWarn != null
+          ? 'File edited: $path\n$syntaxWarn'
+          : 'File edited: $path';
       return ToolResult(
-        output: 'File edited: $path',
+        output: outMsg,
         modifiedFiles: [path],
       );
     } catch (e) {
@@ -216,12 +256,18 @@ class ListFilesTool extends Tool {
     if (!await dir.exists()) return ToolResult.error('Directory not found: $relPath');
 
     final entries = <String>[];
+    var capped = false;
+    const maxEntries = 500;
     try {
       if (recursive) {
-        await for (final entity in dir.list(recursive: true)) {
-          final relative = entity.path
-              .replaceFirst(context.workspacePath, '')
-              .replaceFirst(RegExp(r'^[/\\]'), '');
+        await for (final entity in dir.list(recursive: true, followLinks: false)) {
+          if (_isLink(entity.path)) continue;
+          final relative = _relativePath(entity.path, context.workspacePath);
+          if (_shouldSkipPath(relative)) continue;
+          if (entries.length >= maxEntries) {
+            capped = true;
+            break;
+          }
           if (entity is Directory) {
             entries.add('$relative/');
           } else {
@@ -229,8 +275,14 @@ class ListFilesTool extends Tool {
           }
         }
       } else {
-        await for (final entity in dir.list()) {
+        await for (final entity in dir.list(followLinks: false)) {
+          if (_isLink(entity.path)) continue;
           final name = entity.path.split(Platform.pathSeparator).last;
+          if (_skipDirSegments.contains(name.toLowerCase())) continue;
+          if (entries.length >= maxEntries) {
+            capped = true;
+            break;
+          }
           if (entity is Directory) {
             entries.add('$name/');
           } else {
@@ -243,7 +295,8 @@ class ListFilesTool extends Tool {
     }
 
     if (entries.isEmpty) return const ToolResult(output: '(empty directory)');
-    return ToolResult(output: entries.join('\n'));
+    entries.sort();
+    return ToolResult(output: entries.join('\n'), truncated: capped);
   }
 }
 
@@ -307,16 +360,14 @@ class SearchCodeTool extends Tool {
 
     final results = <String>[];
     try {
-      await for (final entity in dir.list(recursive: true)) {
-        if (entity is! File) continue;
+      await for (final entity in dir.list(recursive: true, followLinks: false)) {
+        if (entity is! File || _isLink(entity.path)) continue;
+        final relative = _relativePath(entity.path, context.workspacePath);
+        if (_shouldSkipPath(relative)) continue;
         if (includeGlob != null &&
             !includeGlob.hasMatch(entity.path.split(Platform.pathSeparator).last)) {
           continue;
         }
-
-        final relative = entity.path
-            .replaceFirst(context.workspacePath, '')
-            .replaceFirst(RegExp(r'^[/\\]'), '');
 
         try {
           final lines = await entity.readAsLines();
@@ -344,10 +395,335 @@ class SearchCodeTool extends Tool {
   }
 }
 
+/// Search for code symbols (classes, functions, methods, variables).
+class SearchSymbolsTool extends Tool {
+  @override
+  String get name => 'search_symbols';
+
+  @override
+  String get description =>
+      'Search for class, function, interface, or variable symbol declarations across the workspace.';
+
+  @override
+  Map<String, dynamic> get parameters => {
+        'type': 'object',
+        'properties': {
+          'symbol': {
+            'type': 'string',
+            'description': 'Name or fragment of class, function, or symbol to search for',
+          },
+        },
+        'required': ['symbol'],
+      };
+
+  @override
+  ToolRisk get risk => ToolRisk.safe;
+
+  @override
+  Future<ToolResult> execute(Map<String, dynamic> args, ToolContext context) async {
+    final symbol = (args['symbol'] as String? ?? '').trim();
+    if (symbol.isEmpty) return ToolResult.error('Symbol name is required.');
+    if (context.workspacePath.trim().isEmpty) return ToolResult.error('No workspace is open.');
+
+    final dir = Directory(context.workspacePath);
+    if (!await dir.exists()) return ToolResult.error('Workspace directory not found.');
+
+    final declRegex = RegExp(
+      r'^\s*(class|interface|function|def|const|var|let|enum|struct|trait|type)\s+([A-Za-z0-9_$]+)',
+      caseSensitive: false,
+    );
+
+    final results = <String>[];
+    var capped = false;
+    try {
+      await for (final entity in dir.list(recursive: true, followLinks: false)) {
+        if (entity is! File || _isLink(entity.path)) continue;
+        final relative = _relativePath(entity.path, context.workspacePath);
+        if (_shouldSkipPath(relative)) continue;
+        try {
+          final lines = await entity.readAsLines();
+          for (var i = 0; i < lines.length; i++) {
+            final line = lines[i];
+            final match = declRegex.firstMatch(line);
+            if (match != null) {
+              final name = match.group(2) ?? '';
+              if (name.toLowerCase().contains(symbol.toLowerCase())) {
+                results.add('$relative:${i + 1}: ${line.trim()}');
+                if (results.length >= 100) {
+                  capped = true;
+                  break;
+                }
+              }
+            }
+          }
+          if (capped) break;
+        } catch (_) {}
+      }
+    } catch (e) {
+      return ToolResult.error('Symbol search failed: $e');
+    }
+
+    if (results.isEmpty) return ToolResult(output: 'No symbols matching "$symbol" found.');
+    return ToolResult(output: results.join('\n'), truncated: capped);
+  }
+}
+
+/// Apply atomic batch find-and-replace edits across multiple files.
+class BatchEditFilesTool extends Tool {
+  @override
+  String get name => 'batch_edit_files';
+
+  @override
+  String get description =>
+      'Perform atomic find-and-replace edits across multiple files. If any single edit fails, all changes are rolled back.';
+
+  @override
+  Map<String, dynamic> get parameters => {
+        'type': 'object',
+        'properties': {
+          'edits': {
+            'type': 'array',
+            'description': 'List of edit operations',
+            'items': {
+              'type': 'object',
+              'properties': {
+                'path': {'type': 'string'},
+                'old_text': {'type': 'string'},
+                'new_text': {'type': 'string'},
+              },
+              'required': ['path', 'old_text', 'new_text'],
+            },
+          },
+        },
+        'required': ['edits'],
+      };
+
+  @override
+  ToolRisk get risk => ToolRisk.review;
+
+  @override
+  Future<ToolResult> execute(Map<String, dynamic> args, ToolContext context) async {
+    final rawEdits = args['edits'];
+    if (rawEdits is! List || rawEdits.isEmpty) {
+      return ToolResult.error('A non-empty list of edits is required.');
+    }
+
+    final pending = <({File file, String path, String original, String content})>[];
+    final modifiedPaths = <String>[];
+
+    for (final raw in rawEdits) {
+      if (raw is! Map) continue;
+      final path = raw['path'] as String? ?? '';
+      final oldText = raw['old_text'] as String? ?? '';
+      final newText = raw['new_text'] as String? ?? '';
+
+      final safePath = _safePath(path, context.workspacePath);
+      if (safePath == null) {
+        return ToolResult.error('Invalid path "$path" (traversal not allowed).');
+      }
+
+      final file = File(safePath);
+      if (!await file.exists()) {
+        return ToolResult.error('File not found for batch edit: $path');
+      }
+
+      final content = await file.readAsString();
+      if (!content.contains(oldText)) {
+        return ToolResult.error(
+          'old_text not found in $path. Batch edit aborted; no files were modified.',
+        );
+      }
+
+      final updated = content.replaceFirst(oldText, newText);
+      pending.add((file: file, path: path, original: content, content: updated));
+      modifiedPaths.add(path);
+    }
+
+    if (pending.isEmpty) {
+      return ToolResult.error('No valid edit entries found.');
+    }
+
+    final written = <({File file, String original})>[];
+    try {
+      for (final item in pending) {
+        await item.file.writeAsString(item.content);
+        written.add((file: item.file, original: item.original));
+      }
+      final warnings = <String>[
+        for (final item in pending)
+          if (_validateFileSyntax(item.path, item.content) case final w?) w,
+      ];
+      final summary =
+          'Batch edit completed successfully on ${pending.length} file(s).';
+      return ToolResult(
+        output: warnings.isEmpty ? summary : '$summary\n${warnings.join('\n')}',
+        modifiedFiles: modifiedPaths,
+      );
+    } catch (e) {
+      for (final item in written.reversed) {
+        try {
+          await item.file.writeAsString(item.original);
+        } catch (_) {}
+      }
+      return ToolResult.error('Failed committing batch edit (rolled back): $e');
+    }
+  }
+}
+
+// ── Syntax Check Helper ─────────────────────────────────────────────
+
+/// Lightweight syntax check that ignores strings and comments so literals
+/// or JSX/comments with unmatched delimiters never trigger false positives.
+/// Public so [AgentRunnerController] can share the same logic.
+String? validateSyntaxLightweight(String path, String content) {
+  final ext = path.contains('.') ? path.split('.').last.toLowerCase() : '';
+  if (ext == 'json') {
+    if (path.endsWith('tsconfig.json') || path.endsWith('jsconfig.json')) {
+      return null;
+    }
+    try {
+      jsonDecode(content);
+    } catch (e) {
+      return 'Syntax Warning: Invalid JSON syntax in $path: $e';
+    }
+    return null;
+  }
+  if (!const ['js', 'mjs', 'cjs', 'ts', 'dart', 'java', 'kt', 'cpp', 'c', 'cs']
+      .contains(ext)) {
+    return null;
+  }
+
+  var curly = 0;
+  var paren = 0;
+  var inSingle = false;
+  var inDouble = false;
+  var inBacktick = false;
+  var inLineComment = false;
+  var inBlockComment = false;
+
+  for (var i = 0; i < content.length; i++) {
+    final ch = content[i];
+    final next = i + 1 < content.length ? content[i + 1] : '';
+
+    if (inLineComment) {
+      if (ch == '\n') inLineComment = false;
+      continue;
+    }
+    if (inBlockComment) {
+      if (ch == '*' && next == '/') {
+        inBlockComment = false;
+        i++;
+      }
+      continue;
+    }
+    if (inSingle) {
+      if (ch == r'\') {
+        i++;
+      } else if (ch == "'" || ch == '\n') {
+        inSingle = false;
+      }
+      continue;
+    }
+    if (inDouble) {
+      if (ch == r'\') {
+        i++;
+      } else if (ch == '"' || ch == '\n') {
+        inDouble = false;
+      }
+      continue;
+    }
+    if (inBacktick) {
+      if (ch == r'\') {
+        i++;
+      } else if (ch == '`') {
+        inBacktick = false;
+      }
+      continue;
+    }
+
+    if (ch == '/' && next == '/') {
+      inLineComment = true;
+      i++;
+      continue;
+    }
+    if (ch == '/' && next == '*') {
+      inBlockComment = true;
+      i++;
+      continue;
+    }
+    if (ch == "'") {
+      inSingle = true;
+      continue;
+    }
+    if (ch == '"') {
+      inDouble = true;
+      continue;
+    }
+    if (ch == '`' && (ext == 'js' || ext == 'mjs' || ext == 'cjs' || ext == 'ts')) {
+      inBacktick = true;
+      continue;
+    }
+
+    if (ch == '{') curly++;
+    if (ch == '}') curly--;
+    if (ch == '(') paren++;
+    if (ch == ')') paren--;
+  }
+
+  if (curly != 0 || paren != 0) {
+    return 'Syntax Warning: Unmatched braces/parentheses in $path (curly: $curly, paren: $paren)';
+  }
+  return null;
+}
+
+String? _validateFileSyntax(String path, String content) =>
+    validateSyntaxLightweight(path, content);
+
 // ── Path Safety ──────────────────────────────────────────────────────
 
+const _skipDirSegments = {
+  '.checkpoints',
+  '.git',
+  '.dart_tool',
+  '.gradle',
+  '.idea',
+  '.vs',
+  'node_modules',
+  'build',
+  'dist',
+  '.next',
+  '.nuxt',
+  '__pycache__',
+  'target',
+  'vendor',
+};
+
+bool _isLink(String path) {
+  try {
+    return FileSystemEntity.isLinkSync(path);
+  } catch (_) {
+    return true;
+  }
+}
+
+String _relativePath(String fullPath, String workspacePath) {
+  final root = workspacePath
+      .replaceAll('\\', '/')
+      .replaceAll(RegExp(r'/+$'), '');
+  final full = fullPath.replaceAll('\\', '/');
+  if (full.startsWith('$root/')) return full.substring(root.length + 1);
+  return full.replaceFirst(root, '').replaceFirst(RegExp(r'^/+'), '');
+}
+
+bool _shouldSkipPath(String relative) {
+  for (final seg in relative.toLowerCase().split('/')) {
+    if (_skipDirSegments.contains(seg)) return true;
+  }
+  return false;
+}
+
 /// Validate and resolve a relative path against the workspace.
-/// Returns null if the path attempts traversal or is absolute.
+/// Returns null if the path attempts traversal, escapes via symlink, or is absolute.
 String? _safePath(String relativePath, String workspacePath) {
   if (workspacePath.trim().isEmpty) return null; // fail closed
   if (relativePath.startsWith('/') || relativePath.contains(':')) {
@@ -360,10 +736,31 @@ String? _safePath(String relativePath, String workspacePath) {
   final parts = sanitized.split('/').where((p) => p.isNotEmpty).toList();
   if (parts.isEmpty) return null;
 
-  final root = workspacePath
-      .replaceAll('\\', '/')
-      .replaceAll(RegExp(r'/+$'), '');
-  return '$root/${parts.join('/')}';
+  final rootDir = Directory(workspacePath);
+  String resolvedRoot;
+  try {
+    resolvedRoot = rootDir.existsSync()
+        ? rootDir.resolveSymbolicLinksSync()
+        : workspacePath;
+  } catch (_) {
+    return null;
+  }
+  resolvedRoot =
+      resolvedRoot.replaceAll('\\', '/').replaceAll(RegExp(r'/+$'), '');
+
+  // Reject any existing symlink segment or target escaping the workspace root.
+  var cur = resolvedRoot;
+  for (var i = 0; i < parts.length; i++) {
+    cur = '$cur/${parts[i]}';
+    final type = FileSystemEntity.typeSync(cur, followLinks: false);
+    if (type == FileSystemEntityType.link) return null;
+    if (type == FileSystemEntityType.notFound) break;
+    if (i < parts.length - 1 && type != FileSystemEntityType.directory) {
+      return null;
+    }
+  }
+
+  return '$resolvedRoot/${parts.join('/')}';
 }
 
 /// Get all built-in file tools.
@@ -373,4 +770,7 @@ List<Tool> fileTools() => [
       EditFileTool(),
       ListFilesTool(),
       SearchCodeTool(),
+      SearchSymbolsTool(),
+      BatchEditFilesTool(),
     ];
+

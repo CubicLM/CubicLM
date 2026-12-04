@@ -16,6 +16,7 @@ import '../utils/web_download.dart';
 import 'agent/agent_workspace_view.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'log_saved_files_tab.dart';
+import 'log_monitoring_tree.dart';
 
 part 'log_view_actions.dart';
 
@@ -68,6 +69,86 @@ class _LogViewState extends State<LogView> {
       default:
         return LucideIcons.terminal;
     }
+  }
+
+  /// Explains what System Logs is for and shows the live map of every
+  /// feature that reports into it (animated tree).
+  void _showLogsInfo(BuildContext context) {
+    Get.dialog(
+      AlertDialog(
+        title: Row(
+          children: [
+            const Icon(LucideIcons.info, size: 20, color: AppColors.primary),
+            const SizedBox(width: 8),
+            Text('About System Logs',
+                style: GoogleFonts.plusJakartaSans(
+                    fontSize: 17, fontWeight: FontWeight.w800)),
+          ],
+        ),
+        content: SizedBox(
+          width: 560,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'System Logs is CubicLM\'s built-in diagnostics console. '
+                  'Whenever a feature hits a problem — a cloud call, model '
+                  'loading, an Agent Workspace tool, the terminal/PRoot '
+                  'sandbox, a runtime install, a document conversion or an '
+                  'update — the failure is recorded here with its category, '
+                  'screen and technical details, so the root cause can be '
+                  'found and fixed.',
+                  style: GoogleFonts.plusJakartaSans(fontSize: 12.5),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Dt.accent.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    'Agent Workspace: if the AI fails because of the '
+                    'workspace itself (missing runtime, sandbox/PRoot '
+                    'unavailable, unknown tool, permission or API errors), '
+                    'it is logged as an Agent environment issue instead of a '
+                    'model mistake — these are the rows that show where the '
+                    'workspace needs to improve.',
+                    style: GoogleFonts.plusJakartaSans(fontSize: 11.5),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text('Features connected to System Logs',
+                    style: GoogleFonts.plusJakartaSans(
+                        fontSize: 13, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 4),
+                Text('Tap a feature to expand what it reports.',
+                    style: GoogleFonts.plusJakartaSans(
+                        fontSize: 11, color: Theme.of(context).hintColor)),
+                const SizedBox(height: 8),
+                const LogMonitoringTree(),
+                const SizedBox(height: 12),
+                Text(
+                  'Tip: Export shares these logs as text; API keys and tokens '
+                  'are scrubbed automatically before anything leaves the '
+                  'device.',
+                  style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11, color: Theme.of(context).hintColor),
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Get.back(),
+            child: const Text('Got it'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -186,6 +267,12 @@ class _LogViewState extends State<LogView> {
           ),
         ),
         actions: [
+          IconButton(
+            tooltip: 'About System Logs',
+            icon: const Icon(LucideIcons.info,
+                size: 20, color: AppColors.primary),
+            onPressed: () => _showLogsInfo(context),
+          ),
           IconButton(
             tooltip: 'Toggle Health Report',
             icon: Obx(() => Icon(

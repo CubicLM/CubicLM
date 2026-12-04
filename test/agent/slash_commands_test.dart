@@ -42,4 +42,17 @@ void main() {
     expect(AgentRunnerController.rulesFiles.first, 'AGENTS.md');
     expect(AgentRunnerController.rulesFiles, contains('CLAUDE.md'));
   });
+
+  test('/new, /clear, and /undo are handled cleanly without unknown-command errors',
+      () async {
+    final c = Get.find<AgentRunnerController>();
+    for (final cmd in ['/new', '/clear', '/undo']) {
+      expect(await c.handleSlashCommand(cmd), isTrue, reason: cmd);
+      if (c.events.isNotEmpty) {
+        expect(c.events.last.text.toLowerCase(),
+            isNot(contains('unknown command')),
+            reason: cmd);
+      }
+    }
+  });
 }

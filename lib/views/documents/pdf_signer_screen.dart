@@ -28,8 +28,11 @@ class PdfSignerScreen extends StatefulWidget {
 
 class _PdfSignerScreenState extends State<PdfSignerScreen> {
   DocFile? _pdf;
+  final List<Uint8List> _pages = [];
+  final List<ui.Size> _dims = [];
   Uint8List? _pagePng;
   ui.Size _pageDim = ui.Size.zero;
+  double _displayScale = 1;
   int _pageCount = 0;
   int _page = 0;
   final List<List<ui.Offset>> _strokes = [];
@@ -58,6 +61,22 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
     super.dispose();
   }
 
+  void _syncPage() {
+    if (_page < 0 || _page >= _pages.length) return;
+    _pagePng = _pages[_page];
+    _pageDim = _dims[_page];
+  }
+
+  Future<void> _share(Uint8List bytes, String name) async {
+    try {
+      await Share.shareXFiles([
+        XFile.fromData(bytes, name: name, mimeType: 'application/pdf')
+      ]);
+    } catch (e) {
+      AppSnackbar.showTop('Share failed', e.toString(), logHistory: false);
+    }
+  }
+
   Future<void> _pickPdf() async {
     final res = await FilePicker.pickFiles(
       type: FileType.custom,
@@ -79,14 +98,27 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
     try {
       final pw = _pdfPw.text.isEmpty ? null : _pdfPw.text;
       final pngs = await PdfOps.rasterPages(bytes, dpi: _signDpi, password: pw);
-      final im = img.decodeImage(pngs.first);
-      if (im == null) return;
+      final dims = <ui.Size>[];
+      for (final png in pngs) {
+        final im = img.decodeImage(png);
+        if (im == null) {
+          throw const DocException('A page could not be rendered.');
+        }
+        dims.add(ui.Size(im.width.toDouble(), im.height.toDouble()));
+      }
+      if (dims.isEmpty) return;
       if (!mounted) return;
       setState(() {
-        _pagePng = pngs.first;
+        _pages
+          ..clear()
+          ..addAll(pngs);
+        _dims
+          ..clear()
+          ..addAll(dims);
         _pageCount = pngs.length;
-        _pageDim = ui.Size(im.width.toDouble(), im.height.toDouble());
         _page = 0;
+        _syncPage();
+        _result = null;
         _busy = false;
       });
     } catch (e) {
@@ -113,6 +145,7 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
     setState(() {
       _pfx = bytes;
       _pfxName = res!.files.first.name;
+      _result = null;
     });
   }
 
@@ -146,6 +179,9 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
   Future<void> _place(ui.Offset pixel) async {
     final pdf = _pdf;
     if (pdf == null || _busy) return;
+    // Tap arrives in display pixels; signing needs pixels at [_signDpi].
+    final x = pixel.dx / _displayScale;
+    final y = pixel.dy / _displayScale;
     setState(() {
       _busy = true;
       _error = '';
@@ -165,8 +201,8 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
           name: _name.text.isEmpty ? 'CubicLM signer' : _name.text,
           reason: _reason.text,
           location: _location.text,
-          dx: pixel.dx,
-          dy: pixel.dy,
+          dx: x,
+          dy: y,
           password: pw,
           dpi: _signDpi,
         );
@@ -178,8 +214,8 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
           pdf.bytes,
           page: _page,
           png: _signature!,
-          dx: pixel.dx,
-          dy: pixel.dy,
+          dx: x,
+          dy: y,
           widthPx: _width,
           password: pw,
           dpi: _signDpi,
@@ -271,7 +307,10 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
                     ButtonSegment(value: true, label: Text('Digital ID')),
                   ],
                   selected: {_digital},
-                  onSelectionChanged: (s) => setState(() => _digital = s.first),
+                  onSelectionChanged: (s) => setState(() {
+                        _digital = s.first;
+                        _result = null;
+                      }),
                 ),
               ),
             ],
@@ -294,11 +333,7 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
                   child: DocHint('Signed PDF ready — use the download button.'),
                 ),
                 OutlinedButton.icon(
-                  onPressed: () => Share.shareXFiles([
-                    XFile.fromData(_result!,
-                        name: '${_pdf!.stem}-signed.pdf',
-                        mimeType: 'application/pdf')
-                  ]),
+                  onPressed: () => _share(_result!, '${_pdf!.stem}-signed.pdf'),
                   icon: const Icon(LucideIcons.share2, size: 14),
                   label: const Text('Share'),
                   style: OutlinedButton.styleFrom(
@@ -344,7 +379,10 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () => setState(() => _strokes.clear()),
+                  onPressed: () => setState(() {
+                        _strokes.clear();
+                        _result = null;
+                      }),
                   icon: const Icon(LucideIcons.eraser, size: 14),
                   label: const Text('Clear'),
                   style: OutlinedButton.styleFrom(
@@ -361,7 +399,12 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
                       foregroundColor: DocInk.bg),
                   onPressed: () async {
                     final bytes = await _signaturePng();
-                    if (mounted) setState(() => _signature = bytes);
+                    if (mounted) {
+                      setState(() {
+                        _signature = bytes;
+                        _result = null;
+                      });
+                    }
                   },
                   icon: const Icon(LucideIcons.check, size: 14),
                   label: const Text('Use signature'),
@@ -383,7 +426,10 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
                   max: 320,
                   divisions: 11,
                   activeColor: DocInk.orange,
-                  onChanged: (v) => setState(() => _width = v),
+                  onChanged: (v) => setState(() {
+                        _width = v;
+                        _result = null;
+                      }),
                 ),
               ),
               Text('${_width.round()}px',
@@ -441,6 +487,7 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
     if (png == null) return const DocHint('No page to display.');
     return LayoutBuilder(builder: (context, cons) {
       final scale = (cons.maxWidth - 20) / _pageDim.width;
+      _displayScale = scale;
       final w = _pageDim.width * scale;
       final h = _pageDim.height * scale;
       return Column(
@@ -462,14 +509,24 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
               IconButton(
                 icon: const Icon(LucideIcons.chevronLeft, size: 16),
                 color: DocInk.text,
-                onPressed: _page > 0 ? () => setState(() => _page--) : null,
+                onPressed: _page > 0
+                    ? () => setState(() {
+                          _page--;
+                          _syncPage();
+                          _result = null;
+                        })
+                    : null,
               ),
               DocHint('${_page + 1} / $_pageCount'),
               IconButton(
                 icon: const Icon(LucideIcons.chevronRight, size: 16),
                 color: DocInk.text,
                 onPressed: _page + 1 < _pageCount
-                    ? () => setState(() => _page++)
+                    ? () => setState(() {
+                          _page++;
+                          _syncPage();
+                          _result = null;
+                        })
                     : null,
               ),
             ],
