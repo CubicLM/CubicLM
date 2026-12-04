@@ -1211,8 +1211,8 @@ class AgentRunnerController extends GetxController {
         if (stagedDir == null || stagedDir.isEmpty) {
           AppSnackbar.showTop(
               'Import failed',
-              'Could not read that folder. Try a local folder (not a '
-                  'cloud/SAF provider) and retry.');
+              'Could not read that folder. Pick it again and allow access; '
+                  'cloud-only providers may not expose files.');
           _agentLog('project import failed', warn: true,
               details: picked['uri']);
           return;

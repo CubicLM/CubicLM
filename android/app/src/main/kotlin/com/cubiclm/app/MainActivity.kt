@@ -31,6 +31,8 @@ import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.LinkOption
 import kotlin.concurrent.thread
 import kotlin.system.exitProcess
 import java.util.concurrent.ConcurrentHashMap
@@ -3203,15 +3205,105 @@ class MainActivity : FlutterFragmentActivity() {
         return if (loader.isFile) loader else null
     }
 
+    /// Ubuntu focal is usr-merged (`bin`, `sbin`, `lib`, `lib64` -> the
+    /// same name under `usr/`). Overlays ship real files under those
+    /// paths (php/cpp ship coreutils decoys like `/bin/cat`, python
+    /// ships `lib/...` libraries), and toybox tar replaces the symlink
+    /// with a real directory to hold them. `/bin/sh` and `/bin/bash`
+    /// then disappear and every guest ELF fails with "No such file or
+    /// directory". Repair only when the current rootfs already carries
+    /// the AArch64 loader, so unknown layouts are never touched.
+    private fun ensureGuestUsrMerge(root: File) {
+        try {
+            val rootfs = File(root, "ubuntu")
+            if (!File(rootfs, "usr/lib/ld-linux-aarch64.so.1").isFile) return
+            for (name in listOf("bin", "sbin", "lib", "lib64")) {
+                mergeUsrMergeLink(rootfs, name)
+            }
+        } catch (_: Exception) {
+            // Best effort: the Dart installer/shell repair retries too.
+        }
+    }
+
+    /// Merge a stale real `<name>/` back into `usr/<name>` and recreate
+    /// the symlink. Never throws.
+    private fun mergeUsrMergeLink(rootfs: File, name: String) {
+        try {
+            val path = File(rootfs, name)
+            val pp = path.toPath()
+            if (Files.isSymbolicLink(pp)) {
+                val target = try {
+                    Files.readSymbolicLink(pp).toString().replace('\\', '/')
+                } catch (_: Exception) {
+                    ""
+                }
+                if (target.removePrefix("./").trimEnd('/') == "usr/$name") return
+                Files.delete(pp)
+            } else if (path.exists()) {
+                // Overlays may have written their files into the stale
+                // dir (php's /bin/cat, python's libexpat); move them.
+                mergeGuestLibs(path, File(rootfs, "usr/$name"))
+                path.deleteRecursively()
+            } else {
+                return
+            }
+            Files.createSymbolicLink(pp, File("usr/$name").toPath())
+        } catch (_: Exception) {
+        }
+    }
+
+    /// Move entries from [src] into [dst] without overwriting; missing
+    /// parents are created. Symlinks are recreated, never followed.
+    private fun mergeGuestLibs(src: File, dst: File) {
+        try {
+            if (!dst.exists()) dst.mkdirs()
+            for (child in src.listFiles() ?: return) {
+                val target = File(dst, child.name)
+                try {
+                    when {
+                        Files.isSymbolicLink(child.toPath()) -> {
+                            val tp = target.toPath()
+                            if (!Files.exists(tp, LinkOption.NOFOLLOW_LINKS)) {
+                                Files.createSymbolicLink(
+                                    tp,
+                                    Files.readSymbolicLink(child.toPath()),
+                                )
+                            }
+                        }
+                        child.isDirectory -> mergeGuestLibs(child, target)
+                        !target.exists() -> {
+                            if (!child.renameTo(target)) {
+                                child.copyTo(target, overwrite = false)
+                            }
+                        }
+                    }
+                } catch (_: Exception) {
+                }
+            }
+        } catch (_: Exception) {
+        }
+    }
+
     /// True when the Core toolchain can execute: rootfs bash + ready
     /// marker + executable proot binary + loader + bundled libs.
     private fun isProotReady(): Boolean {
         val root = runtimeRoot() ?: return false
         if (!File(root, ".ready-core").isFile) return false
+        ensureGuestUsrMerge(root)
         if (!File(root, "ubuntu/usr/bin/bash").isFile) return false
+        if (!File(root, "ubuntu/lib/ld-linux-aarch64.so.1").exists()) return false
         if (prootLoader() == null) return false
         return prootBinary() != null
     }
+
+    /// Guest PATH shared by the interactive shell and one-shot exec:
+    /// standard Ubuntu dirs plus the overlays' install locations, so
+    /// `javac`, `gradle`, `aapt2`, `php`, `clang` are found with no setup.
+    private fun guestPath(): String =
+        "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" +
+            ":/opt/android/platform-tools" +
+            ":/opt/android/cmdline-tools/latest/bin" +
+            ":/opt/gradle/gradle-8.7/bin"
 
     /// Runs [command] inside the Ubuntu rootfs via proot. The host [cwd]
     /// must live under app-private storage (jail); it is bound at
@@ -3226,6 +3318,7 @@ class MainActivity : FlutterFragmentActivity() {
         }
         val root = runtimeRoot()
             ?: return mapOf("stdout" to "", "stderr" to "Runtime not installed.", "exitCode" to -1)
+        ensureGuestUsrMerge(root)
         val proot = prootBinary()
             ?: return mapOf("stdout" to "", "stderr" to "PRoot binary missing.", "exitCode" to -1)
         val loader = prootLoader()
@@ -3270,11 +3363,14 @@ class MainActivity : FlutterFragmentActivity() {
             "-b", "/sys",
             "-b", "${hostDir.absolutePath}:/workspace",
             "-w", "/workspace",
-            "/bin/bash", "-c", command,
+            "/usr/bin/bash", "-c", command,
         )
         val env = mapOf(
             "HOME" to "/root",
-            "PATH" to "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+            "PATH" to guestPath(),
+            "ANDROID_HOME" to "/opt/android",
+            "ANDROID_SDK_ROOT" to "/opt/android",
+            "JAVA_HOME" to "/usr/lib/jvm/temurin-17",
             "LANG" to "C.UTF-8",
             "TERM" to "xterm-256color",
             "PROOT_NO_SECCOMP" to "1",
@@ -3515,9 +3611,17 @@ class MainActivity : FlutterFragmentActivity() {
                     ),
                     null, null, null,
                 )
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                if (depth == 0) throw e
                 null
-            } ?: return
+            } ?: run {
+                // A null root cursor means the grant/provider is unusable;
+                // deeper nulls are just unreadable subfolders.
+                if (depth == 0) {
+                    throw Exception("Could not read the picked folder")
+                }
+                return
+            }
 
             cursor.use { c ->
                 while (c.moveToNext()) {

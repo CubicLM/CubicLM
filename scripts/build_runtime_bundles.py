@@ -11,11 +11,12 @@ that the app's RuntimeInstaller downloads:
                                 static ARM64 aapt2/aapt/zipalign/aidl +
                                 d8/apksigner jars + license stubs
 
-Every overlay extracts into the core rootfs at <runtime>/ubuntu/ (see
-RuntimeInstaller.extractSubdirFor) and follows the device-enforced repack
-rules from docs/runtime-bundles.md:
+Every overlay lands inside the core rootfs at <runtime>/ubuntu/ and follows
+the device-enforced repack rules from docs/runtime-bundles.md:
 
-  * members are prefixed with `ubuntu/`
+  * members are prefixed with `ubuntu/` (node/python bundles were built
+    rootfs-relative without it; RuntimeInstaller detects both layouts and
+    extracts each so it lands at <runtime>/ubuntu/... either way)
   * absolute symlinks are rewritten to equivalent relative links
   * hardlinks are materialized as regular files (toybox tar cannot create them)
   * device nodes / sockets / fifos are skipped

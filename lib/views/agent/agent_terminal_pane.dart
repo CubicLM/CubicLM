@@ -317,8 +317,20 @@ class _AgentTerminalPaneState extends State<AgentTerminalPane> {
 
   void _send(String seq) {
     if (seq.isEmpty) return;
+    // Readline/history/editing keys change the shell's input line without
+    // going through the hidden text field, so drop the mirrored text.
+    _resetRawMirror();
     _term?.writeRaw(seq);
     if (mounted) setState(() {});
+  }
+
+  /// Readline/history/editing keys change the shell's input line without
+  /// going through the hidden text field, so drop the mirrored text.
+  /// Otherwise the next soft-keyboard edit would replay stale characters.
+  void _resetRawMirror() {
+    if (_rawSent.isEmpty && _raw.text.isEmpty) return;
+    _rawSent = '';
+    _raw.value = const TextEditingValue();
   }
 
   /// Sticky modifiers apply to exactly one key, then disarm.
@@ -360,6 +372,8 @@ class _AgentTerminalPaneState extends State<AgentTerminalPane> {
     if (term == null) return;
     if (term.isPty) {
       term.writeRaw('\r');
+      _resetRawMirror();
+      _focus();
     } else {
       final line = _raw.text;
       _raw.clear();
@@ -474,6 +488,9 @@ class _AgentTerminalPaneState extends State<AgentTerminalPane> {
     if (cmd.isEmpty) return;
     final term = _term;
     if (term == null) return;
+    // The command is injected outside the hidden field; drop its mirror so
+    // the next soft-keyboard edit starts from a clean line.
+    _resetRawMirror();
     if (term.persistentMode.value) {
       final verdict = term.submitCommand(cmd);
       if (verdict == SubmitVerdict.needsConfirm) {
@@ -543,6 +560,7 @@ class _AgentTerminalPaneState extends State<AgentTerminalPane> {
         } else {
           term.writeRaw(text.replaceAll('\r\n', '\n').replaceAll('\n', '\r'));
         }
+        _resetRawMirror();
       } else {
         _pipeInput(text);
       }

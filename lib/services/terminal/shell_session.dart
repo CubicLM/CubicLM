@@ -25,6 +25,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show VoidCallback;
 import 'package:get/get.dart';
 
+import '../runtime/guest_rootfs.dart';
 import 'terminal_emulator.dart';
 
 /// Where the session's shell runs.
@@ -37,6 +38,15 @@ const shellPromptMarker = '@CLM|';
 /// PS1 used by the guest shell: a Termux-flavored two-tone prompt.
 const String guestPromptPs1 =
     r'\[\e[1;32m\]\u@\h\[\e[0m\]:\[\e[1;34m\]\w\[\e[0m\]\$ ';
+
+/// Guest PATH for the interactive shell: standard Ubuntu dirs plus the
+/// overlay install locations (Android SDK, Gradle) so the runtime page's
+/// toolchains are usable immediately. Mirrors the native exec PATH.
+const String guestPath =
+    '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
+    ':/opt/android/platform-tools'
+    ':/opt/android/cmdline-tools/latest/bin'
+    ':/opt/gradle/gradle-8.7/bin';
 
 /// A live shell process with streaming output and a terminal emulator.
 class ShellSession {
@@ -88,6 +98,9 @@ class ShellSession {
 
       if (prootRoot != null) {
         final root = Directory(prootRoot);
+        // Self-heal a rootfs upgraded over a pre-usrmerge install: without
+        // `/lib -> usr/lib` PRoot cannot resolve the guest ELF loader.
+        await ensureGuestUsrMerge('${root.path}/ubuntu');
         var proot = File('${root.path}/bin/proot');
         var loader = File('${root.path}/libexec/proot/loader');
         var loader32 = File('${root.path}/libexec/proot/loader32');
@@ -142,13 +155,15 @@ class ShellSession {
 
         final env = <String, String>{
           'HOME': '/root',
-          'PATH':
-              '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
+          'PATH': guestPath,
+          'ANDROID_HOME': '/opt/android',
+          'ANDROID_SDK_ROOT': '/opt/android',
+          'JAVA_HOME': '/usr/lib/jvm/temurin-17',
           'LANG': 'C.UTF-8',
           'LC_ALL': 'C.UTF-8',
           'TERM': 'xterm-256color',
           'COLORTERM': 'truecolor',
-          'SHELL': '/bin/bash',
+          'SHELL': '/usr/bin/bash',
           'PS1': guestPromptPs1,
           'PROOT_NO_SECCOMP': '1',
           'PROOT_TMP_DIR': tmp.path,
@@ -188,7 +203,7 @@ class ShellSession {
               ...base,
               '/usr/bin/script',
               '-qefc',
-              'bash --rcfile $rcGuest -i',
+              '/usr/bin/bash --rcfile $rcGuest -i',
               '/dev/null',
             ],
             null,
@@ -199,7 +214,7 @@ class ShellSession {
         if (proc == null || await _diedEarly(proc)) {
           await _discard(proc);
           proc = await _spawn(
-            [...base, '/bin/bash', '--rcfile', rcGuest, '-i'],
+            [...base, '/usr/bin/bash', '--rcfile', rcGuest, '-i'],
             null,
             env,
           );

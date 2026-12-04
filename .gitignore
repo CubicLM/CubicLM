@@ -119,3 +119,6 @@ release-notes-*.md
 
 # Inno Setup build output (generated installer exe, never committed)
 windows/installer/Output/
+
+# Local AI-assistant scratch/memory, never committed
+.workbuddy-ai/

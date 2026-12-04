@@ -43,6 +43,24 @@ app's `ToolchainCatalog.unsafeMemberReason` traversal guard, 0 blocked).
 - `opt/android/licenses/android-sdk-license` — standard hashes so Gradle
   AGP does not stall on the license check
 
+> **Archive prefix note (`runtime-2026.09`).** The published android, cpp and
+> php tars carry a leading `ubuntu/` member prefix; node and python are
+> rootfs-relative. `RuntimeInstaller.isUbuntuPrefixedArchive` detects both
+> layouts and extracts each so files always land at `<runtime>/ubuntu/...`
+> (the old `ubuntu/ubuntu` nesting left by earlier builds is removed on
+> reinstall). Verified by SHA-256 for all six bundles.
+>
+> **usrmerge note.** Python, cpp and php ship libraries under `lib/...`;
+> php and cpp also ship real files under `bin/` (focal coreutils decoys like
+> `/bin/cat`, procps `kill`/`ps`/`tar`). Toybox tar turns a
+> `bin -> usr/bin` (or `sbin -> usr/sbin`, `lib -> usr/lib`) symlink into a
+> real directory for such a member, which hides `/bin/bash` and `/bin/sh`
+> and makes every PRoot command fail with `'/bin/bash' not found`. The
+> installer extracts those archives through real directories, then
+> `ensureGuestUsrMerge` moves the contents into `usr/<dir>` and restores
+> the link. The terminal and native exec repair the same links on existing
+> installs, so `bash`, Python and PRoot keep working.
+
 Post-extract the app writes `ubuntu/etc/resolv.conf` (8.8.8.8/1.1.1.1)
 and chmods `bin/proot` — see `RuntimeInstaller._finalizeCore`.
 

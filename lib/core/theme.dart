@@ -10,11 +10,26 @@ class AppTheme {
   static ThemeData get darkTheme => _buildTheme(Brightness.dark);
   static ThemeData get lightTheme => _buildTheme(Brightness.light);
 
-  static ThemeData buildTheme(Brightness brightness, {Color? accentColor, String? fontFamily, ColorScheme? colorScheme, bool isBold = false}) {
-    return _buildTheme(brightness, accentColor: accentColor, fontFamily: fontFamily, colorScheme: colorScheme, isBold: isBold);
+  static ThemeData buildTheme(Brightness brightness,
+      {Color? accentColor,
+      String? fontFamily,
+      ColorScheme? colorScheme,
+      Color? seedColor,
+      bool isBold = false}) {
+    return _buildTheme(brightness,
+        accentColor: accentColor,
+        fontFamily: fontFamily,
+        colorScheme: colorScheme,
+        seedColor: seedColor,
+        isBold: isBold);
   }
 
-  static ThemeData _buildTheme(Brightness brightness, {Color? accentColor, String? fontFamily, ColorScheme? colorScheme, bool isBold = false}) {
+  static ThemeData _buildTheme(Brightness brightness,
+      {Color? accentColor,
+      String? fontFamily,
+      ColorScheme? colorScheme,
+      Color? seedColor,
+      bool isBold = false}) {
     final isDark = brightness == Brightness.dark;
 
     // Two paths, by design:
@@ -22,9 +37,8 @@ class AppTheme {
     //   parchment/paper surfaces. NEVER touched by theme picks.
     // - Swatch / custom accent: a full colorful scheme seeded from the
     //   picked color (backgrounds, surfaces, texts all follow it).
-    // - Explicit scheme (Dynamic Color): honored as given, INCLUDING
-    //   its primary as the accent — otherwise wallpaper sync would
-    //   tint surfaces but leave buttons/switches orange.
+    // - Seed color (Dynamic Color): wallpaper's primary seeds a full
+    //   Flutter scheme, including buttons/switches.
     late final Color accent;
     final family = fontFamily ?? 'Plus Jakarta Sans';
 
@@ -42,21 +56,53 @@ class AppTheme {
       surfaceHigh = scheme.surfaceContainerHigh;
       textPrimary = scheme.onSurface;
       textSecondary = scheme.onSurfaceVariant;
+    } else if (seedColor != null) {
+      // Dynamic Color arrives as a foreign (material_ui) ColorScheme
+      // from dynamic_color 2.x; seeding Flutter's own scheme from its
+      // primary keeps wallpaper tinting without a cross-package type.
+      scheme = ColorScheme.fromSeed(
+        seedColor: seedColor,
+        brightness: brightness,
+      );
+      accent = scheme.primary;
+      bg = scheme.surface;
+      surface = scheme.surfaceContainerLow;
+      surfaceHigh = scheme.surfaceContainerHigh;
+      textPrimary = scheme.onSurface;
+      textSecondary = scheme.onSurfaceVariant;
     } else if (accentColor != null) {
       accent = accentColor;
       if (isBold) {
         // Full Bold Theme (matching user screenshot): rich saturated theme color for background, cards & UI
         final hsl = HSLColor.fromColor(accentColor);
         if (isDark) {
-          bg = hsl.withLightness(0.16).withSaturation((hsl.saturation * 1.25).clamp(0.4, 0.9)).toColor();
-          surface = hsl.withLightness(0.23).withSaturation((hsl.saturation * 1.15).clamp(0.35, 0.85)).toColor();
-          surfaceHigh = hsl.withLightness(0.29).withSaturation((hsl.saturation * 1.05).clamp(0.3, 0.8)).toColor();
+          bg = hsl
+              .withLightness(0.16)
+              .withSaturation((hsl.saturation * 1.25).clamp(0.4, 0.9))
+              .toColor();
+          surface = hsl
+              .withLightness(0.23)
+              .withSaturation((hsl.saturation * 1.15).clamp(0.35, 0.85))
+              .toColor();
+          surfaceHigh = hsl
+              .withLightness(0.29)
+              .withSaturation((hsl.saturation * 1.05).clamp(0.3, 0.8))
+              .toColor();
           textPrimary = Colors.white;
           textSecondary = const Color(0xE6FFFFFF);
         } else {
-          bg = hsl.withLightness(0.38).withSaturation((hsl.saturation * 1.25).clamp(0.55, 0.95)).toColor();
-          surface = hsl.withLightness(0.31).withSaturation((hsl.saturation * 1.20).clamp(0.50, 0.90)).toColor();
-          surfaceHigh = hsl.withLightness(0.26).withSaturation((hsl.saturation * 1.15).clamp(0.45, 0.85)).toColor();
+          bg = hsl
+              .withLightness(0.38)
+              .withSaturation((hsl.saturation * 1.25).clamp(0.55, 0.95))
+              .toColor();
+          surface = hsl
+              .withLightness(0.31)
+              .withSaturation((hsl.saturation * 1.20).clamp(0.50, 0.90))
+              .toColor();
+          surfaceHigh = hsl
+              .withLightness(0.26)
+              .withSaturation((hsl.saturation * 1.15).clamp(0.45, 0.85))
+              .toColor();
           textPrimary = Colors.white;
           textSecondary = const Color(0xEEFFFFFF);
         }
@@ -104,7 +150,8 @@ class AppTheme {
         surfaceContainerHighest: surfaceHigh,
       );
     }
-    final textMuted = isBold ? Colors.white70 : (isDark ? AppColors.textMuted : Dt.textMuted);
+    final textMuted =
+        isBold ? Colors.white70 : (isDark ? AppColors.textMuted : Dt.textMuted);
     final separator = isBold
         ? Colors.white.withValues(alpha: 0.15)
         : (isDark ? AppColors.border : AppColors.borderLightMode);
@@ -139,8 +186,11 @@ class AppTheme {
           color: textPrimary,
           letterSpacing: -0.5,
         ),
-        iconTheme: IconThemeData(color: (isBold || isDark) ? Colors.white : Dt.iconDefault),
-        systemOverlayStyle: (isBold || isDark) ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+        iconTheme: IconThemeData(
+            color: (isBold || isDark) ? Colors.white : Dt.iconDefault),
+        systemOverlayStyle: (isBold || isDark)
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
       ),
 
       // ── Card ──
@@ -153,9 +203,7 @@ class AppTheme {
           side: BorderSide(
             color: isBold
                 ? Colors.white.withValues(alpha: 0.15)
-                : (isDark
-                    ? Colors.white.withValues(alpha: 0.07)
-                    : Dt.hairline),
+                : (isDark ? Colors.white.withValues(alpha: 0.07) : Dt.hairline),
             width: 1,
           ),
         ),
@@ -165,19 +213,23 @@ class AppTheme {
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: Colors.transparent,
         selectedItemColor: (isBold || isDark) ? Colors.white : Dt.textPrimary,
-        unselectedItemColor: isBold ? Colors.white.withValues(alpha: 0.7) : textMuted,
+        unselectedItemColor:
+            isBold ? Colors.white.withValues(alpha: 0.7) : textMuted,
         type: BottomNavigationBarType.fixed,
         elevation: 0,
         enableFeedback: false,
-        selectedLabelStyle: GoogleFonts.plusJakartaSans(fontSize: 11, fontWeight: FontWeight.w800),
-        unselectedLabelStyle: GoogleFonts.plusJakartaSans(fontSize: 11, fontWeight: FontWeight.w600),
+        selectedLabelStyle: GoogleFonts.plusJakartaSans(
+            fontSize: 11, fontWeight: FontWeight.w800),
+        unselectedLabelStyle: GoogleFonts.plusJakartaSans(
+            fontSize: 11, fontWeight: FontWeight.w600),
       ),
 
       // ── Input ──
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: surfaceHigh,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide.none,
@@ -201,10 +253,13 @@ class AppTheme {
           foregroundColor: Colors.white,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          textStyle: GoogleFonts.getFont(family, fontSize: 15, fontWeight: FontWeight.w700),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          textStyle: GoogleFonts.getFont(family,
+              fontSize: 15, fontWeight: FontWeight.w700),
         ).copyWith(
-          overlayColor: WidgetStateProperty.all(Colors.white.withValues(alpha: 0.1)),
+          overlayColor:
+              WidgetStateProperty.all(Colors.white.withValues(alpha: 0.1)),
         ),
       ),
 
@@ -213,15 +268,18 @@ class AppTheme {
           foregroundColor: accent,
           side: BorderSide(color: separator, width: 1.5),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          textStyle: GoogleFonts.getFont(family, fontSize: 14, fontWeight: FontWeight.w600),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          textStyle: GoogleFonts.getFont(family,
+              fontSize: 14, fontWeight: FontWeight.w600),
         ),
       ),
 
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: accent,
-          textStyle: GoogleFonts.getFont(family, fontSize: 15, fontWeight: FontWeight.w600),
+          textStyle: GoogleFonts.getFont(family,
+              fontSize: 15, fontWeight: FontWeight.w600),
         ),
       ),
 
@@ -231,8 +289,10 @@ class AppTheme {
           foregroundColor: Colors.white,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          textStyle: GoogleFonts.getFont(family, fontSize: 14, fontWeight: FontWeight.w700),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          textStyle: GoogleFonts.getFont(family,
+              fontSize: 14, fontWeight: FontWeight.w700),
         ),
       ),
 
@@ -255,14 +315,16 @@ class AppTheme {
         thumbColor: Colors.white,
         overlayColor: accent.withValues(alpha: 0.1),
         trackHeight: 6,
-        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 10, elevation: 2),
+        thumbShape:
+            const RoundSliderThumbShape(enabledThumbRadius: 10, elevation: 2),
       ),
 
       // ── Chips ──
       chipTheme: ChipThemeData(
         backgroundColor: surfaceHigh,
         selectedColor: accent.withValues(alpha: 0.2),
-        labelStyle: GoogleFonts.getFont(family, fontSize: 13, fontWeight: FontWeight.w600),
+        labelStyle: GoogleFonts.getFont(family,
+            fontSize: 13, fontWeight: FontWeight.w600),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         side: BorderSide.none,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -280,8 +342,10 @@ class AppTheme {
             return textSecondary;
           }),
           side: WidgetStateProperty.all(BorderSide(color: separator)),
-          shape: WidgetStateProperty.all(RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-          textStyle: WidgetStateProperty.all(GoogleFonts.getFont(family, fontSize: 14, fontWeight: FontWeight.w600)),
+          shape: WidgetStateProperty.all(
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+          textStyle: WidgetStateProperty.all(GoogleFonts.getFont(family,
+              fontSize: 14, fontWeight: FontWeight.w600)),
         ),
       ),
 
@@ -291,12 +355,14 @@ class AppTheme {
         backgroundColor: surface,
         elevation: 8,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        titleTextStyle: GoogleFonts.getFont(family, fontSize: 20, fontWeight: FontWeight.w700, color: textPrimary),
+        titleTextStyle: GoogleFonts.getFont(family,
+            fontSize: 20, fontWeight: FontWeight.w700, color: textPrimary),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: surface,
         elevation: 0,
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: accent,
@@ -307,8 +373,10 @@ class AppTheme {
       ),
       listTileTheme: ListTileThemeData(
         contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-        titleTextStyle: GoogleFonts.getFont(family, fontSize: 16, fontWeight: FontWeight.w600, color: textPrimary),
-        subtitleTextStyle: GoogleFonts.getFont(family, fontSize: 14, color: textSecondary),
+        titleTextStyle: GoogleFonts.getFont(family,
+            fontSize: 16, fontWeight: FontWeight.w600, color: textPrimary),
+        subtitleTextStyle:
+            GoogleFonts.getFont(family, fontSize: 14, color: textSecondary),
         iconColor: textSecondary,
       ),
       radioTheme: RadioThemeData(
@@ -323,7 +391,8 @@ class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: surfaceHigh,
-        contentTextStyle: GoogleFonts.getFont(family, fontSize: 14, color: textPrimary),
+        contentTextStyle:
+            GoogleFonts.getFont(family, fontSize: 14, color: textPrimary),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         behavior: SnackBarBehavior.floating,
         elevation: 4,

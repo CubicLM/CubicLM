@@ -180,8 +180,8 @@ void main() {
     // ── Secure storage for API keys (needed before HiveService for encryption) ──
     Future<void> initKeyStore() async {
       try {
-        await withTimeout(Get.putAsync(() => SecureKeyStore().init()),
-            'SecureKeyStore',
+        await withTimeout(
+            Get.putAsync(() => SecureKeyStore().init()), 'SecureKeyStore',
             timeout: const Duration(seconds: 4));
       } catch (e) {
         appLog.error('SecureKeyStore init failed — API keys stay in memory',
@@ -204,7 +204,8 @@ void main() {
 
     try {
       await withTimeout(
-          Get.putAsync(() => HiveService().init(secureKeyStore: secureKeyStore)),
+          Get.putAsync(
+              () => HiveService().init(secureKeyStore: secureKeyStore)),
           'HiveService',
           timeout: const Duration(seconds: 5));
     } catch (e) {
@@ -281,8 +282,9 @@ void main() {
       Get.put(StatsService());
       unawaited(Get.find<StatsService>().init().then((_) {}, onError: (_) {}));
       Get.put(AgentWorkspaceService());
-      unawaited(
-          Get.find<AgentWorkspaceService>().init().then((_) {}, onError: (_) {}));
+      unawaited(Get.find<AgentWorkspaceService>()
+          .init()
+          .then((_) {}, onError: (_) {}));
       Get.put(PreviewServerService());
       Get.put(RuntimeManager());
       Get.put(DevServerManager());
@@ -405,15 +407,15 @@ void main() {
         () => _initDeferredServices(appLog, imageNotifications)));
 
     // Auto-configure inference settings based on device RAM (fire-and-forget).
-    unawaited(withTimeout(Future(() => _autoConfigureForDevice()),
-            'autoConfigureForDevice',
+    unawaited(withTimeout(
+            Future(() => _autoConfigureForDevice()), 'autoConfigureForDevice',
             timeout: const Duration(seconds: 2))
         .catchError((e) => appLog.error('autoConfigure failed',
             details: e.toString(), category: LogCategory.system)));
 
     // Keep last model as a quick-load option, but do not auto-load on startup.
-    unawaited(withTimeout(Future(() => _validateLastModel()),
-            'validateLastModel',
+    unawaited(withTimeout(
+            Future(() => _validateLastModel()), 'validateLastModel',
             timeout: const Duration(seconds: 3))
         .catchError((e) => appLog.error('validateLastModel failed',
             details: e.toString(), category: LogCategory.system)));
@@ -444,8 +446,8 @@ void main() {
 }
 
 /// Deferred services that previously blocked runApp and caused native splash to hang.
-Future<void> _initDeferredServices(
-    AppLogService appLog, ImageGenerationNotificationService imageNotifications) async {
+Future<void> _initDeferredServices(AppLogService appLog,
+    ImageGenerationNotificationService imageNotifications) async {
   Future<T> withTimeout<T>(Future<T> f, String name,
       {Duration timeout = const Duration(seconds: 4)}) async {
     // No logging here: callers log once with their own context (safePut
@@ -466,8 +468,8 @@ Future<void> _initDeferredServices(
     }
   }
 
-  await safePut(() => NotificationHistoryService().init(),
-      'NotificationHistoryService',
+  await safePut(
+      () => NotificationHistoryService().init(), 'NotificationHistoryService',
       timeout: const Duration(seconds: 4));
   await safePut(() => SkillRegistryService().init(), 'SkillRegistryService',
       timeout: const Duration(seconds: 4));
@@ -631,7 +633,8 @@ Future<void> _migrateApiKeysFromHive() async {
   }
   await hive.setSetting('api_keys_migrated_to_secure', true);
   if (moved > 0) {
-    Get.find<AppLogService>().info('[Migration] Moved $moved API keys Hive -> secure storage',
+    Get.find<AppLogService>().info(
+        '[Migration] Moved $moved API keys Hive -> secure storage',
         category: LogCategory.system);
   }
 }
@@ -639,7 +642,10 @@ Future<void> _migrateApiKeysFromHive() async {
 /// Validates that remembered models still exist on disk.
 /// Does NOT auto-load — the HomeView will ask the user on first launch.
 void _validateLastModel() async {
-  if (!Get.isRegistered<HiveService>() || !Get.isRegistered<DownloadService>()) return;
+  if (!Get.isRegistered<HiveService>() ||
+      !Get.isRegistered<DownloadService>()) {
+    return;
+  }
   final hive = Get.find<HiveService>();
   final downloadService = Get.find<DownloadService>();
 
@@ -674,7 +680,10 @@ void _validateLastModel() async {
 
 /// Auto-set optimized inference params based on device RAM (only on first launch).
 void _autoConfigureForDevice() {
-  if (!Get.isRegistered<HiveService>() || !Get.isRegistered<DeviceInfoService>()) return;
+  if (!Get.isRegistered<HiveService>() ||
+      !Get.isRegistered<DeviceInfoService>()) {
+    return;
+  }
   final hive = Get.find<HiveService>();
   final device = Get.find<DeviceInfoService>();
 
@@ -717,31 +726,31 @@ class CubicLMApp extends StatelessWidget {
     }
     final settings = Get.find<SettingsController>();
     return DynamicColorBuilder(builder: (lightDynamic, dark) {
-        return Obx(() {
-          final themeMode = settings.themeMode.value;
-          final scale = settings.fontScale.value;
-          final currentLocale = settings.locale.value.locale;
-          final accent = settings.customAccentColor.value;
-          final family = settings.selectedFontFamily.value;
-          final dynamicColor = settings.dynamicColorEnabled.value;
-          final isBold = settings.isBoldTheme.value;
+      return Obx(() {
+        final themeMode = settings.themeMode.value;
+        final scale = settings.fontScale.value;
+        final currentLocale = settings.locale.value.locale;
+        final accent = settings.customAccentColor.value;
+        final family = settings.selectedFontFamily.value;
+        final dynamicColor = settings.dynamicColorEnabled.value;
+        final isBold = settings.isBoldTheme.value;
 
-          final lightTheme = AppTheme.buildTheme(
-            Brightness.light,
-            accentColor: accent,
-            fontFamily: family,
-            colorScheme: dynamicColor ? lightDynamic?.harmonized() : null,
-            isBold: isBold,
-          );
-          final darkTheme = AppTheme.buildTheme(
-            Brightness.dark,
-            accentColor: accent,
-            fontFamily: family,
-            colorScheme: dynamicColor ? dark?.harmonized() : null,
-            isBold: isBold,
-          );
+        final lightTheme = AppTheme.buildTheme(
+          Brightness.light,
+          accentColor: accent,
+          fontFamily: family,
+          seedColor: dynamicColor ? lightDynamic?.primary : null,
+          isBold: isBold,
+        );
+        final darkTheme = AppTheme.buildTheme(
+          Brightness.dark,
+          accentColor: accent,
+          fontFamily: family,
+          seedColor: dynamicColor ? dark?.primary : null,
+          isBold: isBold,
+        );
 
-          return GetMaterialApp(
+        return GetMaterialApp(
           title: 'CubicLM',
           debugShowCheckedModeBanner: false,
           theme: lightTheme,
@@ -843,8 +852,7 @@ class _LockGateState extends State<LockGate>
     }
     final quit = await Get.dialog<bool>(
       AlertDialog(
-        shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Quit CubicLM?'),
         content: Text('$busyReason Quitting now will stop it.'),
         actions: [
@@ -910,9 +918,7 @@ class _LockGateState extends State<LockGate>
       } catch (_) {}
     } else if (state == AppLifecycleState.resumed) {
       final t = settings.lockTimeoutMinutes.value;
-      if (settings.appLockEnabled.value &&
-          !settings.isLocked.value &&
-          t > 0) {
+      if (settings.appLockEnabled.value && !settings.isLocked.value && t > 0) {
         final bg = _backgroundedAt;
         if (bg != null && DateTime.now().difference(bg).inMinutes >= t) {
           settings.isLocked.value = true;
@@ -940,8 +946,7 @@ class _LockGateState extends State<LockGate>
     final settings = _settings();
     if (settings == null) return widget.child;
     return Obx(() {
-      final locked =
-          settings.appLockEnabled.value && settings.isLocked.value;
+      final locked = settings.appLockEnabled.value && settings.isLocked.value;
       if (!locked) return widget.child;
       return _LockScreen(onUnlock: () => _authenticate(settings));
     });

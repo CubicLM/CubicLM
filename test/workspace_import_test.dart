@@ -52,6 +52,12 @@ void main() {
     File('${src.path}/node_modules/dep/index.js')
       ..createSync(recursive: true)
       ..writeAsStringSync('ignored');
+    File('${src.path}/packages/app/node_modules/dep/index.js')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('ignored');
+    File('${src.path}/packages/lib/build/out.js')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('ignored');
     File('${src.path}/.git/config')
       ..createSync(recursive: true)
       ..writeAsStringSync('ignored');
@@ -68,7 +74,12 @@ void main() {
     // file-tree listing.
     expect(files, isNot(contains('.env')));
     expect(files.any((f) => f.startsWith('node_modules/')), isFalse);
+    expect(files.any((f) => f.startsWith('packages/app/node_modules/')),
+        isFalse);
+    expect(files.any((f) => f.startsWith('packages/lib/build/')), isFalse);
     expect(files.any((f) => f.startsWith('.git/')), isFalse);
+    expect(await ws.listFiles(project.id, includeHidden: true),
+        contains('.env'));
 
     expect(await ws.readFile(project.id, 'src/main.dart'),
         'void main() => print("hi");\n');

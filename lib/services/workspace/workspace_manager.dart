@@ -119,31 +119,29 @@ class WorkspaceManager extends GetxService {
   }
 
   /// Directories that never belong in an imported source workspace.
-  static const _importSkipPrefixes = [
-    '.git/',
-    '.dart_tool/',
-    '.gradle/',
-    '.idea/',
-    '.vs/',
-    '.checkpoints/',
-    'node_modules/',
-    'build/',
-    'dist/',
-    '.next/',
-    '.nuxt/',
-    'pods/',
-    '__pycache__/',
-    'target/',
-    'vendor/',
-  ];
+  /// Matched against every path segment, so monorepo-nested copies of
+  /// `node_modules` / `build` / `target` are skipped too.
+  static const _importSkipDirs = {
+    '.git',
+    '.dart_tool',
+    '.gradle',
+    '.idea',
+    '.vs',
+    '.checkpoints',
+    'node_modules',
+    'build',
+    'dist',
+    '.next',
+    '.nuxt',
+    'pods',
+    '__pycache__',
+    'target',
+    'vendor',
+  };
 
   static bool _skipImportPath(String rel) {
-    final lower = rel.toLowerCase();
-    for (final prefix in _importSkipPrefixes) {
-      if (lower == prefix.substring(0, prefix.length - 1) ||
-          lower.startsWith(prefix)) {
-        return true;
-      }
+    for (final seg in rel.toLowerCase().split('/')) {
+      if (_importSkipDirs.contains(seg)) return true;
     }
     return false;
   }

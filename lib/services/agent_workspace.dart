@@ -749,6 +749,11 @@ class AgentWorkspaceService extends GetxService {
   // ── Checkpoints ──
 
   static const int maxCheckpoints = 20;
+
+  /// Bytes of checkpoint snapshots kept per project. Old checkpoints are
+  /// pruned once the newest set exceeds this, so importing a large repo
+  /// cannot fill the phone with 20 full copies.
+  static const int maxCheckpointBytes = 1024 * 1024 * 1024; // 1 GB
   static const _kCheckpoints = 'agent_checkpoints';
 
   Future<Directory> _checkpointDir(String projectId) async {
@@ -820,8 +825,42 @@ class AgentWorkspaceService extends GetxService {
         if (await oldDir.exists()) await oldDir.delete(recursive: true);
       } catch (_) {}
     }
+    // Byte budget: walk newest → oldest and drop the tail once the kept
+    // snapshots exceed it (the newest is always kept).
+    var totalBytes = 0;
+    var cut = list.length;
+    for (var i = 0; i < list.length; i++) {
+      totalBytes += await _dirBytes(Directory('${cpDir.path}/${list[i]['id']}'));
+      if (i > 0 && totalBytes > maxCheckpointBytes) {
+        cut = i;
+        break;
+      }
+    }
+    if (cut < list.length) {
+      for (var j = list.length - 1; j >= cut; j--) {
+        try {
+          final oldDir = Directory('${cpDir.path}/${list[j]['id']}');
+          if (await oldDir.exists()) await oldDir.delete(recursive: true);
+        } catch (_) {}
+        list.removeAt(j);
+      }
+    }
     await _saveCheckpointMeta(projectId, list);
     return cpId;
+  }
+
+  /// Recursive byte size of a directory (symlinks skipped). Never throws.
+  static Future<int> _dirBytes(Directory dir) async {
+    var total = 0;
+    try {
+      if (!await dir.exists()) return 0;
+      await for (final e in dir.list(recursive: true, followLinks: false)) {
+        try {
+          if (e is File) total += await e.length();
+        } catch (_) {}
+      }
+    } catch (_) {}
+    return total;
   }
 
   /// List checkpoints for a project (newest first).

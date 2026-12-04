@@ -203,8 +203,11 @@ class _AgentWorkspaceViewState extends State<AgentWorkspaceView>
                             controller: _tabs,
                             children: [
                               _chatPane(context, isDark),
-                              _filesPane(context, isDark),
-                              _terminalPane(context, isDark),
+                              // Reactive: a project import (or dropdown
+                              // switch) sets controller.projectId AFTER this
+                              // tab was built, so the panes must rebuild.
+                              Obx(() => _filesPane(context, isDark)),
+                              Obx(() => _terminalPane(context, isDark)),
                             ],
                           ),
                         ),
@@ -222,8 +225,9 @@ class _AgentWorkspaceViewState extends State<AgentWorkspaceView>
                       controller: _tabs,
                       children: [
                         _chatPane(context, isDark),
-                        _filesPane(context, isDark),
-                        _terminalPane(context, isDark),
+                        // Reactive: same reason as the wide layout.
+                        Obx(() => _filesPane(context, isDark)),
+                        Obx(() => _terminalPane(context, isDark)),
                       ],
                     ),
                   ),

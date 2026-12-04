@@ -32,6 +32,7 @@ import 'package:path_provider/path_provider.dart';
 import '../hive_service.dart';
 import '../app_log_service.dart';
 import '../sandbox/sandbox_manager.dart';
+import 'guest_rootfs.dart';
 import 'toolchain_catalog.dart';
 
 /// Live install status of one stack (bound by the setup UI).
@@ -91,8 +92,7 @@ class RuntimeInstaller extends GetxService {
 
   /// True on Windows/macOS/Linux — the PRoot rootfs cannot run there,
   /// so stacks are satisfied by system toolchains instead.
-  static bool get hostModeSupported =>
-      !kIsWeb && !Platform.isAndroid;
+  static bool get hostModeSupported => !kIsWeb && !Platform.isAndroid;
 
   Future<RuntimeInstaller> init() async {
     for (final s in ToolchainCatalog.stacks()) {
@@ -225,13 +225,40 @@ class RuntimeInstaller extends GetxService {
     try {
       if (!File(_markerFor(id)).existsSync()) return false;
       if (id == ToolchainId.core) {
-        return File('$_root/ubuntu/usr/bin/bash').existsSync();
+        // Bash proves the rootfs extracted; the loader link and proot
+        // binaries prove the native exec path survives packaging. A stale
+        // non-usrmerged `lib/` directory from an older rootfs is repaired
+        // here so upgrading in place does not leave bash unexecutable.
+        final merged = await ensureGuestUsrMerge('$_root/ubuntu');
+        return merged &&
+            File('$_root/ubuntu/usr/bin/bash').existsSync() &&
+            File('$_root/bin/proot').existsSync() &&
+            File('$_root/libexec/proot/loader').existsSync();
       }
-      return true;
+      // Anchor check catches half-extracted overlays (and the old
+      // `ubuntu/ubuntu` nesting bug) instead of trusting the marker.
+      final anchors = _anchorsFor(id);
+      return anchors.every((a) => File('$_root/ubuntu/$a').existsSync());
     } catch (_) {
       return false;
     }
   }
+
+  /// Real files that prove an overlay was extracted to the right place
+  /// inside the rootfs. Python needs its shared libraries too: they live
+  /// under `lib/`, which only resolves into usr/lib when the rootfs is
+  /// usr-merged.
+  static List<String> _anchorsFor(ToolchainId id) => switch (id) {
+        ToolchainId.core => const [],
+        ToolchainId.node => const ['usr/local/bin/node'],
+        ToolchainId.python => const [
+            'usr/bin/python3',
+            'usr/lib/aarch64-linux-gnu/libexpat.so.1',
+          ],
+        ToolchainId.android => const ['usr/lib/jvm/temurin-17/bin/java'],
+        ToolchainId.cpp => const ['usr/bin/gcc'],
+        ToolchainId.php => const ['usr/bin/php7.4'],
+      };
 
   /// True when the isolated Ubuntu runtime can execute commands.
   Future<bool> get isCoreReady async {
@@ -336,14 +363,12 @@ class RuntimeInstaller extends GetxService {
         final err = await _installBundle(id, bundle);
         if (err != null) {
           _set(id, state: ToolchainState.failed, error: err);
-          _rtLog('runtime install ${id.name} failed',
-              warn: true, details: err);
+          _rtLog('runtime install ${id.name} failed', warn: true, details: err);
           return err;
         }
         if (_cancelRequested) {
           _set(id, state: ToolchainState.notInstalled, line: 'Cancelled.');
-          AppLogService.trailAction(
-              'runtime install ${id.name} cancelled');
+          AppLogService.trailAction('runtime install ${id.name} cancelled');
           return 'Cancelled.';
         }
       }
@@ -393,6 +418,67 @@ class RuntimeInstaller extends GetxService {
     } catch (_) {}
   }
 
+  /// True when every archive member sits under a single top-level
+  /// `ubuntu/` directory (android/cpp/php bundles are packed that way;
+  /// node/python bundles are rootfs-relative without the prefix). Pure.
+  static bool isUbuntuPrefixedArchive(List<String> members) {
+    var sawEntry = false;
+    for (final raw in members) {
+      var m = raw.trim();
+      while (m.startsWith('./')) {
+        m = m.substring(2);
+      }
+      if (m.isEmpty) continue;
+      if (m == 'ubuntu' || m == 'ubuntu/') continue;
+      if (!m.startsWith('ubuntu/')) return false;
+      sawEntry = true;
+    }
+    return sawEntry;
+  }
+
+  /// True when an archive writes real files under one of the rootfs
+  /// usrmerge paths (`bin`, `sbin`, `lib`, `lib64`) — php/cpp ship
+  /// coreutils decoys like `/bin/cat` and `kill`/`ps`/`tar`, python
+  /// and cpp/php ship libraries under `lib/`. Toybox tar replaces the
+  /// `bin -> usr/bin` (etc.) symlink with a real directory for such a
+  /// member, so those archives must extract into a real directory; the
+  /// caller merges it back into `usr/<dir>` afterwards.
+  static bool archiveTouchesUsrMerge(
+    List<String> members, {
+    required bool prefixed,
+  }) {
+    for (final raw in members) {
+      var m = raw.trim();
+      while (m.startsWith('./')) {
+        m = m.substring(2);
+      }
+      final prefix =
+          prefixed ? (m.startsWith('ubuntu/') ? 'ubuntu/' : null) : '';
+      if (prefix == null) continue; // prefixed archives only match ubuntu/...
+      final rel = m.substring(prefix.length);
+      final first = rel.split('/').first;
+      if (const {'bin', 'sbin', 'lib', 'lib64'}.contains(first)) return true;
+    }
+    return false;
+  }
+
+  /// Replace usrmerge links with empty real directories so an overlay's
+  /// `bin/...` / `lib/...` members land somewhere writable. Best effort.
+  static Future<void> _materializeUsrMergeDirs(String rootfsPath) async {
+    for (final name in const ['bin', 'sbin', 'lib', 'lib64']) {
+      final path = '$rootfsPath/$name';
+      try {
+        final type = await FileSystemEntity.type(path, followLinks: false);
+        if (type == FileSystemEntityType.link) {
+          await Link(path).delete();
+          await Directory(path).create(recursive: true);
+        } else if (type == FileSystemEntityType.notFound) {
+          await Directory(path).create(recursive: true);
+        }
+      } catch (_) {}
+    }
+  }
+
   /// Extract destination per stack. Core lays down the whole tree —
   /// `ubuntu/` (rootfs) + `bin/proot` (Android PRoot binary, which must
   /// live OUTSIDE the rootfs and can never arrive via a rootfs-relative
@@ -409,27 +495,40 @@ class RuntimeInstaller extends GetxService {
     final dest = File('${cache.path}/${bundle.fileName}');
 
     // 1. Download (resume .part).
-    _set(id, state: ToolchainState.downloading, line: 'Downloading ${bundle.title}…');
+    _set(id,
+        state: ToolchainState.downloading,
+        line: 'Downloading ${bundle.title}…');
     final url = ToolchainCatalog.bundleUrl(baseUrl, bundle);
     final dlErr = await _downloadWithResume(url, dest, id);
     if (dlErr != null) return dlErr;
     if (_cancelRequested) return 'Cancelled.';
 
     // 2. Verify SHA-256.
-    _set(id, state: ToolchainState.verifying, line: 'Verifying ${bundle.title}…');
+    _set(id,
+        state: ToolchainState.verifying, line: 'Verifying ${bundle.title}…');
     final sumErr = await _verifyChecksum(url, dest, bundle, id);
     if (sumErr != null) return sumErr;
     if (_cancelRequested) return 'Cancelled.';
 
     // 3. Extract (core → runtime root, overlays → rootfs).
     _set(id,
-        state: ToolchainState.extracting,
-        line: 'Extracting ${bundle.title}…');
+        state: ToolchainState.extracting, line: 'Extracting ${bundle.title}…');
     final root = await _runtimeRoot;
     final sub = extractSubdirFor(id);
     final target = sub.isEmpty ? Directory(root) : await _rootfsDir;
     await target.create(recursive: true);
-    final exErr = await _extractTarGz(dest, target);
+    // Heal a stale non-usrmerged `lib/` before overlays extract: their
+    // libs live under `lib/...` and must follow the link into usr/lib.
+    await ensureGuestUsrMerge('$root/ubuntu');
+    // Some overlays are packed with a top-level `ubuntu/` (android, cpp,
+    // php); others are rootfs-relative (node, python). Detect the layout
+    // so both land at `<root>/ubuntu/...` instead of nesting an extra
+    // `ubuntu/ubuntu/` that the guest shell can never see.
+    final exErr = await _extractTarGz(
+      dest,
+      target,
+      rootForPrefixed: sub.isEmpty ? null : Directory(root),
+    );
     if (exErr != null) return exErr;
     // 4. Core post-steps: guest DNS + proot exec bit (best effort —
     // tar usually preserves modes, toybox chmod is the backstop).
@@ -451,6 +550,13 @@ class RuntimeInstaller extends GetxService {
     } catch (e) {
       return 'Could not write guest DNS config: $e';
     }
+    // Upgrades over an older non-usrmerged rootfs can keep a real `lib/`
+    // directory, which hides `/lib/ld-linux-aarch64.so.1` and makes every
+    // guest binary fail with "No such file or directory". Normalize it
+    // before the install is marked ready.
+    if (!await ensureGuestUsrMerge('$root/ubuntu')) {
+      return 'Guest rootfs is missing its ELF loader; reinstall Core.';
+    }
     try {
       final proot = File('$root/bin/proot');
       if (await proot.exists()) {
@@ -466,7 +572,8 @@ class RuntimeInstaller extends GetxService {
 
   // ── Download ───────────────────────────────────────────────────────
 
-  Future<String?> _downloadWithResume(String url, File dest, ToolchainId id) async {
+  Future<String?> _downloadWithResume(
+      String url, File dest, ToolchainId id) async {
     final part = File('${dest.path}.part');
     var startAt = 0;
     try {
@@ -645,13 +752,15 @@ class RuntimeInstaller extends GetxService {
     var done = 0;
     // Stream the file through sha256 without holding it all in memory.
     // Report progress per chunk (matches Mobile-Harness verify UX).
-    final digest = await sha256.bind(
-      file.openRead().map((chunk) {
-        done += chunk.length;
-        onProgress(done, total);
-        return chunk;
-      }),
-    ).first;
+    final digest = await sha256
+        .bind(
+          file.openRead().map((chunk) {
+            done += chunk.length;
+            onProgress(done, total);
+            return chunk;
+          }),
+        )
+        .first;
     return digest.toString();
   }
 
@@ -660,7 +769,11 @@ class RuntimeInstaller extends GetxService {
   /// List-then-extract with a traversal guard. Uses system `tar`
   /// (Android toybox, desktop bsdtar/GNU) so multi-hundred-MB bundles never
   /// sit fully in memory.
-  Future<String?> _extractTarGz(File archive, Directory dest) async {
+  Future<String?> _extractTarGz(
+    File archive,
+    Directory dest, {
+    Directory? rootForPrefixed,
+  }) async {
     // 1. List members.
     List<String> members;
     try {
@@ -681,24 +794,52 @@ class RuntimeInstaller extends GetxService {
     } catch (e) {
       return 'Archive listing failed: $e';
     }
+    if (members.isEmpty) return 'Bundle is empty.';
+    // Prefixed overlays extract from the runtime root so their `ubuntu/`
+    // members resolve to `<root>/ubuntu/...`; unprefixed ones extract
+    // straight into the rootfs.
+    final extractDest =
+        rootForPrefixed != null && isUbuntuPrefixedArchive(members)
+            ? rootForPrefixed
+            : dest;
+    final extractedPrefixed = extractDest.path != dest.path;
+    // Overlays that ship real files under usrmerge paths (`bin/`,
+    // `sbin/`, `lib/`, `lib64/` — python, cpp, php) must extract into a
+    // real directory; toybox tar replaces the usrmerge symlink with a
+    // directory for such a member. Merge it back below.
+    final overlayTouchesUsrMerge = rootForPrefixed != null &&
+        archiveTouchesUsrMerge(members, prefixed: extractedPrefixed);
+    if (overlayTouchesUsrMerge) await _materializeUsrMergeDirs(dest.path);
     // 2. Traversal guard (pure, no I/O). Understands `a -> b` symlink
     // lines and in-root `..` (distro links like fstab); rejects escapes.
     for (final m in members) {
-      final reason = ToolchainCatalog.unsafeMemberReason(dest.path, m);
+      final reason = ToolchainCatalog.unsafeMemberReason(extractDest.path, m);
       if (reason != null) {
         return 'Blocked unsafe bundle entry: $reason';
       }
     }
-    if (members.isEmpty) return 'Bundle is empty.';
     // 3. Extract.
     try {
       final ex = await Process.run(
         _tarBin(),
-        ['-xzf', archive.path, '-C', dest.path],
+        ['-xzf', archive.path, '-C', extractDest.path],
         runInShell: false,
       ).timeout(const Duration(minutes: 30));
+      // Even a failed extract may have clobbered a usrmerge link; restore
+      // the links and move any files that did land before reporting the
+      // error.
+      if (overlayTouchesUsrMerge) await ensureGuestUsrMerge(dest.path);
       if (ex.exitCode != 0) {
         return 'Extract failed: ${(ex.stderr ?? '').toString().trim()}';
+      }
+      // Heal installs made before the prefix fix: those extracted a
+      // `ubuntu/`-prefixed overlay INTO the rootfs, leaving a duplicate
+      // `<rootfs>/ubuntu` tree. Correct files are now beside it.
+      if (extractedPrefixed) {
+        try {
+          final nested = Directory('${dest.path}/ubuntu');
+          if (await nested.exists()) await nested.delete(recursive: true);
+        } catch (_) {}
       }
       return null;
     } catch (e) {
@@ -706,8 +847,7 @@ class RuntimeInstaller extends GetxService {
     }
   }
 
-  String _tarBin() =>
-      Platform.isWindows ? 'tar.exe' : 'tar';
+  String _tarBin() => Platform.isWindows ? 'tar.exe' : 'tar';
 
   // ── Markers + persistence ──────────────────────────────────────────
 
@@ -738,8 +878,8 @@ class RuntimeInstaller extends GetxService {
       if (kIsWeb) return;
       final root = await _runtimeRoot;
       await _channel.invokeMethod('setRuntimeRoot', {'path': root}).timeout(
-            const Duration(seconds: 5),
-          );
+        const Duration(seconds: 5),
+      );
     } on MissingPluginException {
       // No native runtime channel (desktop/web tests) — ignore.
     } catch (_) {}
@@ -748,8 +888,8 @@ class RuntimeInstaller extends GetxService {
   Future<void> _setKeepAlive(bool active) async {
     try {
       await _channel.invokeMethod('setKeepAlive', {'active': active}).timeout(
-            const Duration(seconds: 5),
-          );
+        const Duration(seconds: 5),
+      );
     } on MissingPluginException {
       // Desktop/web — no foreground service needed.
     } catch (_) {}
