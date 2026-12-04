@@ -908,7 +908,7 @@ curl http://<device-ip>:8080/v1/chat/completions \
 | Destination | Contents |
 | :--- | :--- |
 | 🔍 **Explore** | **Model Hub** (Local / Online / Skills / MCP scopes) |
-| 🧰 **Toolkit** | Agent Workspace · Termux-grade Terminal · Runtime & Toolchains · CubicDocuments Converter · Battle Arena · Slide Maker · CubicWeb Builder |
+| 🧰 **Toolkit** | Agent Workspace · CubicFiles Manager · Termux-grade Terminal · Runtime & Toolchains · CubicDocuments Converter · Battle Arena · Slide Maker · CubicWeb Builder |
 | ⚙️ **App Settings** | Six tabs — **General** (theme, orbs, language, startup), **Nodes** (local API server), **Config** (diagnostics, hardware, inference mode, system prompt, Skills, Custom MCP Server), **Parameters** (local model & imaging parameters), **Dev Tools** (Strict RAM guard, Developer tools, Linux runtime), **Data** (backups, export/import, usage stats, System logs, **auto cache clearing** — enable/disable with an every-1/3/7/15/30-days schedule and Clear now) |
 
 ### 💬 Chat & Sessions
@@ -1100,6 +1100,19 @@ curl http://<device-ip>:8080/v1/chat/completions \
 | 🧮 **Automata Theory** | regex tester (`\D`/`\W`/`\S` real complements) · NFA/DFA construction · ε-closure · NFA→DFA conversion · DFA minimization — with an editable transition table that stays in sync |
 
 Every result can be **saved, shared, opened or printed**, and each tool reports share/permission failures instead of failing silently.
+
+---
+
+## 🗂️ CubicFiles Manager *(Toolkit → CubicFiles Manager)*
+
+> A full **on-device file manager** — everything a modern Android file manager does, in one Toolkit page.
+
+- **Home** — storage stats (used/free), category cards (Images / Videos / Audio / Documents / Archives / App packages), bookmarks and recent files
+- **Browse** — breadcrumbs, list or grid, sort by name/date/size/type, hidden-file toggle, capped recursive search across subfolders
+- **Organize** — multi-select copy / move / share / delete, conflict-safe auto-rename, new folder, new file, rename, properties (recursive folder size + item counts), copy path
+- **Archives** — compress the selection to ZIP, extract ZIPs in place (path-traversal safe)
+- **Open & share** — open with the system viewer, share sheets, bookmark any folder
+- **Permissions** — Android 11+ asks for *All files access* only when you open a shared-storage root; app-private folders always work
 
 ---
 

@@ -12,6 +12,7 @@ import '../cubicapp_builder_view.dart';
 import '../cubicdata/datasheet_home_view.dart';
 import '../cubicweb/browser_view.dart';
 import '../documents/documents_home_view.dart';
+import '../file_manager/file_manager_view.dart';
 import '../runtime/runtime_setup_view.dart';
 import '../slide_deck_view.dart';
 import '../terminal/terminal_view.dart';
@@ -48,6 +49,13 @@ List<_ToolSpec> _toolSpecs() => [
         description:
             'OpenCode / Claude-Code-class coding workspace for any imported project: chat with tool cards, real PTY terminal jailed to the folder, file editor, @-mentions, /commands, !shell escapes, AGENTS.md rules, checkpoints and per-file undo. Cloud or on-device.',
         open: () => const AgentWorkspaceView(),
+      ),
+      _ToolSpec(
+        icon: LucideIcons.folderOpen,
+        title: 'CubicFiles Manager',
+        description:
+            'Full on-device file manager: browse internal storage, categories, bookmarks and recents, list/grid, sorting, hidden files, recursive search, multi-select copy/move/share/delete, new folder/file, rename, properties, ZIP compress & extract, open-with-system and storage stats.',
+        open: () => const FileManagerView(),
       ),
       _ToolSpec(
         icon: LucideIcons.terminal,

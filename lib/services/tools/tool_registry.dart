@@ -395,21 +395,6 @@ class ToolRegistry {
 
   // ── Per-project approvals ────────────────────────────────────────
 
-  /// True when [toolName] is pre-approved globally or for [scope]
-  /// (the workspace path; empty scope means Q&A / no project).
-  bool isAlwaysAllowedFor(String scope, String toolName) {
-    if (_alwaysAllow.contains(toolName)) return true;
-    if (scope.isEmpty) return false;
-    return _alwaysAllowByScope[scope]?.contains(toolName) ?? false;
-  }
-
-  /// Remember [toolName] as approved for this project only.
-  void allowForScope(String scope, String toolName) {
-    if (scope.isEmpty || toolName.isEmpty) return;
-    (_alwaysAllowByScope[scope] ??= <String>{}).add(toolName);
-    _saveApprovalSettings();
-  }
-
   /// Tool names approved for [scope] (does not include the global list).
   Set<String> alwaysAllowForScope(String scope) =>
       Set<String>.from(_alwaysAllowByScope[scope] ?? const <String>{});
