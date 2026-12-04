@@ -92,6 +92,8 @@ dependencies:
   mobile_scanner: ^6.0.0
   qr_flutter: ^4.1.0
   audioplayers: ^6.1.0
+  printing: ^5.14.3
+  google_mlkit_text_recognition: ^1.0.3
 dev_dependencies:
   flutter_test:
     sdk: flutter

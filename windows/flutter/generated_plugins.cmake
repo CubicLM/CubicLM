@@ -16,6 +16,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   gal
   local_auth_windows
   permission_handler_windows
+  printing
   screen_retriever_windows
   share_plus
   speech_to_text_windows

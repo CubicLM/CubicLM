@@ -11,6 +11,7 @@ import '../battle_arena_view.dart';
 import '../cubicapp_builder_view.dart';
 import '../cubicdata/datasheet_home_view.dart';
 import '../cubicweb/browser_view.dart';
+import '../documents/documents_home_view.dart';
 import '../runtime/runtime_setup_view.dart';
 import '../slide_deck_view.dart';
 import '../terminal/terminal_view.dart';
@@ -96,6 +97,13 @@ List<_ToolSpec> _toolSpecs() => [
         description:
             'Personal sheets + docs workspace: formulas, cell locks with unlock mode, per-cell copy, notes and history. Stored on this device only.',
         open: () => const DataSheetHomeView(),
+      ),
+      _ToolSpec(
+        icon: LucideIcons.fileText,
+        title: 'CubicDocuments Converter',
+        description:
+            'Organize, convert, edit, compress, protect, sign and summarize PDFs & Office documents — merge, split, rotate, Word/Excel/PowerPoint/JPG conversions, OCR, image extraction, AI summary and a full Automata Theory solver. All on-device.',
+        open: () => const CubicDocumentsView(),
       ),
       _ToolSpec(
         icon: LucideIcons.globe,
