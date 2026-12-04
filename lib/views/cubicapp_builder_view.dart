@@ -13,11 +13,13 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../controllers/settings_controller.dart';
 import '../core/colors.dart';
 import '../services/app_log_service.dart';
 import '../services/cloud_service.dart';
+import '../services/cubicapp/cubicapp_build_service.dart';
 import '../services/cubicapp/cubicapp_templates.dart';
 import '../services/inference_service.dart';
 import '../services/sandbox/apk_installer_service.dart';
@@ -43,6 +45,13 @@ class _CubicAppBuilderViewState extends State<CubicAppBuilderView> {
   final _tab = 'preview'.obs; // preview | files | chat
   String? _openFile;
   final _expandedFolders = <String>{};
+
+  // ── On-device APK build state ─────────────────────────────────────
+  bool _building = false;
+  String _buildStatus = 'idle'; // idle | building | success | failed
+  String _buildLog = '';
+  String? _builtApk;
+  void Function()? _buildSheetRefresh;
 
   @override
   void initState() {
@@ -205,6 +214,178 @@ Output ONLY the JSON block. No explanation needed.''';
     }
   }
 
+  // ─── On-device build + install ─────────────────────────────────────
+
+  CubicAppBuildService get _buildService =>
+      Get.isRegistered<CubicAppBuildService>()
+          ? Get.find<CubicAppBuildService>()
+          : Get.put(CubicAppBuildService());
+
+  ApkInstallerService get _apkInstaller =>
+      Get.isRegistered<ApkInstallerService>()
+          ? Get.find<ApkInstallerService>()
+          : Get.put(ApkInstallerService());
+
+  Future<void> _buildOnDevice() async {
+    if (_generatedFiles.isEmpty || _building) return;
+    setState(() {
+      _building = true;
+      _buildStatus = 'building';
+      _buildLog = '';
+      _builtApk = null;
+    });
+    _showBuildSheet();
+    final result = await _buildService
+        .buildOnDevice(Map<String, String>.from(_generatedFiles));
+    if (!mounted) return;
+    setState(() {
+      _building = false;
+      _buildStatus = result.success ? 'success' : 'failed';
+      _buildLog = result.log;
+      _builtApk = result.apkPath;
+    });
+    _buildSheetRefresh?.call();
+  }
+
+  void _showBuildSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          _buildSheetRefresh = () => setModalState(() {});
+          return _buildSheetContent(ctx);
+        },
+      ),
+    ).whenComplete(() => _buildSheetRefresh = null);
+  }
+
+  Widget _buildSheetContent(BuildContext ctx) {
+    final running = _buildStatus == 'building';
+    final success = _buildStatus == 'success';
+    return SafeArea(
+      child: Container(
+        height: MediaQuery.of(ctx).size.height * 0.72,
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  success
+                      ? Icons.check_circle_rounded
+                      : running
+                          ? LucideIcons.hammer
+                          : Icons.error_outline_rounded,
+                  color: success ? Colors.green : Dt.accent,
+                  size: 20,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    running
+                        ? 'Building APK on this device…'
+                        : success
+                            ? 'APK built successfully'
+                            : 'Build failed',
+                    style: GoogleFonts.plusJakartaSans(
+                        fontSize: 15, fontWeight: FontWeight.w800),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close_rounded),
+                  onPressed: () => Navigator.pop(ctx),
+                ),
+              ],
+            ),
+            Text(
+              running
+                  ? 'Gradle is compiling your project. The first build '
+                      'downloads AndroidX/AGP from Maven and can take several '
+                      'minutes — later builds reuse the cache.'
+                  : success
+                      ? 'Install it now to test on this phone, or share the APK.'
+                      : 'Read the Gradle output below, fix the project, then retry.',
+              style: GoogleFonts.plusJakartaSans(
+                  fontSize: 11.5, color: Theme.of(ctx).hintColor),
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0F172A),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: SingleChildScrollView(
+                  child: SelectableText(
+                    _buildLog.isEmpty
+                        ? (running ? 'Running gradle :app:assembleDebug…' : '')
+                        : _buildLog,
+                    style: GoogleFonts.firaCode(
+                        fontSize: 10, height: 1.45, color: const Color(0xFFE2E8F0)),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                if (success && _builtApk != null) ...[
+                  Expanded(
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(backgroundColor: Dt.accent),
+                      icon: const Icon(Icons.install_mobile_rounded, size: 18),
+                      label: const Text('Install on this device'),
+                      onPressed: _installBuiltApk,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    tooltip: 'Share APK',
+                    icon: const Icon(LucideIcons.share2),
+                    onPressed: _shareBuiltApk,
+                  ),
+                ] else if (!running)
+                  Expanded(
+                    child: FilledButton.icon(
+                      icon: const Icon(LucideIcons.refreshCw, size: 16),
+                      label: const Text('Retry build'),
+                      onPressed: _buildOnDevice,
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _installBuiltApk() async {
+    final path = _builtApk;
+    if (path == null) return;
+    final error = await _apkInstaller.installApkFile(path);
+    AppSnackbar.showTop(
+      error == null ? 'Installer opened' : 'Install failed',
+      error ??
+          'Confirm on your device to install, then open the app from the launcher.',
+      type: error == null ? 'success' : 'error',
+    );
+  }
+
+  Future<void> _shareBuiltApk() async {
+    final path = _builtApk;
+    if (path == null) return;
+    try {
+      await Share.shareXFiles([XFile(path)]);
+    } catch (e) {
+      AppSnackbar.showTop('Share failed', '$e', type: 'error');
+    }
+  }
+
   // ─── Build UI ───────────────────────────────────────────────────────
 
   @override
@@ -240,12 +421,18 @@ Output ONLY the JSON block. No explanation needed.''';
           ],
         ),
         actions: [
-          if (_generatedFiles.isNotEmpty)
+          if (_generatedFiles.isNotEmpty) ...[
+            IconButton(
+              icon: const Icon(LucideIcons.hammer, size: 18),
+              tooltip: 'Build APK on this device',
+              onPressed: _building ? null : _buildOnDevice,
+            ),
             IconButton(
               icon: const Icon(LucideIcons.download, size: 18),
               tooltip: 'Export ZIP',
               onPressed: _exportZip,
             ),
+          ],
         ],
       ),
       body: _selectedTemplate.value == null

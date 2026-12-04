@@ -87,8 +87,8 @@ String _buildGradleKts({
   required String appId,
   required String appName,
   int minSdk = 21,
-  int compileSdk = 35,
-  int targetSdk = 35,
+  int compileSdk = 34,
+  int targetSdk = 34,
 }) =>
     '''
 plugins {
@@ -136,9 +136,25 @@ dependencies {
 }
 ''';
 
+/// Root build file: configuration lives in settings.gradle.kts and the
+/// app module. An `android {}` block here would break the build.
+const _rootBuildGradleKts = '''
+// CubicApp Builder — root project.
+// Plugin versions are pinned in settings.gradle.kts; module config is in
+// app/build.gradle.kts.
+''';
+
+/// settings.gradle.kts with the plugin versions pinned so Gradle can
+/// resolve AGP/Kotlin from google()/gradlePluginPortal on-device.
+String cubicAppSettingsGradle(String appName) => _settingsGradle(appName);
+
 String _settingsGradle(String appName) =>
     '''
 pluginManagement {
+    plugins {
+        id("com.android.application") version "8.3.2"
+        id("org.jetbrains.kotlin.android") version "1.9.24"
+    }
     repositories {
         google()
         mavenCentral()
@@ -161,7 +177,7 @@ String _gradleProperties() =>
 android.useAndroidX=true
 kotlin.code.style=official
 android.nonTransitiveRClass=true
-org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+org.gradle.jvmargs=-Xmx1024m -Dfile.encoding=UTF-8
 ''';
 
 String _proguardRules() =>
@@ -658,8 +674,7 @@ Map<String, String> buildCubicAppProject({
   final files = <String, String>{};
 
   // Root project files
-  files['build.gradle.kts'] =
-      _buildGradleKts(appId: appId, appName: appName);
+  files['build.gradle.kts'] = _rootBuildGradleKts;
   files['settings.gradle.kts'] = _settingsGradle(appName);
   files['gradle.properties'] = _gradleProperties();
   files['.gitignore'] = _gitignore();
@@ -673,8 +688,8 @@ Map<String, String> buildCubicAppProject({
     appId: appId,
     appName: appName,
     minSdk: 21,
-    compileSdk: 35,
-    targetSdk: 35,
+    compileSdk: 34,
+    targetSdk: 34,
   );
   files['app/proguard-rules.pro'] = _proguardRules();
 

@@ -606,20 +606,52 @@ extension _AgentWorkspaceChat on _AgentWorkspaceViewState {
               ],
             ),
           ),
-          // Unified Chat Box Container holding BOTH TextField and Controls Row
-          Container(
-            padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
-            decoration: BoxDecoration(
-              color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.25),
+          const SizedBox(height: 2),
+          // Clean input bar row without outer shadow box wrapper:
+          // Left: + button, model pill, mode chip
+          // Center: TextField
+          // Right corner: Mic button and Run agent / Send button
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              AppCircleButton(
+                icon: LucideIcons.plus,
+                tooltip: 'Add to prompt',
+                onTap: () {
+                  if (!controller.running.value) {
+                    showAddToChatSheet(
+                      context,
+                      isDark: isDark,
+                      onCamera: controller.takePhoto,
+                      onImage: controller.pickImage,
+                      onFile: controller.pickFile,
+                    );
+                  }
+                },
               ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
+              const SizedBox(width: 6),
+              AppModelPill(
+                label: _agentModelLabel(),
+                onTap: () {
+                  if (!controller.running.value) {
+                    showModelSwitcherSheet(context);
+                  }
+                },
+              ),
+              const SizedBox(width: 4),
+              Obx(() => _modeChip(
+                    context,
+                    icon: LucideIcons.listOrdered,
+                    label: controller.planMode.value ? 'Plan' : 'Build',
+                    active: controller.planMode.value,
+                    onTap: controller.running.value
+                        ? null
+                        : () => controller.planMode.value =
+                            !controller.planMode.value,
+                  )),
+              const SizedBox(width: 6),
+              Expanded(
+                child: TextField(
                   controller: _promptCtrl,
                   focusNode: _promptFocus,
                   minLines: 1,
@@ -632,108 +664,82 @@ extension _AgentWorkspaceChat on _AgentWorkspaceViewState {
                         '/ commands, ! shell…',
                     hintStyle: GoogleFonts.plusJakartaSans(
                         fontSize: 12.5, color: Theme.of(context).hintColor),
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
+                    filled: true,
+                    fillColor:
+                        isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(
+                        color: isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.25),
+                      ),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(
+                        color: isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.25),
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Dt.accent),
+                    ),
                     contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 4, vertical: 8),
+                        horizontal: 12, vertical: 10),
                     isDense: true,
                   ),
                 ),
-                const SizedBox(height: 6),
-                // Controls row inside the chat box container
-                Row(
+              ),
+              const SizedBox(width: 6),
+              // Right corner: Mic button and Run agent / Send button
+              Obx(() {
+                final micAvailable = controller.sttAvailable.value ||
+                    controller.isListening.value;
+                return Row(
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    AppCircleButton(
-                      icon: LucideIcons.plus,
-                      tooltip: 'Add to prompt',
-                      onTap: () {
-                        if (!controller.running.value) {
-                          showAddToChatSheet(
-                            context,
-                            isDark: isDark,
-                            onCamera: controller.takePhoto,
-                            onImage: controller.pickImage,
-                            onFile: controller.pickFile,
-                          );
+                    if (micAvailable && !controller.running.value) ...[
+                      AppCircleButton(
+                        icon: LucideIcons.mic,
+                        tooltip: 'Voice input',
+                        iconColor: controller.isListening.value
+                            ? AppColors.error
+                            : null,
+                        onTap: () => controller.toggleListening(),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: controller.running.value
+                            ? AppColors.error
+                            : Dt.accent,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 10),
+                        minimumSize: const Size(0, 38),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: Icon(
+                        controller.running.value
+                            ? Icons.stop_rounded
+                            : Icons.play_arrow_rounded,
+                        size: 18,
+                      ),
+                      onPressed: () {
+                        if (controller.running.value) {
+                          controller.cancel();
+                        } else {
+                          _submitPrompt();
                         }
                       },
                     ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Obx(() {
-                        controller.running.value;
-                        return AppModelPill(
-                          label: _agentModelLabel(),
-                          onTap: () {
-                            if (!controller.running.value) {
-                              showModelSwitcherSheet(context);
-                            }
-                          },
-                        );
-                      }),
-                    ),
-                    const SizedBox(width: 4),
-                    Obx(() => _modeChip(
-                          context,
-                          icon: LucideIcons.listOrdered,
-                          label: controller.planMode.value ? 'Plan' : 'Build',
-                          active: controller.planMode.value,
-                          onTap: controller.running.value
-                              ? null
-                              : () => controller.planMode.value =
-                                  !controller.planMode.value,
-                        )),
-                    Obx(() {
-                      final micAvailable = controller.sttAvailable.value ||
-                          controller.isListening.value;
-                      return Row(mainAxisSize: MainAxisSize.min, children: [
-                        if (micAvailable && !controller.running.value) ...[
-                          const SizedBox(width: 4),
-                          AppCircleButton(
-                            icon: LucideIcons.mic,
-                            tooltip: 'Voice input',
-                            iconColor: controller.isListening.value
-                                ? AppColors.error
-                                : null,
-                            onTap: () => controller.toggleListening(),
-                          ),
-                        ],
-                      ]);
-                    }),
-                    const SizedBox(width: 4),
-                    Obx(() => FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: controller.running.value
-                                ? AppColors.error
-                                : Dt.accent,
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 8),
-                            minimumSize: const Size(0, 32),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          icon: Icon(controller.running.value
-                              ? Icons.stop_rounded
-                              : Icons.play_arrow_rounded,
-                              size: 16),
-                          label: Text(
-                            controller.running.value ? 'Stop' : 'Run agent',
-                            style: GoogleFonts.plusJakartaSans(
-                                fontWeight: FontWeight.w700, fontSize: 12),
-                          ),
-                          onPressed: () {
-                            if (controller.running.value) {
-                              controller.cancel();
-                            } else {
-                              _submitPrompt();
-                            }
-                          },
-                        )),
                   ],
-                ),
-              ],
-            ),
+                );
+              }),
+            ],
           ),
           Obx(() => controller.error.value == null
               ? const SizedBox.shrink()
