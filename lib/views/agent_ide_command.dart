@@ -6,6 +6,15 @@
 part of 'agent_ide_view.dart';
 
 extension _AgentIdeCommand on _AgentIdeViewState {
+  /// Heuristic context-window size for the active model (token meter).
+  int _contextLimitTokens() {
+    final name = builderModelLabel().toLowerCase();
+    if (name.contains('gemini')) return 1000000;
+    if (name.contains('claude')) return 200000;
+    if (name.contains('gpt-5')) return 400000;
+    return 128000; // gpt-4o, llama, qwen, deepseek… safe default
+  }
+
   Widget _bottomMeter(BuildContext context, bool isDark) {
     return Obx(() {
       final hasP = c.project.value != null;
@@ -23,6 +32,46 @@ extension _AgentIdeCommand on _AgentIdeViewState {
             _meterItem(LucideIcons.coins, '${c.totalTokensUsed.value} tokens', 'Total tokens used'),
             const SizedBox(width: 16),
             _meterItem(LucideIcons.hardDrive, '${c.projectSizeKb.value.toStringAsFixed(1)} KB', 'Project size'),
+            const SizedBox(width: 16),
+            Builder(builder: (context) {
+              // Project files are a path list in the controller; the size
+              // meter (KB) is the cheap content-size estimate.
+              final estChars = c.transcript.fold<int>(
+                      0, (a, m) => a + ((m['text'] ?? '') as String).length) +
+                  (c.projectSizeKb.value * 1024).round() +
+                  c.streamingFiles.values
+                      .fold<int>(0, (a, v) => a + v.length);
+              final est = (estChars / 4).round();
+              final limit = _contextLimitTokens();
+              final frac = limit == 0 ? 0.0 : (est / limit).clamp(0.0, 1.0);
+              String fmt(int n) =>
+                  n >= 1000 ? '~${(n / 1000).round()}k' : '$n';
+              return Tooltip(
+                message:
+                    'Estimated context: transcript + project files (~4 chars/token) of the model window',
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(LucideIcons.gauge, size: 10, color: Colors.grey),
+                  const SizedBox(width: 4),
+                  Text('${fmt(est)} / ${fmt(limit)}',
+                      style: GoogleFonts.plusJakartaSans(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w600,
+                          color: frac > 0.85
+                              ? AppColors.error
+                              : Colors.grey)),
+                  const SizedBox(width: 5),
+                  SizedBox(
+                    width: 36,
+                    child: LinearProgressIndicator(
+                      value: frac,
+                      minHeight: 3,
+                      backgroundColor: Colors.grey.withValues(alpha: 0.25),
+                      color: frac > 0.85 ? AppColors.error : Dt.accent,
+                    ),
+                  ),
+                ]),
+              );
+            }),
             const Spacer(),
             if (c.lastRequestTokens.value > 0)
               _meterItem(LucideIcons.zap, '+${c.lastRequestTokens.value}', 'Last request tokens'),

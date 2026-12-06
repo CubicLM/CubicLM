@@ -6,6 +6,199 @@
 ///   openProject(), updateSuggestions()
 part of 'agent_controller.dart';
 
+/// Contextual quick-action chips for the chat composer. Pure so the
+/// rules are unit-testable: suggestions derive from the project topic,
+/// name, framework, file inventory, error state, and what the user last
+/// asked — never a fixed demo list.
+List<String> suggestionChipsFor({
+  required String topic,
+  required String projectName,
+  required String framework,
+  required int fileCount,
+  required List<String> filePaths,
+  required bool hasError,
+  required String lastUserText,
+  bool hasProject = true,
+}) {
+  if (!hasProject) {
+    return const [
+      'Build a modern landing page',
+      'Create a crypto dashboard',
+      'Build a developer portfolio',
+      'Create a minimalist blog',
+    ];
+  }
+  final list = <String>[];
+  void add(String s) {
+    if (s.trim().isEmpty || list.contains(s)) return;
+    list.add(s);
+  }
+
+  final hay = '$topic $projectName'.toLowerCase();
+  final last = lastUserText.toLowerCase();
+  final paths = filePaths.join(' ').toLowerCase();
+  bool hasPath(String needle) => paths.contains(needle);
+
+  // 1) Broken preview beats everything.
+  if (hasError) add('Fix all console and preview errors');
+
+  // 2) Topic-aware suggestions (first matching category wins).
+  const topicRules = <(List<String>, List<(String, String)>)>[
+    (
+      ['coffee', 'cafe', 'restaurant', 'bakery', 'pizza', 'food', 'recipe', 'menu'],
+      [
+        ('Add a menu section with prices and photos', 'menu'),
+        ('Show opening hours and location with a map', 'location'),
+      ],
+    ),
+    (
+      ['shop', 'store', 'ecommerce', 'e-commerce', 'cart', 'fashion', 'clothing'],
+      [
+        ('Add a product grid with prices and ratings', 'product'),
+        ('Add a sliding shopping cart drawer', 'cart'),
+      ],
+    ),
+    (
+      ['portfolio', 'photographer', 'designer', 'freelancer', 'photography'],
+      [
+        ('Add a projects showcase grid with filters', 'project'),
+        ('Add a services section with packages', 'service'),
+      ],
+    ),
+    (
+      ['blog', 'news', 'magazine', 'article', 'journal'],
+      [
+        ('Add a newsletter signup section', 'newsletter'),
+        ('Add a popular posts sidebar', 'sidebar'),
+      ],
+    ),
+    (
+      ['dashboard', 'admin', 'analytics', 'crm', 'saas metrics'],
+      [
+        ('Add stat cards with trend indicators', 'stat'),
+        ('Add a notifications panel', 'notification'),
+      ],
+    ),
+    (
+      ['gym', 'fitness', 'yoga', 'health', 'clinic', 'doctor', 'medical'],
+      [
+        ('Add a class schedule table', 'schedule'),
+        ('Add trainer or doctor profiles', 'profile'),
+      ],
+    ),
+    (
+      ['travel', 'hotel', 'tour', 'booking', 'vacation'],
+      [
+        ('Add destination cards with prices', 'destination'),
+        ('Add a booking form with date picker', 'booking'),
+      ],
+    ),
+    (
+      ['music', 'podcast', 'audio', 'band'],
+      [
+        ('Add an audio player section', 'player'),
+        ('Add an episodes or tracks list', 'episode'),
+      ],
+    ),
+    (
+      ['real estate', 'property', 'realtor'],
+      [
+        ('Add property listings with prices', 'listing'),
+        ('Add a mortgage calculator', 'mortgage'),
+      ],
+    ),
+    (
+      ['education', 'course', 'school', 'academy', 'learn'],
+      [
+        ('Add course cards with levels and prices', 'course'),
+        ('Add instructor profiles', 'instructor'),
+      ],
+    ),
+    (
+      ['landing', 'startup', 'saas', 'business', 'agency', 'company', 'productivity'],
+      [
+        ('Add a pricing section with 3 tiers', 'pric'),
+        ('Add customer testimonials', 'testimon'),
+      ],
+    ),
+  ];
+  for (final (keywords, suggestions) in topicRules) {
+    if (keywords.any(hay.contains)) {
+      for (final (text, pathNeedle) in suggestions) {
+        if (!hasPath(pathNeedle)) add(text);
+      }
+      break;
+    }
+  }
+
+  // 2b) One-file projects should graduate to separate files.
+  if (paths.contains('index.html') && !hasPath('.css') && !hasPath('.js')) {
+    add('Split CSS and JS into separate files');
+  }
+
+  // 3) Chat-aware: don't re-suggest what the user just asked for.
+  final askedDark = last.contains('dark');
+  final askedResponsive = last.contains('responsive') || last.contains('mobile');
+  if (askedDark) {
+    add('Switch back to a light theme');
+  } else if (!hay.contains('dark mode')) {
+    add('Add a dark mode toggle');
+  }
+  if (!askedResponsive) add('Make it fully responsive');
+  if (!last.contains('ui') && !last.contains('design') && !last.contains('style')) {
+    add('Improve the UI styling');
+  }
+
+  // 4) Small projects get foundational sections first.
+  if (fileCount < 5 && !hasPath('contact')) {
+    add('Add a contact section');
+  }
+
+  // 5) Framework-shaped suggestions.
+  final f = framework.toLowerCase();
+  if (f.contains('react') || f.contains('next')) {
+    add('Add scroll-triggered animations');
+    add('Extract repeating sections into components');
+  } else {
+    if (!hasPath('nav') && !hasPath('header')) {
+      add('Add a sticky navigation bar');
+    }
+    if (!hasPath('footer')) add('Add a footer with social links');
+  }
+
+  // 6) Finishing touches.
+  add('Polish the typography');
+  if (!last.contains('error') && !last.contains('fix')) {
+    add('Add subtle glassmorphism styles');
+  }
+
+  return list.take(8).toList();
+}
+
+/// Parses a Browser Automation verdict reply into a list of visual
+/// issues (empty = page OK). Tolerates prose around the JSON object.
+List<String> parseVerifyVerdict(String raw) {
+  try {
+    final s = raw.indexOf('{');
+    final e = raw.lastIndexOf('}');
+    if (s >= 0 && e > s) {
+      final j = jsonDecode(raw.substring(s, e + 1));
+      if (j is Map) {
+        final issues = j['issues'];
+        if (issues is List && issues.isNotEmpty) {
+          return issues.map((x) => x.toString()).take(5).toList();
+        }
+        if (j['ok'] == true) return const [];
+      }
+    }
+  } catch (_) {}
+  final lower = raw.toLowerCase();
+  if (lower.contains('"ok"') && lower.contains('false')) {
+    return const ['Visual issues detected in the preview screenshot'];
+  }
+  return const [];
+}
+
 extension AgentControllerGeneration on AgentController {
   /// Instant starter project from a built-in template. This is real,
   /// offline-capable HTML/CSS/JS — no AI call required — so CubicWeb Builder
@@ -41,6 +234,7 @@ extension AgentControllerGeneration on AgentController {
       await refreshFiles();
       await _serve();
       _touch();
+      updateSuggestions();
       step('done', '${templateFiles.length} files ready — live preview.');
       _snapshotActivity();
       _say(
@@ -64,6 +258,7 @@ extension AgentControllerGeneration on AgentController {
       generating.value = false;
       buildStatus.value = null;
       _cancelled = false;
+      updateSuggestions();
     }
   }
 
@@ -85,7 +280,6 @@ extension AgentControllerGeneration on AgentController {
     _say('user', t);
     _say('activity', '');
     buildStatus.value = 'Applying change…';
-    term('> modify: "${t.length > 80 ? '${t.substring(0, 80)}…' : t}"');
     _beginSteps();
     step('thinking', 'Planning the change…');
     String? beforeCp;
@@ -115,14 +309,15 @@ extension AgentControllerGeneration on AgentController {
             '${pickedCtx}CURRENT FILES:\n$projContext\n\n'
             '${_cwDiagnosticsForAi()}'
             'LOCAL DEV CLIs (on-device): ${_cliContextLine()}\n\n'
-            'Return a files-JSON object with ONLY new or fully-rewritten changed files.',
+            'Return a files-JSON object with ONLY new or fully-rewritten changed files. '
+            'You may create brand-new files and folders (styles.css, js/app.js, components/, assets/) whenever the change calls for it — split code into focused files instead of cramming everything into index.html.',
         system:
             '${webSystemPrompt(
               framework: p.framework, 
               brandIdentity: brandIdentity,
               library: selectedLibrary.value,
               designSystem: selectedDesignSystem.value,
-            )}\nSTRICT: output only files that change (plus any brand-new files).',
+            )}\nSTRICT: output only files that change (plus any brand-new files or folders the change needs).',
         onProgress: (n) => _streamStatus('Writing change', n),
         onPartial: (buf) => unawaited(_flushPartial(buf, p.id)),
       );
@@ -187,6 +382,7 @@ extension AgentControllerGeneration on AgentController {
       generating.value = false;
       buildStatus.value = null;
       _cancelled = false;
+      updateSuggestions();
     }
   }
 
@@ -207,8 +403,6 @@ extension AgentControllerGeneration on AgentController {
     transcript.clear();
     _say('user', t);
     buildStatus.value = 'Thinking through the plan…';
-    term(
-        '> plan: "${t.length > 60 ? '${t.substring(0, 60)}…' : t}" (${framework.value})');
     try {
       final raw = await _ask(
         prompt: 'Plan this ${framework.value} project based on: $t\n\n'
@@ -251,6 +445,7 @@ extension AgentControllerGeneration on AgentController {
       generating.value = false;
       buildStatus.value = null;
       _cancelled = false;
+      updateSuggestions();
     }
   }
 
@@ -273,7 +468,6 @@ extension AgentControllerGeneration on AgentController {
     _say('user', '✓ Build it');
     _say('activity', '');
     buildStatus.value = 'Building from plan…';
-    term('> build from plan (${framework.value})');
     try {
       final name = t.length > 40 ? '${t.substring(0, 40)}…' : t;
       final p = await _ws.createProject(name, framework.value);
@@ -340,6 +534,7 @@ extension AgentControllerGeneration on AgentController {
       generating.value = false;
       buildStatus.value = null;
       _cancelled = false;
+      updateSuggestions();
     }
   }
 
@@ -379,8 +574,8 @@ extension AgentControllerGeneration on AgentController {
           localhostExpected: devServerUrl.value != null,
         );
       } catch (_) {}
-      if (c != null && c.errorCode != null && !c.aiCanFix) {
-        try {
+      try {
+        if (c != null && c.errorCode != null && !c.aiCanFix) {
           _cw?.log(
             severity: CwSeverity.error,
             category: c.category,
@@ -398,9 +593,13 @@ extension AgentControllerGeneration on AgentController {
           );
           term(
               '■ ${c.errorCode} — ${c.title} (see System Logs; no code rewrite)');
-        } catch (_) {}
-        return;
-      }
+        }
+      } catch (_) {}
+      // A failed page load is a serve problem, never a code problem:
+      // restart the preview server instead of asking AI to "fix" code.
+      term('■ preview load failed — restarting preview server…');
+      await _serve();
+      return;
     }
     if (p == null || fixing.value || generating.value) return;
     if (!autoFix.value || _autoRounds >= AgentController.maxRepairRounds) return;
@@ -411,7 +610,7 @@ extension AgentControllerGeneration on AgentController {
       step('error', short);
       step('fix', 'Auto-fix round $_autoRounds/${AgentController.maxRepairRounds} — diagnosing…');
     } catch (_) {}
-    await repairFromError();
+    await repairFromError(autoApply: true);
   }
 
   /// True when the triggering error deserves a file rewrite. Separated
@@ -433,7 +632,7 @@ extension AgentControllerGeneration on AgentController {
     return true;
   }
 
-  Future<void> repairFromError() async {
+  Future<void> repairFromError({bool autoApply = false}) async {
     final p = project.value;
     final err = consoleError.value;
     if (p == null || err == null || err.isEmpty || fixing.value) return;
@@ -489,6 +688,17 @@ extension AgentControllerGeneration on AgentController {
         reviewingChanges.value = true;
         term('✓ auto-fix ready for review');
         step('fix', 'Auto-fix ready for review.');
+        if (autoApply) {
+          // Automatic path (console-error trigger): apply immediately —
+          // leaving fixes unapplied just re-fires the same error loop.
+          term('⚙ applying auto-fix…');
+          await applyPendingChanges();
+          _snapshotActivity();
+          _say('assistant',
+              'Auto-fix applied. I\'ll verify the preview again — if the error persists, I\'ll keep diagnosing (up to ${AgentController.maxRepairRounds} rounds).');
+          _markLastAssistantWithBuild();
+          return;
+        }
       } else {
         term('! auto-fix suggested no changes');
         step('fix', 'No changes suggested.');
@@ -539,7 +749,6 @@ extension AgentControllerGeneration on AgentController {
     _say('user', '🔍 Auto-test: review project for bugs and improvements');
     _say('activity', '');
     buildStatus.value = 'Running auto-test…';
-    term('> auto-test: reviewing "${p.name}"…');
     try {
       // 1) Check existing console errors.
       final consoleErr = consoleError.value;
@@ -617,6 +826,7 @@ extension AgentControllerGeneration on AgentController {
       generating.value = false;
       buildStatus.value = null;
       _cancelled = false;
+      updateSuggestions();
     }
   }
 
@@ -678,6 +888,133 @@ extension AgentControllerGeneration on AgentController {
     return buf.toString();
   }
 
+  /// Browser Automation: capture the live preview, review the
+  /// screenshot with the model, and (once) auto-fix visual issues by
+  /// routing them through the normal modify flow. Screenshots land in
+  /// the chat transcript as role 'screenshot'.
+  Future<String?> _capturePreviewShot() async {
+    final web = previewWebController;
+    if (web == null) return null;
+    try {
+      // Let the preview finish rendering before capturing.
+      await Future.delayed(const Duration(milliseconds: 900));
+      if (_cancelled) return null;
+      final bytes = await web.takeScreenshot();
+      if (bytes == null || bytes.isEmpty) return null;
+      try {
+        final decoded = img.decodeImage(bytes);
+        if (decoded == null) return base64Encode(bytes);
+        final resized = img.copyResize(decoded, width: 720);
+        return base64Encode(img.encodeJpg(resized, quality: 72));
+      } catch (_) {
+        return base64Encode(bytes);
+      }
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<String> _previewDomSnapshot() async {
+    final web = previewWebController;
+    if (web == null) return '';
+    try {
+      final r = await web.evaluateJavascript(source: '''
+(function(){try{var t=(document.body?document.body.innerText:'').replace(/\\s+/g,' ').slice(0,700);
+var broken=0; for(var i=0;i<document.images.length;i++){if(document.images[i].complete&&document.images[i].naturalWidth===0)broken++;}
+return JSON.stringify({title:document.title,h1:(document.querySelector('h1')||{}).innerText||'',text:t,images:document.images.length,brokenImages:broken,links:document.links.length});}catch(e){return '{}';}})()
+''');
+      if (r is String) return r;
+      if (r != null) return r.toString();
+    } catch (_) {}
+    return '';
+  }
+
+  Future<List<String>> _reviewScreenshot(String shotB64) async {
+    final prev = attachedImage.value;
+    attachedImage.value = shotB64;
+    generating.value = true;
+    buildStatus.value = 'Browser Automation reviewing preview…';
+    try {
+      final dom = await _previewDomSnapshot();
+      final consoleErr = consoleError.value ?? '';
+      final raw = await _ask(
+        system:
+            'You are a meticulous visual QA reviewer for a website you just built. '
+            'You are given a screenshot of the live preview and a DOM summary. '
+            'Judge ONLY what is visible: layout, spacing, alignment, contrast, '
+            'broken images, overflow, missing content, unreadable text. '
+            'Reply with ONLY a JSON object: {"ok": true, "issues": []} when the '
+            'page renders correctly, otherwise {"ok": false, "issues": ["specific visual problem", ...]}. '
+            'Max 5 issues, each very specific and actionable.',
+        prompt: 'Review this preview screenshot.\n'
+            'DOM summary: $dom\n'
+            'Console error: ${consoleErr.isEmpty ? 'none' : consoleErr}\n'
+            'What the user asked for in this build: ${topic.value}',
+        // Vision/reasoning models can trickle chunks indefinitely;
+        // bound the review so automation never hangs the builder.
+      ).timeout(const Duration(seconds: 150));
+      return parseVerifyVerdict(raw);
+    } finally {
+      attachedImage.value = prev;
+      generating.value = false;
+      buildStatus.value = null;
+    }
+  }
+
+  /// Post-build visual verification (Browser Automation setting).
+  /// Captures preview screenshots into the chat, asks the model to
+  /// review them, and routes any visual issues through one auto-fix
+  /// modify round. No-op unless enabled, a project is open, a model is
+  /// ready, and the preview is actually serving.
+  Future<void> verifyPreviewWithAi() async {
+    if (_verifyRunning || !browserAutomation.value) return;
+    if (generating.value || fixing.value) return;
+    final p = project.value;
+    if (p == null || !_hasUsableModel()) return;
+    final url = previewUrl.value;
+    if (previewWebController == null || url == null || url.isEmpty) return;
+    _verifyRunning = true;
+    try {
+      for (var round = 0; round <= 1; round++) {
+        if (_cancelled) break;
+        final shot = await _capturePreviewShot();
+        if (shot == null || _cancelled) {
+          if (round == 0 && !_cancelled) {
+            _say('assistant',
+                'Browser Automation could not capture the preview screenshot — is the preview loaded?');
+          }
+          break;
+        }
+        _say('screenshot', shot);
+        final issues = await _reviewScreenshot(shot);
+        if (_cancelled) break;
+        if (issues.isEmpty) {
+          _say(
+              'assistant',
+              round == 0
+                  ? '✓ Browser Automation verified the preview — the page renders correctly.'
+                  : '✓ Browser Automation re-checked the preview — the fixes landed correctly.');
+          break;
+        }
+        _say(
+            'assistant',
+            '🔍 Browser Automation spotted ${issues.length} visual issue(s):\n'
+            '${issues.map((i) => '• $i').join('\n')}');
+        if (round == 1) break;
+        _say('assistant', 'Fixing them now…');
+        topic.value =
+            'Fix these visual issues found in the preview screenshot: ${issues.join('; ')}';
+        await modifyProject();
+      }
+    } catch (e) {
+      _say('assistant', 'Browser Automation check failed: $e');
+    } finally {
+      _verifyRunning = false;
+      generating.value = false;
+      buildStatus.value = null;
+    }
+  }
+
   Future<void> openProject(AgentProject p) async {
     project.value = p;
     consoleError.value = null;
@@ -693,36 +1030,36 @@ extension AgentControllerGeneration on AgentController {
   void updateSuggestions() {
     final p = project.value;
     if (p == null) {
-      suggestions.assignAll([
-        'Build a modern landing page',
-        'Create a crypto dashboard',
-        'Build a developer portfolio',
-        'Create a minimalist blog',
-      ]);
+      suggestions.assignAll(suggestionChipsFor(
+        topic: topic.value,
+        projectName: '',
+        framework: '',
+        fileCount: 0,
+        filePaths: const [],
+        hasError: false,
+        lastUserText: '',
+        hasProject: false,
+      ));
       return;
     }
 
-    final list = <String>[];
-    final f = p.framework.toLowerCase();
-
-    if (files.length < 5) {
-      list.add('Add a contact section');
-      list.add('Add a dark mode toggle');
-      list.add('Improve mobile responsiveness');
+    var lastUser = '';
+    for (final m in transcript.reversed) {
+      if (m['role'] == 'user') {
+        lastUser = (m['text'] ?? '').toString();
+        break;
+      }
     }
 
-    if (f.contains('react') || f.contains('next')) {
-      list.add('Add a Framer Motion animation');
-      list.add('Extract components to separate files');
-      list.add('Add a Shadcn UI button');
-    } else {
-      list.add('Add a sticky navigation bar');
-      list.add('Add a footer with social links');
-    }
-
-    list.add('Polish the typography');
-    list.add('Add glassmorphism styles');
-    
-    suggestions.assignAll(list.take(5).toList());
+    suggestions.assignAll(suggestionChipsFor(
+      topic: topic.value,
+      projectName: p.name,
+      framework: p.framework,
+      fileCount: files.length,
+      filePaths: files.toList(),
+      hasError: (consoleError.value?.isNotEmpty ?? false) ||
+          previewIssues.any((i) => i.blocksPreview),
+      lastUserText: lastUser,
+    ));
   }
 }

@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
@@ -36,6 +37,27 @@ class _AgentPreviewState extends State<AgentPreview> {
   final _canvasPromptCtrl = TextEditingController();
 
   bool _forwardedLoadError = false;
+  String? _lastFwdMsg;
+  String? _lastFwdNorm;
+  DateTime? _lastFwdAt;
+
+  /// Forwards a runtime error to the controller. The same error can
+  /// arrive via the JS handler (with file:line) and the console channel
+  /// (bare message); dedupe identical reports within a short window,
+  /// letting the located handler version supersede a bare console copy.
+  void _forwardRuntimeError(String formatted, {bool fromHandler = false}) {
+    final now = DateTime.now();
+    final norm = formatted.replaceFirst(RegExp(r'^[^:\s]+:\d+: '), '');
+    final recent = _lastFwdAt != null &&
+        now.difference(_lastFwdAt!) < const Duration(seconds: 2);
+    if (recent && _lastFwdNorm == norm) {
+      if (!fromHandler || _lastFwdMsg == formatted) return;
+    }
+    _lastFwdMsg = formatted;
+    _lastFwdNorm = norm;
+    _lastFwdAt = now;
+    widget.onConsoleError(formatted);
+  }
   InAppWebViewController? _webCtrl;
 
   /// JS Bridge for hover & click selection + Error interceptor.
@@ -134,6 +156,42 @@ class _AgentPreviewState extends State<AgentPreview> {
     }, 500);
   }, {passive:true});
   document.addEventListener('touchend', function(){ clearTimeout(t); }, {passive:true});
+})();
+''';
+
+  /// Error interceptor injected at document start so parse-time
+  /// SyntaxErrors (which fire before onLoadStop) are also reported
+  /// with file + line. The full picker script re-installs the same
+  /// handlers later; both share the cubicOnRuntimeError channel and
+  /// Dart-side dedupe merges duplicates.
+  static const _errorInterceptorJs = '''
+(function(){
+  if (window.__cubicErrInstalled) return;
+  window.__cubicErrInstalled = true;
+  window.onerror = function(msg, url, line, col, error) {
+    try {
+      window.flutter_inappwebview.callHandler('cubicOnRuntimeError', JSON.stringify({
+        message: msg,
+        file: (url||'').split('/').pop(),
+        line: line,
+        column: col,
+        stack: error ? error.stack : ''
+      }));
+    } catch(e) {}
+    return false;
+  };
+  window.onunhandledrejection = function(event) {
+    try {
+      var r = event.reason || {};
+      window.flutter_inappwebview.callHandler('cubicOnRuntimeError', JSON.stringify({
+        message: (r && r.message) ? r.message : String(event.reason),
+        file: 'async',
+        line: 0,
+        column: 0,
+        stack: (r && r.stack) ? r.stack : ''
+      }));
+    } catch(e) {}
+  };
 })();
 ''';
 
@@ -299,6 +357,13 @@ class _AgentPreviewState extends State<AgentPreview> {
                         child: Stack(children: [
                           InAppWebView(
                             initialUrlRequest: URLRequest(url: WebUri(widget.url)),
+                            initialUserScripts: UnmodifiableListView([
+                              UserScript(
+                                source: _errorInterceptorJs,
+                                injectionTime:
+                                    UserScriptInjectionTime.AT_DOCUMENT_START,
+                              ),
+                            ]),
                             initialSettings: InAppWebViewSettings(
                               javaScriptEnabled: true,
                               domStorageEnabled: true,
@@ -331,6 +396,23 @@ class _AgentPreviewState extends State<AgentPreview> {
                                     try {
                                       final Map<String, dynamic> data = jsonDecode('${args.first}');
                                       ac.runtimeError.value = data;
+                                      // Forward with file:line so the banner
+                                      // and auto-fix prompt can pinpoint it.
+                                      if (!ac.generating.value &&
+                                          !ac.fixing.value) {
+                                        final file = (data['file'] ?? '')
+                                            .toString()
+                                            .trim();
+                                        final line = data['line'];
+                                        final loc = file.isEmpty
+                                            ? ''
+                                            : (line != null && line != 0
+                                                ? '$file:$line: '
+                                                : '$file: ');
+                                        _forwardRuntimeError(
+                                            '$loc${data['message'] ?? 'Runtime error'}',
+                                            fromHandler: true);
+                                      }
                                     } catch (_) {}
                                   }
                                 },
@@ -355,7 +437,13 @@ class _AgentPreviewState extends State<AgentPreview> {
                               ac.addConsoleLog(level, msg.message);
                               
                               if (msg.messageLevel == ConsoleMessageLevel.ERROR && mounted) {
-                                widget.onConsoleError(msg.message);
+                                // Resource-load failures (404 assets) are
+                                // logged to the console pane but must not
+                                // trigger AI repair loops — the diagnosis
+                                // card surfaces missing assets instead.
+                                if (!msg.message.startsWith('Failed to load resource')) {
+                                  _forwardRuntimeError(msg.message);
+                                }
                               }
                             },
                           ),

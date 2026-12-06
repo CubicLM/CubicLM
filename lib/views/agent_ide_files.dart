@@ -451,7 +451,9 @@ extension _AgentIdeFiles on _AgentIdeViewState {
         return FileEditorCard(
           key: ValueKey('card-$path'),
           path: path,
-          initial: snap.data ?? '',
+          // Minified AI/template output is re-indented for readability;
+          // save writes back what the user sees.
+          initial: prettyCode(snap.data ?? '', path),
           isDark: isDark,
         );
       },

@@ -11,7 +11,40 @@ extension _AgentIdePanes on _AgentIdeViewState {
     final live = c.streamingActive.value && c.livePreviewReady.value;
 
     if (c.project.value == null) {
-      return _emptyBuilderHome(context, isDark);
+      // Preview is output-only: templates/recents/model info live on the
+      // Chat (home) surface — never in Preview.
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(LucideIcons.monitorOff,
+                size: 36, color: Theme.of(context).hintColor),
+            const SizedBox(height: 12),
+            Text('Nothing to preview yet',
+                style: GoogleFonts.plusJakartaSans(
+                    fontSize: 15, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            Text(
+                'Your generated website will appear here once a project '
+                'exists. Pick a template or describe your idea in Chat.',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.plusJakartaSans(
+                    fontSize: 12.5,
+                    height: 1.5,
+                    color: Theme.of(context).hintColor)),
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                  backgroundColor: Dt.accent,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10))),
+              onPressed: () => _refresh(() => _tab = 'chat'),
+              icon: const Icon(LucideIcons.messageSquare, size: 15),
+              label: const Text('Go to Chat'),
+            ),
+          ]),
+        ),
+      );
     }
     if (working && !live) {
       return _buildStatusView(context, isDark, status);
@@ -44,27 +77,92 @@ extension _AgentIdePanes on _AgentIdeViewState {
         ),
       );
     }
-    // On short screens the fixed children (diagnosis card + 240px devtools)
-    // can squeeze AgentPreview's Expanded below its 40px header → the
-    // logged 39px bottom overflow. Scale devtools with available height so
-    // the preview keeps room; AgentPreview itself guards <120px.
-    return LayoutBuilder(builder: (context, constraints) {
-      final devH = constraints.maxHeight.isFinite
-          ? (constraints.maxHeight * 0.32).clamp(110.0, 240.0)
-          : 240.0;
-      return Column(children: [
-        _previewDiagnosisCard(context, isDark),
-        if (working) _liveProgressPill(context, isDark, status),
-        Expanded(
-          child: AgentPreview(
-            url: url,
-            pickMode: c.elementPickMode.value,
-            onConsoleError: (e) => c.onConsoleError(e),
-            onElementPicked: (info) => c.onElementPicked(info),
-          ),
+    // Preview is output-only: the console/terminal live in their own
+    // Console tab, never embedded here.
+    return Column(children: [
+      _previewDiagnosisCard(context, isDark),
+      if (working) _liveProgressPill(context, isDark, status),
+      Expanded(
+        child: AgentPreview(
+          url: url,
+          pickMode: c.elementPickMode.value,
+          onConsoleError: (e) => c.onConsoleError(e),
+          onElementPicked: (info) => c.onElementPicked(info),
         ),
-        _devToolsPane(context, isDark, height: devH),
-      ]);
+      ),
+      _previewToolsBar(context, isDark),
+    ]);
+  }
+
+  /// Preview-related AI tools, pinned under the preview in a row:
+  /// Magic Polish, Auto-fix toggle, element Inspect, Auto-Test.
+  Widget _previewToolsBar(BuildContext context, bool isDark) {
+    return Obx(() {
+      final busy = c.generating.value || c.fixing.value;
+      final picking = c.elementPickMode.value;
+      final autoFixOn = c.autoFix.value;
+
+      Widget btn(IconData icon, String label, bool active, VoidCallback? onTap) {
+        final enabled = onTap != null;
+        final color = !enabled
+            ? Theme.of(context).hintColor.withValues(alpha: 0.5)
+            : active
+                ? Dt.accent
+                : (isDark ? Colors.white70 : Dt.textPrimary);
+        return Expanded(
+          child: InkWell(
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 9),
+              decoration: BoxDecoration(
+                color: active && enabled
+                    ? Dt.accent.withValues(alpha: 0.12)
+                    : Colors.transparent,
+              ),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Icon(icon, size: 18, color: color),
+                const SizedBox(height: 3),
+                Text(label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.plusJakartaSans(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: color)),
+              ]),
+            ),
+          ),
+        );
+      }
+
+      return Container(
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.surface : Colors.white,
+          border: Border(
+              top: BorderSide(
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.08)
+                      : Dt.hairline)),
+        ),
+        child: Row(children: [
+          btn(LucideIcons.wand2, 'Polish UI', false,
+              busy ? null : () => c.autoPolish()),
+          btn(Icons.bolt_rounded, 'Auto-fix ${autoFixOn ? 'ON' : 'OFF'}',
+              autoFixOn, () => c.autoFix.value = !autoFixOn),
+          btn(LucideIcons.crosshair, picking ? 'Picking…' : 'Inspect',
+              picking, () => c.toggleElementPick()),
+          btn(LucideIcons.shieldCheck, 'Auto-Test', false,
+              busy ? null : () => c.runAutoTest()),
+        ]),
+      );
+    });
+  }
+
+  /// Full-height Console|Terminal host for the Console tab.
+  Widget _consoleTabPane(BuildContext context, bool isDark) {
+    return LayoutBuilder(builder: (_, cons) {
+      final h = cons.maxHeight.isFinite ? cons.maxHeight - 28 : 400.0;
+      return _devToolsPane(context, isDark, height: h < 200 ? 200 : h);
     });
   }
 
@@ -191,6 +289,7 @@ extension _AgentIdePanes on _AgentIdeViewState {
                     hintText: 'Type command or response...',
                     hintStyle: TextStyle(color: Colors.white24, fontSize: 11),
                     border: InputBorder.none,
+                    filled: false,
                     isDense: true,
                   ),
                   onSubmitted: (val) {
@@ -319,6 +418,47 @@ extension _AgentIdePanes on _AgentIdeViewState {
         ]),
         const SizedBox(height: 16),
         _modelReadinessCard(context, isDark),
+        const SizedBox(height: 14),
+        // Scratch entry: no template — describe it below and AI builds
+        // the whole site from zero.
+        InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () {
+            _askFocus.requestFocus();
+            AppSnackbar.showTop('Start from scratch',
+                'Describe your website below — AI will build it from zero.',
+                logHistory: false);
+          },
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                  colors: [Color(0xFF0F766E), Color(0xFF115E59)]),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(children: [
+              const Icon(LucideIcons.filePlus, size: 22, color: Colors.white),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Start from Scratch',
+                          style: GoogleFonts.plusJakartaSans(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white)),
+                      Text(
+                          'No template — describe your idea below and AI builds it from zero.',
+                          style: GoogleFonts.plusJakartaSans(
+                              fontSize: 11.5, color: Colors.white70)),
+                    ]),
+              ),
+              const Icon(LucideIcons.arrowRight,
+                  size: 18, color: Colors.white70),
+            ]),
+          ),
+        ),
         const SizedBox(height: 22),
         Row(children: [
           Text('Start from a template',
@@ -405,8 +545,44 @@ extension _AgentIdePanes on _AgentIdeViewState {
                   style: GoogleFonts.plusJakartaSans(
                       fontSize: 10.5,
                       color: Theme.of(context).hintColor)),
-              trailing: const Icon(LucideIcons.arrowUpRight, size: 15),
-              onTap: () => c.openProject(p),
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                IconButton(
+                  tooltip: 'Delete project',
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(LucideIcons.trash2,
+                      size: 16, color: AppColors.error),
+                  onPressed: () async {
+                    final ok = await showDialog<bool>(
+                      context: context,
+                      builder: (dctx) => AlertDialog(
+                        title: Text('Delete "${p.name}"?'),
+                        content: const Text(
+                            'This permanently deletes the project and its files. This cannot be undone.'),
+                        actions: [
+                          TextButton(
+                              onPressed: () => Navigator.pop(dctx, false),
+                              child: const Text('Cancel')),
+                          FilledButton(
+                              style: FilledButton.styleFrom(
+                                  backgroundColor: AppColors.error),
+                              onPressed: () => Navigator.pop(dctx, true),
+                              child: const Text('Delete')),
+                        ],
+                      ),
+                    );
+                    if (ok != true) return;
+                    await c.deleteProject(p.id);
+                    _refresh(() {});
+                    AppSnackbar.showTop('Project deleted', p.name,
+                        logHistory: false);
+                  },
+                ),
+                const Icon(LucideIcons.arrowUpRight, size: 15),
+              ]),
+              onTap: () {
+                _refresh(() => _tab = 'preview');
+                c.openProject(p);
+              },
             ),
         ],
         const SizedBox(height: 18),

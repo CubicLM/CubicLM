@@ -9,6 +9,19 @@
 part of 'agent_controller.dart';
 
 extension AgentControllerWorkspace on AgentController {
+  /// Writes [content] to a project file from the chat UI ("Insert to file"
+  /// on a code block) and refreshes the explorer. Creates parent dirs via
+  /// the workspace layer; returns false when no project is open.
+  Future<bool> insertIntoFile(String path, String content) async {
+    final p = project.value;
+    if (p == null || path.trim().isEmpty) return false;
+    final err = await _ws.writeFile(p.id, path.trim(), content);
+    if (err != null) return false;
+    await refreshFiles();
+    _touch();
+    return true;
+  }
+
   Future<void> applyPendingChanges() async {
     final p = project.value;
     if (p == null || pendingChanges.isEmpty) return;
@@ -201,7 +214,6 @@ extension AgentControllerWorkspace on AgentController {
 
     generating.value = true;
     buildStatus.value = 'Generating asset...';
-    term('> generate asset: "$prompt" -> $path');
 
     try {
       // Use stability provider if configured, otherwise fallback to a placeholder/mock

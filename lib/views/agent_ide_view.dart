@@ -32,6 +32,9 @@ import 'package:speech_to_text/speech_to_text.dart' as stt;
 import '../services/agent_workspace.dart';
 import '../theme/design_tokens.dart';
 import '../utils/app_snackbar.dart';
+import '../utils/export_file.dart';
+import '../utils/code_format.dart';
+import '../utils/prompt_export.dart';
 import '../utils/web_templates.dart';
 import '../widgets/app_ui.dart';
 import '../widgets/model_switcher_sheet.dart';
@@ -62,11 +65,20 @@ class _AgentIdeViewState extends State<AgentIdeView> {
   final _promptCtrl = TextEditingController();
   final _askCtrl = TextEditingController();
   final _askFocus = FocusNode();
+  final _chatSearchCtrl = TextEditingController();
+  bool _chatSearchOn = false;
+  String _chatQuery = '';
+  // Terminal-in-chat: only lines the AI emits while busy (generating/
+  // fixing) are captured and shown as a conversation card.
+  int _termAnchor = 0;
+  bool _termWasBusy = false;
+  bool _termCardVisible = false;
+  bool? _termExpandedOverride;
   final _termCtrl = TextEditingController();
   final _chatScroll = ScrollController();
   final _expandedFolders = <String>{}.obs;
   final _openTabs = <String>[].obs;
-  String _tab = 'preview'; // preview | files | terminal
+  String _tab = 'chat'; // chat (home) | preview | files | terminal
   String? _openFile;
   OverlayEntry? _mentionOverlay;
   final _askLayer = LayerLink();
@@ -90,9 +102,11 @@ class _AgentIdeViewState extends State<AgentIdeView> {
     });
 
     ever(c.generating, (_) {
+      _termWatch();
       if (mounted) setState(() {});
     });
     ever(c.fixing, (_) {
+      _termWatch();
       if (mounted) setState(() {});
     });
     ever(c.project, (_) {
@@ -122,7 +136,12 @@ class _AgentIdeViewState extends State<AgentIdeView> {
     });
 
     ever(c.requestAskFocus, (_) {
-      if (mounted) _askFocus.requestFocus();
+      if (!mounted) return;
+      // Composer is Chat-tab-only: bring the user to it, then focus.
+      if (_tab != 'chat') setState(() => _tab = 'chat');
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _askFocus.requestFocus();
+      });
     });
 
     // Never let a generation failure disappear into a tiny inline caption.
@@ -189,8 +208,18 @@ class _AgentIdeViewState extends State<AgentIdeView> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Obx(() {
+          // Explicit colors: theme-token resolution left this bar
+          // washed-out/invisible on some devices. Rebuilds are driven
+          // by setState (project changes already call it via `ever`).
+          backgroundColor: isDark ? AppColors.surface : Colors.white,
+          foregroundColor: isDark ? Colors.white : Dt.textPrimary,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          title: Builder(builder: (context) {
             final p = c.project.value;
+            final titleColor = isDark ? Colors.white : Dt.textPrimary;
+            final subColor = isDark ? Colors.white60 : Dt.textSecondary;
             if (p == null) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -198,12 +227,12 @@ class _AgentIdeViewState extends State<AgentIdeView> {
                 children: [
                   Text('CubicWeb Builder',
                       style: GoogleFonts.plusJakartaSans(
-                          fontWeight: FontWeight.w800)),
+                          fontWeight: FontWeight.w800, color: titleColor)),
                   Text('Agent IDE',
                       style: GoogleFonts.plusJakartaSans(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: Theme.of(context).hintColor)),
+                          color: subColor)),
                 ],
               );
             }
@@ -215,22 +244,19 @@ class _AgentIdeViewState extends State<AgentIdeView> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.plusJakartaSans(
-                        fontWeight: FontWeight.w800)),
+                        fontWeight: FontWeight.w800, color: titleColor)),
                 Text('${p.framework} · ${c.files.length} files',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.plusJakartaSans(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: Theme.of(context).hintColor)),
+                        color: subColor)),
               ],
             );
           }),
           actions: [
-            Obx(() {
-              final hasP = c.project.value != null;
-              final dim = Theme.of(context).hintColor.withValues(alpha: 0.45);
-              return Row(mainAxisSize: MainAxisSize.min, children: [
+            Row(mainAxisSize: MainAxisSize.min, children: [
                 // 1. Project Management Group
                 IconButton(
                   tooltip: 'New project',
@@ -238,55 +264,8 @@ class _AgentIdeViewState extends State<AgentIdeView> {
                   onPressed: _newProjectReset,
                 ),
                 
-                // 2. AI Magic Tools Menu
-                PopupMenuButton<String>(
-                  tooltip: 'AI Tools',
-                  icon: Icon(LucideIcons.sparkles, color: hasP ? Dt.accent : dim),
-                  onSelected: (v) {
-                    if (v == 'polish') c.autoPolish();
-                    if (v == 'autofix') c.autoFix.value = !c.autoFix.value;
-                    if (v == 'pick') c.toggleElementPick();
-                    if (v == 'test') c.runAutoTest();
-                  },
-                  itemBuilder: (_) => [
-                    PopupMenuItem(
-                      value: 'polish',
-                      enabled: hasP,
-                      child: const Row(children: [
-                        Icon(LucideIcons.wand2, size: 16, color: Dt.accent),
-                        SizedBox(width: 12),
-                        Text('Magic Polish UI', style: TextStyle(fontSize: 14)),
-                      ]),
-                    ),
-                    PopupMenuItem(
-                      value: 'autofix',
-                      enabled: hasP,
-                      child: Row(children: [
-                        Icon(c.autoFix.value ? Icons.bolt_rounded : Icons.bolt_outlined, size: 16, color: Dt.accent),
-                        const SizedBox(width: 12),
-                        Text('Auto-fix: ${c.autoFix.value ? 'ON' : 'OFF'}', style: const TextStyle(fontSize: 14)),
-                      ]),
-                    ),
-                    PopupMenuItem(
-                      value: 'pick',
-                      enabled: hasP,
-                      child: const Row(children: [
-                        Icon(LucideIcons.crosshair, size: 16, color: Dt.accent),
-                        SizedBox(width: 12),
-                        Text('Inspect Element', style: TextStyle(fontSize: 14)),
-                      ]),
-                    ),
-                    PopupMenuItem(
-                      value: 'test',
-                      enabled: hasP,
-                      child: const Row(children: [
-                        Icon(LucideIcons.shieldCheck, size: 16, color: Dt.accent),
-                        SizedBox(width: 12),
-                        Text('Run Auto-Test', style: TextStyle(fontSize: 14)),
-                      ]),
-                    ),
-                  ],
-                ),
+                // Preview-related AI tools (Polish / Auto-fix / Inspect /
+                // Auto-Test) live in the Preview tab's bottom toolbar.
 
                 // 3. Configuration Menu
                 PopupMenuButton<String>(
@@ -297,6 +276,9 @@ class _AgentIdeViewState extends State<AgentIdeView> {
                     if (v == 'brand') _showBrandIdentitySheet(context);
                     if (v == 'settings') showBuilderSettingsSheet(context);
                     if (v == 'history') showHistorySheet(context);
+                    if (v == 'exportmd') _exportConversation('md');
+                    if (v == 'exporthtml') _exportConversation('html');
+                    if (v == 'exportpdf') _exportConversation('pdf');
                   },
                   itemBuilder: (_) => [
                     const PopupMenuItem(
@@ -331,10 +313,33 @@ class _AgentIdeViewState extends State<AgentIdeView> {
                         Text('Builder Settings', style: TextStyle(fontSize: 14)),
                       ]),
                     ),
+                    const PopupMenuItem(
+                      value: 'exportmd',
+                      child: Row(children: [
+                        Icon(LucideIcons.fileText, size: 16, color: Dt.accent),
+                        SizedBox(width: 12),
+                        Text('Export Chat (.md)', style: TextStyle(fontSize: 14)),
+                      ]),
+                    ),
+                    const PopupMenuItem(
+                      value: 'exporthtml',
+                      child: Row(children: [
+                        Icon(LucideIcons.globe, size: 16, color: Dt.accent),
+                        SizedBox(width: 12),
+                        Text('Export Chat (.html)', style: TextStyle(fontSize: 14)),
+                      ]),
+                    ),
+                    const PopupMenuItem(
+                      value: 'exportpdf',
+                      child: Row(children: [
+                        Icon(LucideIcons.fileText, size: 16, color: Dt.accent),
+                        SizedBox(width: 12),
+                        Text('Export Chat (.pdf)', style: TextStyle(fontSize: 14)),
+                      ]),
+                    ),
                   ],
                 ),
-              ]);
-            }),
+            ]),
             
             // 4. System Status & Logs
             Obx(() {
@@ -502,7 +507,7 @@ class _AgentIdeViewState extends State<AgentIdeView> {
                             child: _tab == 'files'
                                 ? _filesPane(context, isDark)
                                 : _tab == 'console'
-                                    ? _consolePane(context, isDark)
+                                    ? _consoleTabPane(context, isDark)
                                     : _tab == 'grid'
                                         ? ResponsiveGridView(url: c.previewUrl.value ?? '', isDark: isDark)
                                         : _tab == 'graph'
@@ -515,8 +520,9 @@ class _AgentIdeViewState extends State<AgentIdeView> {
                   ),
                   _errorBanner(context, isDark),
                   _bottomMeter(context, isDark),
-                  _smartSuggestions(context, isDark),
-                  _askBar(context, isDark),
+                  // Composer lives on the Chat tab only.
+                  if (_tab == 'chat') _smartSuggestions(context, isDark),
+                  if (_tab == 'chat') _askBar(context, isDark),
                 ]),
               ),
             ]);
@@ -531,7 +537,7 @@ class _AgentIdeViewState extends State<AgentIdeView> {
                       : _tab == 'files'
                           ? _filesPane(context, isDark)
                           : _tab == 'console'
-                              ? _consolePane(context, isDark)
+                              ? _consoleTabPane(context, isDark)
                               : _tab == 'grid'
                                   ? ResponsiveGridView(url: c.previewUrl.value ?? '', isDark: isDark)
                                   : _tab == 'graph'
@@ -540,8 +546,9 @@ class _AgentIdeViewState extends State<AgentIdeView> {
             ),
             _errorBanner(context, isDark),
             _bottomMeter(context, isDark),
-            _smartSuggestions(context, isDark),
-            _askBar(context, isDark),
+            // Composer lives on the Chat tab only.
+            if (_tab == 'chat') _smartSuggestions(context, isDark),
+            if (_tab == 'chat') _askBar(context, isDark),
           ]);
         }),
       ),
@@ -693,13 +700,30 @@ class _AgentIdeViewState extends State<AgentIdeView> {
             return Padding(
               padding: const EdgeInsets.only(right: 8),
               child: ActionChip(
-                label: Text(s, style: GoogleFonts.plusJakartaSans(fontSize: 11, fontWeight: FontWeight.w600)),
-                backgroundColor: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.03),
-                side: BorderSide(color: isDark ? Colors.white10 : Colors.black12),
-                onPressed: () {
-                  _askCtrl.text = s;
-                  _askFocus.requestFocus();
-                },
+                // Explicit label color: the inherited chip label color
+                // rendered near-invisible on the light background.
+                label: Text(s,
+                    style: GoogleFonts.plusJakartaSans(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: isDark
+                            ? Colors.white
+                            : const Color(0xFF1F2430))),
+                backgroundColor: isDark
+                    ? Colors.white.withValues(alpha: 0.09)
+                    : Colors.white.withValues(alpha: 0.85),
+                elevation: 0,
+                side: BorderSide(
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.22)
+                        : Colors.black.withValues(alpha: 0.18)),
+                onPressed: (c.generating.value || c.fixing.value)
+                    ? null
+                    : () {
+                        // Functional chips: tap = send as the prompt.
+                        _askCtrl.text = s;
+                        _sendFromAskBar();
+                      },
               ),
             );
           },
@@ -809,8 +833,20 @@ class _AgentIdeViewState extends State<AgentIdeView> {
                                 color: Dt.accent.withValues(alpha: 0.3)),
                           ),
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            const Icon(LucideIcons.image,
-                                size: 13, color: Dt.accent),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(6),
+                              child: Image.memory(
+                                base64Decode(c.attachedImage.value!),
+                                width: 30,
+                                height: 30,
+                                fit: BoxFit.cover,
+                                gaplessPlayback: true,
+                                errorBuilder: (_, __, ___) => const Icon(
+                                    LucideIcons.image,
+                                    size: 13,
+                                    color: Dt.accent),
+                              ),
+                            ),
                             const SizedBox(width: 6),
                             Text('Screenshot attached',
                                 style: GoogleFonts.plusJakartaSans(
@@ -1007,6 +1043,8 @@ class _AgentIdeViewState extends State<AgentIdeView> {
               width: 13,
               height: 13,
               child: CircularProgressIndicator(strokeWidth: 2)),
+          const SizedBox(width: 8),
+          const _ThinkingDots(),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -1212,6 +1250,7 @@ class _AgentIdeViewState extends State<AgentIdeView> {
     AppLogService.untrackScreen('CubicWeb Builder');
     _promptCtrl.dispose();
     _askCtrl.dispose();
+    _chatSearchCtrl.dispose();
     _askFocus.dispose();
     _termCtrl.dispose();
     _chatScroll.dispose();

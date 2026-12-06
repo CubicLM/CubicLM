@@ -335,7 +335,7 @@ String _frameworkBrief(String framework) {
           '`python3 -m flask --app app run`.';
     case 'Single HTML':
     default:
-      return 'ONE self-contained index.html: all CSS in <style>, all JS in <script>, no external files except https CDN links. Runs by opening the file. '
+      return 'static site led by index.html: keep CSS in styles.css and JS in app.js as separate files (relative links, no build step), and split further into css/ or js/ folders (or per-component files) whenever the site grows — do not cram everything into index.html. Each file complete and focused. '
           '$plainJsRule';
   }
 }
@@ -384,6 +384,8 @@ ${_frameworkBrief(framework)}
 
 Rules:
 - Complete, working code — real content from the request, responsive layout. NEVER placeholders, lorem ipsum, TODO, or "... rest of code ...".
+- DEPTH: build the COMPLETE site the user asked for with generous real content. Write out every promised section in full (hero, features/services, gallery or product grid with 6+ named items including prices/details where relevant, about, testimonials, FAQ, contact, footer). A portfolio needs real project entries; an online shop needs real products, prices and a working cart. Never stop early or summarize — finish every file completely, however long it takes.
+- ICONS: use Lucide icons — NEVER emojis as icons. Include <script src="https://unpkg.com/lucide@latest"></script>, mark icons with <i data-lucide="icon-name"></i>, and call lucide.createIcons() on DOM ready. Common names: menu, x, search, shopping-cart, star, heart, check, arrow-right, phone, mail, map-pin, clock, calendar, user, users, settings, home, layout-grid, bar-chart-3, trending-up, zap, shield, gift, tag, truck, credit-card, chevron-down, plus, trash-2, pencil, eye, download, upload, globe, camera, image, music, play, pause, sparkles, rocket, coffee, briefcase, graduation-cap. Layout must not depend on icons loading.
 - If you are starting a new project or making a major structural change, provide a brief architecture overview at the beginning of your response using this tag:
   <architecture>
   [Component A] -> [Component B]

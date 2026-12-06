@@ -72,6 +72,28 @@ void main() {
       expect(single.contains('PLAIN JAVASCRIPT'), isTrue);
     });
 
+    test('system prompt mandates Lucide icons, never emoji icons', () {
+      final sys = webSystemPrompt(framework: 'Single HTML');
+      expect(sys, contains('Lucide'));
+      expect(sys, contains('data-lucide'));
+      expect(sys, contains('lucide.createIcons'));
+      expect(sys.toLowerCase(), contains('never emojis as icons'));
+    });
+
+    test('system prompt demands complete, deep builds', () {
+      final sys = webSystemPrompt(framework: 'HTML + CSS + JS');
+      expect(sys, contains('DEPTH'));
+      expect(sys, contains('6+ named items'));
+      expect(sys, contains('Never stop early'));
+    });
+
+    test('Single HTML brief prefers separate css/js files', () {
+      final sys = webSystemPrompt(framework: 'Single HTML');
+      expect(sys, contains('styles.css'));
+      expect(sys, contains('app.js'));
+      expect(sys, isNot(contains('ONE self-contained index.html')));
+    });
+
     test('frameworkNeedsNode splits static vs node frameworks', () {
       expect(frameworkNeedsNode('Single HTML'), isFalse);
       expect(frameworkNeedsNode('HTML + CSS + JS'), isFalse);

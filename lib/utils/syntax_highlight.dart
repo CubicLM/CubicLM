@@ -125,10 +125,13 @@ List<SyntaxToken> _highlightHtml(String src, SyntaxPalette pal) {
       tokens.add(SyntaxToken(m.group(4)!, pal.attr));
     } else if (m.group(5) != null) {
       tokens.add(SyntaxToken(m.group(5)!, pal.string));
-    } else if (m.group(6) != null) {
-      tokens.add(SyntaxToken(m.group(6)!, pal.string));
     } else if (m.group(7) != null) {
-      tokens.add(SyntaxToken(m.group(7)!, pal.plain));
+      tokens.add(SyntaxToken(m.group(7)!, pal.string));
+    } else if (m.group(9) != null) {
+      // Whitespace (group 9 = \s+): must be emitted or newlines are lost.
+      tokens.add(SyntaxToken(m.group(9)!, pal.plain));
+    } else {
+      tokens.add(SyntaxToken(m.group(0)!, pal.plain));
     }
     lastIndex = m.end;
   }
@@ -155,30 +158,35 @@ List<SyntaxToken> _highlightCss(String src, SyntaxPalette pal) {
     r'|(\s+)',
     caseSensitive: false,
   );
+  // Groups: 1 comment, 2 dq-string (3 inner), 4 sq-string (5 inner),
+  // 6 hex color, 7 class, 8 id, 9 at-rule, 10 pseudo, 11 number (12 unit),
+  // 13 punct, 14 whitespace. Gaps (property names etc.) emit as plain.
+  var lastIndex = 0;
   for (final m in re.allMatches(src)) {
+    if (m.start > lastIndex) {
+      tokens.add(SyntaxToken(src.substring(lastIndex, m.start), pal.plain));
+    }
     if (m.group(1) != null) {
       tokens.add(SyntaxToken(m.group(1)!, pal.comment));
-    } else if (m.group(2) != null) {
-      tokens.add(SyntaxToken(m.group(2)!, pal.string));
-    } else if (m.group(3) != null) {
-      tokens.add(SyntaxToken(m.group(3)!, pal.string));
-    } else if (m.group(4) != null) {
-      tokens.add(SyntaxToken(m.group(4)!, pal.number));
-    } else if (m.group(5) != null) {
-      tokens.add(SyntaxToken(m.group(5)!, pal.attr));
+    } else if (m.group(2) != null || m.group(4) != null) {
+      tokens.add(SyntaxToken(m.group(0)!, pal.string));
     } else if (m.group(6) != null) {
-      tokens.add(SyntaxToken(m.group(6)!, pal.attr));
-    } else if (m.group(7) != null) {
-      tokens.add(SyntaxToken(m.group(7)!, pal.keyword));
-    } else if (m.group(8) != null) {
-      tokens.add(SyntaxToken(m.group(8)!, pal.keyword));
-    } else if (m.group(9) != null) {
-      tokens.add(SyntaxToken(m.group(9)!, pal.number));
-    } else if (m.group(10) != null) {
-      tokens.add(SyntaxToken(m.group(10)!, pal.punct));
+      tokens.add(SyntaxToken(m.group(6)!, pal.number));
+    } else if (m.group(7) != null || m.group(8) != null) {
+      tokens.add(SyntaxToken(m.group(0)!, pal.attr));
+    } else if (m.group(9) != null || m.group(10) != null) {
+      tokens.add(SyntaxToken(m.group(0)!, pal.keyword));
     } else if (m.group(11) != null) {
-      tokens.add(SyntaxToken(m.group(11)!, pal.plain));
+      tokens.add(SyntaxToken(m.group(11)!, pal.number));
+    } else if (m.group(13) != null) {
+      tokens.add(SyntaxToken(m.group(13)!, pal.punct));
+    } else {
+      tokens.add(SyntaxToken(m.group(0)!, pal.plain));
     }
+    lastIndex = m.end;
+  }
+  if (lastIndex < src.length) {
+    tokens.add(SyntaxToken(src.substring(lastIndex), pal.plain));
   }
   if (tokens.isEmpty) {
     tokens.add(SyntaxToken(src, pal.plain));
@@ -231,18 +239,23 @@ List<SyntaxToken> _highlightCode(String src, String lang, SyntaxPalette pal) {
     }
 
     final fullMatch = m.group(0)!;
+    // Groups: 1-3 comments, 4 dq (5 inner), 6 sq (7 inner),
+    // 8 backtick (9 inner), 10 number (11 exponent), 12 key-colon,
+    // 13 punct, 14 whitespace.
     if (m.group(1) != null || m.group(2) != null || m.group(3) != null) {
       tokens.add(SyntaxToken(fullMatch, pal.comment));
-    } else if (m.group(4) != null || m.group(5) != null || m.group(6) != null) {
+    } else if (m.group(4) != null ||
+        m.group(6) != null ||
+        m.group(8) != null) {
       tokens.add(SyntaxToken(fullMatch, pal.string));
-    } else if (m.group(7) != null) {
+    } else if (m.group(10) != null) {
       tokens.add(SyntaxToken(fullMatch, pal.number));
     } else {
       if (kw.hasMatch(fullMatch.trim())) {
         tokens.add(SyntaxToken(fullMatch, pal.keyword));
-      } else if (m.group(8) != null) {
+      } else if (m.group(12) != null) {
         tokens.add(SyntaxToken(fullMatch, pal.attr));
-      } else if (m.group(9) != null) {
+      } else if (m.group(13) != null) {
         tokens.add(SyntaxToken(fullMatch, pal.punct));
       } else {
         tokens.add(SyntaxToken(fullMatch, pal.plain));
@@ -274,18 +287,21 @@ List<SyntaxToken> _highlightJson(String src, SyntaxPalette pal) {
       tokens.add(SyntaxToken(src.substring(lastIndex, m.start), pal.plain));
     }
 
+    // Groups: 1 key-string (2 inner), 3 string (4 inner),
+    // 5 true/false/null, 6 number (7 exponent), 8 punct, 9 whitespace.
     if (m.group(1) != null) {
-      tokens.add(SyntaxToken(m.group(1)!, pal.attr));
-    } else if (m.group(2) != null) {
-      tokens.add(SyntaxToken(m.group(2)!, pal.string));
+      // group(0) includes the trailing colon the regex consumed.
+      tokens.add(SyntaxToken(m.group(0)!, pal.attr));
     } else if (m.group(3) != null) {
-      tokens.add(SyntaxToken(m.group(3)!, pal.keyword));
-    } else if (m.group(4) != null) {
-      tokens.add(SyntaxToken(m.group(4)!, pal.number));
+      tokens.add(SyntaxToken(m.group(3)!, pal.string));
     } else if (m.group(5) != null) {
-      tokens.add(SyntaxToken(m.group(5)!, pal.punct));
+      tokens.add(SyntaxToken(m.group(5)!, pal.keyword));
     } else if (m.group(6) != null) {
-      tokens.add(SyntaxToken(m.group(6)!, pal.plain));
+      tokens.add(SyntaxToken(m.group(6)!, pal.number));
+    } else if (m.group(8) != null) {
+      tokens.add(SyntaxToken(m.group(8)!, pal.punct));
+    } else {
+      tokens.add(SyntaxToken(m.group(0)!, pal.plain));
     }
     lastIndex = m.end;
   }

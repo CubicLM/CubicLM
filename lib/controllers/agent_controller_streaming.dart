@@ -23,10 +23,12 @@ extension AgentControllerStreaming on AgentController {
   ///
   /// - Updates [streamingFiles] so the Files tab + streaming editor
   ///   show code AS the AI writes it (v0/Replit-style).
-  /// - For previewable output (no package.json in the partial set) the
-  ///   partial files are ALSO written to disk (throttled) so the
-  ///   preview WebView reloads live. npm/framework output skips disk
-  ///   writes — it cannot execute until installed/built anyway.
+  /// - For previewable output (no package.json in the partial set) each
+  ///   COMPLETE file is also written to disk (throttled) so the preview
+  ///   WebView reloads live. The still-streaming trailing file is never
+  ///   written — executing truncated JS only produces phantom errors.
+  ///   npm/framework output skips disk writes - it cannot execute until
+  ///   installed/built anyway.
   /// - Never throws; streaming must not break generation.
   Future<void> _flushPartial(String buf, String projectId) async {
     List<PartialWebFile> partial;
@@ -56,6 +58,11 @@ extension AgentControllerStreaming on AgentController {
       try {
         var wrote = false;
         for (final f in partial) {
+          // NEVER write the still-streaming trailing file to disk: the
+          // preview would execute truncated JS and report phantom
+          // SyntaxErrors (then "auto-fix" fights the live stream).
+          // Incomplete files only feed the streaming card.
+          if (!f.complete) continue;
           final err = await _ws.writeFile(projectId, f.path, f.content);
           if (err == null) wrote = true;
         }

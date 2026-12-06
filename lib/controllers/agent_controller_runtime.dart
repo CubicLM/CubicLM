@@ -35,6 +35,10 @@ extension AgentControllerRuntime on AgentController {
       previewKind.value = kind;
       final issues = validateProject(kind, contents);
       previewIssues.assignAll(issues);
+      // Fresh serve = fresh page load: drop stale runtime errors from
+      // previous loads (e.g. mid-stream partial writes). Real errors
+      // in the new load re-report via onConsoleError.
+      consoleError.value = null;
 
       if (!projectNeedsDevServer(kind)) {
         previewSteps.assignAll([

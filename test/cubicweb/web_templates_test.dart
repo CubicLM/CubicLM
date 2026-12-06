@@ -19,8 +19,14 @@ void main() {
           reason: '${template.id} must be responsive');
       expect(html, contains('Demo Site'),
           reason: '${template.id} must use the project name');
-      expect(html, contains('<style>'));
-      expect(html, contains('<script>'));
+      // Styles/scripts may be inline or in linked project files.
+      final allFiles = files.values.join('\n');
+      expect(html.contains('<style') || files.containsKey('styles.css'), isTrue,
+          reason: '${template.id} must ship styles (inline or styles.css)');
+      expect(html.contains('<script') || files.containsKey('app.js'), isTrue,
+          reason: '${template.id} must ship scripts (inline or app.js)');
+      expect(allFiles, contains('addEventListener'),
+          reason: '${template.id} should include a real interaction');
       // Must not depend on external assets — the preview has to work offline.
       expect(html, isNot(contains('http://')));
       expect(html, isNot(contains('https://')));
@@ -38,11 +44,21 @@ void main() {
 
   test('interactive templates ship working JavaScript', () {
     for (final template in webTemplates) {
-      final html = template.buildFiles('X')['index.html']!;
-      expect(html, contains('addEventListener'),
+      final allFiles = template.buildFiles('X').values.join('\n');
+      expect(allFiles, contains('addEventListener'),
           reason: '${template.id} should include a real interaction');
-      expect(html, isNot(contains('lorem ipsum')));
-      expect(html, isNot(contains('TODO')));
+      expect(allFiles, isNot(contains('lorem ipsum')));
+      expect(allFiles, isNot(contains('TODO')));
     }
+  });
+
+  test('blank scratch template ships a clean multi-file scaffold', () {
+    final blank = webTemplates.firstWhere((t) => t.id == 'blank');
+    final files = blank.buildFiles('My Site');
+    expect(files.keys, containsAll(<String>['index.html', 'styles.css', 'app.js']));
+    expect(files['index.html'], contains('href="styles.css"'));
+    expect(files['index.html'], contains('src="app.js"'));
+    expect(files['index.html'], contains('<main'));
+    expect(files['index.html'], isNot(contains('lorem ipsum')));
   });
 }

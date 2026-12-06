@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
 
 import '../controllers/settings_controller.dart';
@@ -55,6 +56,10 @@ class AgentController extends GetxController {
   final generating = false.obs;
   final fixing = false.obs;
   final autoFix = true.obs;
+  /// Browser Automation: after each AI build, screenshot the live
+  /// preview, review it with the model, and auto-fix visual issues.
+  final browserAutomation = false.obs;
+  bool _verifyRunning = false;
   final planMode = false.obs;
   final extendedThinking = false.obs;
   final webSearch = false.obs;
@@ -364,7 +369,6 @@ class AgentController extends GetxController {
     _say('user', '🪄 Auto-Polish: Refine UI styles and alignment');
     _say('activity', '');
     buildStatus.value = 'Polishing UI…';
-    term('> auto-polish: refining "${p.name}"…');
     _beginSteps();
     step('thinking', 'Analyzing UI for refinements…');
 

@@ -42,7 +42,21 @@ class PreviewServerService extends GetxService {
       );
       Future<Response> handler(Request request) async {
         final res = await staticHandler(request);
-        if (res.statusCode == 404) return _notFoundPage(request);
+        if (res.statusCode == 404) {
+          // Asset requests get a correctly-typed empty 404 — serving
+          // the HTML friendly page for a missing .js/.css makes the
+          // browser refuse it with noisy MIME errors.
+          final p = request.url.path.toLowerCase();
+          if (p.endsWith('.js') || p.endsWith('.mjs')) {
+            return Response.notFound('',
+                headers: {'content-type': 'application/javascript'});
+          }
+          if (p.endsWith('.css')) {
+            return Response.notFound('',
+                headers: {'content-type': 'text/css'});
+          }
+          return _notFoundPage(request);
+        }
         return res;
       }
 

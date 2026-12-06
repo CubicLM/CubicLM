@@ -74,7 +74,7 @@ class _CubicAppBuilderViewState extends State<CubicAppBuilderView> {
   final _generatedFiles = <String, String>{}.obs;
   final _generating = false.obs;
   final _selectedTemplate = Rxn<CubicAppTemplate>();
-  final _tab = 'preview'.obs; // preview | files | console | chat
+  final _tab = 'chat'.obs; // chat (home) | preview | files | console
   String? _openFile;
   bool _editingFile = false;
   TextEditingController? _editCtrl;
@@ -198,7 +198,7 @@ class _CubicAppBuilderViewState extends State<CubicAppBuilderView> {
     _buildLog = '';
     _buildStatus = 'idle';
     _lastError.value = null;
-    _tab.value = 'preview';
+    _tab.value = 'chat';
     await _persist();
     unawaited(_loadRecent());
     _chatMsgs.add(_ChatMsg(
@@ -242,7 +242,7 @@ class _CubicAppBuilderViewState extends State<CubicAppBuilderView> {
     _buildLog = '';
     _buildStatus = 'idle';
     _lastError.value = null;
-    _tab.value = 'preview';
+    _tab.value = 'chat';
   }
 
   Future<void> _backToGallery() async {
@@ -1359,12 +1359,12 @@ Output ONLY the JSON block. No explanation needed.''';
         color: isDark ? AppColors.surface : Colors.white,
         child: Row(
           children: [
+            _tabBtn(context, 'Chat', 'chat', LucideIcons.messageSquare, isDark),
             _tabBtn(context, 'Preview', 'preview', LucideIcons.eye, isDark),
             _tabBtn(context, 'Files', 'files', LucideIcons.folderOpen, isDark,
                 badge: hasFiles ? '${_generatedFiles.length}' : null),
             _tabBtn(context, 'Console', 'console', LucideIcons.terminal, isDark,
                 badge: _buildStatus == 'failed' ? '!' : null),
-            _tabBtn(context, 'Chat', 'chat', LucideIcons.messageSquare, isDark),
           ],
         ),
       );

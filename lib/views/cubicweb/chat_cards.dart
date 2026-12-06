@@ -48,7 +48,11 @@ Widget activityCard(BuildContext context, bool isDark,
   final shown =
       activeSteps.length > 12 ? activeSteps.sublist(activeSteps.length - 12) : activeSteps;
   final live = steps == null && (c.generating.value || c.fixing.value);
+  // Completed builds collapse by default (last step stays visible) so
+  // long chats don't jam the screen; live builds stay expanded.
+  var expanded = live;
 
+  return StatefulBuilder(builder: (context, setState) {
   return Container(
     margin: const EdgeInsets.only(bottom: 12),
     padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
@@ -63,7 +67,9 @@ Widget activityCard(BuildContext context, bool isDark,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(children: [
+        InkWell(
+          onTap: live ? null : () => setState(() => expanded = !expanded),
+          child: Row(children: [
           if (live) ...[
             const SizedBox(
               width: 12,
@@ -91,8 +97,23 @@ Widget activityCard(BuildContext context, bool isDark,
             Text('+${activeSteps.length - 12} earlier',
                 style: GoogleFonts.plusJakartaSans(
                     fontSize: 10, color: Theme.of(context).hintColor)),
+          if (!live)
+            Icon(expanded ? LucideIcons.chevronDown : LucideIcons.chevronRight,
+                size: 14, color: Theme.of(context).hintColor),
         ]),
-        const SizedBox(height: 10),
+        ),
+        if (expanded) const SizedBox(height: 10),
+        if (!expanded && shown.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(shown.last['text'] ?? '',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.plusJakartaSans(
+                    fontSize: 12,
+                    color: Theme.of(context).hintColor)),
+          ),
+        if (expanded)
         for (final s in shown)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
@@ -133,6 +154,36 @@ Widget activityCard(BuildContext context, bool isDark,
       ],
     ),
   );
+  });
+}
+
+/// Serializes the builder transcript to Markdown (chat export). Pure —
+/// unit-tested. Activity entries become a compact step list.
+String transcriptToMarkdown(List<Map<String, dynamic>> transcript) {
+  final buf = StringBuffer('# CubicWeb Builder conversation\n');
+  for (final m in transcript) {
+    final role = (m['role'] ?? '').toString();
+    final text = (m['text'] ?? '').toString().trim();
+    if (role == 'activity') {
+      buf.writeln('\n## Activity\n');
+      final steps = m['steps'];
+      if (steps is List) {
+        for (final s in steps.whereType<Map>()) {
+          buf.writeln('- ${s['text'] ?? ''}');
+        }
+      }
+      continue;
+    }
+    if (role == 'screenshot') {
+      buf.writeln('\n## 🤖 Assistant\n');
+      buf.writeln('![Preview screenshot](browser-automation-screenshot)');
+      continue;
+    }
+    if (text.isEmpty) continue;
+    buf.writeln(role == 'user' ? '\n## 🧑 You\n' : '\n## 🤖 Assistant\n');
+    buf.writeln(text);
+  }
+  return buf.toString();
 }
 
 Widget planCard(BuildContext context, bool isDark) {

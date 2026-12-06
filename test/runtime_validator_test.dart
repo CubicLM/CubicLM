@@ -16,6 +16,32 @@ const _goodVite = {
 };
 
 void main() {
+  group('validateProject static assets', () {
+    test('missing referenced script is a non-blocking warning', () {
+      final issues = validateProject(ProjectKind.staticSite, {
+        'index.html':
+            '<html><head><link href="styles.css"></head><body><script src="js/app.js"></script></body></html>',
+        'styles.css': 'body{}',
+        'app.js': '// root-level script',
+      });
+      final missing =
+          issues.where((i) => i.code == 'missing-asset').toList();
+      expect(missing.length, 1);
+      expect(missing.first.path, 'js/app.js');
+      expect(missing.first.blocksPreview, isFalse);
+    });
+
+    test('existing referenced assets are clean', () {
+      final issues = validateProject(ProjectKind.staticSite, {
+        'index.html':
+            '<html><head><link href="styles.css"><script src="https://cdn.example.com/x.js"></script></head><body><script src="app.js"></script></body></html>',
+        'styles.css': 'body{}',
+        'app.js': '// ok',
+      });
+      expect(issues.where((i) => i.code == 'missing-asset'), isEmpty);
+    });
+  });
+
   group('validateProject vite', () {
     test('valid vite project is clean', () {
       expect(validateProject(ProjectKind.vite, _goodVite), isEmpty);

@@ -1015,6 +1015,13 @@ void showBuilderSettingsSheet(BuildContext context) {
                   value: _c.enableLivePreview.value,
                   onChanged: (v) => _c.enableLivePreview.value = v,
                 )),
+            Obx(() => SwitchListTile(
+                  title: const Text('Browser Automation'),
+                  subtitle: const Text(
+                      'After each build, AI screenshots the preview, reviews it visually, and fixes issues itself. Screenshots appear in chat.'),
+                  value: _c.browserAutomation.value,
+                  onChanged: (v) => _c.browserAutomation.value = v,
+                )),
             Obx(() => Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
