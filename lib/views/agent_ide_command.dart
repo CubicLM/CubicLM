@@ -199,6 +199,7 @@ extension _AgentIdeCommand on _AgentIdeViewState {
     c.transcript.clear();
     c.buildSteps.clear();
     _promptCtrl.clear();
+    _refresh(() => _tab = 'home');
   }
 
   String _friendlyError(String raw) {

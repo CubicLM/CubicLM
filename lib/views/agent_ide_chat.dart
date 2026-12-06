@@ -42,8 +42,29 @@ extension _AgentIdeChat on _AgentIdeViewState {
       if (itemCount == 0 && !searching) {
         final hasProject = c.project.value != null;
         if (!hasProject) {
-          // Chat is the builder home: starters, recents, model readiness.
-          return _emptyBuilderHome(context, isDark);
+          // Home content (templates/recents/scratch) lives on the Home
+          // tab — Chat just explains how to start.
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(
+                  'No conversation yet.\nDescribe your website below to start from scratch — or pick a template from Home.',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.plusJakartaSans(
+                      fontSize: 13,
+                      height: 1.5,
+                      color: Theme.of(context).hintColor),
+                ),
+                const SizedBox(height: 14),
+                OutlinedButton.icon(
+                  onPressed: () => _refresh(() => _tab = 'home'),
+                  icon: const Icon(LucideIcons.home, size: 15),
+                  label: const Text('Go to Home'),
+                ),
+              ]),
+            ),
+          );
         }
         return Center(
           child: Padding(

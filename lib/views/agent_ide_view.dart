@@ -94,6 +94,9 @@ class _AgentIdeViewState extends State<AgentIdeView> {
         ? Get.find<AgentController>()
         : Get.put(AgentController());
 
+    // No project open yet → land on Home (templates/recents/scratch).
+    if (c.project.value == null) _tab = 'home';
+
     _askCtrl.addListener(() {
       if (mounted) {
         setState(() {});
@@ -188,19 +191,23 @@ class _AgentIdeViewState extends State<AgentIdeView> {
           _sendFromAskBar();
           return KeyEventResult.handled;
         }
+        if (isMod && event.logicalKey == LogicalKeyboardKey.digit1) {
+          setState(() => _tab = 'home');
+          return KeyEventResult.handled;
+        }
+        if (isMod && event.logicalKey == LogicalKeyboardKey.digit2) {
+          setState(() => _tab = 'preview');
+          return KeyEventResult.handled;
+        }
         if (isMod && event.logicalKey == LogicalKeyboardKey.keyK) {
           _showCommandPalette(context, isDark);
           return KeyEventResult.handled;
         }
-        if (isMod && event.logicalKey == LogicalKeyboardKey.digit1) {
-          setState(() => _tab = 'preview');
-          return KeyEventResult.handled;
-        }
-        if (isMod && event.logicalKey == LogicalKeyboardKey.digit2) {
+        if (isMod && event.logicalKey == LogicalKeyboardKey.digit3) {
           setState(() => _tab = 'files');
           return KeyEventResult.handled;
         }
-        if (isMod && event.logicalKey == LogicalKeyboardKey.digit3) {
+        if (isMod && event.logicalKey == LogicalKeyboardKey.digit4) {
           setState(() => _tab = 'chat');
           return KeyEventResult.handled;
         }
@@ -493,18 +500,22 @@ class _AgentIdeViewState extends State<AgentIdeView> {
                           _paneHeader(
                               context,
                               isDark,
-                              _tab == 'files'
-                                  ? 'FILES'
-                                  : _tab == 'console'
-                                      ? 'CONSOLE'
-                                      : _tab == 'grid'
-                                          ? 'GRID'
-                                          : _tab == 'graph'
-                                              ? 'MIND MAP'
-                                              : 'LIVE PREVIEW',
+                              _tab == 'home'
+                                  ? 'HOME'
+                                  : _tab == 'files'
+                                      ? 'FILES'
+                                      : _tab == 'console'
+                                          ? 'CONSOLE'
+                                          : _tab == 'grid'
+                                              ? 'GRID'
+                                              : _tab == 'graph'
+                                                  ? 'MIND MAP'
+                                                  : 'LIVE PREVIEW',
                               _workspaceTabs(context, isDark)),
                           Expanded(
-                            child: _tab == 'files'
+                            child: _tab == 'home'
+                                ? _emptyBuilderHome(context, isDark)
+                                : _tab == 'files'
                                 ? _filesPane(context, isDark)
                                 : _tab == 'console'
                                     ? _consoleTabPane(context, isDark)
@@ -530,7 +541,9 @@ class _AgentIdeViewState extends State<AgentIdeView> {
           return Column(children: [
             _tabSwitch(context, isDark),
             Expanded(
-              child: _tab == 'preview' && hasProject
+              child: _tab == 'home'
+                  ? _emptyBuilderHome(context, isDark)
+                  : _tab == 'preview' && hasProject
                   ? _splitOrPreview(context, isDark)
                   : _tab == 'preview'
                       ? _previewPane(context, isDark, c.revision.value)
@@ -630,6 +643,7 @@ class _AgentIdeViewState extends State<AgentIdeView> {
 
   Widget _workspaceTabs(BuildContext context, bool isDark, {bool fullWidth = false}) {
     final tabs = [
+      {'id': 'home', 'label': 'Home', 'icon': LucideIcons.home},
       {'id': 'preview', 'label': 'Preview', 'icon': LucideIcons.eye},
       {'id': 'files', 'label': 'Files', 'icon': LucideIcons.folderOpen},
       {'id': 'chat', 'label': 'Chat', 'icon': LucideIcons.messageCircle},

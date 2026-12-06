@@ -424,7 +424,11 @@ extension _AgentIdePanes on _AgentIdeViewState {
         InkWell(
           borderRadius: BorderRadius.circular(14),
           onTap: () {
-            _askFocus.requestFocus();
+            // Scratch builds happen in Chat: shift there, then focus.
+            _refresh(() => _tab = 'chat');
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _askFocus.requestFocus();
+            });
             AppSnackbar.showTop('Start from scratch',
                 'Describe your website below — AI will build it from zero.',
                 logHistory: false);
