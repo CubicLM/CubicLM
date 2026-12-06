@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:archive/archive.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:http/http.dart' as http;
 import 'package:get/get.dart';
 import 'package:flutter/foundation.dart';
 import 'package:open_file/open_file.dart';
@@ -13,6 +16,7 @@ import '../services/cubicdata/models.dart';
 import '../services/document_extractor_service.dart';
 import '../services/inference_service.dart';
 import '../services/local_image_service.dart';
+import '../services/documents/pdf_ops.dart';
 import '../services/slide_deck_store.dart';
 import '../services/stock_image_service.dart';
 import '../services/web_fetch_service.dart';
@@ -108,6 +112,13 @@ class SlideDeckController extends GetxController {
 
   // ── Persistence (recent decks survive restarts) ─────────────────────
   final recentDecks = <SavedSlideDeck>[].obs;
+
+  /// User-saved Brand Kits (custom themes with palette, fonts, logo).
+  final customThemes = <SlideDeckTheme>[].obs;
+
+  /// Linked CSV file for the imported chart slide (refresh re-reads it).
+  final csvChartPath = RxnString();
+  int _csvChartIndex = -1;
   String? _deckId;
   String _deckBody = 'outline';
   Worker? _persistWorker;
@@ -120,6 +131,7 @@ class SlideDeckController extends GetxController {
   void onInit() {
     super.onInit();
     _loadRecentDecks();
+    _loadCustomThemes();
     // Debounced autosave: generation, edits, restyles and image fills all
     // land on disk ~1s after the last change (crash-safe partial decks).
     _persistWorker = debounce(slides, (_) => _persistDeck(),
@@ -136,6 +148,38 @@ class SlideDeckController extends GetxController {
     try {
       recentDecks.assignAll(await _deckStore.listDecks());
     } catch (_) {}
+  }
+
+  Future<void> _loadCustomThemes() async {
+    try {
+      customThemes.assignAll(await _deckStore.listThemes());
+    } catch (_) {}
+  }
+
+  /// Saves the current look (palette + fonts + tokens + logo) as a named
+  /// Brand Kit that survives restarts.
+  Future<void> saveCurrentThemeAsBrandKit(String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return;
+    final kit = theme.value.copyWith(name: trimmed);
+    try {
+      await _deckStore.saveTheme(kit);
+      customThemes.removeWhere((t) => t.name == trimmed);
+      customThemes.add(kit);
+    } catch (_) {}
+  }
+
+  /// Applies a Brand Kit; when the kit carries no logo, the current
+  /// deck logo survives (same rule as theme presets).
+  void applyBrandTheme(SlideDeckTheme kit) {
+    theme.value = kit.logoBytes == null
+        ? kit.copyWith(logoBytes: theme.value.logoBytes)
+        : kit;
+  }
+
+  Future<void> deleteBrandTheme(String name) async {
+    await _deckStore.deleteTheme(name);
+    customThemes.removeWhere((t) => t.name == name);
   }
 
   Future<void> _persistDeck() async {

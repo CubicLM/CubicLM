@@ -46,6 +46,12 @@ class DocOptions {
   bool localOnly = false;
   bool redactPii = false;
   String focus = 'Give a clear, structured summary';
+  String watermarkText = 'CONFIDENTIAL';
+  String redactKeyword = '';
+  String question = '';
+  String targetLanguage = 'English';
+  int compressQuality = 75;
+  double compressDpi = 150;
   DocOptions();
 }
 
@@ -282,7 +288,10 @@ class DocToolRunner {
         for (var i = 0; i < files.length; i++) {
           final f = files[i];
           onStage?.call('Compressing (${i + 1}/${files.length}): ${f.name}…');
-          final r = await PdfOps.compress(f.bytes, password: password);
+          final r = await PdfOps.compress(f.bytes,
+              password: password,
+              quality: opt.compressQuality,
+              maxDpi: opt.compressDpi);
           outputs.add(DocOutput(
             name: '${f.stem}-compressed.pdf',
             bytes: r.bytes,
@@ -337,7 +346,9 @@ class DocToolRunner {
           onStage?.call('Watermarking (${i + 1}/${files.length}): ${f.name}…');
           final bytes = await PdfOps.watermark(
             f.bytes,
-            text: opt.focus.isEmpty ? 'CONFIDENTIAL' : opt.focus,
+            text: opt.watermarkText.trim().isEmpty
+                ? 'CONFIDENTIAL'
+                : opt.watermarkText.trim(),
             password: password,
             opacity: opt.watermarkOpacity,
             angle: opt.watermarkAngle,
@@ -360,7 +371,9 @@ class DocToolRunner {
           onStage?.call('Redacting (${i + 1}/${files.length}): ${f.name}…');
           final bytes = await PdfOps.redact(
             f.bytes,
-            keyword: opt.focus.isEmpty ? 'CONFIDENTIAL' : opt.focus,
+            keyword: opt.redactKeyword.trim().isEmpty
+                ? 'CONFIDENTIAL'
+                : opt.redactKeyword.trim(),
             password: password,
           );
           outputs.add(DocOutput(
@@ -552,9 +565,11 @@ class DocToolRunner {
       case 'doc_qa':
         onStage?.call('Reading document…');
         final text = await _textOf(first, password);
+        final question =
+            opt.question.trim().isEmpty ? 'Summarize key points' : opt.question.trim();
         final answer = await DocumentAi.chatWithDoc(
           text,
-          question: opt.focus.isEmpty ? 'Summarize key points' : opt.focus,
+          question: question,
           localOnly: opt.localOnly,
           redactPii: opt.redactPii,
           onProgress: onStage,
@@ -563,7 +578,7 @@ class DocToolRunner {
           DocOutput(
             name: '${first.stem}-qa.md',
             bytes: Uint8List.fromList(
-                utf8.encode('# Q&A: ${first.stem}\n\n**Q:** ${opt.focus}\n\n$answer\n')),
+                utf8.encode('# Q&A: ${first.stem}\n\n**Q:** $question\n\n$answer\n')),
             mime: 'text/markdown',
           )
         ];
@@ -576,7 +591,9 @@ class DocToolRunner {
           final text = await _textOf(f, password);
           final translated = await DocumentAi.translateDoc(
             text,
-            targetLanguage: opt.focus.isEmpty ? 'English' : opt.focus,
+            targetLanguage: opt.targetLanguage.trim().isEmpty
+                ? 'English'
+                : opt.targetLanguage.trim(),
             localOnly: opt.localOnly,
             redactPii: opt.redactPii,
             onProgress: onStage,

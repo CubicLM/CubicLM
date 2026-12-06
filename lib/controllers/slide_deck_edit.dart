@@ -664,6 +664,52 @@ extension SlideDeckControllerEdit on SlideDeckController {
     return buf.toString().trim();
   }
 
+  /// AI Inline text refinement: shorten, elaborate, make_punchy, fix_grammar, rephrase.
+  Future<void> refineText(int index, String field, String action) async {
+    if (generating.value || index < 0 || index >= slides.length) return;
+    generating.value = true;
+    regenIndex.value = index;
+    try {
+      final s = slides[index];
+      final target = field == 'title' ? s.title : (field == 'subtitle' ? s.subtitle : s.points.join('\n'));
+      final raw = await _ask(
+        prompt: 'Refine this slide $field with action "$action".\n'
+            'Current text:\n"$target"\n\n'
+            'Return ONLY the refined text without markdown explanation.',
+        system: 'You are an expert presentation copywriter. Return ONLY the polished text.',
+      );
+      if (raw.trim().isNotEmpty) {
+        if (field == 'title') {
+          s.title = raw.trim();
+        } else if (field == 'subtitle') {
+          s.subtitle = raw.trim();
+        } else {
+          s.points = raw.split('\n').map((e) => e.replaceFirst(RegExp(r'^\d+\.\s*|-\s*'), '').trim()).where((e) => e.isNotEmpty).toList();
+        }
+        SlideDesignPass.normalizeStructure(s);
+        SlideDesignPass.enforceBudgets(s);
+        slides.refresh();
+      }
+    } catch (e) {
+      _log('Text refinement failed', e);
+      lastError.value = '$e';
+    } finally {
+      generating.value = false;
+      regenIndex.value = -1;
+    }
+  }
+
+  /// Assign smart icons based on points.
+  void matchIcons(int index) {
+    if (index < 0 || index >= slides.length) return;
+    final s = slides[index];
+    final defaultIcons = ['zap', 'star', 'check', 'shield', 'target', 'rocket', 'lightbulb', 'award'];
+    s.icons = List.generate(s.points.length, (i) => defaultIcons[i % defaultIcons.length]);
+    SlideDesignPass.fillIcons(s);
+    slides.refresh();
+    AppSnackbar.showTop('Icons matched', 'Assigned smart icons to card ${index + 1}.');
+  }
+
   void _log(String message, Object e) {
     try {
       Get.find<AppLogService>().warning(

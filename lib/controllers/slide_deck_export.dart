@@ -197,6 +197,34 @@ extension SlideDeckControllerExport on SlideDeckController {
     }
   }
 
+  /// Full deck as a ZIP of high-res PNG slides (150 dpi renders of the
+  /// exact PDF pages, so what exports is precisely what was designed).
+  Future<void> exportPngZip() async {
+    if (slides.isEmpty) return;
+    try {
+      final pdfBytes = await deckToPdf(_deckTitle, slides.toList(),
+          theme: theme.value, aspect: aspect.value);
+      final pages =
+          await PdfOps.rasterPages(Uint8List.fromList(pdfBytes), dpi: 150);
+      final archive = Archive();
+      for (var i = 0; i < pages.length; i++) {
+        final num = (i + 1).toString().padLeft(2, '0');
+        archive.addFile(ArchiveFile('slide-$num.png', pages[i].length, pages[i]));
+      }
+      final out = ZipEncoder().encode(archive);
+      if (out.isEmpty) throw Exception('ZIP encoder returned nothing.');
+      final stamp = DateTime.now().millisecondsSinceEpoch;
+      await ExportFile.quickExport(
+        bytes: Uint8List.fromList(out),
+        fileName: 'cubiclm_slides_$stamp.zip',
+        mimeType: 'application/zip',
+        category: 'slides',
+      );
+    } catch (e) {
+      AppSnackbar.showTop('prompt_export_failed'.tr, '$e');
+    }
+  }
+
   Future<void> exportPptx() async {
     if (slides.isEmpty) return;
     try {

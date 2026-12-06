@@ -19,6 +19,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../theme/design_tokens.dart';
+import '../../utils/lucide_catalog.dart';
 import '../../utils/slide_deck.dart';
 import '../../utils/slide_palette.dart';
 import '../../widgets/typing_text.dart';
@@ -104,12 +105,17 @@ class SlideCanvas extends StatelessWidget {
                   else
                     Positioned.fill(
                       child: CustomPaint(
-                        painter: _BackgroundPainter(pal, v),
+                        painter: _BackgroundPainter(pal, v, slide: s),
                       ),
                     ),
 
-                  // ── Content per layout ──
-                  _content(s, v),
+                  // ── Content per layout (entry animation in Present) ──
+                  Entrance(
+                    anim: s.bodyAnim != 'none' ? s.bodyAnim : s.titleAnim,
+                    enabled: !interactive,
+                    child: _content(s, v),
+                  ),
+                  _shapeRow(s),
 
                   // ── Footer: page number + stock-photo credit + logo ──
                   Align(
@@ -165,18 +171,33 @@ class SlideCanvas extends StatelessWidget {
   Widget _content(Slide s, _VariantColors v) {
     switch (s.layout) {
       case 'cover':
+      case 'title':
         return _heroCover(s, v);
       case 'section':
         return _heroSection(s, v);
       case 'fullimage':
         return _heroFullImage(s, v);
       case 'split':
+      case 'image':
         return _splitLayout(s, v);
       case 'icongrid':
         return _grid(s, v, s.points.length <= 4 ? 2 : 3);
       case 'bignumber':
         return _bigNumber(s, v);
       case 'process':
+        if ((s.diagram ?? '').trim().isNotEmpty) {
+          return _fitted(Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _headerBlock(s, v),
+              const SizedBox(height: 10),
+              Expanded(
+                child: MermaidChart(
+                    source: s.diagram!, isDark: pal.isDark),
+              ),
+            ],
+          ));
+        }
         return _process(s, v);
       case 'timeline':
         return _timeline(s, v);
@@ -192,6 +213,14 @@ class SlideCanvas extends StatelessWidget {
         return _chart(s, v);
       case 'summary':
         return _summary(s, v);
+      case 'team':
+        return _fitted(_teamLayout(s, v));
+      case 'pricing':
+        return _fitted(_pricingLayout(s, v));
+      case 'faq':
+        return _fitted(_faqLayout(s, v));
+      case 'showcase':
+        return _heroShowcase(s, v);
       default:
         return _fitted(_bullets(s, v));
     }
@@ -1261,6 +1290,291 @@ class SlideCanvas extends StatelessWidget {
     }
   }
 
+  /// Shared title/subtitle header for the specialized layouts.
+  Widget _headerBlock(Slide s, _VariantColors v) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TypingText(
+          text: _heading(s.title.isEmpty ? 'Untitled' : s.title),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: _st(pal, true,
+              size: 20, weight: FontWeight.w800, height: 1.15, color: v.title),
+        ),
+        if (s.subtitle.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(s.subtitle,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: _st(pal, false, size: 12, color: v.muted)),
+        ],
+      ],
+    );
+  }
+
+  Widget _teamLayout(Slide s, _VariantColors v) {
+    final members = s.steps.isNotEmpty
+        ? s.steps
+        : s.points.map((p) {
+            final parts = p.split(':');
+            return {
+              'label': parts[0].trim(),
+              'sub': parts.length > 1 ? parts.sublist(1).join(':').trim() : '',
+            };
+          }).toList();
+    final count = members.isEmpty ? 3 : members.length.clamp(1, 4);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _headerBlock(s, v),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            for (int i = 0; i < count; i++) ...[
+              if (i > 0) const SizedBox(width: 10),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: v.card,
+                    borderRadius: BorderRadius.circular(pal.cardRadius),
+                    border: Border.all(color: v.border),
+                  ),
+                  child: Column(
+                    children: [
+                      CircleAvatar(
+                        radius: 20,
+                        backgroundColor: v.accent.withValues(alpha: 0.18),
+                        child: Icon(
+                          _iconData(s.icons != null && i < s.icons!.length ? s.icons![i] : 'users'),
+                          size: 20,
+                          color: v.accent,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        i < members.length ? (members[i]['label'] ?? '') : 'Member ${i + 1}',
+                        style: _st(pal, true, size: 12, weight: FontWeight.w700, color: v.title),
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        i < members.length ? (members[i]['sub'] ?? '') : 'Role / Bio',
+                        style: _st(pal, false, size: 9.5, color: v.muted),
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _pricingLayout(Slide s, _VariantColors v) {
+    final cols = s.columns.isNotEmpty
+        ? s.columns
+        : s.points.map((p) => [p]).toList();
+    final headings = s.columnsHeading.isNotEmpty
+        ? s.columnsHeading
+        : ['Basic', 'Pro', 'Enterprise'];
+    final count = headings.length.clamp(1, 3);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _headerBlock(s, v),
+        const SizedBox(height: 12),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (int i = 0; i < count; i++) ...[
+              if (i > 0) const SizedBox(width: 10),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: i == 1 ? v.accent.withValues(alpha: 0.12) : v.card,
+                    borderRadius: BorderRadius.circular(pal.cardRadius),
+                    border: Border.all(
+                      color: i == 1 ? v.accent : v.border,
+                      width: i == 1 ? 1.5 : 1.0,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        headings[i],
+                        style: _st(pal, true, size: 13, weight: FontWeight.w800, color: v.title),
+                      ),
+                      const SizedBox(height: 4),
+                      Container(height: 1, color: v.border),
+                      const SizedBox(height: 8),
+                      if (i < cols.length)
+                        for (final item in cols[i].take(4)) ...[
+                          Row(
+                            children: [
+                              Icon(LucideIcons.check, size: 12, color: v.accent),
+                              const SizedBox(width: 5),
+                              Expanded(
+                                child: Text(
+                                  item,
+                                  style: _st(pal, false, size: 9.5, color: v.body),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                        ],
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _faqLayout(Slide s, _VariantColors v) {
+    final items = s.steps.isNotEmpty
+        ? s.steps
+        : s.points.map((p) {
+            final parts = p.split('?');
+            return {
+              'label': parts[0].endsWith('?') ? parts[0] : '${parts[0]}?',
+              'sub': parts.length > 1 ? parts.sublist(1).join('?').trim() : '',
+            };
+          }).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _headerBlock(s, v),
+        const SizedBox(height: 10),
+        for (int i = 0; i < items.length.clamp(1, 3); i++) ...[
+          if (i > 0) const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: v.card,
+              borderRadius: BorderRadius.circular(pal.cardRadius),
+              border: Border.all(color: v.border),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(LucideIcons.helpCircle, size: 14, color: v.accent),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        items[i]['label'] ?? '',
+                        style: _st(pal, true, size: 11, weight: FontWeight.w700, color: v.title),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        items[i]['sub'] ?? '',
+                        style: _st(pal, false, size: 9.5, color: v.body),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _heroShowcase(Slide s, _VariantColors v) {
+    return LayoutBuilder(builder: (_, cons) {
+      final h = cons.maxHeight;
+      final hasImg = _hasImage(s);
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                flex: 5,
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: v.accent.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          'FEATURE HIGHLIGHT',
+                          style: _st(pal, true, size: 9, weight: FontWeight.w800, color: v.accent, letterSpacing: 1.2),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        s.title,
+                        style: _st(pal, true, size: (h * 0.07).clamp(16.0, 32.0), weight: FontWeight.w800, color: v.title),
+                        maxLines: 2,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        s.subtitle.isNotEmpty ? s.subtitle : (s.points.isNotEmpty ? s.points.first : ''),
+                        style: _st(pal, false, size: 10.5, color: v.body),
+                        maxLines: 3,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 5,
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(pal.cardRadius),
+                      border: Border.all(color: v.border),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: hasImg
+                        ? _image(s, fit: BoxFit.cover)
+                        : Container(
+                            color: v.card,
+                            child: Center(
+                              child: Icon(LucideIcons.sparkles, size: 36, color: v.accent),
+                            ),
+                          ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+    });
+  }
+
   /// Theme-aware slide text: heading/body family from the active preset,
   /// whitelisted + guarded so model-invented or offline-missing families
   /// fall back instead of breaking the canvas.
@@ -1338,7 +1652,7 @@ class SlideCanvas extends StatelessWidget {
       case 'cloud': return LucideIcons.cloud;
       case 'dollar':
       case 'dollar-sign': return LucideIcons.dollarSign;
-      default: return LucideIcons.circle;
+      default: return lucideIconByName(name) ?? LucideIcons.circle;
     }
   }
 
@@ -1363,6 +1677,13 @@ class SlideCanvas extends StatelessWidget {
   }) {
     final ac = accent ?? Dt.accent;
     final hasImage = s.imageBytes != null && s.imageBytes!.isNotEmpty;
+    // Per-element entry animations (Present mode only; editor stays calm).
+    Widget ent(String anim, int delay, Widget child) => Entrance(
+          anim: anim,
+          delayMs: delay,
+          enabled: !interactive,
+          child: child,
+        );
     return Stack(children: [
       FreeBox(enabled: interactive, onTap: onBoxTap,
         dx: s.tDx,
@@ -1375,13 +1696,17 @@ class SlideCanvas extends StatelessWidget {
           s.tDy = dy;
           s.tS = sc;
         },
-        builder: (_, sc) => TypingText(
-          text: s.title.isEmpty ? 'Untitled' : s.title,
-          style: GoogleFonts.plusJakartaSans(
-              fontSize: titleBase * sc,
-              fontWeight: FontWeight.w800,
-              height: 1.2,
-              color: titleColor),
+        builder: (_, sc) => ent(
+          s.titleAnim,
+          0,
+          TypingText(
+            text: s.title.isEmpty ? 'Untitled' : s.title,
+            style: GoogleFonts.plusJakartaSans(
+                fontSize: titleBase * sc,
+                fontWeight: FontWeight.w800,
+                height: 1.2,
+                color: titleColor),
+          ),
         ),
       ),
       FreeBox(enabled: interactive, onTap: onBoxTap,
@@ -1395,20 +1720,24 @@ class SlideCanvas extends StatelessWidget {
           s.bDy = dy;
           s.bS = sc;
         },
-        builder: (_, sc) => Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final p in s.points.take(4))
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 2),
-                  child: TypingText(text: '▸ $p',
-                      style: GoogleFonts.plusJakartaSans(
-                          fontSize: bodyBase * sc,
-                          height: 1.35,
-                          color: bodyColor)),
-                ),
-            ]),
+        builder: (_, sc) => ent(
+          s.bodyAnim,
+          s.animStaggerMs,
+          Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final p in s.points.take(4))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 2),
+                    child: TypingText(text: '▸ $p',
+                        style: GoogleFonts.plusJakartaSans(
+                            fontSize: bodyBase * sc,
+                            height: 1.35,
+                            color: bodyColor)),
+                  ),
+              ]),
+        ),
       ),
       if (hasImage || s.wantsImage)
         FreeBox(enabled: interactive, onTap: onBoxTap,
@@ -1423,7 +1752,7 @@ class SlideCanvas extends StatelessWidget {
             s.iDy = dy;
             s.iS = sc;
           },
-          builder: (_, sc) => hasImage
+          builder: (_, sc) => ent(s.imageAnim, s.animStaggerMs * 2, hasImage
               ? ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: Image.memory(
@@ -1449,8 +1778,38 @@ class SlideCanvas extends StatelessWidget {
                           letterSpacing: 1.2,
                           color: ac)),
                 ),
+          ),
         ),
     ]);
+  }
+
+  /// Decorative shape badges (picker-inserted widgets) along the bottom.
+  Widget _shapeRow(Slide s) {
+    final shapes = s.widgets.where((w) => w['type'] == 'shape').toList();
+    if (shapes.isEmpty) return const SizedBox.shrink();
+    Color parseColor(dynamic v) {
+      final hex = (v ?? '#d97757').toString().replaceAll('#', '');
+      final n = int.tryParse(hex, radix: 16) ?? 0xd97757;
+      return Color(0xFF000000 | n);
+    }
+
+    return Positioned(
+      left: 14,
+      bottom: 30,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final w in shapes) ...[
+            ShapeBadge(
+              kind: (w['kind'] ?? 'rect').toString(),
+              color: parseColor(w['color']),
+              size: 20,
+            ),
+            const SizedBox(width: 8),
+          ],
+        ],
+      ),
+    );
   }
 }
 
@@ -1534,7 +1893,8 @@ class _VariantColors {
 class _BackgroundPainter extends CustomPainter {
   final SlidePalette pal;
   final _VariantColors v;
-  _BackgroundPainter(this.pal, this.v);
+  final Slide? slide;
+  _BackgroundPainter(this.pal, this.v, {this.slide});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1543,21 +1903,27 @@ class _BackgroundPainter extends CustomPainter {
 
     final filled = v.bg == pal.accent;
 
+    if (slide?.backgroundOverlay == 'gradient' || (!filled && pal.backgroundStyle == 'gradient')) {
+      canvas.drawRect(
+        Offset.zero & size,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [v.bg, SlidePalette.shade(v.bg, -0.12)],
+          ).createShader(Offset.zero & size),
+      );
+    } else if (slide?.backgroundOverlay == 'glass' && !filled) {
+      canvas.drawRect(
+        Offset.zero & size,
+        Paint()..color = Colors.white.withValues(alpha: pal.isDark ? 0.05 : 0.15),
+      );
+    }
+
     // backgroundStyle layer (plain/soft variants only — filled variants
     // keep a clean surface).
-    if (!filled) {
+    if (!filled && slide?.backgroundOverlay != 'gradient') {
       switch (pal.backgroundStyle) {
-        case 'gradient':
-          canvas.drawRect(
-            Offset.zero & size,
-            Paint()
-              ..shader = LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [v.bg, SlidePalette.shade(v.bg, -0.10)],
-              ).createShader(Offset.zero & size),
-          );
-          break;
         case 'blob':
           canvas.drawRect(
             Offset.zero & size,
@@ -1585,6 +1951,7 @@ class _BackgroundPainter extends CustomPainter {
           );
           break;
         case 'grid':
+        case 'mesh':
           final line = Paint()
             ..color = pal.isDark
                 ? Colors.white.withValues(alpha: 0.045)
@@ -1597,61 +1964,34 @@ class _BackgroundPainter extends CustomPainter {
           for (double y = 0; y < size.height; y += gap) {
             canvas.drawLine(Offset(0, y), Offset(size.width, y), line);
           }
+          if (slide?.patternStyle == 'mesh' || pal.backgroundStyle == 'mesh') {
+            for (double d = -size.height; d < size.width + size.height; d += gap * 1.5) {
+              canvas.drawLine(Offset(d, 0), Offset(d + size.height, size.height), line);
+            }
+          }
           break;
         default: // solid — flat bg already painted
           break;
       }
     }
 
-    // Decorative layer.
-    final decColor = filled
-        ? Colors.white.withValues(alpha: 0.10)
-        : pal.accent.withValues(alpha: pal.isDark ? 0.10 : 0.08);
-    switch (pal.decorStyle) {
-      case 'rings':
-        final c = Offset(size.width * 0.88, size.height * 0.12);
-        canvas.drawCircle(c, size.height * 0.22,
-            Paint()..style = PaintingStyle.stroke..strokeWidth = 1.5..color = decColor);
-        canvas.drawCircle(c, size.height * 0.32,
-            Paint()..style = PaintingStyle.stroke..strokeWidth = 1.2..color = decColor);
-        break;
-      case 'dots':
-        final paint = Paint()..color = decColor;
-        const gap = 18.0;
-        for (double x = size.width * 0.62; x < size.width - 12; x += gap) {
-          for (double y = 10; y < size.height * 0.3; y += gap) {
-            canvas.drawCircle(Offset(x, y), 1.6, paint);
-          }
+    if (slide?.patternStyle == 'dots' || pal.decorStyle == 'dots') {
+      final decColor = filled
+          ? Colors.white.withValues(alpha: 0.10)
+          : pal.accent.withValues(alpha: pal.isDark ? 0.10 : 0.08);
+      final paint = Paint()..color = decColor;
+      const gap = 18.0;
+      for (double x = size.width * 0.62; x < size.width - 12; x += gap) {
+        for (double y = 10; y < size.height * 0.3; y += gap) {
+          canvas.drawCircle(Offset(x, y), 1.6, paint);
         }
-        break;
-      case 'waves':
-        final paint = Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2
-          ..color = decColor;
-        final path = Path()
-          ..moveTo(0, size.height * 0.9)
-          ..quadraticBezierTo(size.width * 0.3, size.height * 0.82,
-              size.width * 0.55, size.height * 0.92)
-          ..quadraticBezierTo(size.width * 0.8, size.height * 1.0,
-              size.width, size.height * 0.88);
-        canvas.drawPath(path, paint);
-        final path2 = Path()
-          ..moveTo(0, size.height * 0.96)
-          ..quadraticBezierTo(size.width * 0.35, size.height * 0.88,
-              size.width * 0.65, size.height * 0.97)
-          ..quadraticBezierTo(size.width * 0.85, size.height * 1.03,
-              size.width, size.height * 0.94);
-        canvas.drawPath(path2, paint);
-        break;
-      default:
-        break;
+      }
     }
   }
 
   @override
   bool shouldRepaint(covariant _BackgroundPainter old) =>
-      old.pal != pal || old.v != v;
+      old.pal != pal || old.v != v || old.slide != slide;
 }
 
 class _HexagonClipper extends CustomClipper<Path> {

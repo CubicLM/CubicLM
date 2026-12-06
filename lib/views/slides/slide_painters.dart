@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import '../../theme/design_tokens.dart';
 
@@ -239,74 +241,401 @@ class LineChartPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Simple flowchart diagram painter for "Gemma Level" slides.
+/// Real (subset) Mermaid flowchart renderer: parses `A[Label] --> B{?}`
+/// chains, sequence arrows and `---` links, layers nodes topologically
+/// and draws boxes/diamonds with labeled arrows. (The previous painter
+/// drew one hardcoded diagram regardless of the source.)
 class DiagramPainter extends CustomPainter {
   final String mermaid;
   final bool isDark;
   DiagramPainter(this.mermaid, this.isDark);
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = Dt.accent
-      ..strokeWidth = 2
-      ..style = PaintingStyle.stroke;
+  static final _arrowRe =
+      RegExp(r'\s*(?:-->|==>|---|-\.->|->>|--x)\s*(?:\|([^|]*)\|)?\s*');
+  static final _nodeRe = RegExp(
+      r'^\s*([\w-]+)\s*(?:[\[\(\{]([^\]\)\}]+)[\]\)\}]|(.*))?$');
 
-    final fillPaint = Paint()
-      ..color = Dt.accent.withValues(alpha: 0.1)
-      ..style = PaintingStyle.fill;
+  ({Map<String, String> labels, Set<String> diamonds, List<(String, String, String)> edges}) _parse() {
+    final labels = <String, String>{};
+    final diamonds = <String>{};
+    final edges = <(String, String, String)>[];
 
-    final tp = TextPainter(textDirection: TextDirection.ltr);
-
-    final w = size.width;
-    final h = size.height;
-
-    void drawNode(String text, double x, double y, {bool diamond = false}) {
-      if (diamond) {
-        final path = Path()
-          ..moveTo(x, y - 25)
-          ..lineTo(x + 45, y)
-          ..lineTo(x, y + 25)
-          ..lineTo(x - 45, y)
-          ..close();
-        canvas.drawPath(path, fillPaint);
-        canvas.drawPath(path, paint);
-      } else {
-        final rect = Rect.fromCenter(center: Offset(x, y), width: 90, height: 40);
-        canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(8)), fillPaint);
-        canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(8)), paint);
-      }
-
-      tp.text = TextSpan(
-        text: text,
-        style: TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.bold,
-          color: isDark ? Colors.white : Colors.black,
-        ),
-      );
-      tp.layout(maxWidth: 80);
-      tp.paint(canvas, Offset(x - tp.width / 2, y - tp.height / 2));
+    void note(String token) {
+      final m = _nodeRe.firstMatch(token.trim());
+      if (m == null) return;
+      final id = m.group(1)!;
+      final label = (m.group(2) ?? m.group(3) ?? id).trim();
+      labels[id] = label.isEmpty ? id : label;
+      if (token.contains('{')) diamonds.add(id);
     }
 
-    if (mermaid.contains('-->') || mermaid.contains('graph')) {
-      drawNode("Input Data", w * 0.5, h * 0.15);
-      drawNode("Decision?", w * 0.5, h * 0.45, diamond: true);
-      drawNode("Success Path", w * 0.25, h * 0.8);
-      drawNode("Failure Path", w * 0.75, h * 0.8);
+    for (final rawLine in mermaid.split('\n')) {
+      var line = rawLine.trim();
+      if (line.isEmpty || line.startsWith('%%')) continue;
+      final lower = line.toLowerCase();
+      if (lower.startsWith('flowchart') ||
+          lower.startsWith('graph ') ||
+          lower.startsWith('sequencediagram') ||
+          lower.startsWith('mindmap') ||
+          lower.startsWith('statediagram')) {
+        continue;
+      }
+      // Sequence style: A->>B: message
+      final seq = RegExp(r'^([\w-]+)\s*(?:->>|-->>|->)\s*([\w-]+)\s*:?\s*(.*)$')
+          .firstMatch(line);
+      if (seq != null && !line.contains('[')) {
+        final a = seq.group(1)!, b = seq.group(2)!;
+        labels.putIfAbsent(a, () => a);
+        labels.putIfAbsent(b, () => b);
+        edges.add((a, b, seq.group(3)?.trim() ?? ''));
+        continue;
+      }
+      final parts = line.split(_arrowRe);
+      final arrowLabels = _arrowRe
+          .allMatches(line)
+          .map((m) => (m.group(1) ?? '').trim())
+          .toList();
+      if (parts.length < 2) {
+        note(line);
+        continue;
+      }
+      for (var i = 0; i + 1 < parts.length; i++) {
+        note(parts[i]);
+        note(parts[i + 1]);
+        final ma = _nodeRe.firstMatch(parts[i].trim());
+        final mb = _nodeRe.firstMatch(parts[i + 1].trim());
+        if (ma == null || mb == null) continue;
+        edges.add((
+          ma.group(1)!,
+          mb.group(1)!,
+          i < arrowLabels.length ? arrowLabels[i] : '',
+        ));
+      }
+    }
+    return (labels: labels, diamonds: diamonds, edges: edges);
+  }
 
-      canvas.drawLine(Offset(w * 0.5, h * 0.15 + 20), Offset(w * 0.5, h * 0.45 - 25), paint);
-      canvas.drawLine(Offset(w * 0.5 - 22, h * 0.45 + 12), Offset(w * 0.25 + 10, h * 0.8 - 20), paint);
-      canvas.drawLine(Offset(w * 0.5 + 22, h * 0.45 + 12), Offset(w * 0.75 - 10, h * 0.8 - 20), paint);
-    } else {
-      drawNode("Start", w * 0.2, h * 0.5);
-      drawNode("Process", w * 0.5, h * 0.5);
-      drawNode("End", w * 0.8, h * 0.5);
-      canvas.drawLine(Offset(w * 0.2 + 45, h * 0.5), Offset(w * 0.5 - 45, h * 0.5), paint);
-      canvas.drawLine(Offset(w * 0.5 + 45, h * 0.5), Offset(w * 0.8 - 45, h * 0.5), paint);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final parsed = _parse();
+    final labels = parsed.labels;
+    if (labels.isEmpty) return;
+    final stroke = Paint()
+      ..color = Dt.accent
+      ..strokeWidth = 1.8
+      ..style = PaintingStyle.stroke;
+    final fill = Paint()
+      ..color = Dt.accent.withValues(alpha: 0.12)
+      ..style = PaintingStyle.fill;
+    final tp = TextPainter(textDirection: TextDirection.ltr);
+    final labelColor = isDark ? Colors.white : Colors.black;
+
+    // Longest-path layering (bounded iterations; cycles settle).
+    final layer = <String, int>{for (final id in labels.keys) id: 0};
+    for (var iter = 0; iter < labels.length; iter++) {
+      var moved = false;
+      for (final (a, b, _) in parsed.edges) {
+        if ((layer[b] ?? 0) < (layer[a] ?? 0) + 1) {
+          layer[b] = (layer[a] ?? 0) + 1;
+          moved = true;
+        }
+      }
+      if (!moved) break;
+    }
+    final maxLayer = layer.values.fold<int>(0, (a, b) => a > b ? a : b);
+    final byLayer = <int, List<String>>{};
+    for (final e in layer.entries) {
+      byLayer.putIfAbsent(e.value, () => []).add(e.key);
+    }
+    for (final list in byLayer.values) {
+      list.sort();
+    }
+    const boxW = 96.0;
+    const boxH = 36.0;
+    final rowH = maxLayer == 0 ? size.height : size.height / (maxLayer + 1);
+    final pos = <String, Offset>{};
+    byLayer.forEach((lvl, ids) {
+      final y = rowH * (lvl + 0.5);
+      for (var i = 0; i < ids.length; i++) {
+        final x = size.width * (i + 1) / (ids.length + 1);
+        pos[ids[i]] = Offset(x, y);
+      }
+    });
+
+    void arrow(Offset a, Offset b) {
+      canvas.drawLine(a, b, stroke);
+      final dir = b - a;
+      final len = dir.distance;
+      if (len < 1) return;
+      final unit = dir / len;
+      const ah = 7.0;
+      final tip = b;
+      final p1 = tip - unit * ah + Offset(-unit.dy, unit.dx) * (ah * 0.45);
+      final p2 = tip - unit * ah - Offset(-unit.dy, unit.dx) * (ah * 0.45);
+      final path = Path()
+        ..moveTo(tip.dx, tip.dy)
+        ..lineTo(p1.dx, p1.dy)
+        ..lineTo(p2.dx, p2.dy)
+        ..close();
+      canvas.drawPath(path, Paint()..color = Dt.accent);
+    }
+
+    for (final (a, b, label) in parsed.edges) {
+      final pa = pos[a], pb = pos[b];
+      if (pa == null || pb == null) continue;
+      arrow(pa + const Offset(0, boxH / 2), pb - const Offset(0, boxH / 2));
+      if (label.isNotEmpty) {
+        tp.text = TextSpan(
+            text: label,
+            style: TextStyle(fontSize: 8, color: labelColor));
+        tp.layout(maxWidth: 80);
+        final mid = (pa + pb) / 2;
+        tp.paint(canvas, Offset(mid.dx - tp.width / 2, mid.dy - 6));
+      }
+    }
+
+    pos.forEach((id, center) {
+      final diamond = parsed.diamonds.contains(id);
+      if (diamond) {
+        final path = Path()
+          ..moveTo(center.dx, center.dy - boxH / 2)
+          ..lineTo(center.dx + boxW / 2, center.dy)
+          ..lineTo(center.dx, center.dy + boxH / 2)
+          ..lineTo(center.dx - boxW / 2, center.dy)
+          ..close();
+        canvas.drawPath(path, fill);
+        canvas.drawPath(path, stroke);
+      } else {
+        final rect = Rect.fromCenter(center: center, width: boxW, height: boxH);
+        final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(8));
+        canvas.drawRRect(rrect, fill);
+        canvas.drawRRect(rrect, stroke);
+      }
+      tp.text = TextSpan(
+        text: labels[id] ?? id,
+        style: TextStyle(
+            fontSize: 10, fontWeight: FontWeight.bold, color: labelColor),
+      );
+      tp.layout(maxWidth: boxW - 10);
+      tp.paint(canvas, Offset(center.dx - tp.width / 2, center.dy - tp.height / 2));
+    });
+  }
+
+  @override
+  bool shouldRepaint(covariant DiagramPainter oldDelegate) =>
+      oldDelegate.mermaid != mermaid || oldDelegate.isDark != isDark;
+}
+
+/// Per-element entry animation for Present mode (and tap-to-preview in
+/// the editor): fade / slideUp / zoom with a stagger delay. [enabled]
+/// false renders the child instantly (editor canvas stays calm).
+class Entrance extends StatefulWidget {
+  final String anim; // none | fade | slideUp | zoom
+  final int delayMs;
+  final bool enabled;
+  final Widget child;
+  const Entrance({
+    super.key,
+    required this.anim,
+    required this.child,
+    this.delayMs = 0,
+    this.enabled = true,
+  });
+
+  @override
+  State<Entrance> createState() => _EntranceState();
+}
+
+class _EntranceState extends State<Entrance>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 420));
+
+  @override
+  void initState() {
+    super.initState();
+    _play();
+  }
+
+  @override
+  void didUpdateWidget(Entrance oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.anim != widget.anim || oldWidget.delayMs != widget.delayMs) {
+      _play();
+    }
+  }
+
+  void _play() {
+    if (!widget.enabled || widget.anim == 'none') {
+      _ctrl.value = 1;
+      return;
+    }
+    _ctrl.value = 0;
+    Future<void>.delayed(Duration(milliseconds: widget.delayMs), () {
+      if (mounted) _ctrl.forward();
+    });
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.enabled || widget.anim == 'none') return widget.child;
+    return AnimatedBuilder(
+      animation: _ctrl.view,
+      builder: (_, child) {
+        final t = Curves.easeOutCubic.transform(_ctrl.value);
+        Widget shaped = child!;
+        switch (widget.anim) {
+          case 'slideUp':
+            shaped = Opacity(
+              opacity: t,
+              child: Transform.translate(
+                  offset: Offset(0, (1 - t) * 22), child: shaped),
+            );
+          case 'zoom':
+            shaped = Opacity(
+              opacity: t,
+              child: Transform.scale(scale: 0.92 + 0.08 * t, child: shaped),
+            );
+          default: // fade
+            shaped = Opacity(opacity: t, child: shaped);
+        }
+        return shaped;
+      },
+      child: widget.child,
+    );
+  }
+}
+
+/// Decorative shape kinds insertable from the shape picker.
+const kSlideShapeKinds = [
+  'rect', 'circle', 'triangle', 'diamond', 'star', 'arrow', 'hexagon',
+];
+
+/// Paints one picker shape (kind/color) as a filled badge.
+class ShapeBadge extends StatelessWidget {
+  final String kind;
+  final Color color;
+  final double size;
+  const ShapeBadge({
+    super.key,
+    required this.kind,
+    required this.color,
+    this.size = 22,
+  });
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: size,
+        height: size,
+        child: CustomPaint(painter: _ShapePainter(kind, color)),
+      );
+}
+
+class _ShapePainter extends CustomPainter {
+  final String kind;
+  final Color color;
+  _ShapePainter(this.kind, this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    final w = size.width, h = size.height;
+    switch (kind) {
+      case 'circle':
+        canvas.drawOval(
+            Rect.fromLTWH(0, 0, w, h), paint);
+      case 'triangle':
+        final p = Path()
+          ..moveTo(w / 2, 0)
+          ..lineTo(w, h)
+          ..lineTo(0, h)
+          ..close();
+        canvas.drawPath(p, paint);
+      case 'diamond':
+        final p = Path()
+          ..moveTo(w / 2, 0)
+          ..lineTo(w, h / 2)
+          ..lineTo(w / 2, h)
+          ..lineTo(0, h / 2)
+          ..close();
+        canvas.drawPath(p, paint);
+      case 'star':
+        final p = Path();
+        final cx = w / 2, cy = h / 2;
+        final outer = w / 2, inner = outer * 0.45;
+        for (var i = 0; i < 10; i++) {
+          final r = i.isEven ? outer : inner;
+          final a = -3.14159265 / 2 + i * 3.14159265 / 5;
+          final x = cx + r * math.cos(a), y = cy + r * math.sin(a);
+          if (i == 0) {
+            p.moveTo(x, y);
+          } else {
+            p.lineTo(x, y);
+          }
+        }
+        p.close();
+        canvas.drawPath(p, paint);
+      case 'arrow':
+        final p = Path()
+          ..moveTo(0, h * 0.35)
+          ..lineTo(w * 0.6, h * 0.35)
+          ..lineTo(w * 0.6, h * 0.1)
+          ..lineTo(w, h * 0.5)
+          ..lineTo(w * 0.6, h * 0.9)
+          ..lineTo(w * 0.6, h * 0.65)
+          ..lineTo(0, h * 0.65)
+          ..close();
+        canvas.drawPath(p, paint);
+      case 'hexagon':
+        final p = Path();
+        for (var i = 0; i < 6; i++) {
+          final a = i * 3.14159265 / 3;
+          final x = w / 2 + (w / 2) * math.cos(a);
+          final y = h / 2 + (h / 2) * math.sin(a);
+          if (i == 0) {
+            p.moveTo(x, y);
+          } else {
+            p.lineTo(x, y);
+          }
+        }
+        p.close();
+        canvas.drawPath(p, paint);
+      default: // rect
+        canvas.drawRRect(
+            RRect.fromRectAndRadius(
+                Rect.fromLTWH(0, 0, w, h), const Radius.circular(4)),
+            paint);
     }
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _ShapePainter oldDelegate) =>
+      oldDelegate.kind != kind || oldDelegate.color != color;
+}
+
+/// Drop-in Mermaid flowchart widget (height follows the layer count).
+class MermaidChart extends StatelessWidget {
+  final String source;
+  final bool isDark;
+  const MermaidChart({super.key, required this.source, this.isDark = true});
+
+  @override
+  Widget build(BuildContext context) {
+    final lines = source
+        .split('\n')
+        .where((l) => l.trim().isNotEmpty && !l.trim().startsWith('%%'))
+        .length;
+    final h = (lines * 26.0).clamp(110.0, 340.0);
+    return SizedBox(
+      height: h,
+      width: double.infinity,
+      child: CustomPaint(painter: DiagramPainter(source, isDark)),
+    );
+  }
 }

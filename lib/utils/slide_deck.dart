@@ -7,7 +7,7 @@
 /// ```
 ///
 /// Fallback: plain markdown split on `---` or `##` headings.
-library;
+library slide_deck;
 
 import 'dart:convert';
 
@@ -79,6 +79,19 @@ class Slide {
   /// Speaker notes for the presenter.
   String speakerNotes;
 
+  /// Per-element entry animations (Present mode + free-layout preview):
+  /// none | fade | slideUp | zoom. Stagger spaces elements apart.
+  String titleAnim;
+  String bodyAnim;
+  String imageAnim;
+  int animStaggerMs;
+
+  /// Pattern overlay style: none | dots | grid | mesh
+  String patternStyle;
+
+  /// Background overlay effect: none | gradient | glass
+  String backgroundOverlay;
+
   /// Freehand layout mode: boxes move/scale freely on the canvas.
   /// Offsets are fractions of canvas size (0.05 = 5% right/down).
   bool freeLayout;
@@ -107,6 +120,8 @@ class Slide {
     this.embedUrl,
     this.imageMask = 'none',
     this.variant = 'plain',
+    this.patternStyle = 'none',
+    this.backgroundOverlay = 'none',
     List<String>? columnsHeading,
     List<Map<String, String>>? steps,
     this.imageSource = 'none',
@@ -121,6 +136,10 @@ class Slide {
     this.diagram,
     List<Citation>? citations,
     this.speakerNotes = '',
+    this.titleAnim = 'none',
+    this.bodyAnim = 'none',
+    this.imageAnim = 'none',
+    this.animStaggerMs = 120,
     this.freeLayout = false,
     this.tDx = 0,
     this.tDy = 0,
@@ -146,11 +165,13 @@ class Slide {
 
   static const validLayouts = {
     'cover',
+    'title',
     'section',
     'bullets',
     'icongrid',
     'bignumber',
     'split',
+    'image',
     'fullimage',
     'quote',
     'stats',
@@ -160,6 +181,10 @@ class Slide {
     'process',
     'comparison',
     'summary',
+    'team',
+    'pricing',
+    'faq',
+    'showcase',
   };
 
   static const knownVariants = {'plain', 'accent', 'dark', 'soft'};
@@ -167,8 +192,6 @@ class Slide {
   /// v1/v2 aliases → normalized layout. Old decks and sloppy model output
   /// both flow through here so the renderer only ever sees v2 names.
   static const _layoutAliases = {
-    'title': 'cover',
-    'image': 'split',
     'cards': 'icongrid',
     'grid': 'icongrid',
     'gallery': 'fullimage',
@@ -181,6 +204,12 @@ class Slide {
     'diagram': 'process',
     'cta': 'summary',
     'closing': 'summary',
+    'people': 'team',
+    'members': 'team',
+    'prices': 'pricing',
+    'plans': 'pricing',
+    'questions': 'faq',
+    'product': 'showcase',
   };
 
   static String _normLayout(String? l) => normLayout(l);
@@ -271,6 +300,8 @@ class Slide {
       columnsHeading: colHeadings,
       steps: stps,
       variant: (m['variant'] ?? 'plain').toString(),
+      patternStyle: (m['patternStyle'] ?? 'none').toString(),
+      backgroundOverlay: (m['backgroundOverlay'] ?? 'none').toString(),
       imageSource: (m['imageSource'] ?? 'none').toString(),
       imageCredit: m['imageCredit']?.toString(),
       sectionNo: (m['sectionNo'] is num) ? (m['sectionNo'] as num).toInt() : 0,
@@ -280,6 +311,12 @@ class Slide {
       diagram: (m['diagram'] ?? '').toString(),
       citations: cits,
       speakerNotes: (m['speakerNotes'] ?? '').toString(),
+      titleAnim: (m['titleAnim'] ?? 'none').toString(),
+      bodyAnim: (m['bodyAnim'] ?? 'none').toString(),
+      imageAnim: (m['imageAnim'] ?? 'none').toString(),
+      animStaggerMs: (m['animStaggerMs'] is num)
+          ? (m['animStaggerMs'] as num).toInt()
+          : 120,
       imageUrl: m['imageUrl']?.toString(),
       backgroundUrl: m['backgroundUrl']?.toString(),
       embedUrl: m['embedUrl']?.toString(),
@@ -316,6 +353,8 @@ class Slide {
         'columnsHeading': columnsHeading,
         'steps': steps,
         'variant': variant,
+        'patternStyle': patternStyle,
+        'backgroundOverlay': backgroundOverlay,
         'imageSource': imageSource,
         'imageCredit': imageCredit,
         'sectionNo': sectionNo,
@@ -335,6 +374,10 @@ class Slide {
         'diagram': diagram,
         'citations': citations.map((e) => e.toMap()).toList(),
         'speakerNotes': speakerNotes,
+        'titleAnim': titleAnim,
+        'bodyAnim': bodyAnim,
+        'imageAnim': imageAnim,
+        'animStaggerMs': animStaggerMs,
         'imageUrl': imageUrl,
         'backgroundUrl': backgroundUrl,
         'embedUrl': embedUrl,
@@ -1474,6 +1517,11 @@ ul li::before { content: '▸'; position: absolute; left: 0; color: var(--accent
 .slide-table { width: 100%; border-collapse: collapse; text-align: left; }
 .slide-table th, .slide-table td { padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,0.1); }
 .slide-table th { background: rgba(255,255,255,0.05); color: var(--accent); font-weight: bold; }
+.team-grid, .pricing-grid { display: flex; gap: 16px; flex-wrap: wrap; }
+.team-card, .pricing-card { flex: 1; min-width: 160px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 16px; }
+.team-card h4, .pricing-card h4 { color: var(--accent); margin-bottom: 6px; }
+.faq-item { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
+.faq-item h4 { margin-bottom: 4px; }
 .video-embed, .web-embed { margin-top: 20px; border-radius: 16px; overflow: hidden; border: 1px solid rgba(255,255,255,0.1); }
 
 /* Chart Interactivity */
@@ -1605,6 +1653,52 @@ $logoHtml
       buf.writeln(renderTable(s));
     } else if (s.layout == 'chart') {
       buf.writeln(_chartHtml(s));
+    } else if (s.layout == 'team') {
+      final members = s.steps.isNotEmpty
+          ? s.steps
+          : s.points.map((p) {
+              final idx = p.indexOf(':');
+              return {
+                'label': idx > 0 ? p.substring(0, idx).trim() : p.trim(),
+                'sub': idx > 0 ? p.substring(idx + 1).trim() : '',
+              };
+            }).toList();
+      buf.writeln('<div class="team-grid">');
+      for (final m in members.take(4)) {
+        buf.writeln(
+            '<div class="team-card"><h4>${esc(m['label'] ?? '')}</h4><p>${esc(m['sub'] ?? '')}</p></div>');
+      }
+      buf.writeln('</div>');
+    } else if (s.layout == 'pricing') {
+      final cols = s.columns.isNotEmpty
+          ? s.columns
+          : s.points.map((p) => [p]).toList();
+      final headings = s.columnsHeading.isNotEmpty
+          ? s.columnsHeading
+          : const ['Basic', 'Pro', 'Enterprise'];
+      buf.writeln('<div class="pricing-grid">');
+      for (var i = 0; i < headings.length.clamp(1, 3) && i < cols.length; i++) {
+        buf.writeln('<div class="pricing-card"><h4>${esc(headings[i])}</h4><ul>');
+        for (final item in cols[i].take(6)) {
+          buf.writeln('<li>${esc(item)}</li>');
+        }
+        buf.writeln('</ul></div>');
+      }
+      buf.writeln('</div>');
+    } else if (s.layout == 'faq') {
+      final faqs = s.steps.isNotEmpty
+          ? s.steps
+          : s.points.map((p) {
+              final idx = p.indexOf('?');
+              return {
+                'label': idx >= 0 ? p.substring(0, idx + 1).trim() : p.trim(),
+                'sub': idx >= 0 ? p.substring(idx + 1).trim() : '',
+              };
+            }).toList();
+      for (final f in faqs.take(4)) {
+        buf.writeln(
+            '<div class="faq-item"><h4>${esc(f['label'] ?? '')}</h4><p>${esc(f['sub'] ?? '')}</p></div>');
+      }
     } else if (s.points.isNotEmpty) {
       buf.writeln('<ul>');
       for (var j = 0; j < s.points.length; j++) {

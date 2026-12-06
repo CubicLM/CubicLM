@@ -134,4 +134,43 @@ class SlideDeckStore extends GetxService {
       if (await file.exists()) await file.delete();
     } catch (_) {}
   }
+
+  // ── Brand kits (user-saved custom themes) ───────────────────────────
+
+  Future<File> _themesFile() async =>
+      File('${(await _root()).path}/custom_themes.json');
+
+  /// User-saved themes (Brand Kits), oldest first. Corrupt data → empty.
+  Future<List<SlideDeckTheme>> listThemes() async {
+    try {
+      final file = await _themesFile();
+      if (!await file.exists()) return <SlideDeckTheme>[];
+      final decoded = jsonDecode(await file.readAsString());
+      if (decoded is! List) return <SlideDeckTheme>[];
+      return [
+        for (final e in decoded.whereType<Map>())
+          SlideDeckTheme.fromMap(Map<String, dynamic>.from(e)),
+      ];
+    } catch (_) {
+      return <SlideDeckTheme>[];
+    }
+  }
+
+  /// Saves [theme] by name (replaces an existing kit with the same name).
+  Future<void> saveTheme(SlideDeckTheme theme) async {
+    final themes = await listThemes();
+    themes.removeWhere((t) => t.name == theme.name);
+    themes.add(theme);
+    final file = await _themesFile();
+    await file.writeAsString(
+        jsonEncode([for (final t in themes) t.toMap()]));
+  }
+
+  Future<void> deleteTheme(String name) async {
+    final themes = await listThemes();
+    themes.removeWhere((t) => t.name == name);
+    final file = await _themesFile();
+    await file.writeAsString(
+        jsonEncode([for (final t in themes) t.toMap()]));
+  }
 }

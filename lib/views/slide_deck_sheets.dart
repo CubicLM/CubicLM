@@ -213,6 +213,60 @@ extension _SlideDeckSheets on _SlideDeckViewState {
                 onTap: () => _pickInputImage(),
               ),
               ListTile(
+                leading: const Icon(LucideIcons.mic, color: Dt.accent),
+                title: Text('Voice outline',
+                    style: GoogleFonts.plusJakartaSans(
+                        fontSize: 14, fontWeight: FontWeight.w600)),
+                subtitle: const Text(
+                    'Speak your idea — an outline is generated from it'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _voiceOutline();
+                },
+              ),
+              ListTile(
+                leading: const Icon(LucideIcons.barChart2, color: Dt.accent),
+                title: Text(
+                    c.csvChartPath.value == null
+                        ? 'CSV chart…'
+                        : 'Refresh CSV chart',
+                    style: GoogleFonts.plusJakartaSans(
+                        fontSize: 14, fontWeight: FontWeight.w600)),
+                subtitle: Text(
+                  c.csvChartPath.value == null
+                      ? 'Turn a CSV file into a linked bar chart'
+                      : 'Re-read ${c.csvChartPath.value!.split('/').last}',
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  c.importCsvChart();
+                },
+              ),
+              ListTile(
+                leading: const Icon(LucideIcons.imagePlus, color: Dt.accent),
+                title: Text('Image to slide…',
+                    style: GoogleFonts.plusJakartaSans(
+                        fontSize: 14, fontWeight: FontWeight.w600)),
+                subtitle: const Text(
+                    'Photo of a chart, table or flowchart becomes an editable slide'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  c.extractSlideFromImage();
+                },
+              ),
+              ListTile(
+                leading: const Icon(LucideIcons.table2, color: Dt.accent),
+                title: Text('Google Sheet chart…',
+                    style: GoogleFonts.plusJakartaSans(
+                        fontSize: 14, fontWeight: FontWeight.w600)),
+                subtitle: const Text(
+                    'Paste a shared/published sheet link — chart stays linked'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _showSheetUrlDialog(context);
+                },
+              ),
+              ListTile(
                 leading: const Icon(LucideIcons.clipboardList,
                     color: Dt.accent),
                 title: Text('Paste text…',
@@ -312,6 +366,49 @@ extension _SlideDeckSheets on _SlideDeckViewState {
             ),
           );
         }),
+      ),
+    );
+  }
+
+  /// Google Sheet link → linked chart slide (published/shared sheets only).
+  void _showSheetUrlDialog(BuildContext context) {
+    final ctrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Google Sheet chart'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: ctrl,
+              decoration: const InputDecoration(
+                hintText: 'https://docs.google.com/spreadsheets/d/…',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'The sheet must be shared by link or published to the web. First column = labels, first numeric column = values. Refresh re-reads the sheet.',
+              style: GoogleFonts.plusJakartaSans(
+                  fontSize: 11.5, color: Dt.textSecondary),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () {
+              final url = ctrl.text.trim();
+              Navigator.pop(ctx);
+              if (url.isNotEmpty) c.importSheetChart(url);
+            },
+            child: const Text('Import chart'),
+          ),
+        ],
       ),
     );
   }
@@ -475,6 +572,31 @@ extension _SlideDeckSheets on _SlideDeckViewState {
     } catch (_) {}
   }
 
+  /// Voice-to-outline: speak the idea, the transcript becomes the topic
+  /// and the outline generates automatically when speech ends.
+  void _voiceOutline() async {
+    if (c.generating.value) return;
+    final available = await _stt.initialize();
+    if (!available) {
+      AppSnackbar.showTop('Speech unavailable',
+          'Speech recognition is not available on this device.');
+      return;
+    }
+    _refresh(() => _isListening = true);
+    _stt.listen(onResult: (val) {
+      _refresh(() {
+        _topicCtrl.text = val.recognizedWords;
+        c.topic.value = val.recognizedWords;
+      });
+      if (val.finalResult) {
+        _refresh(() => _isListening = false);
+        if (val.recognizedWords.trim().isNotEmpty) {
+          c.generateOutline();
+        }
+      }
+    });
+  }
+
   void _toggleSpeech() async {
     if (!_isListening) {
       bool available = await _stt.initialize();
@@ -520,6 +642,40 @@ extension _SlideDeckSheets on _SlideDeckViewState {
                           selected: c.theme.value.name == t.name),
                   ],
                 )),
+            Obx(() => c.customThemes.isEmpty
+                ? const SizedBox.shrink()
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 18),
+                      Text('My Brand Kits',
+                          style: GoogleFonts.plusJakartaSans(
+                              fontSize: 14, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 4),
+                      Text('Tap to apply · long-press to delete',
+                          style: GoogleFonts.plusJakartaSans(
+                              fontSize: 11,
+                              color: Theme.of(context).hintColor)),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: [
+                          for (final t in c.customThemes)
+                            _brandKitCard(ctx, t),
+                        ],
+                      ),
+                    ],
+                  )),
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => _saveBrandKitDialog(context),
+                icon: const Icon(LucideIcons.bookmarkPlus, size: 16),
+                label: const Text('Save current look as Brand Kit'),
+              ),
+            ),
             const Divider(height: 24),
             Text('Brand Kit',
                 style: GoogleFonts.plusJakartaSans(
@@ -554,6 +710,49 @@ extension _SlideDeckSheets on _SlideDeckViewState {
                   ),
               ],
             ),
+            const SizedBox(height: 16),
+            Obx(() {
+              const families = [
+                'Plus Jakarta Sans', 'Inter', 'Montserrat',
+                'Playfair Display', 'Space Grotesk', 'Lora', 'JetBrains Mono',
+              ];
+              String pick(String current) =>
+                  families.contains(current) ? current : families.first;
+              return Column(children: [
+                DropdownButtonFormField<String>(
+                  initialValue: pick(c.theme.value.fontHeading),
+                  isDense: true,
+                  decoration: const InputDecoration(
+                      labelText: 'Heading font', isDense: true),
+                  items: [
+                    for (final f in families)
+                      DropdownMenuItem(value: f, child: Text(f)),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) {
+                      c.theme.value =
+                          c.theme.value.copyWith(fontHeading: v);
+                    }
+                  },
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  initialValue: pick(c.theme.value.fontBody),
+                  isDense: true,
+                  decoration: const InputDecoration(
+                      labelText: 'Body font', isDense: true),
+                  items: [
+                    for (final f in families)
+                      DropdownMenuItem(value: f, child: Text(f)),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) {
+                      c.theme.value = c.theme.value.copyWith(fontBody: v);
+                    }
+                  },
+                ),
+              ]);
+            }),
             const SizedBox(height: 16),
           ],
         ),
@@ -649,18 +848,109 @@ extension _SlideDeckSheets on _SlideDeckViewState {
     );
   }
 
-  void _updateTheme({List<int>? logo}) {
-    final old = c.theme.value;
-    c.theme.value = SlideDeckTheme(
-      name: old.name,
-      primaryColor: old.primaryColor,
-      secondaryColor: old.secondaryColor,
-      backgroundColor: old.backgroundColor,
-      textColor: old.textColor,
-      accentColor: old.accentColor,
-      fontHeading: old.fontHeading,
-      fontBody: old.fontBody,
-      logoBytes: logo ?? old.logoBytes,
+  /// One saved Brand Kit chip: tap applies, long-press deletes.
+  Widget _brandKitCard(BuildContext sheetCtx, SlideDeckTheme t) {
+    final pal = SlidePalette.fromTheme(t);
+    return InkWell(
+      onTap: () {
+        c.applyBrandTheme(t);
+        Navigator.pop(sheetCtx);
+      },
+      onLongPress: () async {
+        final ok = await showDialog<bool>(
+          context: sheetCtx,
+          builder: (ctx) => AlertDialog(
+            title: Text('Delete “${t.name}”?'),
+            content: const Text('This Brand Kit will be removed.'),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text('Cancel')),
+              FilledButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('Delete')),
+            ],
+          ),
+        );
+        if (ok == true) c.deleteBrandTheme(t.name);
+      },
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        width: 96,
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Dt.accent.withValues(alpha: 0.5)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              height: 44,
+              decoration: BoxDecoration(
+                color: pal.bg,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Theme.of(context).dividerColor),
+              ),
+              child: Center(
+                child: Container(
+                  width: 40,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: pal.accent,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(t.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.plusJakartaSans(
+                    fontSize: 10.5, fontWeight: FontWeight.w700)),
+          ],
+        ),
+      ),
     );
+  }
+
+  void _saveBrandKitDialog(BuildContext context) {
+    final ctrl = TextEditingController(text: c.theme.value.name);
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Save Brand Kit'),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Kit name',
+            hintText: 'e.g. Acme Corp',
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () async {
+              final name = ctrl.text.trim();
+              Navigator.pop(ctx);
+              if (name.isEmpty) return;
+              await c.saveCurrentThemeAsBrandKit(name);
+              AppSnackbar.showTop('Brand Kit saved', '“$name” is ready in Theme.');
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _updateTheme({List<int>? logo}) {
+    // copyWith keeps the design tokens (card/background/decor styles,
+    // heading case, radius) — rebuilding by hand used to reset them.
+    c.theme.value = c.theme.value.copyWith(logoBytes: logo);
   }
 }

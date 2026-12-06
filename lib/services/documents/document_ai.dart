@@ -94,6 +94,51 @@ class DocumentAi {
     );
   }
 
+  /// Picks the ~4 most question-relevant chunks of a long document
+  /// (word-overlap scoring, stable order) so Q&A works beyond one prompt
+  /// window. Short documents pass through untouched.
+  static String _relevantContext(String clean, String question) {
+    const limit = 12000;
+    if (clean.length <= limit) return clean;
+    const chunk = 1800;
+    const overlap = 200;
+    final sections = <String>[];
+    for (var i = 0; i < clean.length; i += chunk - overlap) {
+      final end = i + chunk < clean.length ? i + chunk : clean.length;
+      sections.add(clean.substring(i, end));
+      if (end >= clean.length) break;
+    }
+    const stop = {
+      'the', 'and', 'for', 'with', 'what', 'does', 'this', 'that', 'from',
+      'are', 'was', 'were', 'has', 'have', 'had', 'will', 'would', 'about',
+      'into', 'your', 'you', 'question', 'document',
+    };
+    final words = RegExp(r'[a-z0-9]+')
+        .allMatches(question.toLowerCase())
+        .map((m) => m.group(0)!)
+        .where((w) => w.length > 2 && !stop.contains(w))
+        .toSet();
+    int score(String s) {
+      final lower = s.toLowerCase();
+      var n = 0;
+      for (final w in words) {
+        if (lower.contains(w)) n++;
+      }
+      return n;
+    }
+
+    final ranked = sections.asMap().entries.toList()
+      ..sort((a, b) {
+        final byScore = score(b.value).compareTo(score(a.value));
+        return byScore != 0 ? byScore : a.key.compareTo(b.key);
+      });
+    final picked = <int>{0, ...ranked.take(4).map((e) => e.key)}.toList()
+      ..sort();
+    return picked
+        .map((i) => '--- Section ${i + 1} ---\n${sections[i]}')
+        .join('\n\n');
+  }
+
   /// Answers a question based on document content with page/section citations.
   static Future<String> chatWithDoc(
     String text, {
@@ -115,7 +160,11 @@ class DocumentAi {
     }
 
     onProgress?.call(cloud ? 'Querying cloud model…' : 'Querying local model…');
-    final prompt = 'Document Context:\n$clean\n\nQuestion: $question\n\nAnswer accurately using the document context above. Include section or page references if applicable.';
+    // Long documents don't fit one prompt: retrieve the sections whose
+    // vocabulary overlaps the question (plus the opening) instead of
+    // truncating the tail away.
+    final context = _relevantContext(clean, question);
+    final prompt = 'Document Context:\n$context\n\nQuestion: $question\n\nAnswer accurately using the document context above. Include section or page references if applicable.';
 
     if (cloud) {
       return await Get.find<CloudService>().sendMessage(

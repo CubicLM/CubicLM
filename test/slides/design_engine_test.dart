@@ -186,6 +186,105 @@ void main() {
     });
   });
 
+  group('specialized layouts', () {
+    test('faq normalize pairs alternating Q/A lines into steps', () {
+      final s = Slide(
+        title: 'FAQ',
+        layout: 'faq',
+        points: const ['Shipping cost?', 'Free over \$50', 'Returns?', '30 days'],
+      );
+      SlideDesignPass.normalizeStructure(s);
+      expect(s.steps.length, 2);
+      expect(s.steps.first['label'], 'Shipping cost?');
+      expect(s.steps.first['sub'], 'Free over \$50');
+    });
+
+    test('faq normalize splits "Question? Answer" single lines', () {
+      final s = Slide(
+        title: 'FAQ',
+        layout: 'faq',
+        points: const ['Warranty? Two years included'],
+      );
+      SlideDesignPass.normalizeStructure(s);
+      expect(s.steps.single['label'], 'Warranty?');
+      expect(s.steps.single['sub'], 'Two years included');
+    });
+
+    test('pricing normalize builds tableData from plan columns', () {
+      final s = Slide(
+        title: 'Plans',
+        layout: 'pricing',
+        columnsHeading: const ['Basic', 'Pro'],
+        columns: const [
+          ['\$9/mo', '1 project'],
+          ['\$29/mo', 'Unlimited projects'],
+        ],
+      );
+      SlideDesignPass.normalizeStructure(s);
+      expect(s.tableData.first, ['Basic', 'Pro']);
+      expect(s.tableData[1], ['\$9/mo', '\$29/mo']);
+      expect(s.tableData[2][1], 'Unlimited projects');
+    });
+
+    test('team/showcase budgets exist', () {
+      expect(SlideDesignPass.budgetFor('team'), 4);
+      expect(SlideDesignPass.budgetFor('showcase'), 4);
+    });
+  });
+
+  group('smart icon matching', () {
+    test('keywords pick relevant icons', () {
+      expect(SlideDesignPass.iconForPoint('Revenue grew 42%', 0),
+          'dollar-sign');
+      expect(SlideDesignPass.iconForPoint('Secure payments', 0), 'shield');
+      expect(SlideDesignPass.iconForPoint('Fast onboarding', 0), 'zap');
+      expect(SlideDesignPass.iconForPoint('Our global team', 0), 'users');
+    });
+
+    test('fillIcons smart-matches missing slots, keeps explicit ones', () {
+      final s = Slide(
+        title: 'Why us',
+        layout: 'icongrid',
+        points: const ['Revenue growth', 'Secure by default'],
+        icons: const ['star', ''],
+      );
+      SlideDesignPass.fillIcons(s);
+      expect(s.icons, ['star', 'shield']);
+    });
+  });
+
+  group('csv chart import', () {
+    test('parses labels + first numeric column', () {
+      const csv = 'Month,Revenue,Cost\nJan,120,80\nFeb,150,95\nMar,180,110';
+      final data = chartDataFromCsv(csv);
+      expect(data, isNotNull);
+      final items = data!['items'] as List;
+      expect(items.length, 3);
+      expect(items.first, {'label': 'Jan', 'value': '120'});
+      expect(items.last, {'label': 'Mar', 'value': '180'});
+    });
+
+    test('google sheet urls normalize to csv export (gid preserved)', () {
+      expect(
+        googleSheetCsvUrl(
+            'https://docs.google.com/spreadsheets/d/ABC123/edit#gid=42'),
+        'https://docs.google.com/spreadsheets/d/ABC123/export?format=csv&gid=42',
+      );
+      expect(
+        googleSheetCsvUrl('https://example.com/nope'),
+        isNull,
+      );
+    });
+
+    test('semicolon and quoted cells parse; non-numeric gives null', () {
+      final semi = chartDataFromCsv('City;Sales\n"New York";42\nLA;17');
+      expect(semi, isNotNull);
+      expect((semi!['items'] as List).first['label'], 'New York');
+      expect(chartDataFromCsv('A,B\nx,y\nz,w'), isNull);
+      expect(chartDataFromCsv('only one row'), isNull);
+    });
+  });
+
   group('per-card prompts', () {
     test('card prompt locks the outline layout and schema', () {
       final sys = cardSystemPrompt(layout: 'chart', style: 'Professional');

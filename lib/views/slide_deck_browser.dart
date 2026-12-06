@@ -409,6 +409,10 @@ extension _SlideDeckBrowser on _SlideDeckViewState {
               ),
               _miniBtn(context, LucideIcons.sparkles, 'AI refine',
                   () => showRefineDialog(context, isDark, index)),
+              _miniBtn(context, LucideIcons.search, 'Icons & shapes',
+                  () => showIconShapePicker(context, isDark, index, s)),
+              _miniBtn(context, LucideIcons.clapperboard, 'Animation timeline',
+                  () => showAnimationPanel(context, isDark, index, s)),
               _miniBtn(
                   context,
                   LucideIcons.copy,

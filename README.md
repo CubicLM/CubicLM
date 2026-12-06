@@ -1127,7 +1127,10 @@ Every result can be **saved, shared, opened or printed**, and each tool reports 
 - **Gamma-style creation settings** — pick **slide size** before generating (Fluid / Traditional 16:9 / Tall 4:3; canvas, PPTX and PDF follow), **amount of text** (Minimal → Extensive, wired into prompts, budgets and the auditor), and **Paste text…** with Generate / Condense / Preserve-exact modes plus `---` slide-by-slide control
 - **Saved decks** — debounced autosave (photos included); recent decks reopen from the home screen after a restart, with the deck's theme and slide size restored
 - **Editable preview** — tap a free-layout box or double-tap a preview to edit; the editor works on each layout's real fields (stats, steps, table rows, chart data, speaker script)
-- **Real exports** — PPTX (every layout, including tables, process steps, ghost section numbers and full-bleed images), PDF, Markdown, HTML preview
+- **Specialized layouts & Brand Kits** — Team/Profile grid, Pricing plans, FAQ Q&A and Product Showcase render consistently across canvas, PPTX (editable text/shapes), PDF and standalone HTML; save your look (palette, fonts, logo, design tokens) as a reusable Brand Kit
+- **Smarter editing & presenting** — keyword-matched icons, one-tap copilot actions (shorten/elaborate/punchier/grammar/translate), voice-to-outline, image-to-slide extraction (photo of a chart/table/flowchart → editable slide), CSV- and Google-Sheet-linked charts, Mermaid flowchart rendering, and a presenter mode with timer, speaker notes, next-slide thumbnail, laser pointer, live pen ink, fade transitions and TTS voice-over
+- **Icon/shape picker & animation timeline** — live search over all 1191 bundled Lucide icons (per-point assignment or smart-match), insertable decorative shapes (exported as native PPTX autoshapes), and a timeline panel for per-element entry animations (fade / slide-up / zoom with stagger) that play in Present mode
+- **Real exports** — PPTX (every layout, including tables, process steps, ghost section numbers and full-bleed images), PDF, PNG slides (.zip), Markdown, standalone HTML presentation
 
 ---
 

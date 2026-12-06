@@ -25,6 +25,7 @@ class _PdfPageGridScreenState extends State<PdfPageGridScreen> {
   DocFile? _file;
   List<Uint8List> _renders = [];
   List<int> _pageIndices = []; // 0-based original indices representing current order
+  final Map<int, int> _rotations = {}; // origIdx -> clockwise degrees
   bool _busy = false;
   String _error = '';
   final _password = TextEditingController();
@@ -59,6 +60,7 @@ class _PdfPageGridScreenState extends State<PdfPageGridScreen> {
       setState(() {
         _renders = pngs;
         _pageIndices = List.generate(pngs.length, (i) => i);
+        _rotations.clear();
         _busy = false;
       });
     } catch (e) {
@@ -77,11 +79,20 @@ class _PdfPageGridScreenState extends State<PdfPageGridScreen> {
     try {
       // 1-based page numbers in new order
       final targetPages = _pageIndices.map((i) => i + 1).toList();
-      final out = await PdfOps.extractPages(
+      var out = await PdfOps.extractPages(
         file.bytes,
         targetPages,
         password: _password.text.isEmpty ? null : _password.text,
       );
+      // Apply per-page rotations (grouped by angle, in output positions).
+      final byAngle = <int, Set<int>>{};
+      for (var pos = 0; pos < _pageIndices.length; pos++) {
+        final deg = _rotations[_pageIndices[pos]] ?? 0;
+        if (deg != 0) byAngle.putIfAbsent(deg, () => {}).add(pos);
+      }
+      for (final entry in byAngle.entries) {
+        out = await PdfOps.rotate(out, degrees: entry.key, pages: entry.value);
+      }
       final path = await ExportFile.saveBytes(
         bytes: out,
         fileName: '${file.stem}-organized.pdf',
@@ -139,12 +150,13 @@ class _PdfPageGridScreenState extends State<PdfPageGridScreen> {
             child: Row(
               children: [
                 const Expanded(
-                    child: DocHint('Drag pages to reorder. Tap X to remove.')),
+                    child: DocHint('Drag pages to reorder. Tap the rotate icon to turn a page, X to remove.')),
                 OutlinedButton.icon(
                   onPressed: () => setState(() {
                     _file = null;
                     _renders = [];
                     _pageIndices = [];
+                    _rotations.clear();
                   }),
                   icon: const Icon(LucideIcons.refreshCw, size: 13),
                   label: const Text('Change PDF'),
@@ -198,7 +210,10 @@ class _PdfPageGridScreenState extends State<PdfPageGridScreen> {
                               ),
                               child: ClipRRect(
                                 borderRadius: BorderRadius.circular(6),
-                                child: Image.memory(_renders[origIdx], fit: BoxFit.fill),
+                                child: Transform.rotate(
+                                  angle: (_rotations[origIdx] ?? 0) * 3.14159265 / 180,
+                                  child: Image.memory(_renders[origIdx], fit: BoxFit.fill),
+                                ),
                               ),
                             ),
                             const SizedBox(width: 16),
@@ -218,6 +233,25 @@ class _PdfPageGridScreenState extends State<PdfPageGridScreen> {
                                   DocHint('Position in new PDF: ${index + 1}'),
                                 ],
                               ),
+                            ),
+                            IconButton(
+                              tooltip: 'Rotate page 90°',
+                              icon: Icon(LucideIcons.rotateCw,
+                                  size: 16,
+                                  color: (_rotations[origIdx] ?? 0) == 0
+                                      ? DocInk.muted
+                                      : DocInk.cyan),
+                              onPressed: () {
+                                setState(() {
+                                  final next =
+                                      ((_rotations[origIdx] ?? 0) + 90) % 360;
+                                  if (next == 0) {
+                                    _rotations.remove(origIdx);
+                                  } else {
+                                    _rotations[origIdx] = next;
+                                  }
+                                });
+                              },
                             ),
                             IconButton(
                               tooltip: 'Remove page',

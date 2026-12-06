@@ -23,6 +23,9 @@ class SlideDesignPass {
     'process': 5,
     'fullimage': 1,
     'cover': 2,
+    'team': 4,
+    'showcase': 4,
+    'faq': 5,
   };
 
   static const maxStats = 4;
@@ -229,7 +232,61 @@ class SlideDesignPass {
     }
   }
 
+  /// Keyword → Lucide icon (only names the canvas renderer understands).
+  /// Smart matching: the point's own words pick the icon; rotation is the
+  /// last resort for unclassifiable lines.
+  static String iconForPoint(String point, int fallbackIndex) {
+    final t = point.toLowerCase();
+    bool has(List<String> words) => words.any(t.contains);
+    // Security first: "secure payments" should read as shield, not money.
+    if (has(['secure', 'security', 'privacy', 'protect', 'encrypt'])) {
+      return t.contains('privacy') ? 'lock' : 'shield';
+    }
+    if (has(['revenue', 'price', 'pricing', 'cost', 'profit', 'sales',
+      'income', 'budget', '\$', 'taka', 'payment'])) {
+      return 'dollar-sign';
+    }
+    if (has(['growth', 'grew', 'market', 'trend', 'increase', 'rising'])) {
+      return 'trending-up';
+    }
+    if (has(['chart', 'data', 'analytics', 'metric', 'statistic'])) {
+      return 'bar-chart';
+    }
+    if (has(['team', 'people', 'user', 'hire', 'customer', 'audience'])) {
+      return 'users';
+    }
+    if (has(['time', 'deadline', 'schedule', 'fast', 'speed', 'quick'])) {
+      return has(['fast', 'speed', 'quick']) ? 'zap' : 'clock';
+    }
+    if (has(['launch', 'rocket', 'deploy', 'ship'])) return 'rocket';
+    if (has(['goal', 'target', 'objective', 'mission'])) return 'target';
+    if (has(['idea', 'innovation', 'creative', 'solution'])) {
+      return 'lightbulb';
+    }
+    if (has(['global', 'world', 'international', 'export'])) return 'globe';
+    if (has(['quality', 'award', 'best', 'top', 'excellence'])) {
+      return 'award';
+    }
+    if (has(['support', 'help', 'service', 'care'])) return 'heart';
+    if (has(['plan', 'roadmap', 'milestone', 'step'])) return 'flag';
+    if (has(['email', 'message', 'contact', 'call', 'phone'])) {
+      return t.contains('phone') || t.contains('call') ? 'phone' : 'send';
+    }
+    if (has(['code', 'software', 'develop', 'tech', 'ai ', 'platform'])) {
+      return 'code';
+    }
+    if (has(['database', 'storage', 'server', 'cloud'])) {
+      return t.contains('database') || t.contains('storage')
+          ? 'database'
+          : 'cloud';
+    }
+    if (has(['search', 'find', 'discover'])) return 'search';
+    if (has(['money', 'fund', 'invest'])) return 'dollar-sign';
+    return defaultGridIcons[fallbackIndex % defaultGridIcons.length];
+  }
+
   /// Grid cards always get a full icon row; bullets keep what they had.
+  /// Missing slots are smart-matched from each point's keywords.
   static void fillIcons(Slide s) {
     if (s.layout != 'icongrid' && s.layout != 'bullets') return;
     if (s.points.isEmpty) return;
@@ -241,7 +298,7 @@ class SlideDesignPass {
     for (var i = 0; i < s.points.length; i++) {
       filled.add(i < icons.length && icons[i].isNotEmpty
           ? icons[i]
-          : defaultGridIcons[i % defaultGridIcons.length]);
+          : iconForPoint(s.points[i], i));
     }
     s.icons = filled;
   }
@@ -274,6 +331,51 @@ class SlideDesignPass {
         }
         return {'label': p, 'sub': ''};
       }).toList();
+    }
+
+    if (s.layout == 'faq' && s.steps.isEmpty && s.points.isNotEmpty) {
+      // Prefer "Question? Answer" single lines (what the canvas parses);
+      // fall back to alternating Q/A lines.
+      final pairs = <Map<String, String>>[];
+      // Single-line "Question? Answer" only when every '?' line carries
+      // its answer after the '?'; otherwise lines alternate Q/A.
+      final qLines = s.points.where((p) => p.contains('?')).toList();
+      final singleLine = qLines.isNotEmpty &&
+          qLines.every((p) => p.substring(p.indexOf('?') + 1).trim().isNotEmpty);
+      if (singleLine) {
+        for (final p in s.points) {
+          final idx = p.indexOf('?');
+          if (idx < 0) continue;
+          pairs.add({
+            'label': p.substring(0, idx + 1).trim(),
+            'sub': p.substring(idx + 1).trim(),
+          });
+        }
+      } else if (s.points.length >= 2) {
+        String strip(String l) => l
+            .replaceFirst(
+                RegExp(r'^(q&a|q|a)\s*[:\-–]\s*', caseSensitive: false), '')
+            .trim();
+        var i = 0;
+        while (i < s.points.length) {
+          final q = strip(s.points[i]);
+          final a = i + 1 < s.points.length ? strip(s.points[i + 1]) : '';
+          if (q.isNotEmpty) pairs.add({'label': q, 'sub': a});
+          i += 2;
+        }
+      }
+      if (pairs.isNotEmpty) s.steps = pairs.take(maxSteps).toList();
+    }
+
+    if (s.layout == 'pricing' && s.tableData.isEmpty && s.columns.isNotEmpty) {
+      // Plans as columns → table rows (header = plan names).
+      final cols = s.columns;
+      final width = cols.fold<int>(0, (a, c) => c.length > a ? c.length : a);
+      s.tableData = [
+        List<String>.from(s.columnsHeading),
+        for (var r = 0; r < width; r++)
+          [for (final c in cols) r < c.length ? c[r] : ''],
+      ];
     }
 
     if (s.layout == 'comparison') {

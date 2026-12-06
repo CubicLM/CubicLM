@@ -8,6 +8,7 @@ import 'package:syncfusion_flutter_pdf/pdf.dart';
 import '../../utils/slide_deck.dart';
 import '../../utils/slide_pptx.dart';
 import 'doc_models.dart';
+import 'ocr_service.dart';
 import 'office_io.dart';
 import 'pdf_images.dart';
 import 'pdf_ops.dart';
@@ -178,6 +179,21 @@ class OfficeConvert {
     return Uint8List.fromList(await pdf.save());
   }
 
+  /// OCR fallback for scanned PDFs (no selectable text): recognized page
+  /// texts, or null when OCR is unavailable/finds nothing (Android/iOS).
+  static Future<List<String>?> _ocrPages(
+      Uint8List bytes, String? password) async {
+    if (!await OcrService.available) return null;
+    try {
+      final r = await OcrService.recognize(bytes,
+          password: password, buildPdf: false);
+      if (r.pageTexts.every((t) => t.trim().isEmpty)) return null;
+      return r.pageTexts;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// PDF → a [OfficeDoc] with one heading per page's title line.
   static Future<OfficeDoc> pdfToDoc(Uint8List bytes, {String? password}) async {
     final pdf = await PdfOps.open(bytes, password: password);
@@ -218,8 +234,28 @@ class OfficeConvert {
         }
       }
       if (blocks.isEmpty) {
-        throw const DocException(
-            'No selectable text was found — scan it with OCR PDF first.');
+        // Scanned PDF: recognize it instead of dead-ending (mobile only).
+        final ocr = await _ocrPages(bytes, password);
+        if (ocr == null) {
+          throw const DocException(
+              'No selectable text was found — scan it with OCR PDF first.');
+        }
+        for (var p = 0; p < ocr.length; p++) {
+          if (p > 0) blocks.add(const OfficeBlock(kind: BlockKind.pageBreak));
+          final lines = ocr[p]
+              .split('\n')
+              .map((l) => l.trim())
+              .where((l) => l.isNotEmpty)
+              .toList();
+          for (var i = 0; i < lines.length; i++) {
+            blocks.add(OfficeBlock(
+              kind: i == 0 ? BlockKind.heading : BlockKind.paragraph,
+              text: lines[i],
+              level: 1,
+            ));
+          }
+        }
+        return OfficeDoc(blocks, 'pdf');
       }
       try {
         final images = await PdfImageExtractor.extract(bytes);
@@ -298,8 +334,30 @@ class OfficeConvert {
         }
       }
       if (sheets.isEmpty) {
-        throw const DocException(
-            'No selectable text was found — scan it with OCR PDF first.');
+        // Scanned PDF: OCR rows (wide gaps/tabs become cell boundaries).
+        final ocr = await _ocrPages(bytes, password);
+        if (ocr == null) {
+          throw const DocException(
+              'No selectable text was found — scan it with OCR PDF first.');
+        }
+        for (var p = 0; p < ocr.length; p++) {
+          final rows = <List<String>>[];
+          for (final line in ocr[p].split('\n')) {
+            final cells = line
+                .split(RegExp(r'\t|\s{2,}'))
+                .map((c) => c.trim())
+                .where((c) => c.isNotEmpty)
+                .toList();
+            if (cells.isNotEmpty) rows.add(cells);
+          }
+          if (rows.isNotEmpty) {
+            sheets[ocr.length == 1 ? 'Page 1' : 'Page ${p + 1}'] = rows;
+          }
+        }
+        if (sheets.isEmpty) {
+          throw const DocException(
+              'No selectable text was found — scan it with OCR PDF first.');
+        }
       }
       return OfficeIO.writeXlsx(sheets);
     } finally {
@@ -364,6 +422,32 @@ class OfficeConvert {
         onProgress?.call(p + 1, pdf.pages.count);
       }
       if (slides.isEmpty) throw const DocException('This PDF has no pages.');
+      // Scanned pages: fill placeholders from OCR (best effort, mobile).
+      if (!visualPages &&
+          slides.any((s) =>
+              s.points.length == 1 &&
+              s.points.first == '(No selectable text on this page)')) {
+        final ocr = await _ocrPages(bytes, password);
+        if (ocr != null) {
+          for (var i = 0; i < slides.length && i < ocr.length; i++) {
+            if (slides[i].points.length != 1 ||
+                slides[i].points.first !=
+                    '(No selectable text on this page)') {
+              continue;
+            }
+            final lines = ocr[i]
+                .split('\n')
+                .map((l) => l.trim())
+                .where((l) => l.isNotEmpty)
+                .toList();
+            if (lines.isEmpty) continue;
+            slides[i].title = lines.first.length > 90
+                ? '${lines.first.substring(0, 87)}…'
+                : lines.first;
+            slides[i].points = lines.skip(1).toList();
+          }
+        }
+      }
       return Uint8List.fromList(await deckToPptx('PDF Import', slides));
     } finally {
       pdf.dispose();

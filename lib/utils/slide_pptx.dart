@@ -345,6 +345,26 @@ String _solidRect(int id, String fillColor, int x, int y, int cx, int cy, {Strin
 ''';
 }
 
+/// Straight connector segment for native line charts (editable in PPT).
+String _connector(int id, int x1, int y1, int x2, int y2, String color) {
+  final flipH = x2 < x1 ? ' flipH="1"' : '';
+  final flipV = y2 < y1 ? ' flipV="1"' : '';
+  final ox = x2 < x1 ? x2 : x1;
+  final oy = y2 < y1 ? y2 : y1;
+  final w = (x2 - x1).abs();
+  final h = (y2 - y1).abs();
+  return '''
+<p:cxnSp>
+  <p:nvCxnSpPr><p:cNvPr id="$id" name="Line segment"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr>
+  <p:spPr>
+    <a:xfrm$flipH$flipV><a:off x="$ox" y="$oy"/><a:ext cx="$w" cy="$h"/></a:xfrm>
+    <a:prstGeom prst="straightConnector1"><a:avLst/></a:prstGeom>
+    <a:ln w="38100"><a:solidFill><a:srgbClr val="$color"/></a:solidFill></a:ln>
+  </p:spPr>
+</p:cxnSp>
+''';
+}
+
 String _imageRect(int id, int imageRId, int x, int y, int cx, int cy) {
   return '''
 <p:pic>
@@ -497,8 +517,57 @@ List<int> _buildSlide(Slide slide, int? imageId,
             buffer.write(_solidRect(spId++, 'D97757', barAreaX, y + 80000, w, rowH - 160000));
             buffer.write(_textBox(spId++, value, barAreaX + w + 200000, y, cxW - margin - barAreaX - w - 200000, rowH, fontSize: 2200, bold: true, color: "D97757"));
           }
+        } else if (type == 'donut' && items.isNotEmpty && maxV > 0) {
+          // Native editable donut: one blockArc autoshape per segment.
+          const palette = ['D97757', '4ADE80', '60A5FA', 'A78BFA', 'EAB308', 'F472B6', '2DD4BF', 'FB923C'];
+          final total = vals.fold<double>(0, (a, b) => a + b);
+          const boxX = margin;
+          const boxY = margin + 1500000;
+          const boxS = 3400000;
+          var startDeg = -90.0;
+          for (var i = 0; i < items.length; i++) {
+            if (vals[i] <= 0 || total <= 0) continue;
+            final sweep = vals[i] / total * 360;
+            final endDeg = startDeg + sweep;
+            final color = palette[i % palette.length];
+            final a1 = (startDeg * 60000).round();
+            final a2 = (endDeg * 60000).round();
+            buffer.write('''
+      <p:sp><p:nvSpPr><p:cNvPr id="${spId++}" name="Donut segment ${items[i]['label']}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="$boxX" y="$boxY"/><a:ext cx="$boxS" cy="$boxS"/></a:xfrm><a:prstGeom prst="blockArc"><a:avLst><a:gd name="adj1" fmla="val $a1"/><a:gd name="adj2" fmla="val $a2"/><a:gd name="adj3" fmla="val 28000"/></a:avLst></a:prstGeom><a:solidFill><a:srgbClr val="$color"/></a:solidFill></p:spPr></p:sp>''');
+            startDeg = endDeg;
+          }
+          var ly = boxY + 200000;
+          for (var i = 0; i < items.length; i++) {
+            final label = (items[i]['label'] ?? '').toString();
+            final value = (items[i]['value'] ?? '').toString();
+            buffer.write(_solidRect(spId++, palette[i % palette.length], boxX + boxS + 300000, ly + 60000, 300000, 300000));
+            buffer.write(_textBox(spId++, '$label: $value', boxX + boxS + 750000, ly, cxW - margin*2 - boxS - 750000, 500000, fontSize: 2400));
+            ly += 620000;
+          }
+        } else if (type == 'line' && items.isNotEmpty && maxV > 0) {
+          // Native editable line: connector segments + point dots.
+          const lineColor = 'D97757';
+          const areaX = margin;
+          final areaW = cxW - margin * 2;
+          final baseY = cyH - margin - 700000;
+          const topY = margin + 1800000;
+          final stepX = items.length == 1 ? areaW : areaW ~/ (items.length - 1);
+          final pts = <(int, int)>[
+            for (var i = 0; i < items.length; i++)
+              (
+                areaX + stepX * i,
+                (baseY - ((vals[i] / maxV) * (baseY - topY))).round(),
+              ),
+          ];
+          for (var i = 1; i < pts.length; i++) {
+            buffer.write(_connector(spId++, pts[i - 1].$1, pts[i - 1].$2, pts[i].$1, pts[i].$2, lineColor));
+          }
+          for (var i = 0; i < pts.length; i++) {
+            buffer.write(_textBox(spId++, (items[i]['label'] ?? '').toString(), pts[i].$1 - 700000, baseY + 180000, 1400000, 400000, fontSize: 2000, align: "ctr"));
+            buffer.write(_textBox(spId++, (items[i]['value'] ?? '').toString(), pts[i].$1 - 700000, pts[i].$2 - 650000, 1400000, 400000, fontSize: 2200, align: "ctr", bold: true, color: lineColor));
+          }
         } else {
-          // Donut/line or non-numeric: structured labeled list
+          // Non-numeric or unknown type: structured labeled list
           buffer.write(_textBox(spId++, '[$type chart]', margin, 1500000, cxW - margin*2, 500000, fontSize: 2000, align: "ctr", color: "8E8B85"));
           int idx = 0;
           for (final item in items) {
@@ -589,6 +658,12 @@ List<int> _buildSlide(Slide slide, int? imageId,
 
     case 'process':
       buffer.write(_textBox(spId++, slide.title, margin, margin, cxW - margin*2, 1000000, fontSize: 4400, bold: true, color: "D97757"));
+      if ((slide.diagram ?? '').trim().isNotEmpty) {
+        // Mermaid source as an editable text box (PowerPoint has no
+        // Mermaid renderer; the on-device canvas draws it properly).
+        buffer.write(_textBox(spId++, slide.diagram!, margin, margin + 1200000, cxW - margin*2, cyH - margin*2 - 1200000, fontSize: 2000));
+        break;
+      }
       final steps = slide.steps.isNotEmpty
           ? slide.steps.take(6).toList()
           : slide.points.take(6).map((p) => {'label': p, 'sub': ''}).toList();
@@ -632,10 +707,110 @@ List<int> _buildSlide(Slide slide, int? imageId,
       }
       break;
 
+    case 'team':
+      buffer.write(_textBox(spId++, slide.title, margin, margin, cxW - margin*2, 1000000, fontSize: 4400, bold: true, color: "D97757"));
+      final members = slide.steps.isNotEmpty
+          ? slide.steps.take(4).toList()
+          : slide.points.take(4).map((p) {
+              final idx = p.indexOf(':');
+              return {
+                'label': idx > 0 ? p.substring(0, idx).trim() : p.trim(),
+                'sub': idx > 0 ? p.substring(idx + 1).trim() : '',
+              };
+            }).toList();
+      if (members.isNotEmpty) {
+        final colW = (cxW - margin * (members.length + 1)) ~/ members.length;
+        for (var i = 0; i < members.length; i++) {
+          final x = margin + i * (colW + margin);
+          buffer.write(_solidRect(spId++, '3A3A46', x, margin + 1600000, colW, 2600000));
+          buffer.write(_textBox(spId++, members[i]['label'] ?? '', x + 150000, margin + 2400000, colW - 300000, 600000, fontSize: 2600, align: "ctr", bold: true));
+          buffer.write(_textBox(spId++, members[i]['sub'] ?? '', x + 150000, margin + 3100000, colW - 300000, 900000, fontSize: 2000, align: "ctr", color: "B8B2A6"));
+        }
+      }
+      break;
+
+    case 'pricing':
+      buffer.write(_textBox(spId++, slide.title, margin, margin, cxW - margin*2, 1000000, fontSize: 4400, bold: true, color: "D97757"));
+      final planCols = slide.columns.isNotEmpty
+          ? slide.columns
+          : slide.points.map((p) => [p]).toList();
+      final headings = slide.columnsHeading.isNotEmpty
+          ? slide.columnsHeading
+          : const ['Basic', 'Pro', 'Enterprise'];
+      final planCount = headings.length.clamp(1, 3);
+      if (planCols.isNotEmpty) {
+        final colW = (cxW - margin * (planCount + 1)) ~/ planCount;
+        for (var i = 0; i < planCount; i++) {
+          final x = margin + i * (colW + margin);
+          buffer.write(_textBox(spId++, headings[i], x, margin + 1400000, colW, 700000, fontSize: 3200, align: "ctr", bold: true, color: i == 1 ? "D97757" : "F2F0EA"));
+          if (i < planCols.length) {
+            buffer.write(_bulletList(spId++, planCols[i].take(6).toList(), x, margin + 2300000, colW, cyH - margin*2 - 2300000, fontSize: 2200));
+          }
+        }
+      }
+      break;
+
+    case 'faq':
+      buffer.write(_textBox(spId++, slide.title, margin, margin, cxW - margin*2, 1000000, fontSize: 4400, bold: true, color: "D97757"));
+      final faqs = slide.steps.isNotEmpty
+          ? slide.steps.take(4).toList()
+          : slide.points.take(4).map((p) {
+              final idx = p.indexOf('?');
+              return {
+                'label': idx >= 0 ? p.substring(0, idx + 1).trim() : p.trim(),
+                'sub': idx >= 0 ? p.substring(idx + 1).trim() : '',
+              };
+            }).toList();
+      var fy = margin + 1400000;
+      for (final f in faqs) {
+        buffer.write(_textBox(spId++, f['label'] ?? '', margin, fy, cxW - margin*2, 550000, fontSize: 2600, bold: true));
+        final ans = f['sub'] ?? '';
+        if (ans.isNotEmpty) {
+          buffer.write(_textBox(spId++, ans, margin, fy + 550000, cxW - margin*2, 650000, fontSize: 2200, color: "B8B2A6"));
+        }
+        fy += 1350000;
+      }
+      break;
+
+    case 'showcase':
+      if (imageId != null) {
+        buffer.write(_imageRect(spId++, 2, margin, margin, cxW - margin*2, 2600000));
+      } else if (slide.imagePrompt.isNotEmpty) {
+        buffer.write(_textBox(spId++, "Image: ${slide.imagePrompt}", margin, margin, cxW - margin*2, 2600000, fontSize: 2200, align: "ctr", color: "8E8B85"));
+      }
+      buffer.write(_textBox(spId++, slide.title, margin, margin + 2900000, cxW - margin*2, 900000, fontSize: 4400, bold: true, color: "D97757"));
+      buffer.write(_bulletList(spId++, slide.points.take(4).toList(), margin, margin + 4000000, cxW - margin*2, cyH - margin*2 - 4200000, fontSize: 2600));
+      break;
+
     default:
       // Fallback
       buffer.write(_textBox(spId++, slide.title, margin, margin, cxW - margin*2, 1000000, fontSize: 4400, bold: true, color: "D97757"));
       buffer.write(_bulletList(spId++, slide.points, margin, margin + 1200000, cxW - margin*2, cyH - margin*2 - 1200000, fontSize: 2800));
+  }
+
+  // Decorative shape widgets (picker-inserted) as native autoshapes.
+  final shapes =
+      slide.widgets.where((w) => w['type'] == 'shape').toList();
+  for (var i = 0; i < shapes.length; i++) {
+    final w = shapes[i];
+    final kind = (w['kind'] ?? 'rect').toString();
+    final geom = switch (kind) {
+      'circle' => 'ellipse',
+      'triangle' => 'triangle',
+      'diamond' => 'diamond',
+      'star' => 'star5',
+      'arrow' => 'rightArrow',
+      'hexagon' => 'hexagon',
+      _ => 'rect',
+    };
+    final hex = (w['color'] ?? '#d97757')
+        .toString()
+        .replaceAll('#', '')
+        .toUpperCase();
+    final x = margin + i * 520000;
+    final y = cyH - 980000;
+    buffer.write('''
+      <p:sp><p:nvSpPr><p:cNvPr id="${spId++}" name="Shape $kind"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="$x" y="$y"/><a:ext cx="360000" cy="360000"/></a:xfrm><a:prstGeom prst="$geom"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="$hex"/></a:solidFill></p:spPr></p:sp>''');
   }
 
   buffer.write('''

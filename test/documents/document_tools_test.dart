@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 import 'dart:ui' show Rect;
 
+import 'package:flutter/services.dart' show MissingPluginException;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:syncfusion_flutter_pdf/pdf.dart';
@@ -12,6 +14,8 @@ import 'package:cubiclm/services/documents/office_convert.dart';
 import 'package:cubiclm/services/documents/office_io.dart';
 import 'package:cubiclm/services/documents/pdf_images.dart';
 import 'package:cubiclm/services/documents/pdf_ops.dart';
+import 'package:cubiclm/views/documents/doc_catalog.dart';
+import 'package:cubiclm/views/documents/doc_tool_runner.dart';
 
 Uint8List makePdf(List<String> labels) {
   final doc = PdfDocument();
@@ -268,6 +272,12 @@ void main() {
     final res = await PdfOps.compress(pdf);
     expect(res.bytes, isNotEmpty);
     expect(res.after, greaterThan(0));
+    expect(res.after, lessThanOrEqualTo(res.before));
+
+    final small =
+        await PdfOps.compress(pdf, quality: 50, maxDpi: 100);
+    expect((await PdfOps.probe(small.bytes)).$1, 1);
+    expect(small.after, lessThanOrEqualTo(small.before));
   });
 
   test('extracting pages keeps annotations on retained pages', () async {
@@ -329,5 +339,65 @@ void main() {
 
   test('signature presence check finds no signature in a plain PDF', () async {
     expect(PdfOps.signatureCount(makePdf(['Plain'])), 0);
+  });
+
+  group('runner text options', () {
+    DocToolSpec spec(String id) =>
+        docTools.firstWhere((t) => t.id == id);
+
+    test('watermark stamps the custom text, not the summary focus', () async {
+      final opt = DocOptions()..watermarkText = 'SECRET99';
+      final out = await DocToolRunner.run(
+        spec('watermark_pdf'),
+        [DocFile(name: 'a.pdf', bytes: makePdf(['Body']))],
+        opt,
+      );
+      expect(await PdfOps.extractText(out.single.bytes), contains('SECRET99'));
+    });
+
+    test('redaction removes the requested keyword', () async {
+      final opt = DocOptions()..redactKeyword = 'Alpha';
+      try {
+        final out = await DocToolRunner.run(
+          spec('pdf_redaction'),
+          [DocFile(name: 'a.pdf', bytes: makePdf(['Alpha secret token']))],
+          opt,
+        );
+        expect(await PdfOps.extractText(out.single.bytes),
+            isNot(contains('Alpha')));
+      } catch (e) {
+        // Rasterization needs the platform PDF renderer (printing/pdfium),
+        // unavailable in unit tests — covered on-device instead.
+        final msg = e.toString();
+        if (e is MissingPluginException ||
+            msg.contains('binary messenger') ||
+            msg.contains('Printing')) {
+          markTestSkipped('Printing.raster unavailable in unit tests');
+          return;
+        }
+        rethrow;
+      }
+    });
+  });
+
+  group('legacy office sniffing', () {
+    test('a .doc that is really a DOCX zip parses', () async {
+      final bytes = OfficeIO.writeDocx([
+        const OfficeBlock(kind: BlockKind.paragraph, text: 'Sniffed fine'),
+      ]);
+      final doc = await OfficeIO.read(DocFile(name: 'old.doc', bytes: bytes));
+      expect(doc.blocks.any((b) => b.text == 'Sniffed fine'), true);
+    });
+
+    test('a true binary .doc gets a clear, actionable error', () async {
+      final ole = Uint8List.fromList(
+          [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1, 0, 0, 0, 0]);
+      expect(
+        () => OfficeIO.read(DocFile(name: 'old.doc', bytes: ole)),
+        throwsA(isA<DocException>()
+            .having((e) => e.message, 'message',
+                contains('Legacy binary'))),
+      );
+    });
   });
 }

@@ -52,9 +52,9 @@ class DocToolSpec {
 
 const pdfOnly = ['pdf'];
 const imageTypes = ['jpg', 'jpeg', 'png', 'bmp', 'tiff', 'tif', 'gif', 'webp'];
-const officeTypes = ['docx', 'rtf', 'odt'];
-const sheetTypes = ['xlsx', 'xlsm', 'ods', 'csv'];
-const slideTypes = ['pptx', 'odp'];
+const officeTypes = ['docx', 'doc', 'rtf', 'odt'];
+const sheetTypes = ['xlsx', 'xls', 'xlsm', 'ods', 'csv'];
+const slideTypes = ['pptx', 'ppt', 'odp'];
 const summaryTypes = [
   'pdf',
   'docx',
@@ -125,7 +125,7 @@ const docTools = <DocToolSpec>[
   DocToolSpec(
     id: 'word_to_pdf',
     title: 'Word to PDF',
-    description: 'Convert DOCX, RTF and ODT documents to PDF.',
+    description: 'Convert DOC, DOCX, RTF and ODT documents to PDF.',
     icon: LucideIcons.fileText,
     category: DocCategory.convert,
     extensions: officeTypes,
@@ -143,7 +143,7 @@ const docTools = <DocToolSpec>[
   DocToolSpec(
     id: 'excel_to_pdf',
     title: 'Excel to PDF',
-    description: 'Convert XLSX, ODS and CSV spreadsheets to PDF.',
+    description: 'Convert XLS, XLSX, ODS and CSV spreadsheets to PDF.',
     icon: LucideIcons.table2,
     category: DocCategory.convert,
     extensions: sheetTypes,
@@ -161,7 +161,7 @@ const docTools = <DocToolSpec>[
   DocToolSpec(
     id: 'ppt_to_pdf',
     title: 'PowerPoint to PDF',
-    description: 'Convert PPTX and ODP slideshows to PDF.',
+    description: 'Convert PPT, PPTX and ODP slideshows to PDF.',
     icon: LucideIcons.presentation,
     category: DocCategory.convert,
     extensions: slideTypes,

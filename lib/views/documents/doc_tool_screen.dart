@@ -782,8 +782,25 @@ class _DocToolScreenState extends State<DocToolScreen> {
           'OCR uses ML Kit on-device and is available on Android / iOS. Text exports keep page breaks.'));
     }
     if (id == 'compress_pdf') {
+      pages.add(_dropdown(
+        'Compression',
+        ['90', '75', '50'],
+        '${_opt.compressQuality}',
+        (v) => setState(() => _opt.compressQuality = int.parse(v!)),
+        labels: const [
+          'High quality (larger)',
+          'Balanced',
+          'Smallest file',
+        ],
+      ));
+      pages.add(_dropdown(
+        'Max image resolution',
+        ['200', '150', '100'],
+        '${_opt.compressDpi.round()}',
+        (v) => setState(() => _opt.compressDpi = double.parse(v!)),
+      ));
       pages.add(const DocHint(
-          'Streams are re-encoded at maximum compression. The smaller of the two files is kept.'));
+          'Streams are re-encoded at maximum compression and images downsampled to the chosen resolution. The smaller of the two results is kept — the file never grows.'));
     }
     if (id == 'extract_images') {
       pages.add(const DocHint(
@@ -797,6 +814,38 @@ class _DocToolScreenState extends State<DocToolScreen> {
       ));
       pages.add(const DocHint(
           'Uses your active cloud model, or the loaded on-device model. Long documents are summarized in sections.'));
+    }
+    if (id == 'watermark_pdf') {
+      pages.add(_field(
+        label: 'Watermark text',
+        controller: TextEditingController(text: _opt.watermarkText),
+        onChanged: (v) => _opt.watermarkText = v,
+      ));
+    }
+    if (id == 'pdf_redaction') {
+      pages.add(_field(
+        label: 'Keyword to redact',
+        controller: TextEditingController(text: _opt.redactKeyword),
+        onChanged: (v) => _opt.redactKeyword = v,
+      ));
+      pages.add(const DocHint(
+          'Matching pages are rasterized so the removed text cannot be recovered.'));
+    }
+    if (id == 'doc_qa') {
+      pages.add(_field(
+        label: 'Your question',
+        controller: TextEditingController(text: _opt.question),
+        onChanged: (v) => _opt.question = v,
+      ));
+      pages.add(const DocHint(
+          'Long documents are searched by section; the most relevant passages are sent to the model.'));
+    }
+    if (id == 'translate_doc') {
+      pages.add(_field(
+        label: 'Target language',
+        controller: TextEditingController(text: _opt.targetLanguage),
+        onChanged: (v) => _opt.targetLanguage = v,
+      ));
     }
     if (pages.isEmpty) {
       pages.add(const DocHint('No options needed — just run the tool.'));

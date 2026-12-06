@@ -14,6 +14,7 @@ import '../core/colors.dart';
 import '../services/inference_service.dart';
 import '../services/local_image_service.dart';
 import '../theme/design_tokens.dart';
+import '../utils/app_snackbar.dart';
 import '../utils/slide_deck.dart';
 import '../utils/slide_palette.dart';
 import '../services/app_log_service.dart';
@@ -160,12 +161,14 @@ class _SlideDeckViewState extends State<SlideDeckView> {
                         if (v == 'pdf') c.exportPdf();
                         if (v == 'html') c.exportHtml();
                         if (v == 'pptx') c.exportPptx();
+                        if (v == 'pngzip') c.exportPngZip();
                         if (v == 'preview') c.previewInBrowser();
                       },
                       itemBuilder: (_) => [
                         _exportItem('preview', 'Preview in browser'),
                         _exportItem('pptx', 'PowerPoint (.pptx)'),
                         _exportItem('pdf', 'PDF document'),
+                        _exportItem('pngzip', 'PNG slides (.zip)'),
                         _exportItem('html', 'Web slides (.html)'),
                         _exportItem('md', 'Markdown (.md)'),
                       ],
