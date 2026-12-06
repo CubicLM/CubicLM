@@ -1,9 +1,11 @@
+import 'dart:convert';
 import 'dart:io' show File;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image/image.dart' as img;
 import 'package:lucide_icons/lucide_icons.dart';
@@ -11,6 +13,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../services/documents/doc_models.dart';
 import '../../services/documents/pdf_ops.dart';
+import '../../services/hive_service.dart';
 import '../../utils/app_snackbar.dart';
 import '../../utils/export_file.dart';
 import 'doc_catalog.dart';
@@ -28,13 +31,13 @@ class PdfSignerScreen extends StatefulWidget {
 
 class _PdfSignerScreenState extends State<PdfSignerScreen> {
   DocFile? _pdf;
-  final List<Uint8List> _pages = [];
-  final List<ui.Size> _dims = [];
+  final Map<int, ({Uint8List png, ui.Size dim})> _pageCache = {};
   Uint8List? _pagePng;
   ui.Size _pageDim = ui.Size.zero;
   double _displayScale = 1;
   int _pageCount = 0;
   int _page = 0;
+  int _pageRequest = 0;
   final List<List<ui.Offset>> _strokes = [];
   List<ui.Offset>? _active;
   Uint8List? _signature;
@@ -52,6 +55,35 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
   Uint8List? _result;
 
   @override
+  void initState() {
+    super.initState();
+    _loadSavedSignature();
+  }
+
+  void _loadSavedSignature() {
+    try {
+      if (Get.isRegistered<HiveService>()) {
+        final raw = Get.find<HiveService>().getSetting<String>('saved_signature_preset');
+        if (raw != null && raw.isNotEmpty) {
+          setState(() {
+            _signature = base64Decode(raw);
+          });
+        }
+      }
+    } catch (_) {}
+  }
+
+  void _saveSignaturePreset() {
+    if (_signature == null) return;
+    try {
+      if (Get.isRegistered<HiveService>()) {
+        Get.find<HiveService>().setSetting('saved_signature_preset', base64Encode(_signature!));
+        AppSnackbar.showTop('Preset Saved', 'Signature saved for 1-tap reuse', logHistory: false);
+      }
+    } catch (_) {}
+  }
+
+  @override
   void dispose() {
     _pw.dispose();
     _pdfPw.dispose();
@@ -61,10 +93,58 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
     super.dispose();
   }
 
-  void _syncPage() {
-    if (_page < 0 || _page >= _pages.length) return;
-    _pagePng = _pages[_page];
-    _pageDim = _dims[_page];
+  Future<void> _loadPage(int index, {bool force = false}) async {
+    final pdf = _pdf;
+    if (pdf == null || index < 0 || index >= _pageCount) return;
+    final cached = _pageCache[index];
+    if (cached != null && !force) {
+      setState(() {
+        _page = index;
+        _pagePng = cached.png;
+        _pageDim = cached.dim;
+        _result = null;
+      });
+      return;
+    }
+    final request = ++_pageRequest;
+    setState(() {
+      _busy = true;
+      _error = '';
+    });
+    try {
+      final pw = _pdfPw.text.isEmpty ? null : _pdfPw.text;
+      final pngs = await PdfOps.rasterPages(
+        pdf.bytes,
+        pages: [index],
+        dpi: _signDpi,
+        password: pw,
+      );
+      final png = pngs.first;
+      final im = img.decodeImage(png);
+      if (im == null) {
+        throw const DocException('This page could not be rendered.');
+      }
+      if (!mounted || request != _pageRequest) return;
+      final dim = ui.Size(im.width.toDouble(), im.height.toDouble());
+      _pageCache[index] = (png: png, dim: dim);
+      while (_pageCache.length > 3) {
+        final evict = _pageCache.keys.firstWhere((k) => k != index);
+        _pageCache.remove(evict);
+      }
+      setState(() {
+        _page = index;
+        _pagePng = png;
+        _pageDim = dim;
+        _busy = false;
+        _result = null;
+      });
+    } catch (e) {
+      if (!mounted || request != _pageRequest) return;
+      setState(() {
+        _error = e is DocException ? e.message : e.toString();
+        _busy = false;
+      });
+    }
   }
 
   Future<void> _share(Uint8List bytes, String name) async {
@@ -97,30 +177,25 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
     });
     try {
       final pw = _pdfPw.text.isEmpty ? null : _pdfPw.text;
-      final pngs = await PdfOps.rasterPages(bytes, dpi: _signDpi, password: pw);
-      final dims = <ui.Size>[];
-      for (final png in pngs) {
-        final im = img.decodeImage(png);
-        if (im == null) {
-          throw const DocException('A page could not be rendered.');
-        }
-        dims.add(ui.Size(im.width.toDouble(), im.height.toDouble()));
+      final probed = await PdfOps.probe(bytes, password: pw);
+      if (probed.$2) {
+        throw const DocException(
+            'This PDF is password-protected. Enter its password first.');
       }
-      if (dims.isEmpty) return;
+      if (probed.$1 == 0) {
+        throw const DocException('This PDF has no pages.');
+      }
       if (!mounted) return;
       setState(() {
-        _pages
-          ..clear()
-          ..addAll(pngs);
-        _dims
-          ..clear()
-          ..addAll(dims);
-        _pageCount = pngs.length;
+        _pageCount = probed.$1;
         _page = 0;
-        _syncPage();
+        _pagePng = null;
+        _pageDim = ui.Size.zero;
+        _pageCache.clear();
         _result = null;
-        _busy = false;
+        _busy = true;
       });
+      await _loadPage(0);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -413,9 +488,22 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
             ],
           ),
           const SizedBox(height: 4),
-          DocHint(_signature == null
-              ? 'Draw above, then tap Use signature.'
-              : 'Signature captured. Now tap the page below.'),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: DocHint(_signature == null
+                    ? 'Draw above, then tap Use signature.'
+                    : 'Signature captured. Tap page below to place.'),
+              ),
+              if (_signature != null)
+                TextButton.icon(
+                  onPressed: _saveSignaturePreset,
+                  icon: const Icon(LucideIcons.save, size: 12, color: DocInk.cyan),
+                  label: Text('Save Preset', style: GoogleFonts.firaCode(fontSize: 10.5, color: DocInk.cyan)),
+                ),
+            ],
+          ),
           Row(
             children: [
               const DocHint('Width'),
@@ -484,7 +572,12 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
 
   Widget _pageCanvas() {
     final png = _pagePng;
-    if (png == null) return const DocHint('No page to display.');
+    if (png == null) {
+      return _busy
+          ? const Center(
+              child: CircularProgressIndicator(color: DocInk.green))
+          : const DocHint('No page to display.');
+    }
     return LayoutBuilder(builder: (context, cons) {
       final scale = (cons.maxWidth - 20) / _pageDim.width;
       _displayScale = scale;
@@ -509,24 +602,15 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
               IconButton(
                 icon: const Icon(LucideIcons.chevronLeft, size: 16),
                 color: DocInk.text,
-                onPressed: _page > 0
-                    ? () => setState(() {
-                          _page--;
-                          _syncPage();
-                          _result = null;
-                        })
-                    : null,
+                onPressed:
+                    _page > 0 && !_busy ? () => _loadPage(_page - 1) : null,
               ),
               DocHint('${_page + 1} / $_pageCount'),
               IconButton(
                 icon: const Icon(LucideIcons.chevronRight, size: 16),
                 color: DocInk.text,
-                onPressed: _page + 1 < _pageCount
-                    ? () => setState(() {
-                          _page++;
-                          _syncPage();
-                          _result = null;
-                        })
+                onPressed: _page + 1 < _pageCount && !_busy
+                    ? () => _loadPage(_page + 1)
                     : null,
               ),
             ],

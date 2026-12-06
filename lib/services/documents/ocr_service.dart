@@ -25,25 +25,59 @@ class OcrService {
     TextRecognitionScript script = TextRecognitionScript.latin,
     double dpi = 200,
     String? password,
+    List<int>? pageRange,
     void Function(int page, int total, String found)? onProgress,
   }) async {
-    if (!await available) {
-      throw const DocException(
-          'OCR runs on-device with ML Kit, which is available on Android and iOS. '
-          'On desktop, use the PDF to Word tool to export text, then run OCR elsewhere.');
-    }
+    final result = await recognize(
+      bytes,
+      script: script,
+      dpi: dpi,
+      password: password,
+      pageRange: pageRange,
+      onProgress: onProgress,
+    );
+    return result.pdf!;
+  }
+
+  /// Runs OCR once and returns both the recognized text and, when requested,
+  /// the searchable PDF. Set [buildPdf] to false for Word/Excel/text exports.
+  static Future<({String text, List<String> pageTexts, Uint8List? pdf})>
+      recognize(
+    Uint8List bytes, {
+    TextRecognitionScript script = TextRecognitionScript.latin,
+    double dpi = 200,
+    String? password,
+    List<int>? pageRange,
+    bool buildPdf = true,
+    void Function(int page, int total, String found)? onProgress,
+  }) async {
     var working = bytes;
     if (password != null && password.isNotEmpty) {
-      // PDFium cannot rasterize an encrypted file: work on a decrypted copy.
       working = await PdfOps.unlock(working, password: password);
     }
     final rotations = await PdfOps.pageRotations(working);
+    final isMobile = !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+
+    if (!isMobile) {
+      throw const DocException(
+          'OCR uses ML Kit, which is available on Android and iOS. '
+          'On desktop, use PDF to Word to extract existing text.');
+    }
+
     final layers = <int, List<OcrTextBox>>{};
     final pageRotations = <int, int>{};
+    final pageText = <int, String>{};
     final recognizer = TextRecognizer(script: script);
     final dir = await getTemporaryDirectory();
+    final targetPages = pageRange ?? List.generate(rotations.length, (i) => i);
+    final validPages = targetPages
+        .where((p) => p >= 0 && p < rotations.length)
+        .toList();
+
     try {
-      for (var page = 0; page < rotations.length; page++) {
+      for (var idx = 0; idx < validPages.length; idx++) {
+        final page = validPages[idx];
+
         final r = await Printing.raster(
           working,
           pages: [page],
@@ -54,8 +88,6 @@ class OcrService {
         if (im == null) continue;
         final rot = rotations[page];
         if (rot != 0) {
-          // Raster is the *displayed* page; OCR the stored orientation so
-          // text boxes line up with the page's own coordinate system.
           im = img.copyRotate(im,
               angle: rot == 270
                   ? 90
@@ -87,18 +119,30 @@ class OcrService {
         try {
           await tmp.delete();
         } catch (_) {}
-        onProgress?.call(page + 1, rotations.length, lines.length.toString());
+        onProgress?.call(idx + 1, validPages.length, lines.length.toString());
         pageRotations[page] = rot;
+        pageText[page] = lines.map((l) => l.text).join('\n');
         if (lines.isNotEmpty) layers[page] = lines;
       }
-      // One open/save cycle for the whole document instead of re-serializing
-      // the PDF once per page (quadratic on long scans).
-      return await PdfOps.writeOcrLayers(
-        working,
-        layers,
-        rotations: pageRotations,
-        dpi: dpi,
-      );
+
+      final texts = [for (final p in validPages) pageText[p] ?? ''];
+      final text = texts.join('\n\n');
+      Uint8List? pdf;
+      if (buildPdf) {
+        var result = await PdfOps.writeOcrLayers(
+          working,
+          layers,
+          rotations: pageRotations,
+          script: script.name,
+          dpi: dpi,
+        );
+        if (password != null && password.isNotEmpty) {
+          // Keep the user's protection: OCR must not silently decrypt output.
+          result = await PdfOps.protect(result, userPassword: password);
+        }
+        pdf = result;
+      }
+      return (text: text, pageTexts: texts, pdf: pdf);
     } finally {
       recognizer.close();
     }

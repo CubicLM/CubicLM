@@ -9,18 +9,17 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('CubicDocuments home lists every requested tool', (tester) async {
+    tester.view.physicalSize = const Size(1200, 3000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
     await tester.pumpWidget(const GetMaterialApp(home: CubicDocumentsView()));
-    await tester.pump();
+    await tester.pumpAndSettle();
     for (final tool in docTools) {
-      await tester.scrollUntilVisible(
-        find.text(tool.title),
-        400,
-        scrollable: find.byType(Scrollable).first,
-      );
       expect(find.text(tool.title), findsOneWidget,
           reason: '${tool.title} missing from the converter workspace');
     }
-    expect(docTools.length, 22);
+    expect(docTools.length, 35);
     expect(
         docTools.map((t) => t.id).toSet().length, docTools.length,
         reason: 'Duplicate tool ids');

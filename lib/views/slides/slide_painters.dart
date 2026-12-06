@@ -21,6 +21,9 @@ class FreeBox extends StatefulWidget {
   final void Function(double dx, double dy, double scale) onCommit;
   /// False in Present mode: boxes render statically (no drag, no handles).
   final bool enabled;
+  /// Tap (without drag) on the box — used to open the slide editor so
+  /// preview text is actually editable in free-layout mode.
+  final VoidCallback? onTap;
 
   const FreeBox({
     super.key,
@@ -33,6 +36,7 @@ class FreeBox extends StatefulWidget {
     required this.onCommit,
     this.boxH = 0,
     this.enabled = true,
+    this.onTap,
   });
 
   @override
@@ -66,6 +70,7 @@ class FreeBoxState extends State<FreeBox> {
       width: w,
       child: GestureDetector(
         behavior: HitTestBehavior.translucent,
+        onTap: widget.enabled ? widget.onTap : null,
         onPanUpdate: widget.enabled
             ? (d) {
                 setState(() {

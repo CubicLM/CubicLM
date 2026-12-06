@@ -45,6 +45,19 @@ class CloudService extends GetxService {
     return _apiKey.isNotEmpty;
   }
 
+  /// True when a model id is selected for the active provider.
+  bool get hasModel => _model.trim().isNotEmpty;
+
+  /// Key + model are both present, so a generation request can be sent.
+  bool get isReadyForGeneration => isConfigured && hasModel;
+
+  void _ensureModelSelected() {
+    if (!hasModel) {
+      throw Exception(
+          'No model selected — tap the model pill and choose a model first.');
+    }
+  }
+
   /// Send a chat completion message.
   Future<String> sendMessage({
     required List<Map<String, String>> messages,
@@ -52,8 +65,10 @@ class CloudService extends GetxService {
     double? temperature,
     int? maxTokens,
     void Function(String)? onToken,
+    bool includeTools = true,
   }) async {
     final provider = _getActiveProvider();
+    _ensureModelSelected();
 
     if (onToken != null && provider.supportsStreaming) {
       final buffer = StringBuffer();
@@ -64,6 +79,7 @@ class CloudService extends GetxService {
         imageBase64: imageBase64,
         temperature: temperature,
         maxTokens: maxTokens,
+        includeTools: includeTools,
       )) {
         buffer.write(chunk);
         onToken(chunk);
@@ -79,6 +95,7 @@ class CloudService extends GetxService {
       imageBase64: imageBase64,
       temperature: temperature,
       maxTokens: maxTokens,
+      includeTools: includeTools,
     );
     _trackUsage(messages, out);
     return out;
@@ -144,8 +161,10 @@ class CloudService extends GetxService {
     String? imageBase64,
     double? temperature,
     int? maxTokens,
+    bool includeTools = true,
   }) async* {
     final provider = _getActiveProvider();
+    _ensureModelSelected();
     final buf = StringBuffer();
     await for (final chunk in provider.streamMessage(
       messages: messages,
@@ -154,6 +173,7 @@ class CloudService extends GetxService {
       imageBase64: imageBase64,
       temperature: temperature,
       maxTokens: maxTokens,
+      includeTools: includeTools,
     )) {
       buf.write(chunk);
       yield chunk;
@@ -228,6 +248,7 @@ class CloudService extends GetxService {
       messages: messages,
       apiKey: apiKey,
       model: model,
+      includeTools: false,
     )) {
       buf.write(chunk);
       yield chunk;

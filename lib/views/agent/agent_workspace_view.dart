@@ -625,14 +625,6 @@ class _AgentWorkspaceViewState extends State<AgentWorkspaceView>
     );
   }
 
-  /// Compact project controls shown atop the chat pane on narrow screens.
-  Widget _projectBar(BuildContext context, bool isDark) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
-      child: _projectCard(context, isDark),
-    );
-  }
-
   Widget _projectCard(BuildContext context, bool isDark) {
     final ws = Get.find<AgentWorkspaceService>();
     return Obx(() {

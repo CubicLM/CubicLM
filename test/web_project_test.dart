@@ -79,6 +79,22 @@ void main() {
       expect(frameworkNeedsNode('Next.js'), isTrue);
       expect(frameworkNeedsNode('Vue 3'), isTrue);
       expect(frameworkNeedsNode('Nuxt'), isTrue);
+      expect(frameworkNeedsNode('Astro'), isTrue);
+      expect(frameworkNeedsNode('PHP'), isFalse);
+      expect(frameworkNeedsNode('Python (Flask)'), isFalse);
+    });
+
+    test('new framework briefs describe their real file shapes', () {
+      expect(webSystemPrompt(framework: 'SvelteKit').contains('+page.svelte'),
+          isTrue);
+      expect(webSystemPrompt(framework: 'Astro').contains('index.astro'),
+          isTrue);
+      expect(webSystemPrompt(framework: 'Nuxt').contains('app.vue'), isTrue);
+      expect(webSystemPrompt(framework: 'Angular').contains('app.component.ts'),
+          isTrue);
+      expect(webSystemPrompt(framework: 'PHP').contains('index.php'), isTrue);
+      expect(webSystemPrompt(framework: 'Python (Flask)').contains('Flask'),
+          isTrue);
     });
   });
 

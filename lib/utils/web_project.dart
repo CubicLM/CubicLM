@@ -245,6 +245,12 @@ const List<String> webFrameworks = [
   'React (Vite)',
   'Next.js',
   'Vue 3',
+  'SvelteKit',
+  'Astro',
+  'Nuxt',
+  'Angular',
+  'PHP',
+  'Python (Flask)',
 ];
 
 /// True when [framework] needs Node.js at preview/serve time (dev
@@ -259,6 +265,7 @@ bool frameworkNeedsNode(String framework) {
       f.contains('node') ||
       f.contains('nuxt') ||
       f.contains('svelte') ||
+      f.contains('astro') ||
       f.contains('angular');
 }
 
@@ -297,6 +304,35 @@ String _frameworkBrief(String framework) {
           'an import map {"imports":{"vue":"https://esm.sh/vue@3"}} + '
           'inline module script using Vue.createApp (no SFC, no build). '
           '(B) Vite SFC project for npm users. $esmRule $plainJsRule';
+    case 'SvelteKit':
+      return 'SvelteKit project: package.json (@sveltejs/kit, svelte, vite, '
+          'scripts dev/build/preview), svelte.config.js, vite.config.js, '
+          'src/app.html, src/routes/+page.svelte. Plain JavaScript, no '
+          'TypeScript. Previews via the Node dev-server pipeline.';
+    case 'Astro':
+      return 'Astro project: package.json (astro, scripts dev/build/preview), '
+          'astro.config.mjs, src/pages/index.astro (real markup + content). '
+          'Plain JavaScript in component scripts, no TypeScript. Previews '
+          'via the Node dev-server pipeline.';
+    case 'Nuxt':
+      return 'Nuxt 3 project: package.json (nuxt, scripts dev/build), '
+          'nuxt.config.js, app.vue, pages/index.vue. Plain JavaScript, no '
+          'TypeScript. Previews via the Node dev-server pipeline.';
+    case 'Angular':
+      return 'Angular CLI project: package.json (@angular/core + CLI, scripts '
+          'start/build), angular.json, src/main.ts, src/app/app.component.ts '
+          '(standalone component with template + styles). TypeScript is '
+          'allowed ONLY here. Previews via `npm start` (ng serve).';
+    case 'PHP':
+      return 'PHP site: index.php with embedded <style>/<script> and real PHP '
+          'logic (arrays, loops, escaping with htmlspecialchars). No Composer '
+          'required, no framework — runs on `php -S`. Static assets in '
+          'styles.css/app.js are welcome.';
+    case 'Python (Flask)':
+      return 'Flask app: app.py using Flask with render_template_string for '
+          'the HTML (include CSS/JS inline), requirements.txt containing '
+          'Flask. Every route must return complete HTML. Runs via '
+          '`python3 -m flask --app app run`.';
     case 'Single HTML':
     default:
       return 'ONE self-contained index.html: all CSS in <style>, all JS in <script>, no external files except https CDN links. Runs by opening the file. '

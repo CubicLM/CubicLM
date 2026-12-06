@@ -59,7 +59,7 @@ class _SlideDeckViewState extends State<SlideDeckView> {
   @override
   void initState() {
     super.initState();
-    AppLogService.trackScreen('Slide Maker');
+    AppLogService.trackScreen('CubicSlide Maker');
     c = Get.isRegistered<SlideDeckController>()
         ? Get.find<SlideDeckController>()
         : Get.put(SlideDeckController());
@@ -68,7 +68,7 @@ class _SlideDeckViewState extends State<SlideDeckView> {
 
   @override
   void dispose() {
-    AppLogService.untrackScreen('Slide Maker');
+    AppLogService.untrackScreen('CubicSlide Maker');
     _pageCtrl.dispose();
     _topicCtrl.dispose();
     super.dispose();
@@ -79,7 +79,7 @@ class _SlideDeckViewState extends State<SlideDeckView> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       appBar: AppBar(
-        title: Text('Slide Maker',
+        title: Text('CubicSlide Maker',
             style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
         actions: [
           Obx(() => c.hasDeck
@@ -190,7 +190,7 @@ class _SlideDeckViewState extends State<SlideDeckView> {
                   if (c.hasDeck) ...[
                     const SizedBox(height: 12),
                     _deckBar(context, isDark),
-                    if (c.generating.value)
+                    if (c.generating.value) ...[
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 8),
                         child: LinearProgressIndicator(
@@ -199,6 +199,17 @@ class _SlideDeckViewState extends State<SlideDeckView> {
                           minHeight: 2,
                         ),
                       ),
+                      Obx(() => c.genStage.value.isEmpty
+                          ? const SizedBox.shrink()
+                          : Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Text(c.genStage.value,
+                                  style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: Dt.accent)),
+                            )),
+                    ],
                     const SizedBox(height: 10),
                     _carousel(context, isDark),
                   ] else if (c.generating.value) ...[
@@ -206,10 +217,14 @@ class _SlideDeckViewState extends State<SlideDeckView> {
                     const Center(child: CircularProgressIndicator()),
                     const SizedBox(height: 12),
                     Center(
-                      child: Text('Designing your slides…',
+                      child: Obx(() => Text(
+                          c.genStage.value.isEmpty
+                              ? 'Designing your slides…'
+                              : c.genStage.value,
                           style: GoogleFonts.plusJakartaSans(
                               fontSize: 13,
-                              color: Theme.of(context).hintColor)),
+                              fontWeight: FontWeight.w600,
+                              color: Dt.accent))),
                     ),
                   ] else ...[
                     const SizedBox(height: 24),
@@ -261,6 +276,58 @@ class _SlideDeckViewState extends State<SlideDeckView> {
                           ),
                       ],
                     ),
+                    Obx(() => c.recentDecks.isEmpty
+                        ? const SizedBox.shrink()
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const SizedBox(height: 24),
+                              Text(
+                                'Recent decks',
+                                style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: Theme.of(context).hintColor),
+                              ),
+                              const SizedBox(height: 10),
+                              for (final d in c.recentDecks.take(6))
+                                Padding(
+                                  padding:
+                                      const EdgeInsets.only(bottom: 8),
+                                  child: Material(
+                                    color: isDark
+                                        ? AppColors.surface
+                                        : Dt.pillMuted.withValues(alpha: 0.5),
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: ListTile(
+                                      dense: true,
+                                      leading: const Icon(
+                                          LucideIcons.presentation,
+                                          size: 18,
+                                          color: Dt.accent),
+                                      title: Text(d.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: GoogleFonts.plusJakartaSans(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w700)),
+                                      subtitle: Text(
+                                          '${d.slideCount} slides · ${d.updatedAt.month}/${d.updatedAt.day}/${d.updatedAt.year}',
+                                          style: GoogleFonts.plusJakartaSans(
+                                              fontSize: 11)),
+                                      trailing: IconButton(
+                                        icon: const Icon(LucideIcons.trash2,
+                                            size: 16),
+                                        tooltip: 'Delete deck',
+                                        onPressed: () =>
+                                            c.deleteDeck(d.id),
+                                      ),
+                                      onTap: () => c.openDeck(d),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          )),
                   ],
                 ],
               ),

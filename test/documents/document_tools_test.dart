@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:ui' show Rect;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
@@ -20,6 +21,26 @@ Uint8List makePdf(List<String> labels) {
       label,
       PdfStandardFont(PdfFontFamily.helvetica, 18),
     );
+  }
+  return Uint8List.fromList(doc.saveSync());
+}
+
+Uint8List makeAnnotatedPdf() {
+  final doc = PdfDocument();
+  for (var i = 0; i < 2; i++) {
+    final page = doc.pages.add();
+    page.graphics.drawString(
+      'Page ${i + 1}',
+      PdfStandardFont(PdfFontFamily.helvetica, 18),
+    );
+    if (i == 0) {
+      page.annotations.add(
+        PdfRectangleAnnotation(
+          const Rect.fromLTWH(10, 10, 80, 30),
+          'Review note',
+        ),
+      );
+    }
   }
   return Uint8List.fromList(doc.saveSync());
 }
@@ -204,10 +225,109 @@ void main() {
         throwsA(isA<FormatException>()));
   });
 
+  test('regex bounded quantifiers and anchors', () {
+    final bounded = AutomataEngine.fromRegex(r'a{2,3}', {'a'});
+    expect(AutomataEngine.run(bounded, 'a').accepted, false);
+    expect(AutomataEngine.run(bounded, 'aa').accepted, true);
+    expect(AutomataEngine.run(bounded, 'aaa').accepted, true);
+    expect(AutomataEngine.run(bounded, 'aaaa').accepted, false);
+
+    final anchored = AutomataEngine.fromRegex(r'^ab$', {'a', 'b'});
+    expect(AutomataEngine.run(anchored, 'ab').accepted, true);
+    expect(AutomataEngine.run(anchored, 'ba').accepted, false);
+  });
+
   test('automaton text round trip preserves DFA kind', () {
     final dfa = Automaton.sampleDfa();
     expect(Automaton.fromText(dfa.toText()).isDfa, true);
     final nfa = Automaton.sampleNfa();
     expect(Automaton.fromText(nfa.toText()).isDfa, false);
+  });
+
+  test('Automaton DOT and TikZ export', () {
+    final dfa = Automaton.sampleDfa();
+    expect(dfa.toDot(), contains('digraph'));
+    expect(dfa.toTikz(), contains('tikzpicture'));
+  });
+
+  test('Watermark, Metadata, and SVG export', () async {
+    final pdf = makePdf(['Test Page']);
+    final watermarked = await PdfOps.watermark(pdf, text: 'CONFIDENTIAL');
+    expect(watermarked, isNotEmpty);
+
+    final metadataPdf = await PdfOps.updateMetadata(pdf, title: 'Test Title', author: 'CubicLM', subject: 'Sub', keywords: 'Key');
+    expect(metadataPdf, isNotEmpty);
+
+    final svgs = await PdfOps.pdfToSvg(pdf);
+    expect(svgs, isNotEmpty);
+    expect(String.fromCharCodes(svgs.first.bytes), contains('<svg'));
+  });
+
+  test('Advanced PDF compression', () async {
+    final pdf = makePdf(['Compression test page']);
+    final res = await PdfOps.compress(pdf);
+    expect(res.bytes, isNotEmpty);
+    expect(res.after, greaterThan(0));
+  });
+
+  test('extracting pages keeps annotations on retained pages', () async {
+    final pdf = makeAnnotatedPdf();
+    final extracted = await PdfOps.extractPages(pdf, [1]);
+    final doc = await PdfOps.open(extracted);
+    try {
+      expect(doc.pages.count, 1);
+      expect(doc.pages[0].annotations.count, 1);
+    } finally {
+      doc.dispose();
+    }
+  });
+
+  test('merge keeps annotations on the first document', () async {
+    final merged = await PdfOps.merge([
+      (bytes: makeAnnotatedPdf(), password: null),
+      (bytes: makePdf(['Appendix']), password: null),
+    ]);
+    final doc = await PdfOps.open(merged);
+    try {
+      expect(doc.pages.count, 3);
+      expect(doc.pages[0].annotations.count, 1);
+    } finally {
+      doc.dispose();
+    }
+  });
+
+  test('metadata fields round-trip', () async {
+    final pdf = await PdfOps.updateMetadata(
+      makePdf(['Meta']),
+      title: 'Quarterly Report',
+      author: 'Abir',
+      subject: 'Finance',
+      keywords: 'alpha, beta',
+    );
+    final doc = await PdfOps.open(pdf);
+    try {
+      expect(doc.documentInformation.title, 'Quarterly Report');
+      expect(doc.documentInformation.author, 'Abir');
+      expect(doc.documentInformation.subject, 'Finance');
+      expect(doc.documentInformation.keywords, 'alpha, beta');
+    } finally {
+      doc.dispose();
+    }
+  });
+
+  test('watermark honours position, angle and font size', () async {
+    final pdf = await PdfOps.watermark(
+      makePdf(['Body text']),
+      text: 'DRAFT',
+      opacity: 0.5,
+      angle: 0,
+      position: 'bottom',
+      fontSize: 20,
+    );
+    expect(await PdfOps.extractText(pdf), contains('DRAFT'));
+  });
+
+  test('signature presence check finds no signature in a plain PDF', () async {
+    expect(PdfOps.signatureCount(makePdf(['Plain'])), 0);
   });
 }

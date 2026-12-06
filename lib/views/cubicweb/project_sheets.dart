@@ -18,6 +18,7 @@ import '../../theme/design_tokens.dart';
 import '../../utils/app_snackbar.dart';
 import '../../utils/web_project.dart';
 import '../../widgets/model_switcher_sheet.dart';
+import 'framework_icons.dart';
 import 'file_cards.dart';
 
 /// Project sheets, menus, deploy/share flows for the Agent IDE.
@@ -149,6 +150,10 @@ Future<void> onProjectMenu(BuildContext context, String v,
     _c.project.value = null;
     _c.files.clear();
     _c.previewUrl.value = null;
+    _c.lastError.value = null;
+    _c.consoleError.value = null;
+    _c.buildStatus.value = null;
+    _c.transcript.clear();
     promptCtrl.clear();
   } else if (v == 'export') {
     await _c.exportZip();
@@ -917,6 +922,7 @@ void showFrameworkSheet(BuildContext context) {
                     child: Obx(() => _setupOptions(
                           options: webFrameworks,
                           selected: _c.framework.value,
+                          withIcons: true,
                           onChanged: (v) {
                             if (v != null) _c.framework.value = v;
                           },
@@ -965,6 +971,7 @@ Widget _setupOptions({
   required List<String> options,
   required String selected,
   required ValueChanged<String?> onChanged,
+  bool withIcons = false,
 }) {
   return RadioGroup<String>(
     groupValue: selected,
@@ -974,6 +981,10 @@ Widget _setupOptions({
         for (final o in options)
           RadioListTile<String>(
             dense: true,
+            secondary: withIcons && frameworkIcons[o] != null
+                ? Icon(frameworkIcons[o]!.icon,
+                    size: 18, color: frameworkIcons[o]!.color)
+                : null,
             title: Text(o,
                 style: GoogleFonts.plusJakartaSans(fontSize: 14)),
             value: o,

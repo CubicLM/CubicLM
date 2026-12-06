@@ -128,6 +128,12 @@ extension _AgentIdeCommand on _AgentIdeViewState {
     final hasImg = c.attachedImage.value != null;
     c.topic.value =
         text.isEmpty && hasImg ? 'Build from this screenshot' : text;
+    // Keep the typed prompt in the field when no model is connected, so the
+    // user can add a key and retry without retyping the idea.
+    if (!c.isModelReady) {
+      c.newProject();
+      return;
+    }
     _askCtrl.clear();
     final hasProject = c.project.value != null;
     if (hasProject) {

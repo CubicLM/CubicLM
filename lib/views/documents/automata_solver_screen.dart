@@ -160,7 +160,7 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
                         selectedColor: DocInk.green.withValues(alpha: 0.2),
                         backgroundColor: DocInk.panel,
                         side: const BorderSide(color: DocInk.border),
-                        labelStyle: GoogleFonts.firaCode(
+                        labelStyle: GoogleFonts.plusJakartaSans(
                             fontSize: 11,
                             color: _mode == e.$1 ? DocInk.green : DocInk.text),
                         onSelected: (_) => setState(() => _mode = e.$1),
@@ -188,7 +188,7 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
                         _Mode.minimize => 'Minimize',
                         _Mode.test => 'Run',
                       },
-                      style: GoogleFonts.firaCode(fontSize: 12),
+                      style: GoogleFonts.plusJakartaSans(fontSize: 12),
                     ),
                   ),
                 ),
@@ -200,7 +200,7 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
                   style: OutlinedButton.styleFrom(
                       foregroundColor: DocInk.text,
                       side: const BorderSide(color: DocInk.border),
-                      textStyle: GoogleFonts.firaCode(fontSize: 11)),
+                      textStyle: GoogleFonts.plusJakartaSans(fontSize: 11)),
                 ),
               ],
             ),
@@ -241,7 +241,7 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
                 controller: _table,
                 minLines: 6,
                 maxLines: 12,
-                style: GoogleFonts.firaCode(fontSize: 10.5, color: DocInk.text),
+                style: GoogleFonts.plusJakartaSans(fontSize: 10.5, color: DocInk.text),
                 decoration: InputDecoration(
                   filled: true,
                   fillColor: DocInk.panel,
@@ -256,21 +256,50 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
                 ),
               ),
               const SizedBox(height: 6),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    Clipboard.setData(ClipboardData(text: _result!.toText()));
-                    AppSnackbar.showTop('Copied', 'Transition table copied',
-                        logHistory: false);
-                  },
-                  icon: const Icon(LucideIcons.copy, size: 13),
-                  label: const Text('Copy table'),
-                  style: OutlinedButton.styleFrom(
-                      foregroundColor: DocInk.text,
-                      side: const BorderSide(color: DocInk.border),
-                      textStyle: GoogleFonts.firaCode(fontSize: 10.5)),
-                ),
+              Row(
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: _result!.toText()));
+                      AppSnackbar.showTop('Copied', 'Transition table copied',
+                          logHistory: false);
+                    },
+                    icon: const Icon(LucideIcons.copy, size: 13),
+                    label: const Text('Copy table'),
+                    style: OutlinedButton.styleFrom(
+                        foregroundColor: DocInk.text,
+                        side: const BorderSide(color: DocInk.border),
+                        textStyle: GoogleFonts.plusJakartaSans(fontSize: 10.5)),
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: _result!.toDot()));
+                      AppSnackbar.showTop('Copied', 'Graphviz DOT copied',
+                          logHistory: false);
+                    },
+                    icon: const Icon(LucideIcons.code, size: 13),
+                    label: const Text('Copy DOT'),
+                    style: OutlinedButton.styleFrom(
+                        foregroundColor: DocInk.text,
+                        side: const BorderSide(color: DocInk.border),
+                        textStyle: GoogleFonts.plusJakartaSans(fontSize: 10.5)),
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: _result!.toTikz()));
+                      AppSnackbar.showTop('Copied', 'LaTeX TikZ copied',
+                          logHistory: false);
+                    },
+                    icon: const Icon(LucideIcons.fileCode, size: 13),
+                    label: const Text('Copy TikZ'),
+                    style: OutlinedButton.styleFrom(
+                        foregroundColor: DocInk.text,
+                        side: const BorderSide(color: DocInk.border),
+                        textStyle: GoogleFonts.plusJakartaSans(fontSize: 10.5)),
+                  ),
+                ],
               ),
             ],
             if (_run != null) ...[
@@ -315,7 +344,7 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
 
   Widget _label(String s) => Text(
         s,
-        style: GoogleFonts.firaCode(
+        style: GoogleFonts.plusJakartaSans(
             fontSize: 10.5,
             letterSpacing: 1.2,
             color: DocInk.cyan,
@@ -342,10 +371,10 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
 
   Widget _field(String label, TextEditingController c) => TextField(
         controller: c,
-        style: GoogleFonts.firaCode(fontSize: 12.5, color: DocInk.green),
+        style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: DocInk.green),
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: GoogleFonts.firaCode(fontSize: 10.5, color: DocInk.muted),
+          labelStyle: GoogleFonts.plusJakartaSans(fontSize: 10.5, color: DocInk.muted),
           filled: true,
           fillColor: DocInk.panel,
           enabledBorder: OutlineInputBorder(

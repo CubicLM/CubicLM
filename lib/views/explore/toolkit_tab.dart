@@ -80,7 +80,7 @@ List<_ToolSpec> _toolSpecs() => [
       ),
       _ToolSpec(
         icon: LucideIcons.presentation,
-        title: 'Slide Maker',
+        title: 'CubicSlide Maker',
         description:
             'AI designs every slide from a topic — Docs / Slides / PDF views, freehand move + resize, manual photos, per-slide regen. Exports Markdown, PDF and web slides.',
         open: () => const SlideDeckView(),
@@ -96,7 +96,7 @@ List<_ToolSpec> _toolSpecs() => [
         icon: LucideIcons.smartphone,
         title: 'CubicApp Builder',
         description:
-            'Build Android apps with AI — pick a template, describe your app, export ZIP with GitHub Actions workflow. Push to GitHub for automatic APK build.',
+            'Android apps only: instant offline starters, saved projects, AI edits in chat, on-device Gradle build → install the APK right here. Console, Logcat, manifest/theme/Room/Firebase tools.',
         open: () => const CubicAppBuilderView(),
       ),
       _ToolSpec(

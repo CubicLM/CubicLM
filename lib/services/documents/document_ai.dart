@@ -9,17 +9,32 @@ import '../../services/inference_service.dart';
 class DocumentAi {
   DocumentAi._();
 
+  /// Removes common direct identifiers before any cloud request.
+  static String _prepare(String text, bool redactPii) {
+    var clean = text.trim();
+    if (!redactPii) return clean;
+    clean = clean.replaceAllMapped(
+        RegExp(r'\b[\w.+-]+@[\w-]+\.[\w.-]+\b'), (_) => '[EMAIL]');
+    clean = clean.replaceAllMapped(
+        RegExp(r'\b(?:\+?\d[\d\s().-]{7,}\d)\b'), (_) => '[PHONE]');
+    clean = clean.replaceAllMapped(
+        RegExp(r'\b(?:\d[ -]?){13,19}\b'), (_) => '[NUMBER]');
+    return clean;
+  }
+
   static Future<String> summarize(
     String text, {
     String focus = 'Give a clear, structured summary',
+    bool localOnly = false,
+    bool redactPii = false,
     void Function(String stage)? onProgress,
   }) async {
-    final clean = text.trim();
+    final clean = _prepare(text, redactPii);
     if (clean.isEmpty) {
       throw const FormatException('There is no text to summarize.');
     }
     final settings = Get.find<SettingsController>();
-    final cloud = settings.inferenceMode.value == 'cloud';
+    final cloud = !localOnly && settings.inferenceMode.value == 'cloud';
     final inference = Get.find<InferenceService>();
     if (!cloud && !inference.isModelLoaded.value) {
       throw const FormatException(
@@ -35,6 +50,7 @@ class DocumentAi {
             {'role': 'user', 'content': prompt}
           ],
           maxTokens: maxTokens,
+          includeTools: false,
         );
         final out = r.trim();
         if (out.isEmpty) {
@@ -75,6 +91,140 @@ class DocumentAi {
       'Merge them into one coherent markdown summary without repetition.\n\n'
       '${parts.asMap().entries.map((e) => '### Section ${e.key + 1}\n${e.value}').join('\n\n')}',
       maxTokens: 800,
+    );
+  }
+
+  /// Answers a question based on document content with page/section citations.
+  static Future<String> chatWithDoc(
+    String text, {
+    required String question,
+    bool localOnly = false,
+    bool redactPii = false,
+    void Function(String stage)? onProgress,
+  }) async {
+    final clean = _prepare(text, redactPii);
+    if (clean.isEmpty) {
+      throw const FormatException('There is no document text to query.');
+    }
+    final settings = Get.find<SettingsController>();
+    final cloud = !localOnly && settings.inferenceMode.value == 'cloud';
+    final inference = Get.find<InferenceService>();
+    if (!cloud && !inference.isModelLoaded.value) {
+      throw const FormatException(
+          'No model is loaded. Load a local model in Settings, or switch to cloud mode.');
+    }
+
+    onProgress?.call(cloud ? 'Querying cloud model…' : 'Querying local model…');
+    final prompt = 'Document Context:\n$clean\n\nQuestion: $question\n\nAnswer accurately using the document context above. Include section or page references if applicable.';
+
+    if (cloud) {
+      return await Get.find<CloudService>().sendMessage(
+        messages: [
+          {'role': 'user', 'content': prompt}
+        ],
+        maxTokens: 800,
+        includeTools: false,
+      );
+    }
+    return await inference.generate(
+      prompt: prompt,
+      source: 'documents',
+      systemPrompt: 'You are an expert document assistant. Answer questions truthfully and precisely based on the provided document text.',
+    );
+  }
+
+  /// Translates document text into a target language.
+  static Future<String> translateDoc(
+    String text, {
+    required String targetLanguage,
+    bool localOnly = false,
+    bool redactPii = false,
+    void Function(String stage)? onProgress,
+  }) async {
+    final clean = _prepare(text, redactPii);
+    if (clean.isEmpty) {
+      throw const FormatException('There is no document text to translate.');
+    }
+    final settings = Get.find<SettingsController>();
+    final cloud = !localOnly && settings.inferenceMode.value == 'cloud';
+    final inference = Get.find<InferenceService>();
+    if (!cloud && !inference.isModelLoaded.value) {
+      throw const FormatException(
+          'No model is loaded. Load a local model in Settings, or switch to cloud mode.');
+    }
+
+    onProgress?.call('Translating document to $targetLanguage…');
+    const chunkSize = 5000;
+    if (clean.length <= chunkSize) {
+      final prompt = 'Translate the following document into $targetLanguage. Preserve markdown formatting, headings, and structure:\n\n$clean';
+      if (cloud) {
+        return await Get.find<CloudService>().sendMessage(
+          messages: [
+            {'role': 'user', 'content': prompt}
+          ],
+          maxTokens: 1000,
+          includeTools: false,
+        );
+      }
+      return await inference.generate(
+        prompt: prompt,
+        source: 'documents',
+        systemPrompt: 'You are a professional document translator. Translate faithfully into $targetLanguage while preserving layout.',
+      );
+    }
+
+    final translatedParts = <String>[];
+    for (var i = 0; i < clean.length; i += chunkSize) {
+      final end = (i + chunkSize < clean.length) ? i + chunkSize : clean.length;
+      onProgress?.call('Translating part ${translatedParts.length + 1}…');
+      final part = clean.substring(i, end);
+      final prompt = 'Translate this section into $targetLanguage, preserving markdown format:\n\n$part';
+      final res = cloud
+          ? await Get.find<CloudService>().sendMessage(
+              messages: [{'role': 'user', 'content': prompt}],
+              maxTokens: 800,
+              includeTools: false,
+            )
+          : await inference.generate(
+              prompt: prompt,
+              source: 'documents',
+              systemPrompt: 'Translate accurately into $targetLanguage.',
+            );
+      translatedParts.add(res.trim());
+    }
+    return translatedParts.join('\n\n');
+  }
+
+  /// Extracts structured key entities (Invoices, Receipts, Contracts) into JSON/CSV.
+  static Future<String> extractEntities(
+    String text, {
+    bool localOnly = false,
+    bool redactPii = false,
+    void Function(String stage)? onProgress,
+  }) async {
+    final clean = _prepare(text, redactPii);
+    if (clean.isEmpty) {
+      throw const FormatException('There is no document text to extract entities from.');
+    }
+    final settings = Get.find<SettingsController>();
+    final cloud = !localOnly && settings.inferenceMode.value == 'cloud';
+    final inference = Get.find<InferenceService>();
+    if (!cloud && !inference.isModelLoaded.value) {
+      throw const FormatException('No model is loaded.');
+    }
+    onProgress?.call('Extracting structured entities…');
+    final prompt = 'Extract structured key entities (e.g., Invoice Number, Total Amount, Due Date, Vendor, Parties) from the following document text into a clean JSON format:\n\n$clean';
+    if (cloud) {
+      return await Get.find<CloudService>().sendMessage(
+        messages: [{'role': 'user', 'content': prompt}],
+        maxTokens: 800,
+        includeTools: false,
+      );
+    }
+    return await inference.generate(
+      prompt: prompt,
+      source: 'documents',
+      systemPrompt: 'You extract structured entity data from documents into valid JSON.',
     );
   }
 }

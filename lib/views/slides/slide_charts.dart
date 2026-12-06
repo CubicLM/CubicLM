@@ -324,8 +324,12 @@ List<Widget> layoutBodyWidgets(Slide s, bool showImage,
         ),
       ));
     }
-  } else if (s.layout == 'timeline' && s.points.isNotEmpty) {
-    for (var i = 0; i < s.points.length; i++) {
+  } else if ((s.layout == 'timeline' || s.layout == 'process') &&
+      (s.steps.isNotEmpty || s.points.isNotEmpty)) {
+    final entries = s.steps.isNotEmpty
+        ? [for (final st in s.steps) {'label': st['label'] ?? '', 'sub': st['sub'] ?? ''}]
+        : [for (final p in s.points) {'label': '', 'sub': p}];
+    for (var i = 0; i < entries.length; i++) {
       widgets.add(Padding(
         padding: const EdgeInsets.only(bottom: 6),
         child: Row(
@@ -347,7 +351,10 @@ List<Widget> layoutBodyWidgets(Slide s, bool showImage,
                       fontWeight: FontWeight.w800)),
             ),
             Expanded(
-                child: Text(s.points[i],
+                child: Text(
+                    (entries[i]['label'] ?? '').isNotEmpty
+                        ? '${entries[i]['label']} — ${entries[i]['sub']}'
+                        : entries[i]['sub'] ?? '',
                     style: GoogleFonts.plusJakartaSans(
                         fontSize: fontSize - 1,
                         height: 1.4,

@@ -8,46 +8,139 @@
 part of 'slide_deck_controller.dart';
 
 extension SlideDeckControllerEdit on SlideDeckController {
-  /// Transform a slide's layout while intelligently adapting content.
+  /// Carries the previous card's resolved imagery (bytes/url/credit/source)
+  /// onto a regenerated card and re-runs the single-card design pass, so a
+  /// text rewrite never throws away a good photo or breaks its budget.
+  Slide _preserveImageMeta(Slide next, Slide previous) {
+    next.layout = previous.layout;
+    if (next.imageBytes == null || next.imageBytes!.isEmpty) {
+      next.imageBytes = previous.imageBytes;
+    }
+    if (next.imageUrl == null || next.imageUrl!.isEmpty) {
+      next.imageUrl = previous.imageUrl;
+    }
+    next.imageCredit ??= previous.imageCredit;
+    if (next.imageSource == 'none') next.imageSource = previous.imageSource;
+    if (next.imagePrompt.trim().isEmpty) {
+      next.imagePrompt = previous.imagePrompt;
+    }
+    SlideDesignPass.normalizeStructure(next);
+    SlideDesignPass.enforceBudgets(next);
+    SlideDesignPass.fillIcons(next);
+    return next;
+  }
+
+  /// Transform a slide's layout while intelligently adapting content
+  /// (Gamma's "Try new layout"): the target layout is locked by the card
+  /// prompt, facts stay, and the current image/credit survive the swap.
   Future<void> transformLayout(int index, String targetLayout) async {
     if (generating.value || index < 0 || index >= slides.length) return;
     generating.value = true;
     regenIndex.value = index;
     try {
       final s = slides[index];
+      final layout = Slide.normLayout(targetLayout);
       final raw = await _ask(
-        prompt: 'Transform this slide into a "$targetLayout" layout.\n'
-            'Current slide content: ${jsonEncode(s.toMap())}\n'
-            'Adapt the content structure (e.g. merge points for cards, or suggest images for a gallery).',
-        system: 'Output only the transformed slide in the ```slides block.',
+        prompt: 'Transform this card into layout "$layout".\n'
+            'Current card JSON:\n${jsonEncode(s.toMap())}\n\n'
+            'Re-express the SAME facts in the "$layout" schema — merge, split '
+            'or re-label fields as that layout needs, but invent no new data.',
+        system: cardSystemPrompt(
+            layout: layout,
+            style: style.value,
+            visualStyle: visualStyle.value, amount: textAmount.value,
+            audience: audience.value),
       );
       final parsed = parseSlides(raw);
       if (parsed.isNotEmpty) {
-        slides[index] = parsed.first;
+        final next = parsed.first;
+        next.layout = layout;
+        next.imageBytes = s.imageBytes;
+        next.imageUrl = s.imageUrl;
+        next.imageCredit = s.imageCredit;
+        next.imageSource = s.imageSource;
+        if (next.imagePrompt.trim().isEmpty) {
+          next.imagePrompt = s.imagePrompt;
+        }
+        SlideDesignPass.normalizeStructure(next);
+        SlideDesignPass.enforceBudgets(next);
+        SlideDesignPass.fillIcons(next);
+        slides[index] = next;
+      } else {
+        lastError.value = 'Layout transform returned nothing usable.';
       }
     } catch (e) {
       _log('Layout transformation failed', e);
+      lastError.value = '$e';
     } finally {
       generating.value = false;
       regenIndex.value = -1;
     }
   }
 
-  /// Automated audit of the deck for quality, flow, and clarity.
+  /// Gamma-style QA loop: deterministic checks first (budgets, density,
+  /// layout repetition — code, not vibes), then ONE targeted AI pass that
+  /// returns structured fixes only, applied via
+  /// [SlideDesignPass.applyAuditFixes]. The critique must name a fix or it
+  /// does not count.
   Future<void> auditDeck() async {
     if (generating.value || slides.isEmpty) return;
     generating.value = true;
     try {
-      final contentSummary = slides.map((s) => '${s.title}: ${s.points.join("; ")}').join('\n');
-      final result = await _ask(
-        prompt: 'Audit this presentation for logical flow, impact, and information density:\n\n$contentSummary',
-        system: 'Provide a professional critique. Highlight any gaps or slides that are too dense.',
+      final issues = SlideDesignPass.audit(slides.toList(), amount: textAmount.value);
+      final summary = slides
+          .asMap()
+          .entries
+          .map((e) =>
+              '${e.key + 1}. [${e.value.layout}] ${e.value.title} — ${e.value.points.length} points: ${e.value.points.join('; ')}')
+          .join('\n');
+      final raw = await _ask(
+        prompt: 'Audit this presentation.\n\n'
+            'Deterministic issues already found:\n${issues.isEmpty ? '(none)' : issues.map((i) => '- $i').join('\n')}\n\n'
+            'Deck:\n$summary\n\n'
+            'Return ONLY a JSON array of safe mechanical fixes, e.g. '
+            '[{"index":2,"action":"trim","value":""},{"index":3,"action":"layout","value":"icongrid"},{"index":4,"action":"shorten_title","value":"Short Title"}]. '
+            'action is trim | layout | shorten_title. index is 1-based. Empty array if nothing to fix. No prose.',
+        system:
+            'You are a strict presentation QA editor. Output ONLY the JSON array of fixes inside one ```slides fence.',
       );
-      AppSnackbar.showTop('AI Audit Result', result, logHistory: true);
+      final fixes = _parseFixList(raw);
+      final applied = SlideDesignPass.applyAuditFixes(slides, fixes);
+      slides.refresh();
+      final remaining = SlideDesignPass.audit(slides.toList(), amount: textAmount.value).length;
+      AppSnackbar.showTop(
+        'AI Audit complete',
+        '${issues.length} issue(s) found • $applied fix(es) applied'
+        '${remaining > 0 ? ' • $remaining note(s) left' : ' • deck clean'}.',
+        type: applied > 0 ? 'success' : 'general',
+      );
     } catch (e) {
       _log('Audit failed', e);
+      final issues = SlideDesignPass.audit(slides.toList(), amount: textAmount.value);
+      AppSnackbar.showTop(
+        'Audit notes',
+        issues.isEmpty
+            ? 'Deterministic checks passed; AI pass unavailable ($e).'
+            : issues.take(3).join('\n'),
+      );
     } finally {
       generating.value = false;
+    }
+  }
+
+  /// Extracts the fixes JSON array from a model reply (fence-aware, loose).
+  List<dynamic> _parseFixList(String raw) {
+    var text = raw.replaceAll(RegExp(r'<think>[\s\S]*?</think>'), '');
+    final fence = RegExp(r'```(\w*)\n([\s\S]*?)```').firstMatch(text);
+    if (fence != null) text = fence.group(2) ?? text;
+    final start = text.indexOf('[');
+    final end = text.lastIndexOf(']');
+    if (start < 0 || end <= start) return const [];
+    try {
+      final decoded = jsonDecode(text.substring(start, end + 1));
+      return decoded is List ? decoded : const [];
+    } catch (_) {
+      return const [];
     }
   }
 
@@ -89,20 +182,21 @@ extension SlideDeckControllerEdit on SlideDeckController {
     }
   }
 
-  /// Automated design polish: contrast check, icon consistency, etc.
+  /// One-click design polish: the deterministic design pass (budgets,
+  /// variant rhythm, icon fills, structure normalization) + an audit
+  /// verdict — no AI call, instant and predictable.
   void polishDesign() {
     if (slides.isEmpty) return;
-    // Enforce icon consistency if some slides have them
-    final hasIcons = slides.any((s) => s.icons != null && s.icons!.isNotEmpty);
-    if (hasIcons) {
-      for (final s in slides) {
-        if (s.icons == null || s.icons!.isEmpty) {
-          s.icons = List.filled(s.points.length, 'chevron-right');
-        }
-      }
-    }
+    SlideDesignPass.applyDeck(slides, keepVariant: true, amount: textAmount.value);
     slides.refresh();
-    AppSnackbar.showTop('Design Polished', 'Consistent icons applied across the deck.');
+    final issues = SlideDesignPass.audit(slides.toList(), amount: textAmount.value);
+    AppSnackbar.showTop(
+      'Design polished',
+      issues.isEmpty
+          ? 'Deck is clean — budgets, icons and layout rhythm applied.'
+          : '${issues.length} quality note(s) remain. Run AI Audit to auto-fix.',
+      type: issues.isEmpty ? 'success' : 'general',
+    );
   }
 
   /// Pull live data (Weather, Stocks) and inject into the deck.
@@ -155,7 +249,7 @@ extension SlideDeckControllerEdit on SlideDeckController {
         system: slideSystemPrompt(
             count: targetCount,
             style: style.value,
-            visualStyle: visualStyle.value,
+            visualStyle: visualStyle.value, amount: textAmount.value,
             audience: audience.value),
       );
       final parsed = parseSlides(raw);
@@ -187,25 +281,35 @@ extension SlideDeckControllerEdit on SlideDeckController {
     slides.insert(1, tocSlide);
   }
 
-  /// Find high-quality stock images using web search.
+  /// Find a real, licensed stock photo for this card (Openverse via
+  /// [StockImageService]): downloads + normalizes the bytes and keeps the
+  /// CC attribution with the slide so exports stay honest.
   Future<void> findStockImage(int index) async {
     if (index < 0 || index >= slides.length || generating.value) return;
     final s = slides[index];
-    final q = s.imagePrompt.isNotEmpty ? s.imagePrompt : '${topic.value}: ${s.title}';
-    
+    final q = s.imagePrompt.trim().isNotEmpty
+        ? s.imagePrompt.trim()
+        : '${topic.value.trim()}: ${s.title}'.trim();
+    if (q.isEmpty) {
+      AppSnackbar.showTop('No image prompt', 'Write an image prompt first.');
+      return;
+    }
     stockImageBusyIndex.value = index;
     try {
-      // We'll use WebFetchService to "search" for image URLs.
-      // Since we don't have a direct Image Search API, we'll try to find images in related pages
-      // or use a placeholder service like Unsplash Source if available.
-      // For a "Pro" feel, we'll suggest using Unsplash Source URLs based on keywords.
-      final keywords = q.split(' ').take(3).join(',');
-      final url = 'https://images.unsplash.com/photo-1542281286-9e0a16bb7366?auto=format&fit=crop&q=80&w=1000&q=$keywords';
-      // In a real scenario, we might scrape a search engine result.
-      s.imageUrl = url;
-      slides.refresh();
+      final photo = await _stock.find(q);
+      if (photo != null) {
+        s.imageBytes = photo.bytes;
+        s.imageCredit = photo.credit;
+        s.imageSource = 'stock';
+        s.imageUrl = null;
+        slides.refresh();
+      } else {
+        AppSnackbar.showTop(
+            'No stock photo found', 'Try a simpler image prompt.');
+      }
     } catch (e) {
       _log('Stock image find failed', e);
+      AppSnackbar.showTop('Stock lookup failed', '$e');
     } finally {
       stockImageBusyIndex.value = -1;
     }
@@ -223,35 +327,31 @@ extension SlideDeckControllerEdit on SlideDeckController {
     regenIndex.value = index;
     lastError.value = null;
     try {
+      final currentSlide = slides[index];
       final raw = await _ask(
         prompt: slideRegenPrompt(
           topic: topic.value.trim(),
           index: index + 1,
-          current: slides[index],
+          current: currentSlide,
           prevTitle: index > 0 ? slides[index - 1].title : null,
           nextTitle: index < slides.length - 1 ? slides[index + 1].title : null,
         ),
-        system: slideSystemPrompt(
-            count: slides.length,
+        // Locked-layout card prompt: small payload, layout cannot drift.
+        system: cardSystemPrompt(
+            layout: currentSlide.layout,
             style: style.value,
-            visualStyle: visualStyle.value,
+            visualStyle: visualStyle.value, amount: textAmount.value,
             audience: audience.value),
         onProgress: (fullText) {
           final parsed = parseSlides(fullText);
           if (parsed.isNotEmpty) {
-            final keepImages = slides[index].imageBytes;
-            final next = parsed.first;
-            next.imageBytes = keepImages;
-            slides[index] = next;
+            slides[index] = _preserveImageMeta(parsed.first, currentSlide);
           }
         },
       );
       final parsed = parseSlides(raw);
       if (parsed.isNotEmpty) {
-        final keepImages = slides[index].imageBytes;
-        final next = parsed.first;
-        next.imageBytes = keepImages;
-        slides[index] = next;
+        slides[index] = _preserveImageMeta(parsed.first, currentSlide);
       }
     } catch (e) {
       lastError.value = '$e';
@@ -274,37 +374,27 @@ extension SlideDeckControllerEdit on SlideDeckController {
     regenIndex.value = index;
     lastError.value = null;
     try {
+      final currentSlide = slides[index];
       final raw = await _ask(
-        prompt: 'Rewrite slide ${index + 1} of the "$topic" deck based on this instruction:\n'
+        prompt: 'Rewrite card ${index + 1} of the "$topic" deck based on this instruction:\n'
             '"${instruction.trim()}"\n\n'
-            'Keep the same JSON schema inside one ```slides fence.\n'
-            'Current slide:\n'
-            'Title: ${slides[index].title}\n'
-            'Layout: ${slides[index].layout}\n'
-            'Points: ${slides[index].points.join("; ")}\n'
-            'Image: ${slides[index].imagePrompt}\n'
-            'Notes: ${slides[index].notes}',
-        system: slideSystemPrompt(
-            count: slides.length,
+            'Current card JSON:\n${jsonEncode(currentSlide.toMap())}\n\n'
+            'Apply the instruction, keep the same layout and facts unless the instruction says otherwise.',
+        system: cardSystemPrompt(
+            layout: currentSlide.layout,
             style: style.value,
-            visualStyle: visualStyle.value,
+            visualStyle: visualStyle.value, amount: textAmount.value,
             audience: audience.value),
         onProgress: (fullText) {
           final parsed = parseSlides(fullText);
           if (parsed.isNotEmpty) {
-            final keepImages = slides[index].imageBytes;
-            final next = parsed.first;
-            next.imageBytes = keepImages;
-            slides[index] = next;
+            slides[index] = _preserveImageMeta(parsed.first, currentSlide);
           }
         },
       );
       final parsed = parseSlides(raw);
       if (parsed.isNotEmpty) {
-        final keepImages = slides[index].imageBytes;
-        final next = parsed.first;
-        next.imageBytes = keepImages;
-        slides[index] = next;
+        slides[index] = _preserveImageMeta(parsed.first, currentSlide);
       }
     } catch (e) {
       lastError.value = '$e';
@@ -339,7 +429,7 @@ extension SlideDeckControllerEdit on SlideDeckController {
         system: slideSystemPrompt(
             count: slides.length,
             style: newStyle,
-            visualStyle: visualStyle.value,
+            visualStyle: visualStyle.value, amount: textAmount.value,
             audience: audience.value),
         onProgress: (fullText) {
           final parsed = parseSlides(fullText);
@@ -359,6 +449,7 @@ extension SlideDeckControllerEdit on SlideDeckController {
           parsed[i].imageBytes = slides[i].imageBytes;
         }
         slides.assignAll(parsed);
+        SlideDesignPass.applyDeck(slides, keepVariant: true, amount: textAmount.value);
       } else {
         lastError.value =
             'Restyle returned ${parsed.length} slides (expected ${slides.length}). Keeping original.';
@@ -393,16 +484,52 @@ extension SlideDeckControllerEdit on SlideDeckController {
         .where((e) => e.isNotEmpty)
         .toList();
     s.points = pts;
-    if (layout == 'comparison') {
-      final mid = pts.length ~/ 2;
-      s.columns = [pts.sublist(0, mid), pts.sublist(mid)];
+    s.layout = Slide.normLayout(layout);
+    // Structured layouts render from their own fields — parse the same
+    // lines the editor showed back into those fields, or edits would
+    // silently do nothing on stats/steps/table slides.
+    (String, String) splitKV(String line) {
+      final idx = line.indexOf(':');
+      return idx > 0
+          ? (line.substring(0, idx).trim(), line.substring(idx + 1).trim())
+          : (line.trim(), '');
+    }
+
+    switch (s.layout) {
+      case 'stats':
+      case 'bignumber':
+        s.stats = [
+          for (final l in pts)
+            if (l.contains(':'))
+              {'value': splitKV(l).$1, 'label': splitKV(l).$2}
+            else
+              {'value': l, 'label': ''},
+        ];
+        break;
+      case 'timeline':
+      case 'process':
+        s.steps = [
+          for (final l in pts) {'label': splitKV(l).$1, 'sub': splitKV(l).$2},
+        ];
+        break;
+      case 'table':
+        s.tableData = [
+          for (final l in pts) l.split(',').map((c) => c.trim()).toList(),
+        ];
+        break;
+      case 'comparison':
+        final mid = pts.length ~/ 2;
+        s.columns = [pts.sublist(0, mid), pts.sublist(mid)];
+        break;
     }
     if (layout == 'chart' && chartData != null) {
       s.chartData = chartData;
     }
     s.imagePrompt = imagePrompt.trim();
     s.notes = notes.trim();
-    s.layout = layout;
+    SlideDesignPass.normalizeStructure(s);
+    SlideDesignPass.enforceBudgets(s, textAmount.value);
+    SlideDesignPass.fillIcons(s);
     slides.refresh();
   }
 
@@ -441,24 +568,49 @@ extension SlideDeckControllerEdit on SlideDeckController {
     outline.clear();
     showingOutline.value = false;
     lastError.value = null;
+    _deckId = null;
+    _deckBody = 'outline';
+  }
+
+  /// Reopens a saved deck (recent list): copies slides so later edits never
+  /// mutate the stored snapshot until the autosave writes them back.
+  void openDeck(SavedSlideDeck d) {
+    _deckId = d.id;
+    _deckBody = d.body;
+    topic.value = d.name;
+    if (SlideDeckController.aspectOptions.contains(d.aspectName)) {
+      aspectName.value = d.aspectName;
+    }
+    theme.value = d.theme;
+    final copies = <Slide>[];
+    for (final s in d.slides) {
+      final c = Slide.fromMap(s.toMap());
+      c.imageBytes = s.imageBytes;
+      c.imageUrl = s.imageUrl;
+      c.imageCredit = s.imageCredit;
+      c.imageSource = s.imageSource;
+      copies.add(c);
+    }
+    slides.assignAll(copies);
+    outline.clear();
+    showingOutline.value = false;
+    lastError.value = null;
+  }
+
+  /// Deletes a saved deck; deleting the open one also clears the canvas.
+  Future<void> deleteDeck(String id) async {
+    await _deckStore.delete(id);
+    recentDecks.removeWhere((e) => e.id == id);
+    if (_deckId == id) clearDeck();
   }
 
   /// One-click theme switch: instant, no AI call, content untouched.
   /// Brand-kit logo survives the swap. Unknown names fall back to default.
+  /// copyWith carries the preset's design tokens (card/background/decor
+  /// styles, heading case, radius) — rebuilding by hand used to drop them.
   void applyThemePreset(String name) {
     final preset = SlideThemePresets.byName(name);
-    final logo = theme.value.logoBytes;
-    theme.value = SlideDeckTheme(
-      name: preset.name,
-      primaryColor: preset.primaryColor,
-      secondaryColor: preset.secondaryColor,
-      backgroundColor: preset.backgroundColor,
-      textColor: preset.textColor,
-      accentColor: preset.accentColor,
-      fontHeading: preset.fontHeading,
-      fontBody: preset.fontBody,
-      logoBytes: logo,
-    );
+    theme.value = preset.copyWith(logoBytes: theme.value.logoBytes);
   }
 
   Future<void> changeSlideLayout(int index, String newLayout) async {
@@ -488,6 +640,7 @@ extension SlideDeckControllerEdit on SlideDeckController {
         maxTokens:
             settings.autoTuneParams.value ? null : settings.maxTokens.value,
         imageBase64: imgBase64,
+        includeTools: false,
       )) {
         buf.write(chunk);
         onProgress?.call(buf.toString());

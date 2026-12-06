@@ -53,6 +53,53 @@ class Automaton {
     return sb.toString();
   }
 
+  /// Generates Graphviz DOT format representation.
+  String toDot() {
+    final sb = StringBuffer()
+      ..writeln('digraph finite_state_machine {')
+      ..writeln('  rankdir=LR;')
+      ..writeln('  size="8,5";')
+      ..writeln('  node [shape = point]; __start;')
+      ..writeln('  node [shape = doublecircle]; ${accepting.join(' ')};')
+      ..writeln('  node [shape = circle];');
+    sb.writeln('  __start -> $start;');
+    for (final from in transitions.keys) {
+      final row = transitions[from]!;
+      for (final sym in row.keys) {
+        final label = sym == '\u0000' ? 'ε' : sym;
+        for (final to in row[sym]!) {
+          sb.writeln('  $from -> $to [label = "$label"];');
+        }
+      }
+    }
+    sb.writeln('}');
+    return sb.toString();
+  }
+
+  /// Generates LaTeX TikZ / Automata package representation.
+  String toTikz() {
+    final sb = StringBuffer()
+      ..writeln(r'\begin{tikzpicture}[shorten >=1pt, node distance=2cm, on grid, auto]')
+      ..writeln('  \\node[state, initial${accepting.contains(start) ? ', accepting' : ''}] (s_$start) {\$$start\$};');
+    for (final s in states.where((st) => st != start)) {
+      final acceptStr = accepting.contains(s) ? ', accepting' : '';
+      sb.writeln('  \\node[state$acceptStr] (s_$s) [right of=s_$start] {\$$s\$};');
+    }
+    sb.writeln(r'  \path[->, thick]');
+    for (final from in transitions.keys) {
+      final row = transitions[from]!;
+      for (final sym in row.keys) {
+        final label = sym == '\u0000' ? r'\varepsilon' : sym;
+        for (final to in row[sym]!) {
+          sb.writeln('    (s_$from) edge [above] node {\$$label\$} (s_$to)');
+        }
+      }
+    }
+    sb.writeln(';');
+    sb.writeln(r'\end{tikzpicture}');
+    return sb.toString();
+  }
+
   /// Parses the exact format emitted by [toText]. Commas separate symbols
   /// inside list fields; a line `q0,0 -> q1 q2` adds two transitions.
   static Automaton fromText(String text, {bool forceDfa = false}) {

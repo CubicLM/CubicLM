@@ -7,12 +7,77 @@
 part of 'agent_controller.dart';
 
 extension AgentControllerGeneration on AgentController {
+  /// Instant starter project from a built-in template. This is real,
+  /// offline-capable HTML/CSS/JS — no AI call required — so CubicWeb Builder
+  /// is usable (and previewable) before a model is connected.
+  Future<void> startFromTemplate(WebStarterTemplate template) async {
+    if (generating.value || fixing.value) return;
+    generating.value = true;
+    _cancelled = false;
+    lastError.value = null;
+    consoleError.value = null;
+    pendingPlan.value = null;
+    pendingChanges.clear();
+    reviewingChanges.value = false;
+    previewIssues.clear();
+    _autoRounds = 0;
+    currentTraceId = newTraceId();
+    transcript.clear();
+    buildStatus.value = 'Creating ${template.name}…';
+    _say('user', 'Start from template: ${template.name}');
+    _say('activity', '');
+    _beginSteps();
+    step('thinking', 'Creating ${template.name} project…');
+    try {
+      final p = await _ws.createProject(template.name, 'Single HTML');
+      project.value = p;
+      framework.value = 'Single HTML';
+      topic.value = template.prompt;
+      final templateFiles = template.buildFiles(p.name);
+      final err = await _ws.importFiles(p.id, templateFiles);
+      if (err != null) {
+        throw Exception('Could not write template files — $err');
+      }
+      await refreshFiles();
+      await _serve();
+      _touch();
+      step('done', '${templateFiles.length} files ready — live preview.');
+      _snapshotActivity();
+      _say(
+          'assistant',
+          'Your ${template.name} starter is ready and live in the preview. '
+          'Ask me to change the copy, colors, sections or add new pages.');
+      term('✓ template ready — ${templateFiles.length} files');
+      Future.delayed(
+          const Duration(seconds: 1), () => captureCheckpointThumbnail());
+      AppSnackbar.showTop(
+        'Template ready',
+        '${template.name} is live — start editing or ask AI for changes.',
+        logHistory: false,
+      );
+    } catch (e) {
+      lastError.value = '$e';
+      term('✗ template failed: $e');
+      step('error', 'Template setup failed.');
+      _log('Template project failed', e);
+    } finally {
+      generating.value = false;
+      buildStatus.value = null;
+      _cancelled = false;
+    }
+  }
+
   /// Follow-up change ("make navbar blue"): model returns ONLY
   /// changed/new files, merged over the workspace.
   Future<void> modifyProject() async {
     final p = project.value;
     final t = topic.value.trim();
     if (p == null || t.isEmpty || generating.value || fixing.value) return;
+    if (!_hasUsableModel()) {
+      lastError.value = _noModelMessage;
+      AppSnackbar.showTop('Model needed', _noModelMessage, logHistory: false);
+      return;
+    }
     generating.value = true;
     _cancelled = false;
     lastError.value = null;
@@ -131,6 +196,11 @@ extension AgentControllerGeneration on AgentController {
   Future<void> generatePlan() async {
     final t = topic.value.trim();
     if (t.isEmpty || generating.value) return;
+    if (!_hasUsableModel()) {
+      lastError.value = _noModelMessage;
+      AppSnackbar.showTop('Model needed', _noModelMessage, logHistory: false);
+      return;
+    }
     generating.value = true;
     _cancelled = false;
     lastError.value = null;
@@ -189,6 +259,11 @@ extension AgentControllerGeneration on AgentController {
     final plan = pendingPlan.value;
     final t = topic.value.trim();
     if (plan == null || t.isEmpty || generating.value) return;
+    if (!_hasUsableModel()) {
+      lastError.value = _noModelMessage;
+      AppSnackbar.showTop('Model needed', _noModelMessage, logHistory: false);
+      return;
+    }
     pendingPlan.value = null; // consume the plan
     generating.value = true;
     _cancelled = false;
@@ -255,6 +330,12 @@ extension AgentControllerGeneration on AgentController {
       step('error', 'Build from plan failed.');
       _snapshotActivity();
       _log('Build from plan failed', e);
+      final p = project.value;
+      if (p != null && files.isEmpty) {
+        try {
+          await deleteProject(p.id);
+        } catch (_) {}
+      }
     } finally {
       generating.value = false;
       buildStatus.value = null;
@@ -270,8 +351,8 @@ extension AgentControllerGeneration on AgentController {
   }
 
   String _extractPlan(String raw) {
-    final planFence = RegExp(r'```plan\n([\s\S]*?)```');
-    final m = planFence.firstMatch(raw);
+    final planuence = RegExp(r'```plan\n([\s\S]*?)```');
+    final m = planuence.firstMatch(raw);
     if (m != null) return m.group(1)!.trim();
     // Fallback: return everything after "PLAN:" or the full response
     final planIdx = raw.indexOf('PLAN:');
@@ -356,6 +437,11 @@ extension AgentControllerGeneration on AgentController {
     final p = project.value;
     final err = consoleError.value;
     if (p == null || err == null || err.isEmpty || fixing.value) return;
+    if (!_hasUsableModel()) {
+      lastError.value = _noModelMessage;
+      AppSnackbar.showTop('Model needed', _noModelMessage, logHistory: false);
+      return;
+    }
     // No-loop guard (§5): environment failures must not trigger rewrites.
     if (!_shouldRewriteForError(err)) return;
     fixing.value = true;
@@ -442,6 +528,11 @@ extension AgentControllerGeneration on AgentController {
   Future<void> runAutoTest() async {
     final p = project.value;
     if (p == null || generating.value || fixing.value) return;
+    if (!_hasUsableModel()) {
+      lastError.value = _noModelMessage;
+      AppSnackbar.showTop('Model needed', _noModelMessage, logHistory: false);
+      return;
+    }
     generating.value = true;
     _cancelled = false;
     lastError.value = null;

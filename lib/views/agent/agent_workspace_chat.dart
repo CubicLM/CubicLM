@@ -8,10 +8,10 @@ part of 'agent_workspace_view.dart';
 
 extension _AgentWorkspaceChat on _AgentWorkspaceViewState {
   Widget _chatPane(BuildContext context, bool isDark) {
+    final showHeaderCard = !isWide || splitActive;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!isWide || splitActive) _projectBar(context, isDark),
         Expanded(
           child: Obx(() {
             // Touch an always-present observable first: the todos getter
@@ -20,15 +20,23 @@ extension _AgentWorkspaceChat on _AgentWorkspaceViewState {
             // GetX's "improper use" error (seen on first launch).
             controller.events.length;
             final todos = controller.todos;
+            final headerCount = showHeaderCard ? 1 : 0;
             return ListView.builder(
               controller: _chatScroll,
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
-              itemCount: todos.length + controller.events.length + 1,
+              itemCount: headerCount + todos.length + controller.events.length + 1,
               itemBuilder: (context, i) {
-                if (i < todos.length) {
-                  return _todoRow(context, todos[i], i, isDark);
+                if (showHeaderCard && i == 0) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: _projectCard(context, isDark),
+                  );
                 }
-                final idx = i - todos.length;
+                final listIdx = i - headerCount;
+                if (listIdx < todos.length) {
+                  return _todoRow(context, todos[listIdx], listIdx, isDark);
+                }
+                final idx = listIdx - todos.length;
                 if (idx == controller.events.length) {
                   return controller.running.value
                       ? Padding(
@@ -607,139 +615,140 @@ extension _AgentWorkspaceChat on _AgentWorkspaceViewState {
             ),
           ),
           const SizedBox(height: 2),
-          // Clean input bar row without outer shadow box wrapper:
-          // Left: + button, model pill, mode chip
-          // Center: TextField
-          // Right corner: Mic button and Run agent / Send button
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              AppCircleButton(
-                icon: LucideIcons.plus,
-                tooltip: 'Add to prompt',
-                onTap: () {
-                  if (!controller.running.value) {
-                    showAddToChatSheet(
-                      context,
-                      isDark: isDark,
-                      onCamera: controller.takePhoto,
-                      onImage: controller.pickImage,
-                      onFile: controller.pickFile,
-                    );
-                  }
-                },
-              ),
-              const SizedBox(width: 6),
-              AppModelPill(
-                label: _agentModelLabel(),
-                onTap: () {
-                  if (!controller.running.value) {
-                    showModelSwitcherSheet(context);
-                  }
-                },
-              ),
-              const SizedBox(width: 4),
-              Obx(() => _modeChip(
-                    context,
-                    icon: LucideIcons.listOrdered,
-                    label: controller.planMode.value ? 'Plan' : 'Build',
-                    active: controller.planMode.value,
-                    onTap: controller.running.value
-                        ? null
-                        : () => controller.planMode.value =
-                            !controller.planMode.value,
-                  )),
-              const SizedBox(width: 6),
-              Expanded(
-                child: TextField(
-                  controller: _promptCtrl,
-                  focusNode: _promptFocus,
-                  minLines: 1,
-                  maxLines: 5,
-                  style: GoogleFonts.plusJakartaSans(fontSize: 13.5, height: 1.4),
-                  onSubmitted: (_) => _submitPrompt(),
-                  decoration: InputDecoration(
-                    hintText:
-                        'Describe a task — e.g. "add a settings screen". @ files, '
-                        '/ commands, ! shell…',
-                    hintStyle: GoogleFonts.plusJakartaSans(
-                        fontSize: 12.5, color: Theme.of(context).hintColor),
-                    filled: true,
-                    fillColor:
-                        isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(
-                        color: isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.25),
-                      ),
+          // Composer Card matching Main Chat Page input_bar.dart EXACTLY
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: isDark ? AppColors.surface : Dt.card,
+              borderRadius: BorderRadius.circular(Dt.rComposer),
+              border: isDark
+                  ? Border.all(color: Colors.white.withValues(alpha: 0.08))
+                  : null,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.05),
+                  blurRadius: 10,
+                  offset: const Offset(0, 2),
+                )
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 2, 8, 0),
+                  child: TextField(
+                    controller: _promptCtrl,
+                    focusNode: _promptFocus,
+                    minLines: 1,
+                    maxLines: 6,
+                    style: GoogleFonts.plusJakartaSans(
+                        fontSize: 16,
+                        height: 1.35,
+                        color: isDark ? AppColors.textPrimary : Dt.textPrimary,
+                        fontWeight: FontWeight.w500),
+                    onSubmitted: (_) => _submitPrompt(),
+                    decoration: InputDecoration(
+                      hintText:
+                          'Describe a task — e.g. "add a settings screen". @ files, '
+                          '/ commands, ! shell…',
+                      hintStyle: GoogleFonts.plusJakartaSans(
+                          fontSize: 16,
+                          color: Dt.textPlaceholder,
+                          fontWeight: FontWeight.w500),
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 4, vertical: 10),
+                      isDense: true,
+                      fillColor: Colors.transparent,
                     ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(
-                        color: isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.25),
-                      ),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Dt.accent),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 10),
-                    isDense: true,
                   ),
                 ),
-              ),
-              const SizedBox(width: 6),
-              // Right corner: Mic button and Run agent / Send button
-              Obx(() {
-                final micAvailable = controller.sttAvailable.value ||
-                    controller.isListening.value;
-                return Row(
-                  mainAxisSize: MainAxisSize.min,
+                Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    if (micAvailable && !controller.running.value) ...[
-                      AppCircleButton(
-                        icon: LucideIcons.mic,
-                        tooltip: 'Voice input',
-                        iconColor: controller.isListening.value
-                            ? AppColors.error
-                            : null,
-                        onTap: () => controller.toggleListening(),
-                      ),
-                      const SizedBox(width: 6),
-                    ],
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: controller.running.value
-                            ? AppColors.error
-                            : Dt.accent,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 10),
-                        minimumSize: const Size(0, 38),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      child: Icon(
-                        controller.running.value
-                            ? Icons.stop_rounded
-                            : Icons.play_arrow_rounded,
-                        size: 18,
-                      ),
-                      onPressed: () {
-                        if (controller.running.value) {
-                          controller.cancel();
-                        } else {
-                          _submitPrompt();
+                    AppCircleButton(
+                      icon: LucideIcons.plus,
+                      tooltip: 'Add to prompt',
+                      onTap: () {
+                        if (!controller.running.value) {
+                          showAddToChatSheet(
+                            context,
+                            isDark: isDark,
+                            onCamera: controller.takePhoto,
+                            onImage: controller.pickImage,
+                            onFile: controller.pickFile,
+                          );
                         }
                       },
                     ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Obx(() {
+                        controller.running.value;
+                        return AppModelPill(
+                          label: _agentModelLabel(),
+                          onTap: () {
+                            if (!controller.running.value) {
+                              showModelSwitcherSheet(context);
+                            }
+                          },
+                        );
+                      }),
+                    ),
+                    const SizedBox(width: 4),
+                    Obx(() => _modeChip(
+                          context,
+                          icon: LucideIcons.listOrdered,
+                          label: controller.planMode.value ? 'Plan' : 'Build',
+                          active: controller.planMode.value,
+                          onTap: controller.running.value
+                              ? null
+                              : () => controller.planMode.value =
+                                  !controller.planMode.value,
+                        )),
+                    const Spacer(),
+                    Obx(() {
+                      final micAvailable = controller.sttAvailable.value ||
+                          controller.isListening.value;
+                      final loading = controller.running.value;
+                      return Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          if (micAvailable && !loading) ...[
+                            AppCircleButton(
+                              icon: LucideIcons.mic,
+                              tooltip: 'Voice input',
+                              iconColor: controller.isListening.value
+                                  ? AppColors.error
+                                  : null,
+                              onTap: () => controller.toggleListening(),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          AppCtaButton(
+                            icon: loading
+                                ? LucideIcons.square
+                                : LucideIcons.arrowUp,
+                            onTap: () {
+                              if (loading) {
+                                controller.cancel();
+                              } else {
+                                _submitPrompt();
+                              }
+                            },
+                          ),
+                        ],
+                      );
+                    }),
                   ],
-                );
-              }),
-            ],
+                ),
+              ],
+            ),
           ),
           Obx(() => controller.error.value == null
               ? const SizedBox.shrink()

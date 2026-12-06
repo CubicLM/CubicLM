@@ -27,6 +27,24 @@ class DocOptions {
   int quality = 90;
   double dpi = 150;
   String script = 'latin';
+  String ocrOutput = 'pdf';
+  bool visualPpt = false;
+  String find = '';
+  String replace = '';
+  String metaTitle = '';
+  String metaAuthor = '';
+  String metaSubject = '';
+  String metaKeywords = '';
+  double watermarkOpacity = 0.25;
+  double watermarkAngle = -45;
+  String watermarkPosition = 'center';
+  int watermarkFontSize = 36;
+  bool allowPrint = true;
+  bool allowCopy = true;
+  bool allowModify = true;
+  bool allowAnnotate = true;
+  bool localOnly = false;
+  bool redactPii = false;
   String focus = 'Give a clear, structured summary';
   DocOptions();
 }
@@ -140,52 +158,73 @@ class DocToolRunner {
       case 'excel_to_pdf':
       case 'ppt_to_pdf':
       case 'openoffice_to_pdf':
-        onStage?.call('Reading ${first.ext.toUpperCase()}…');
-        return [
-          DocOutput(
-            name: '${first.stem}.pdf',
-            bytes:
-                await OfficeConvert.officeToPdf(first, onProgress: onProgress),
+        final outputs = <DocOutput>[];
+        for (var i = 0; i < files.length; i++) {
+          final f = files[i];
+          onStage?.call('Converting (${i + 1}/${files.length}): ${f.name}…');
+          onProgress?.call(i + 1, files.length);
+          final bytes = await OfficeConvert.officeToPdf(f);
+          outputs.add(DocOutput(
+            name: '${f.stem}.pdf',
+            bytes: bytes,
             mime: 'application/pdf',
-          )
-        ];
+          ));
+        }
+        return outputs;
 
       case 'pdf_to_word':
-        onStage?.call('Extracting text…');
-        final doc =
-            await OfficeConvert.pdfToDoc(first.bytes, password: password);
-        return [
-          DocOutput(
-            name: '${first.stem}.docx',
-            bytes: OfficeIO.writeDocx(doc.blocks, title: first.stem),
+        final outputs = <DocOutput>[];
+        for (var i = 0; i < files.length; i++) {
+          final f = files[i];
+          onStage?.call('Converting (${i + 1}/${files.length}): ${f.name}…');
+          onProgress?.call(i + 1, files.length);
+          final doc = await OfficeConvert.pdfToDoc(f.bytes, password: password);
+          outputs.add(DocOutput(
+            name: '${f.stem}.docx',
+            bytes: OfficeIO.writeDocx(doc.blocks, title: f.stem),
             mime:
                 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-          )
-        ];
+          ));
+        }
+        return outputs;
 
       case 'pdf_to_excel':
-        onStage?.call('Detecting columns…');
-        return [
-          DocOutput(
-            name: '${first.stem}.xlsx',
-            bytes:
-                await OfficeConvert.pdfToXlsx(first.bytes, password: password),
+        final outputs = <DocOutput>[];
+        for (var i = 0; i < files.length; i++) {
+          final f = files[i];
+          onStage?.call('Extracting grid (${i + 1}/${files.length}): ${f.name}…');
+          onProgress?.call(i + 1, files.length);
+          final bytes = await OfficeConvert.pdfToXlsx(f.bytes, password: password);
+          outputs.add(DocOutput(
+            name: '${f.stem}.xlsx',
+            bytes: bytes,
             mime:
                 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-          )
-        ];
+          ));
+        }
+        return outputs;
 
       case 'pdf_to_ppt':
-        onStage?.call('Building slides…');
-        return [
-          DocOutput(
-            name: '${first.stem}.pptx',
-            bytes: await OfficeConvert.pdfToPptx(first.bytes,
-                password: password, onProgress: onProgress),
+        final outputs = <DocOutput>[];
+        for (var i = 0; i < files.length; i++) {
+          final f = files[i];
+          onStage?.call('Building slides (${i + 1}/${files.length}): ${f.name}…');
+          final bytes = await OfficeConvert.pdfToPptx(
+            f.bytes,
+            password: password,
+            visualPages: opt.visualPpt,
+            onProgress: (done, total) =>
+                onProgress?.call(done, total * files.length),
+          );
+          outputs.add(DocOutput(
+            name: '${f.stem}.pptx',
+            bytes: bytes,
             mime:
                 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-          )
-        ];
+          ));
+          onProgress?.call(i + 1, files.length);
+        }
+        return outputs;
 
       case 'jpg_to_pdf':
         return [
@@ -202,94 +241,394 @@ class DocToolRunner {
         ];
 
       case 'pdf_to_jpg':
-        onStage?.call('Rendering pages…');
-        return PdfOps.pdfToImages(first.bytes,
-            jpeg: opt.jpeg,
-            quality: opt.quality,
-            dpi: opt.dpi,
-            password: password,
-            nameStem: first.stem,
-            onProgress: onProgress);
+        final outputs = <DocOutput>[];
+        for (var i = 0; i < files.length; i++) {
+          final f = files[i];
+          onStage?.call('Rendering pages (${i + 1}/${files.length}): ${f.name}…');
+          final pageImgs = await PdfOps.pdfToImages(f.bytes,
+              jpeg: opt.jpeg,
+              quality: opt.quality,
+              dpi: opt.dpi,
+              password: password,
+              nameStem: f.stem);
+          outputs.addAll(pageImgs);
+          onProgress?.call(i + 1, files.length);
+        }
+        return outputs;
 
       case 'extract_images':
-        onStage?.call('Scanning PDF objects…');
-        final source = password == null
-            ? first.bytes
-            : await PdfOps.unlock(first.bytes, password: password);
-        final found = await PdfImageExtractor.extract(source,
-            onProgress: (a, b) => onProgress?.call(a, b));
-        if (found.isEmpty) {
+        final outputs = <DocOutput>[];
+        for (var i = 0; i < files.length; i++) {
+          final f = files[i];
+          onStage?.call('Scanning objects (${i + 1}/${files.length}): ${f.name}…');
+          final source = password == null
+              ? f.bytes
+              : await PdfOps.unlock(f.bytes, password: password);
+          final found = await PdfImageExtractor.extract(source);
+          outputs.addAll(found.map((out) => DocOutput(
+                name: '${f.stem}-${out.name}',
+                bytes: out.bytes,
+                mime: out.mime,
+              )));
+          onProgress?.call(i + 1, files.length);
+        }
+        if (outputs.isEmpty) {
           throw const DocException('No extractable raster images were found.');
         }
-        return found;
+        return outputs;
 
       case 'compress_pdf':
-        final r = await PdfOps.compress(first.bytes, password: password);
-        return [
-          DocOutput(
-            name: '${first.stem}-compressed.pdf',
+        final outputs = <DocOutput>[];
+        for (var i = 0; i < files.length; i++) {
+          final f = files[i];
+          onStage?.call('Compressing (${i + 1}/${files.length}): ${f.name}…');
+          final r = await PdfOps.compress(f.bytes, password: password);
+          outputs.add(DocOutput(
+            name: '${f.stem}-compressed.pdf',
             bytes: r.bytes,
             mime: 'application/pdf',
-          )
-        ];
+          ));
+          onProgress?.call(i + 1, files.length);
+        }
+        return outputs;
 
       case 'protect_pdf':
-        return [
-          DocOutput(
-            name: '${first.stem}-protected.pdf',
-            bytes: await PdfOps.protect(first.bytes,
-                userPassword: opt.newPassword,
-                ownerPassword:
-                    opt.ownerPassword.isEmpty ? null : opt.ownerPassword,
-                password: password),
+        final outputs = <DocOutput>[];
+        for (var i = 0; i < files.length; i++) {
+          final f = files[i];
+          onStage?.call('Encrypting (${i + 1}/${files.length}): ${f.name}…');
+          final bytes = await PdfOps.protect(f.bytes,
+              userPassword: opt.newPassword,
+              ownerPassword:
+                  opt.ownerPassword.isEmpty ? null : opt.ownerPassword,
+              password: password,
+              allowPrint: opt.allowPrint,
+              allowCopy: opt.allowCopy,
+              allowModify: opt.allowModify,
+              allowAnnotate: opt.allowAnnotate);
+          outputs.add(DocOutput(
+            name: '${f.stem}-protected.pdf',
+            bytes: bytes,
             mime: 'application/pdf',
-          )
-        ];
+          ));
+          onProgress?.call(i + 1, files.length);
+        }
+        return outputs;
 
       case 'unlock_pdf':
-        return [
-          DocOutput(
-            name: '${first.stem}-unlocked.pdf',
-            bytes:
-                await PdfOps.unlock(first.bytes, password: opt.inputPassword),
+        final outputs = <DocOutput>[];
+        for (var i = 0; i < files.length; i++) {
+          final f = files[i];
+          onStage?.call('Decrypting (${i + 1}/${files.length}): ${f.name}…');
+          final bytes = await PdfOps.unlock(f.bytes, password: opt.inputPassword);
+          outputs.add(DocOutput(
+            name: '${f.stem}-unlocked.pdf',
+            bytes: bytes,
             mime: 'application/pdf',
-          )
-        ];
+          ));
+          onProgress?.call(i + 1, files.length);
+        }
+        return outputs;
+
+      case 'watermark_pdf':
+        final outputs = <DocOutput>[];
+        for (var i = 0; i < files.length; i++) {
+          final f = files[i];
+          onStage?.call('Watermarking (${i + 1}/${files.length}): ${f.name}…');
+          final bytes = await PdfOps.watermark(
+            f.bytes,
+            text: opt.focus.isEmpty ? 'CONFIDENTIAL' : opt.focus,
+            password: password,
+            opacity: opt.watermarkOpacity,
+            angle: opt.watermarkAngle,
+            position: opt.watermarkPosition,
+            fontSize: opt.watermarkFontSize,
+          );
+          outputs.add(DocOutput(
+            name: '${f.stem}-watermarked.pdf',
+            bytes: bytes,
+            mime: 'application/pdf',
+          ));
+          onProgress?.call(i + 1, files.length);
+        }
+        return outputs;
+
+      case 'pdf_redaction':
+        final outputs = <DocOutput>[];
+        for (var i = 0; i < files.length; i++) {
+          final f = files[i];
+          onStage?.call('Redacting (${i + 1}/${files.length}): ${f.name}…');
+          final bytes = await PdfOps.redact(
+            f.bytes,
+            keyword: opt.focus.isEmpty ? 'CONFIDENTIAL' : opt.focus,
+            password: password,
+          );
+          outputs.add(DocOutput(
+            name: '${f.stem}-redacted.pdf',
+            bytes: bytes,
+            mime: 'application/pdf',
+          ));
+          onProgress?.call(i + 1, files.length);
+        }
+        return outputs;
+
+      case 'edit_metadata':
+        final outputs = <DocOutput>[];
+        for (var i = 0; i < files.length; i++) {
+          final f = files[i];
+          onStage?.call('Updating metadata (${i + 1}/${files.length}): ${f.name}…');
+          final bytes = await PdfOps.updateMetadata(
+            f.bytes,
+            title: opt.metaTitle.isEmpty ? f.stem : opt.metaTitle,
+            author: opt.metaAuthor.isEmpty ? 'CubicLM' : opt.metaAuthor,
+            subject: opt.metaSubject.isEmpty ? 'Converted Document' : opt.metaSubject,
+            keywords:
+                opt.metaKeywords.isEmpty ? 'CubicDocuments, PDF' : opt.metaKeywords,
+            password: password,
+          );
+          outputs.add(DocOutput(
+            name: '${f.stem}-metadata.pdf',
+            bytes: bytes,
+            mime: 'application/pdf',
+          ));
+          onProgress?.call(i + 1, files.length);
+        }
+        return outputs;
+
+      case 'pdf_to_svg':
+        final outputs = <DocOutput>[];
+        for (var i = 0; i < files.length; i++) {
+          final f = files[i];
+          onStage?.call('Exporting SVG (${i + 1}/${files.length}): ${f.name}…');
+          final svgs = await PdfOps.pdfToSvg(f.bytes, password: password);
+          outputs.addAll(svgs);
+          onProgress?.call(i + 1, files.length);
+        }
+        return outputs;
 
       case 'ocr_pdf':
-        onStage?.call('Running on-device OCR…');
-        if (password != null) {
-          onStage?.call(
-              'Note: the OCR output is decrypted. Use Protect PDF afterwards if needed.');
-        }
-        return [
-          DocOutput(
-            name: '${first.stem}-searchable.pdf',
-            bytes: await OcrService.searchablePdf(first.bytes,
+        final outputs = <DocOutput>[];
+        for (var i = 0; i < files.length; i++) {
+          final f = files[i];
+          onStage?.call('OCR (${i + 1}/${files.length}): ${f.name}…');
+          final probed = await PdfOps.probe(f.bytes, password: password);
+          if (probed.$2) {
+            throw const DocException(
+                'This PDF is password-protected. Enter its password to OCR it.');
+          }
+          final n = probed.$1;
+          final range = opt.pageSpec.trim().isEmpty
+              ? null
+              : parsePageRanges(opt.pageSpec, n)
+                  .map((p) => p - 1)
+                  .toList();
+          void progress(int p, int t, String lines) {
+            onStage?.call('${f.name} — Page $p/$t ($lines lines found)');
+          }
+          if (opt.ocrOutput == 'pdf') {
+            final bytes = await OcrService.searchablePdf(f.bytes,
                 script: _script(opt.script),
                 dpi: opt.dpi,
-                password: password, onProgress: (p, t, lines) {
-              onStage?.call('Page $p/$t — $lines lines found');
-              onProgress?.call(p, t);
-            }),
-            mime: 'application/pdf',
+                password: password,
+                pageRange: range,
+                onProgress: progress);
+            outputs.add(DocOutput(
+              name: '${f.stem}-searchable.pdf',
+              bytes: bytes,
+              mime: 'application/pdf',
+            ));
+          } else {
+            final result = await OcrService.recognize(f.bytes,
+                script: _script(opt.script),
+                dpi: opt.dpi,
+                password: password,
+                pageRange: range,
+                buildPdf: false,
+                onProgress: progress);
+            if (result.text.trim().isEmpty) {
+              throw DocException('No text was recognized in ${f.name}.');
+            }
+            switch (opt.ocrOutput) {
+              case 'docx':
+                final blocks = <OfficeBlock>[];
+                for (var p = 0; p < result.pageTexts.length; p++) {
+                  blocks.add(OfficeBlock(
+                      kind: BlockKind.heading,
+                      text: 'Page ${p + 1}',
+                      level: 2));
+                  blocks.add(OfficeBlock(
+                      kind: BlockKind.paragraph,
+                      text: result.pageTexts[p].isEmpty
+                          ? '(no text recognized)'
+                          : result.pageTexts[p]));
+                }
+                outputs.add(DocOutput(
+                  name: '${f.stem}-ocr.docx',
+                  bytes: OfficeIO.writeDocx(blocks, title: f.stem),
+                  mime:
+                      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                ));
+              case 'xlsx':
+                final rows = <List<String>>[
+                  ['Page', 'Text'],
+                  for (var p = 0; p < result.pageTexts.length; p++)
+                    for (final line in result.pageTexts[p].split('\n'))
+                      if (line.trim().isNotEmpty) ['${p + 1}', line],
+                ];
+                outputs.add(DocOutput(
+                  name: '${f.stem}-ocr.xlsx',
+                  bytes: OfficeIO.writeXlsx({'OCR': rows}),
+                  mime:
+                      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                ));
+              default:
+                final text = StringBuffer('# ${f.stem}\n');
+                for (var p = 0; p < result.pageTexts.length; p++) {
+                  text.write('\n## Page ${p + 1}\n\n${result.pageTexts[p]}\n');
+                }
+                outputs.add(DocOutput(
+                  name: '${f.stem}-ocr.txt',
+                  bytes: Uint8List.fromList(utf8.encode(text.toString())),
+                  mime: 'text/plain',
+                ));
+            }
+          }
+          onProgress?.call(i + 1, files.length);
+        }
+        return outputs;
+
+      case 'ai_summary':
+        final outputs = <DocOutput>[];
+        for (var i = 0; i < files.length; i++) {
+          final f = files[i];
+          onStage?.call('Reading (${i + 1}/${files.length}): ${f.name}…');
+          final text = await _textOf(f, password);
+          final summary = await DocumentAi.summarize(
+            text,
+            focus: opt.focus,
+            localOnly: opt.localOnly,
+            redactPii: opt.redactPii,
+            onProgress: onStage,
+          );
+          outputs.add(DocOutput(
+            name: '${f.stem}-summary.md',
+            bytes: Uint8List.fromList(
+                utf8.encode('# ${f.stem}\n\n$summary\n')),
+            mime: 'text/markdown',
+          ));
+          onProgress?.call(i + 1, files.length);
+        }
+        return outputs;
+
+      case 'ai_entity_extraction':
+        onStage?.call('Extracting entities…');
+        final text = await _textOf(first, password);
+        final jsonResult = await DocumentAi.extractEntities(text,
+            localOnly: opt.localOnly,
+            redactPii: opt.redactPii,
+            onProgress: onStage);
+        return [
+          DocOutput(
+            name: '${first.stem}-entities.json',
+            bytes: Uint8List.fromList(utf8.encode(jsonResult)),
+            mime: 'application/json',
           )
         ];
 
-      case 'ai_summary':
+      case 'pdf_compare':
+        if (files.length < 2) {
+          throw const DocException('Choose at least 2 PDF files to compare.');
+        }
+        onStage?.call('Comparing documents…');
+        final diffReport = await PdfOps.compare(files[0].bytes, files[1].bytes, password1: password, password2: password);
+        return [
+          DocOutput(
+            name: '${files[0].stem}-vs-${files[1].stem}-diff.md',
+            bytes: Uint8List.fromList(utf8.encode(diffReport)),
+            mime: 'text/markdown',
+          )
+        ];
+
+      case 'doc_qa':
         onStage?.call('Reading document…');
         final text = await _textOf(first, password);
-        final summary = await DocumentAi.summarize(
+        final answer = await DocumentAi.chatWithDoc(
           text,
-          focus: opt.focus,
+          question: opt.focus.isEmpty ? 'Summarize key points' : opt.focus,
+          localOnly: opt.localOnly,
+          redactPii: opt.redactPii,
           onProgress: onStage,
         );
         return [
           DocOutput(
-            name: '${first.stem}-summary.md',
+            name: '${first.stem}-qa.md',
             bytes: Uint8List.fromList(
-                utf8.encode('# ${first.stem}\n\n$summary\n')),
+                utf8.encode('# Q&A: ${first.stem}\n\n**Q:** ${opt.focus}\n\n$answer\n')),
             mime: 'text/markdown',
+          )
+        ];
+
+      case 'translate_doc':
+        final outputs = <DocOutput>[];
+        for (var i = 0; i < files.length; i++) {
+          final f = files[i];
+          onStage?.call('Translating (${i + 1}/${files.length}): ${f.name}…');
+          final text = await _textOf(f, password);
+          final translated = await DocumentAi.translateDoc(
+            text,
+            targetLanguage: opt.focus.isEmpty ? 'English' : opt.focus,
+            localOnly: opt.localOnly,
+            redactPii: opt.redactPii,
+            onProgress: onStage,
+          );
+          outputs.add(DocOutput(
+            name: '${f.stem}-translated.md',
+            bytes: Uint8List.fromList(
+                utf8.encode('# ${f.stem} (Translated)\n\n$translated\n')),
+            mime: 'text/markdown',
+          ));
+          onProgress?.call(i + 1, files.length);
+        }
+        return outputs;
+
+      case 'flatten_pdf':
+        onStage?.call('Flattening pages…');
+        return [
+          DocOutput(
+            name: '${first.stem}-flattened.pdf',
+            bytes: await PdfOps.flatten(first.bytes, password: password),
+            mime: 'application/pdf',
+          )
+        ];
+
+      case 'verify_signature':
+        onStage?.call('Checking signature objects…');
+        final count = PdfOps.signatureCount(first.bytes);
+        final report = count == 0
+            ? '# Signature Check\n\nNo signature object was found in this PDF.'
+            : '# Signature Check\n\nFound $count signature object(s).\n\n'
+                'This is a presence check only. It does not validate the '
+                'certificate or detect tampering.';
+        return [
+          DocOutput(
+            name: '${first.stem}-signature-check.md',
+            bytes: Uint8List.fromList(utf8.encode(report)),
+            mime: 'text/markdown',
+          )
+        ];
+
+      case 'replace_text':
+        onStage?.call('Replacing text…');
+        return [
+          DocOutput(
+            name: '${first.stem}-replaced.pdf',
+            bytes: await PdfOps.replaceTextLines(
+              first.bytes,
+              find: opt.find,
+              replace: opt.replace,
+              password: password,
+            ),
+            mime: 'application/pdf',
           )
         ];
 

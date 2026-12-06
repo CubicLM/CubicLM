@@ -69,6 +69,7 @@ abstract class CloudProvider {
     String? imageBase64,
     double? temperature,
     int? maxTokens,
+    bool includeTools = true,
   });
 
   /// Whether this provider supports native function/tool calling.
@@ -120,6 +121,7 @@ abstract class CloudProvider {
     String? imageBase64,
     double? temperature,
     int? maxTokens,
+    bool includeTools = true,
   }) async* {
     if (!supportsStreaming) {
       final out = await sendMessage(
@@ -129,6 +131,7 @@ abstract class CloudProvider {
         imageBase64: imageBase64,
         temperature: temperature,
         maxTokens: maxTokens,
+        includeTools: includeTools,
       );
       if (out.isNotEmpty) yield out;
       return;

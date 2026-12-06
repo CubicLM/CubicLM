@@ -48,6 +48,14 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
     0xff111827,
   ];
 
+  bool get _redact => widget.tool.id == 'redact_pdf';
+
+  @override
+  void initState() {
+    super.initState();
+    if (_redact) _tool = EditKind.redact;
+  }
+
   @override
   void dispose() {
     _password.dispose();
@@ -104,19 +112,21 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
     }
   }
 
-  Future<void> _addText() async {
+  final Map<int, List<EditShape>> _redoShapes = {};
+
+  Future<void> _addText([Offset? tapPosition]) async {
     final controller = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: DocInk.panel,
         title: Text('Add text',
-            style: GoogleFonts.firaCode(fontSize: 13, color: DocInk.text)),
+            style: GoogleFonts.plusJakartaSans(fontSize: 13, color: DocInk.text)),
         content: TextField(
           controller: controller,
           autofocus: true,
           maxLines: 4,
-          style: GoogleFonts.firaCode(fontSize: 12, color: DocInk.text),
+          style: GoogleFonts.plusJakartaSans(fontSize: 12, color: DocInk.text),
           decoration: const InputDecoration(hintText: 'Type text…'),
         ),
         actions: [
@@ -131,10 +141,9 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
     );
     if (ok != true || controller.text.trim().isEmpty) return;
     final text = controller.text.trim();
-    // Start at 12% into the page; drag later is not needed for text.
     final dim = _dims[_page];
-    final x = dim.width * 0.12;
-    final y = dim.height * 0.12;
+    final x = tapPosition != null ? _render(tapPosition.dx) : dim.width * 0.12;
+    final y = tapPosition != null ? _render(tapPosition.dy) : dim.height * 0.12;
     EditShape shape;
     if (_rotations[_page] != 0) {
       final png = await _textToPng(text, _color);
@@ -156,6 +165,7 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
     }
     setState(() {
       (_shapes[_page] ??= <EditShape>[]).add(shape);
+      (_redoShapes[_page] ??= <EditShape>[]).clear();
       _result = null;
     });
   }
@@ -230,12 +240,20 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
       _error = '';
     });
     try {
-      final out = await PdfOps.applyEdits(
-        file.bytes,
-        _shapes,
-        dpi: _dpi,
-        password: _password.text.isEmpty ? null : _password.text,
-      );
+      final password = _password.text.isEmpty ? null : _password.text;
+      final out = _redact
+          ? await PdfOps.redactAreas(
+              file.bytes,
+              _shapes,
+              dpi: _dpi,
+              password: password,
+            )
+          : await PdfOps.applyEdits(
+              file.bytes,
+              _shapes,
+              dpi: _dpi,
+              password: password,
+            );
       if (!mounted) return;
       setState(() {
         _result = out;
@@ -252,7 +270,7 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
 
   @override
   Widget build(BuildContext context) => DocShell(
-        title: 'Edit PDF',
+        title: _redact ? 'Redact PDF' : 'Edit PDF',
         actions: [
           if (_result != null)
             IconButton(
@@ -260,7 +278,8 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
               icon: const Icon(LucideIcons.download, size: 18),
               onPressed: () => ExportFile.saveBytes(
                 bytes: _result!,
-                fileName: '${_file?.stem ?? 'document'}-edited.pdf',
+                fileName:
+                    '${_file?.stem ?? 'document'}-${_redact ? 'redacted' : 'edited'}.pdf',
                 mimeType: 'application/pdf',
               ),
             ),
@@ -276,8 +295,9 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
             children: [
               const Icon(LucideIcons.fileText, size: 44, color: DocInk.cyan),
               const SizedBox(height: 14),
-              const DocHint(
-                  'Choose a PDF, then tap the page to place text or drag to draw.'),
+              DocHint(_redact
+                  ? 'Choose a PDF, then drag black boxes over the content to remove. Saving rasterizes affected pages, so hidden text cannot be recovered.'
+                  : 'Choose a PDF, then tap the page to place text or drag to draw.'),
               const SizedBox(height: 14),
               FilledButton(
                 style: FilledButton.styleFrom(backgroundColor: DocInk.green),
@@ -314,14 +334,18 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              for (final e in <(EditKind, IconData, String)>[
-                (EditKind.text, LucideIcons.type, 'Text'),
-                (EditKind.rect, LucideIcons.square, 'Rect'),
-                (EditKind.ellipse, LucideIcons.circle, 'Ellipse'),
-                (EditKind.line, LucideIcons.minus, 'Line'),
-                (EditKind.pen, LucideIcons.penTool, 'Pen'),
-                (EditKind.highlight, LucideIcons.highlighter, 'Highlight'),
-              ])
+              for (final e in _redact
+                  ? <(EditKind, IconData, String)>[
+                      (EditKind.redact, LucideIcons.eraser, 'Redact'),
+                    ]
+                  : <(EditKind, IconData, String)>[
+                      (EditKind.text, LucideIcons.type, 'Text'),
+                      (EditKind.rect, LucideIcons.square, 'Rect'),
+                      (EditKind.ellipse, LucideIcons.circle, 'Ellipse'),
+                      (EditKind.line, LucideIcons.minus, 'Line'),
+                      (EditKind.pen, LucideIcons.penTool, 'Pen'),
+                      (EditKind.highlight, LucideIcons.highlighter, 'Highlight'),
+                    ])
                 Padding(
                   padding: const EdgeInsets.only(right: 4),
                   child: IconButton(
@@ -331,38 +355,56 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
                     onPressed: () => setState(() => _tool = e.$1),
                   ),
                 ),
-              const VerticalDivider(color: DocInk.border, width: 12),
-              for (final c in _colors)
-                GestureDetector(
-                  onTap: () => setState(() => _color = c),
-                  child: Container(
-                    width: 20,
-                    height: 20,
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    decoration: BoxDecoration(
-                      color: ui.Color(c),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: _color == c ? DocInk.text : DocInk.border,
-                        width: 2,
+              if (!_redact) ...[
+                const VerticalDivider(color: DocInk.border, width: 12),
+                for (final c in _colors)
+                  GestureDetector(
+                    onTap: () => setState(() => _color = c),
+                    child: Container(
+                      width: 20,
+                      height: 20,
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      decoration: BoxDecoration(
+                        color: ui.Color(c),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: _color == c ? DocInk.text : DocInk.border,
+                          width: 2,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              const VerticalDivider(color: DocInk.border, width: 12),
+                const VerticalDivider(color: DocInk.border, width: 12),
+              ],
               IconButton(
                 tooltip: 'Undo',
                 icon: const Icon(LucideIcons.undo2, size: 17),
                 color: DocInk.text,
-                  onPressed: () {
-                    final list = _shapes[_page];
-                    if (list != null && list.isNotEmpty) {
-                      setState(() {
-                        list.removeLast();
-                        _result = null;
-                      });
-                    }
-                  },
+                onPressed: () {
+                  final list = _shapes[_page];
+                  if (list != null && list.isNotEmpty) {
+                    setState(() {
+                      final removed = list.removeLast();
+                      (_redoShapes[_page] ??= <EditShape>[]).add(removed);
+                      _result = null;
+                    });
+                  }
+                },
+              ),
+              IconButton(
+                tooltip: 'Redo',
+                icon: const Icon(LucideIcons.redo2, size: 17),
+                color: DocInk.text,
+                onPressed: () {
+                  final redoList = _redoShapes[_page];
+                  if (redoList != null && redoList.isNotEmpty) {
+                    setState(() {
+                      final item = redoList.removeLast();
+                      (_shapes[_page] ??= <EditShape>[]).add(item);
+                      _result = null;
+                    });
+                  }
+                },
               ),
               IconButton(
                 tooltip: 'Clear page',
@@ -370,6 +412,7 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
                 color: DocInk.text,
                 onPressed: () => setState(() {
                       _shapes[_page] = [];
+                      _redoShapes[_page] = [];
                       _result = null;
                     }),
               ),
@@ -397,13 +440,19 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
       _displayScale = finalScale;
       final w = dim.width * finalScale;
       final hh = dim.height * finalScale;
-      return SingleChildScrollView(
+      return InteractiveViewer(
+        minScale: 0.8,
+        maxScale: 4.0,
         child: Center(
           child: GestureDetector(
             onPanStart: _onPanStart,
             onPanUpdate: _onPanUpdate,
             onPanEnd: _onPanEnd,
-            onTap: _tool == EditKind.text ? () => _addText() : null,
+            onTapDown: (details) {
+              if (_tool == EditKind.text) {
+                _addText(details.localPosition);
+              }
+            },
             child: Container(
               width: w,
               height: hh,
@@ -528,6 +577,13 @@ class _ShapePainter extends CustomPainter {
       pts.add(ui.Offset(s.points[i] * scale, s.points[i + 1] * scale));
     }
     if (pts.isEmpty) return;
+    if (s.kind == EditKind.redact) {
+      paint
+        ..style = PaintingStyle.fill
+        ..color = const ui.Color(0xFF000000);
+      canvas.drawRect(Rect.fromPoints(pts.first, pts.last), paint);
+      return;
+    }
     if (s.kind == EditKind.rect || s.kind == EditKind.ellipse) {
       final r = Rect.fromPoints(pts.first, pts.last);
       if (s.kind == EditKind.rect) {

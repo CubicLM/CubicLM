@@ -177,6 +177,7 @@ class FileEditorCardState extends State<FileEditorCard> {
       final suggestion = await cloud.sendMessage(
         messages: [{'role': 'user', 'content': prompt}],
         maxTokens: 50,
+        includeTools: false,
       );
       
       if (mounted && suggestion.trim().isNotEmpty && !suggestion.startsWith('```')) {

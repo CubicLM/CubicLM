@@ -8,8 +8,11 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import '../../core/assets_data.dart';
 import '../controllers/agent_controller.dart';
+import '../controllers/settings_controller.dart';
 import '../core/colors.dart';
+import '../services/cloud_service.dart';
 import '../services/cubicweb/cubicweb_logger.dart';
+import '../services/inference_service.dart';
 import '../services/runtime/cli_manager.dart';
 import '../services/runtime/project_detector.dart';
 import 'system_logs_view.dart';
@@ -29,6 +32,7 @@ import 'package:speech_to_text/speech_to_text.dart' as stt;
 import '../services/agent_workspace.dart';
 import '../theme/design_tokens.dart';
 import '../utils/app_snackbar.dart';
+import '../utils/web_templates.dart';
 import '../widgets/app_ui.dart';
 import '../widgets/model_switcher_sheet.dart';
 import 'agent_ide_markdown.dart';
@@ -119,6 +123,12 @@ class _AgentIdeViewState extends State<AgentIdeView> {
 
     ever(c.requestAskFocus, (_) {
       if (mounted) _askFocus.requestFocus();
+    });
+
+    // Never let a generation failure disappear into a tiny inline caption.
+    ever(c.lastError, (err) {
+      if (!mounted || err == null || err.trim().isEmpty) return;
+      AppSnackbar.showTop('Builder error', _friendlyError(err));
     });
 
     // Success celebration
@@ -503,13 +513,7 @@ class _AgentIdeViewState extends State<AgentIdeView> {
                       ),
                     ]),
                   ),
-                  if (c.lastError.value != null)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-                      child: Text(_friendlyError(c.lastError.value ?? 'Unknown error'),
-                          style: GoogleFonts.plusJakartaSans(
-                              fontSize: 12.5, color: AppColors.error, height: 1.4)),
-                    ),
+                  _errorBanner(context, isDark),
                   _bottomMeter(context, isDark),
                   _smartSuggestions(context, isDark),
                   _askBar(context, isDark),
@@ -534,13 +538,7 @@ class _AgentIdeViewState extends State<AgentIdeView> {
                                       ? KnowledgeGraphView(isDark: isDark, onFileClick: (f) => _openFileTab(f))
                                       : _chatPane(context, isDark),
             ),
-            if (c.lastError.value != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-                child: Text(_friendlyError(c.lastError.value ?? 'Unknown error'),
-                    style: GoogleFonts.plusJakartaSans(
-                        fontSize: 12.5, color: AppColors.error, height: 1.4)),
-              ),
+            _errorBanner(context, isDark),
             _bottomMeter(context, isDark),
             _smartSuggestions(context, isDark),
             _askBar(context, isDark),

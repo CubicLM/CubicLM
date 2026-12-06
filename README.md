@@ -908,7 +908,7 @@ curl http://<device-ip>:8080/v1/chat/completions \
 | Destination | Contents |
 | :--- | :--- |
 | 🔍 **Explore** | **Model Hub** (Local / Online / Skills / MCP scopes) |
-| 🧰 **Toolkit** | Agent Workspace · CubicFiles Manager · Termux-grade Terminal · Runtime & Toolchains · CubicDocuments Converter · Battle Arena · Slide Maker · CubicWeb Builder |
+| 🧰 **Toolkit** | Agent Workspace · CubicFiles Manager · Termux-grade Terminal · Runtime & Toolchains · CubicDocuments Converter · Battle Arena · CubicSlide Maker · CubicWeb Builder · CubicApp Builder |
 | ⚙️ **App Settings** | Six tabs — **General** (theme, orbs, language, startup), **Nodes** (local API server), **Config** (diagnostics, hardware, inference mode, system prompt, Skills, Custom MCP Server), **Parameters** (local model & imaging parameters), **Dev Tools** (Strict RAM guard, Developer tools, Linux runtime), **Data** (backups, export/import, usage stats, System logs, **auto cache clearing** — enable/disable with an every-1/3/7/15/30-days schedule and Clear now) |
 
 ### 💬 Chat & Sessions
@@ -992,11 +992,12 @@ curl http://<device-ip>:8080/v1/chat/completions \
 - **Plan mode, checkpoints/undo, diff view**
 - **Responsive viewports** (mobile / tablet / desktop)
 - Screenshot-to-code, keyboard shortcuts, 6 project templates
+- **Offline starter gallery** — landing, portfolio, restaurant and SaaS dashboard starters preview instantly without an API key; recent projects reopen in one tap
 
 ### 🖥️ Runtime
-- **Real local runtime** — project detection (static / Vite / Next / Node)
+- **Real local runtime** — project detection (static / Vite / Next / Astro / Nuxt / SvelteKit / Angular / PHP / Python) with dev servers that run on the host **or inside the PRoot guest on Android**, plus PHP php -S and Flask/http.server adapters
 - Source validation
-- Dev-server manager (install, free-port pick, URL parse, health check, crash watcher, restart)
+- Dev-server manager (install, free-port pick, URL parse, health check, crash watcher, restart, production build → static output)
 - Real shell terminal
 
 ### 🚀 Deploy & Share
@@ -1027,6 +1028,18 @@ curl http://<device-ip>:8080/v1/chat/completions \
 </td>
 </tr>
 </table>
+
+---
+
+## 📱 CubicApp Builder *(Toolkit)* — Android only
+
+> Tap a starter (or describe an app) → get a complete Kotlin/Android project → build and install a real APK without leaving your phone.
+
+- **Instant offline starters** — 10 templates (Compose M3, watch-style, adaptive pane, WebView wrapper, blank, notes, todo, calculator, quiz, AI generate) create a full, buildable project with **no API key**. Every starter ships a launcher activity plus the layouts and view ids it references (unit-tested, so the Gradle build cannot fail on missing resources)
+- **Saved projects** — projects persist locally with their own unique `applicationId`; the gallery lists recent apps for one-tap reopen, rename and delete
+- **Iterative AI edits** — chat sends the current sources and the model returns only the files it changed (strict JSON → lenient JSON → markdown-fence parsing). The composer matches CubicWeb Builder: **model pill** to switch cloud/local models mid-conversation, attach button, template · file-count context chip, live streamed-character counter and a stop/send CTA. Model preflight keeps your typed prompt, **Stop** cancels the stream without touching files, and failures surface as a dismissible banner + snackbar
+- **On-device Gradle build** — `gradle :app:assembleDebug` / `:app:bundleDebug` inside the PRoot runtime (JDK 17, Gradle 8.7, API 34). Console tab with the full log, parsed Kotlin/AAPT2 errors, **Install on this device** (PackageInstaller) and Share APK/AAB; exported ZIPs include a GitHub Actions workflow
+- **Android tool suite** — manifest permission editor, theme/asset generator, Room designer, Retrofit converter, Firebase setup, test generator, privacy policy, sensor simulator and Logcat viewer; every helper sheet autosaves into the open project
 
 ---
 
@@ -1100,6 +1113,21 @@ curl http://<device-ip>:8080/v1/chat/completions \
 | 🧮 **Automata Theory** | regex tester (`\D`/`\W`/`\S` real complements) · NFA/DFA construction · ε-closure · NFA→DFA conversion · DFA minimization — with an editable transition table that stays in sync |
 
 Every result can be **saved, shared, opened or printed**, and each tool reports share/permission failures instead of failing silently.
+
+---
+
+## 🎞️ CubicSlide Maker *(Toolkit → CubicSlide Maker)*
+
+> A **Gamma-style AI presentation engine**: the model writes structured content, and a deterministic design pass decides layout rhythm, budgets and variants — so every deck looks professionally designed instead of a wall of bullets.
+
+- **Outline → per-card generation (Gamma pipeline)** — the outline is an editable contract (title, intent, key points, image query, **locked layout**, reorder/add/delete). Each card is then generated in its own small model call with staged progress ("Card 3 of 8…") and appears live in the grid; a card that fails parsing falls back to a deterministic outline card, so decks are always complete. 15 layouts: cover, section, bullets, icon grid, big number, split image+text, full-bleed image, quote, stats, bar/donut/line chart, table, timeline, process, comparison, closing/summary
+- **Deterministic design pass + QA loop** — per-layout point budgets, plain/soft/accent/dark variant rhythm, icon filling, stats/step/column normalization. After generation a pure-Dart auditor checks cover/summary bookends, layout repetition, density and text fatigue; **AI Audit** then applies structured fixes (trim / relayout / shorten title) instead of just commenting
+- **Real imagery pipeline** — Images tab with Auto (licensed Openverse stock photos with attribution that travels into exports → Stable Diffusion fallback), AI-only, or None; every visual card gets resolved imagery after generation, plus per-slide stock/AI/manual photo actions
+- **Restyle & polish** — theme presets (palette + fonts + card/background/decor tokens, logo preserved), one-click restyle, layout transform that re-expresses the same facts in a new layout while keeping its photo
+- **Gamma-style creation settings** — pick **slide size** before generating (Fluid / Traditional 16:9 / Tall 4:3; canvas, PPTX and PDF follow), **amount of text** (Minimal → Extensive, wired into prompts, budgets and the auditor), and **Paste text…** with Generate / Condense / Preserve-exact modes plus `---` slide-by-slide control
+- **Saved decks** — debounced autosave (photos included); recent decks reopen from the home screen after a restart, with the deck's theme and slide size restored
+- **Editable preview** — tap a free-layout box or double-tap a preview to edit; the editor works on each layout's real fields (stats, steps, table rows, chart data, speaker script)
+- **Real exports** — PPTX (every layout, including tables, process steps, ghost section numbers and full-bleed images), PDF, Markdown, HTML preview
 
 ---
 

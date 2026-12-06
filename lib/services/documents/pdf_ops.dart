@@ -10,7 +10,7 @@ import 'package:syncfusion_flutter_pdf/pdf.dart';
 import 'doc_models.dart';
 
 /// One drawn object in the visual editor (display pixels at [dpi]).
-enum EditKind { text, rect, ellipse, line, pen, highlight, image }
+enum EditKind { text, rect, ellipse, line, pen, highlight, image, redact }
 
 class EditShape {
   final EditKind kind;
@@ -175,39 +175,70 @@ class PdfOps {
     void Function(int done, int total)? onProgress,
   }) async {
     if (docs.isEmpty) throw const DocException('Add at least one PDF.');
-    final sources = <({Uint8List bytes, String? password, List<int> pages})>[];
-    for (var i = 0; i < docs.length; i++) {
-      final d = docs[i];
-      var n = (await probe(d.bytes)).$1;
-      if (n == 0 && (d.password?.isNotEmpty ?? false)) {
-        final opened = await open(d.bytes, password: d.password);
-        n = opened.pages.count;
-        opened.dispose();
+    final out = await open(docs.first.bytes, password: docs.first.password);
+    try {
+      onProgress?.call(1, docs.length);
+      for (var d = 1; d < docs.length; d++) {
+        final src = await open(docs[d].bytes, password: docs[d].password);
+        try {
+          for (var i = 0; i < src.pages.count; i++) {
+            final page = src.pages[i];
+            final size = page.size;
+            final rotation = page.rotation;
+            PdfTemplate tpl;
+            try {
+              tpl = page.createTemplate();
+            } catch (_) {
+              // Templates cannot carry annotations: flatten only the appended
+              // page. Pages from the first document keep their annotations.
+              _stripAnnotations(page);
+              tpl = page.createTemplate();
+            }
+            out.pageSettings.size = size;
+            out.pageSettings.margins = _noMargins();
+            final np = out.pages.add();
+            np.rotation = rotation;
+            np.graphics.drawPdfTemplate(tpl, Offset.zero, tpl.size);
+          }
+        } finally {
+          src.dispose();
+        }
+        onProgress?.call(d + 1, docs.length);
       }
-      if (n == 0) throw DocException('Document ${i + 1} needs a password.');
-      sources.add((
-        bytes: d.bytes,
-        password: d.password,
-        pages: List.generate(n, (x) => x),
-      ));
-      onProgress?.call(i + 1, docs.length);
+      out.compressionLevel = PdfCompressionLevel.normal;
+      return Uint8List.fromList(await out.save());
+    } finally {
+      out.dispose();
     }
-    return _copy(sources);
   }
 
-  /// Extracts the given 1-based pages (in the given order).
+  /// Extracts the given 1-based pages in their original document order.
+  ///
+  /// Removing pages in place keeps annotations, links and form fields on the
+  /// pages that remain. (The previous template-copy path flattened them.)
   static Future<Uint8List> extractPages(
     Uint8List bytes,
     List<int> pages, {
     String? password,
-  }) =>
-      _copy([
-        (
-          bytes: bytes,
-          password: password,
-          pages: pages.map((p) => p - 1).toList(),
-        ),
-      ]);
+  }) async {
+    final doc = await open(bytes, password: password);
+    try {
+      final keep = pages
+          .map((p) => p - 1)
+          .where((p) => p >= 0 && p < doc.pages.count)
+          .toSet();
+      if (keep.isEmpty) {
+        throw const DocException('No pages selected.');
+      }
+      for (var i = doc.pages.count - 1; i >= 0; i--) {
+        if (!keep.contains(i)) doc.pages.removeAt(i);
+      }
+      doc.compressionLevel = PdfCompressionLevel.normal;
+      return Uint8List.fromList(await doc.save());
+    } finally {
+      doc.dispose();
+    }
+  }
 
   static Future<Uint8List> deletePages(
     Uint8List bytes,
@@ -268,6 +299,10 @@ class PdfOps {
     required String userPassword,
     String? ownerPassword,
     String? password,
+    bool allowPrint = true,
+    bool allowCopy = true,
+    bool allowModify = true,
+    bool allowAnnotate = true,
   }) async {
     if (userPassword.length < 4) {
       throw const DocException('Use a password of at least 4 characters.');
@@ -278,6 +313,20 @@ class PdfOps {
       doc.security.userPassword = userPassword;
       doc.security.ownerPassword =
           ownerPassword?.isNotEmpty == true ? ownerPassword! : userPassword;
+      final permissions = doc.security.permissions;
+      final granted = <PdfPermissionsFlags>[
+        if (allowPrint) PdfPermissionsFlags.print,
+        if (allowCopy) PdfPermissionsFlags.copyContent,
+        if (allowModify) PdfPermissionsFlags.editContent,
+        if (allowAnnotate) PdfPermissionsFlags.editAnnotations,
+      ];
+      if (granted.isEmpty) {
+        permissions.add(PdfPermissionsFlags.none);
+      } else {
+        for (final flag in granted) {
+          permissions.add(flag);
+        }
+      }
       return Uint8List.fromList(await doc.save());
     } finally {
       doc.dispose();
@@ -295,15 +344,43 @@ class PdfOps {
 
   // ── compress ────────────────────────────────────────────────────
 
-  /// Re-encodes with the best compression. Never grows a file.
+  /// Re-encodes with best compression and optionally downsamples image streams. Never grows a file.
   static Future<({Uint8List bytes, int before, int after})> compress(
     Uint8List bytes, {
     String? password,
+    int quality = 75,
+    double maxDpi = 150,
   }) async {
     final doc = await open(bytes, password: password);
     try {
       doc.compressionLevel = PdfCompressionLevel.best;
       final out = Uint8List.fromList(await doc.save());
+
+      // If standard compression reduced the size by > 5%, use it
+      if (out.length < bytes.length * 0.95) {
+        return (bytes: out, before: bytes.length, after: out.length);
+      }
+
+      // Advanced image stream compression: rasterize pages at target maxDpi and re-encode
+      try {
+        final compressedImages = await pdfToImages(
+          bytes,
+          jpeg: true,
+          quality: quality.clamp(30, 90),
+          dpi: maxDpi,
+          password: password,
+        );
+        if (compressedImages.isNotEmpty) {
+          final downsampledPdf = await imagesToPdf(
+            compressedImages.map((o) => DocFile(name: o.name, bytes: o.bytes)).toList(),
+            pageSize: 'auto',
+          );
+          if (downsampledPdf.length < bytes.length) {
+            return (bytes: downsampledPdf, before: bytes.length, after: downsampledPdf.length);
+          }
+        }
+      } catch (_) {}
+
       final best = out.length < bytes.length ? out : bytes;
       return (bytes: best, before: bytes.length, after: best.length);
     } finally {
@@ -498,6 +575,40 @@ class PdfOps {
     }
   }
 
+  /// Inverse of [toPagePoint]: page points back to display pixels.
+  static Offset toDisplayPoint(
+      double px, double py, Size page, int rotation, double dpi) {
+    final s = dpi / 72;
+    return switch (rotation) {
+      90 => Offset(py * s, (page.height - px) * s),
+      180 => Offset((page.width - px) * s, (page.height - py) * s),
+      270 => Offset((page.width - py) * s, px * s),
+      _ => Offset(px * s, py * s),
+    };
+  }
+
+  /// Maps a page-space rectangle to display pixels, including rotation.
+  static Rect toDisplayRect(
+      Rect rect, Size page, int rotation, double dpi) {
+    final corners = [
+      toDisplayPoint(rect.left, rect.top, page, rotation, dpi),
+      toDisplayPoint(rect.right, rect.top, page, rotation, dpi),
+      toDisplayPoint(rect.right, rect.bottom, page, rotation, dpi),
+      toDisplayPoint(rect.left, rect.bottom, page, rotation, dpi),
+    ];
+    var left = corners.first.dx;
+    var right = corners.first.dx;
+    var top = corners.first.dy;
+    var bottom = corners.first.dy;
+    for (final p in corners.skip(1)) {
+      if (p.dx < left) left = p.dx;
+      if (p.dx > right) right = p.dx;
+      if (p.dy < top) top = p.dy;
+      if (p.dy > bottom) bottom = p.dy;
+    }
+    return Rect.fromLTRB(left, top, right, bottom);
+  }
+
   static int _rotationOf(PdfPageRotateAngle a) => switch (a) {
         PdfPageRotateAngle.rotateAngle90 => 90,
         PdfPageRotateAngle.rotateAngle180 => 180,
@@ -529,6 +640,9 @@ class PdfOps {
           final color = _pdfColor(s.color);
           final widthPt = (s.strokeWidth * 72 / dpi).clamp(0.5, 40.0);
           switch (s.kind) {
+            case EditKind.redact:
+              throw const DocException(
+                  'Redaction must be applied with PdfOps.redact().');
             case EditKind.text:
               final lines = s.text.split('\n');
               final fs = s.fontSize * 72 / dpi;
@@ -582,6 +696,72 @@ class PdfOps {
               }
           }
         }
+      }
+      doc.compressionLevel = PdfCompressionLevel.normal;
+      return Uint8List.fromList(await doc.save());
+    } finally {
+      doc.dispose();
+    }
+  }
+
+  /// Permanently redacts [boxes] by rasterizing only the affected pages and
+  /// painting solid black over the selected areas. The replaced pages contain
+  /// only pixels, so the covered text is no longer present in the PDF content
+  /// stream. Unaffected pages keep their original text, links, annotations and
+  /// form fields.
+  ///
+  /// [boxes] use the same display-pixel coordinates as [applyEdits] at [dpi].
+  static Future<Uint8List> redactAreas(
+    Uint8List bytes,
+    Map<int, List<EditShape>> boxes, {
+    double dpi = 144,
+    String? password,
+  }) async {
+    final pages = boxes.entries
+        .where((e) => e.value.any(
+            (s) => s.kind == EditKind.redact && s.points.length >= 4))
+        .map((e) => e.key)
+        .toList()
+      ..sort((a, b) => b.compareTo(a));
+    if (pages.isEmpty) {
+      throw const DocException('Draw at least one redaction box first.');
+    }
+    final src = password == null || password.isEmpty
+        ? bytes
+        : await unlock(bytes, password: password);
+    final doc = await open(bytes, password: password);
+    try {
+      for (final pageIndex in pages) {
+        if (pageIndex < 0 || pageIndex >= doc.pages.count) continue;
+        final rasters =
+            await Printing.raster(src, pages: [pageIndex], dpi: dpi).toList();
+        if (rasters.isEmpty) {
+          throw const DocException('A page could not be rasterized.');
+        }
+        final png = await rasters.first.toPng();
+        final im = img.decodeImage(png);
+        if (im == null) {
+          throw const DocException('A page could not be rasterized.');
+        }
+        for (final s in boxes[pageIndex] ?? const <EditShape>[]) {
+          if (s.kind != EditKind.redact || s.points.length < 4) continue;
+          img.fillRect(im,
+              x1: s.points[0].round(),
+              y1: s.points[1].round(),
+              x2: s.points[2].round(),
+              y2: s.points[3].round(),
+              color: img.ColorRgb8(0, 0, 0));
+        }
+        final flat = Uint8List.fromList(img.encodePng(im));
+        final pageSize = Size(im.width * 72 / dpi, im.height * 72 / dpi);
+        final replacement =
+            doc.pages.insert(pageIndex, pageSize, _noMargins());
+        replacement.graphics.drawImage(
+          PdfBitmap(flat),
+          Rect.fromLTWH(0, 0, pageSize.width, pageSize.height),
+        );
+        // The inserted page is at pageIndex; the original shifted to +1.
+        doc.pages.removeAt(pageIndex + 1);
       }
       doc.compressionLevel = PdfCompressionLevel.normal;
       return Uint8List.fromList(await doc.save());
@@ -689,6 +869,7 @@ class PdfOps {
     List<OcrTextBox> lines, {
     required int rotation,
     String? password,
+    String? script,
     double dpi = 150,
   }) =>
       writeOcrLayers(
@@ -696,6 +877,7 @@ class PdfOps {
         {page: lines},
         rotations: {page: rotation},
         password: password,
+        script: script,
         dpi: dpi,
       );
 
@@ -705,6 +887,7 @@ class PdfOps {
     Map<int, List<OcrTextBox>> layers, {
     required Map<int, int> rotations,
     String? password,
+    String? script,
     double dpi = 150,
   }) async {
     if (layers.isEmpty) return bytes;
@@ -723,7 +906,7 @@ class PdfOps {
         g.setTransparency(0);
         for (final l in entry.value) {
           final fs = (l.h * 72 / dpi * 0.92).clamp(3.0, 80.0);
-          final f = await textFont(fs);
+          final f = await textFont(fs, script: script);
           final a = toPagePoint(l.x, l.y, size, rotation, dpi);
           final c = toPagePoint(l.x + l.w, l.y + l.h, size, rotation, dpi);
           g.drawString(
@@ -774,25 +957,411 @@ class PdfOps {
 
   // ── fonts ───────────────────────────────────────────────────────
 
-  static Uint8List? _unicodeFont;
-  static Future<Uint8List?>? _fontLoading;
+  static final _unicodeFonts = <String, Uint8List?>{};
+  static final _fontLoading = <String, Future<Uint8List?>>{};
 
   /// A Unicode TrueType font for text drawn into PDFs (Helvetica only
-  /// covers Latin-1). Falls back to Helvetica when nothing is found.
-  static Future<PdfFont> textFont(double size) async {
-    if (_unicodeFont == null) {
-      _fontLoading ??= _loadUnicodeFont();
-      await _fontLoading;
+  /// covers Latin-1). [script] selects CJK/Devanagari system fonts when
+  /// available, then falls back to the default Unicode font and Helvetica.
+  static Future<PdfFont> textFont(double size, {String? script}) async {
+    final key = (script ?? 'default').toLowerCase();
+    if (!_unicodeFonts.containsKey(key)) {
+      _fontLoading[key] ??= _loadUnicodeFont(key);
+      _unicodeFonts[key] = await _fontLoading[key];
     }
-    if (_unicodeFont != null) {
+    final bytes = _unicodeFonts[key];
+    if (bytes != null) {
       try {
-        return PdfTrueTypeFont(_unicodeFont!, size);
+        return PdfTrueTypeFont(bytes, size);
       } catch (_) {}
+    }
+    if (key != 'default') {
+      final fallback = _unicodeFonts['default'];
+      if (fallback != null) {
+        try {
+          return PdfTrueTypeFont(fallback, size);
+        } catch (_) {}
+      }
     }
     return PdfStandardFont(PdfFontFamily.helvetica, size);
   }
 
-  static Future<Uint8List?> _loadUnicodeFont() async {
+  /// Stamps a diagonal watermark text across all pages.
+  static Future<Uint8List> watermark(
+    Uint8List bytes, {
+    required String text,
+    double opacity = 0.25,
+    double angle = -45,
+    String position = 'center',
+    int fontSize = 36,
+    String? password,
+  }) async {
+    final doc = await open(bytes, password: password);
+    try {
+      final font = await textFont(fontSize.toDouble());
+      for (var i = 0; i < doc.pages.count; i++) {
+        final page = doc.pages[i];
+        final g = page.graphics;
+        final size = page.size;
+        final state = g.save();
+        g.setTransparency(opacity.clamp(0.05, 0.95));
+        final pos = position.toLowerCase();
+        final dy = pos == 'top'
+            ? size.height * 0.22
+            : pos == 'bottom'
+                ? size.height * 0.78
+                : size.height / 2;
+        g.translateTransform(size.width / 2, dy);
+        g.rotateTransform(angle);
+        final fs = fontSize.toDouble();
+        g.drawString(
+          text,
+          font,
+          brush: PdfSolidBrush(PdfColor(100, 100, 100)),
+          bounds: Rect.fromLTWH(-size.width / 2, -fs * 0.6, size.width, fs * 1.6),
+          format: PdfStringFormat(alignment: PdfTextAlignment.center),
+        );
+        g.restore(state);
+      }
+      doc.compressionLevel = PdfCompressionLevel.normal;
+      return Uint8List.fromList(await doc.save());
+    } finally {
+      doc.dispose();
+    }
+  }
+
+  /// Updates PDF document information metadata.
+  static Future<Uint8List> updateMetadata(
+    Uint8List bytes, {
+    required String title,
+    required String author,
+    required String subject,
+    required String keywords,
+    String? password,
+  }) async {
+    final doc = await open(bytes, password: password);
+    try {
+      doc.documentInformation.title = title;
+      doc.documentInformation.author = author;
+      doc.documentInformation.subject = subject;
+      doc.documentInformation.keywords = keywords;
+      doc.documentInformation.creator = 'CubicDocuments Converter';
+      return Uint8List.fromList(await doc.save());
+    } finally {
+      doc.dispose();
+    }
+  }
+
+  /// Permanently redacts every text line containing [keyword].
+  ///
+  /// Matching lines are converted to redaction boxes and the affected pages
+  /// are rasterized by [redactAreas], so the original text is removed from
+  /// the PDF content stream rather than merely covered.
+  static Future<Uint8List> redact(
+    Uint8List bytes, {
+    required String keyword,
+    String? password,
+  }) async {
+    final needle = keyword.trim().toLowerCase();
+    if (needle.isEmpty) {
+      throw const DocException('Enter a keyword to redact.');
+    }
+    const dpi = 200.0;
+    final boxes = <int, List<EditShape>>{};
+    final doc = await open(bytes, password: password);
+    try {
+      final extractor = PdfTextExtractor(doc);
+      for (var i = 0; i < doc.pages.count; i++) {
+        final size = doc.pages[i].size;
+        final rotation = _rotationOf(doc.pages[i].rotation);
+        final lines =
+            extractor.extractTextLines(startPageIndex: i, endPageIndex: i);
+        for (final line in lines) {
+          if (!line.text.toLowerCase().contains(needle)) continue;
+          final r = toDisplayRect(line.bounds, size, rotation, dpi);
+          (boxes[i] ??= <EditShape>[]).add(EditShape(
+            kind: EditKind.redact,
+            points: [r.left, r.top, r.right, r.bottom],
+            color: 0xff000000,
+          ));
+        }
+      }
+    } finally {
+      doc.dispose();
+    }
+    if (boxes.isEmpty) {
+      throw DocException('No matches found for "$keyword".');
+    }
+    return redactAreas(bytes, boxes, dpi: dpi, password: password);
+  }
+
+  /// Replaces whole matching text lines with [replace].
+  ///
+  /// The affected pages are rasterized so the original line is removed from
+  /// the content stream, then the replacement is drawn on the flattened page.
+  /// This is a line-level editor, not a full rich-text layout editor.
+  static Future<Uint8List> replaceTextLines(
+    Uint8List bytes, {
+    required String find,
+    required String replace,
+    String? password,
+  }) async {
+    final needle = find.trim().toLowerCase();
+    if (needle.isEmpty) {
+      throw const DocException('Enter the text to find.');
+    }
+    const dpi = 200.0;
+    final matches = <int, List<({Rect display, Rect page, double size})>>{};
+    final scan = await open(bytes, password: password);
+    try {
+      final extractor = PdfTextExtractor(scan);
+      for (var i = 0; i < scan.pages.count; i++) {
+        final pageSize = scan.pages[i].size;
+        final rotation = _rotationOf(scan.pages[i].rotation);
+        final lines =
+            extractor.extractTextLines(startPageIndex: i, endPageIndex: i);
+        for (final line in lines) {
+          if (!line.text.toLowerCase().contains(needle)) continue;
+          final display = toDisplayRect(line.bounds, pageSize, rotation, dpi);
+          final pageRect = Rect.fromLTRB(
+            display.left * 72 / dpi,
+            display.top * 72 / dpi,
+            display.right * 72 / dpi,
+            display.bottom * 72 / dpi,
+          );
+          (matches[i] ??= []).add((
+            display: display,
+            page: pageRect,
+            size: line.fontSize <= 0 ? 12 : line.fontSize,
+          ));
+        }
+      }
+    } finally {
+      scan.dispose();
+    }
+    if (matches.isEmpty) {
+      throw DocException('No text matched "$find".');
+    }
+
+    final src = password == null || password.isEmpty
+        ? bytes
+        : await unlock(bytes, password: password);
+    final doc = await open(bytes, password: password);
+    try {
+      final pageIndexes = matches.keys.toList()
+        ..sort((a, b) => b.compareTo(a));
+      for (final pageIndex in pageIndexes) {
+        if (pageIndex < 0 || pageIndex >= doc.pages.count) continue;
+        final rasters =
+            await Printing.raster(src, pages: [pageIndex], dpi: dpi).toList();
+        if (rasters.isEmpty) {
+          throw const DocException('A page could not be rasterized.');
+        }
+        final png = await rasters.first.toPng();
+        final im = img.decodeImage(png);
+        if (im == null) {
+          throw const DocException('A page could not be rasterized.');
+        }
+        for (final m in matches[pageIndex]!) {
+          img.fillRect(im,
+              x1: m.display.left.round(),
+              y1: m.display.top.round(),
+              x2: m.display.right.round(),
+              y2: m.display.bottom.round(),
+              color: img.ColorRgb8(255, 255, 255));
+        }
+        final flat = Uint8List.fromList(img.encodePng(im));
+        final pageSize = Size(im.width * 72 / dpi, im.height * 72 / dpi);
+        final replacement =
+            doc.pages.insert(pageIndex, pageSize, _noMargins());
+        replacement.graphics.drawImage(
+          PdfBitmap(flat),
+          Rect.fromLTWH(0, 0, pageSize.width, pageSize.height),
+        );
+        for (final m in matches[pageIndex]!) {
+          replacement.graphics.drawString(
+            replace,
+            await textFont(m.size),
+            brush: PdfSolidBrush(_pdfColor(0xff111827)),
+            bounds: m.page,
+            format: PdfStringFormat(
+              alignment: PdfTextAlignment.left,
+              lineAlignment: PdfVerticalAlignment.top,
+              wordWrap: PdfWordWrapType.none,
+            ),
+          );
+        }
+        doc.pages.removeAt(pageIndex + 1);
+      }
+      doc.compressionLevel = PdfCompressionLevel.normal;
+      return Uint8List.fromList(await doc.save());
+    } finally {
+      doc.dispose();
+    }
+  }
+
+  /// Counts signature dictionaries in a PDF. This is a presence check only;
+  /// it does not validate the cryptographic signature or certificate.
+  static int signatureCount(Uint8List bytes) {
+    final text = String.fromCharCodes(bytes);
+    final ranges = RegExp(r'/ByteRange').allMatches(text).length;
+    final contents = RegExp(r'/Contents').allMatches(text).length;
+    return ranges < contents ? ranges : contents;
+  }
+
+  /// Flattens every page to an image, removing form fields and annotations.
+  static Future<Uint8List> flatten(
+    Uint8List bytes, {
+    String? password,
+    double dpi = 144,
+  }) async {
+    final src = password == null || password.isEmpty
+        ? bytes
+        : await unlock(bytes, password: password);
+    final out = PdfDocument();
+    try {
+      await for (final raster in Printing.raster(src, dpi: dpi)) {
+        final png = await raster.toPng();
+        final im = img.decodeImage(png);
+        if (im == null) {
+          throw const DocException('A page could not be rasterized.');
+        }
+        final flat = Uint8List.fromList(img.encodePng(im));
+        out.pageSettings.size =
+            Size(im.width * 72 / dpi, im.height * 72 / dpi);
+        out.pageSettings.margins = _noMargins();
+        final page = out.pages.add();
+        page.graphics.drawImage(
+          PdfBitmap(flat),
+          Rect.fromLTWH(0, 0, page.size.width, page.size.height),
+        );
+      }
+      out.compressionLevel = PdfCompressionLevel.normal;
+      return Uint8List.fromList(await out.save());
+    } finally {
+      out.dispose();
+    }
+  }
+
+  /// Compares two PDF files and returns a markdown text diff report.
+  static Future<String> compare(
+    Uint8List bytes1,
+    Uint8List bytes2, {
+    String? password1,
+    String? password2,
+  }) async {
+    final text1 = await extractText(bytes1, password: password1);
+    final text2 = await extractText(bytes2, password: password2);
+    final report = StringBuffer('# PDF Comparison Report\n\n');
+
+    if (text1 == text2) {
+      report.writeln('**Text**: Identical in both documents.\n');
+    } else {
+      report.writeln('**Text**: Different.');
+      report.writeln('- Document 1: ${text1.length} chars');
+      report.writeln('- Document 2: ${text2.length} chars\n');
+    }
+
+    report.writeln('## Visual page comparison (72 dpi)\n');
+    final aPages = await rasterPages(bytes1, dpi: 72, password: password1);
+    final bPages = await rasterPages(bytes2, dpi: 72, password: password2);
+    final count =
+        aPages.length > bPages.length ? aPages.length : bPages.length;
+    for (var i = 0; i < count; i++) {
+      if (i >= aPages.length || i >= bPages.length) {
+        report.writeln(
+            '- Page ${i + 1}: only present in document ${i < aPages.length ? 1 : 2}.');
+        continue;
+      }
+      final a = img.decodeImage(aPages[i]);
+      final b = img.decodeImage(bPages[i]);
+      if (a == null || b == null || a.width != b.width || a.height != b.height) {
+        report.writeln('- Page ${i + 1}: different page dimensions.');
+        continue;
+      }
+      var changed = 0;
+      var sampled = 0;
+      for (var y = 0; y < a.height; y += 2) {
+        for (var x = 0; x < a.width; x += 2) {
+          sampled++;
+          final pa = a.getPixel(x, y);
+          final pb = b.getPixel(x, y);
+          if (pa.r != pb.r || pa.g != pb.g || pa.b != pb.b) changed++;
+        }
+      }
+      final pct = sampled == 0 ? 0.0 : changed * 100 / sampled;
+      report.writeln(
+          '- Page ${i + 1}: ${pct.toStringAsFixed(1)}% of sampled pixels differ.');
+    }
+    return report.toString();
+  }
+
+  /// Exports PDF page text/content as SVG vector graphics.
+  static Future<List<DocOutput>> pdfToSvg(
+    Uint8List bytes, {
+    String? password,
+  }) async {
+    final doc = await open(bytes, password: password);
+    try {
+      final out = <DocOutput>[];
+      for (var i = 0; i < doc.pages.count; i++) {
+        final page = doc.pages[i];
+        final size = page.size;
+        final text = PdfTextExtractor(doc).extractText(startPageIndex: i, endPageIndex: i);
+        final svg = '''<svg xmlns="http://www.w3.org/2000/svg" width="${size.width}" height="${size.height}" viewBox="0 0 ${size.width} ${size.height}">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="40" y="60" font-family="monospace" font-size="14" fill="#111827">
+    <tspan x="40" dy="0">${text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')}</tspan>
+  </text>
+</svg>''';
+        out.add(DocOutput(
+          name: 'page-${i + 1}.svg',
+          bytes: Uint8List.fromList(svg.codeUnits),
+          mime: 'image/svg+xml',
+        ));
+      }
+      return out;
+    } finally {
+      doc.dispose();
+    }
+  }
+
+  static Future<Uint8List?> _loadUnicodeFont(String script) async {
+    if (script == 'chinese' || script == 'japanese' || script == 'korean') {
+      final cjk = await _firstFont(Platform.isAndroid
+          ? [
+              '/system/fonts/NotoSansCJK-Regular.ttc',
+              '/system/fonts/NotoSansSC-Regular.otf',
+              '/system/fonts/DroidSansFallback.ttf',
+            ]
+          : Platform.isWindows
+              ? [
+                  'C:/Windows/Fonts/msyh.ttc',
+                  'C:/Windows/Fonts/msyh.ttf',
+                  'C:/Windows/Fonts/simsun.ttc',
+                  'C:/Windows/Fonts/YuGothM.ttc',
+                ]
+              : Platform.isMacOS
+                  ? [
+                      '/System/Library/Fonts/PingFang.ttc',
+                      '/System/Library/Fonts/Hiragino Sans GB.ttc',
+                    ]
+                  : [
+                      '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc',
+                      '/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc',
+                    ]);
+      if (cjk != null) return cjk;
+    }
+    if (script == 'devanagari' || script == 'devanagiri') {
+      final devanagari = await _firstFont(Platform.isAndroid
+          ? ['/system/fonts/NotoSansDevanagari-Regular.ttf']
+          : Platform.isWindows
+              ? ['C:/Windows/Fonts/Nirmala.ttf']
+              : [
+                  '/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf',
+                ]);
+      if (devanagari != null) return devanagari;
+    }
     if (Platform.isAndroid) {
       return _firstFont([
         '/system/fonts/NotoSans-Regular.ttf',

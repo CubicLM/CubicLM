@@ -249,6 +249,7 @@ class CubicAiHelperController extends GetxController {
           messages: chat,
           maxTokens: 1024,
           onToken: append,
+          includeTools: false,
         );
       } else {
         final inference = Get.find<InferenceService>();

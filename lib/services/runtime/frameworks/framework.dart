@@ -17,10 +17,24 @@ abstract class FrameworkRuntime {
   ProjectKind get kind;
   String get label;
 
+  /// Runtime family this framework needs: 'node', 'php' or 'python'.
+  /// Drives the manager's executable probe (host first, PRoot fallback).
+  String get tool => 'node';
+
   /// argv (after `npm`) that starts the dev server on [port], bound to
   /// loopback only. Never hardcode a single port — the manager picks a
   /// free one and parses the real URL from stdout.
   List<String> devArgs(int port);
+
+  /// Workdir-aware variant (PHP/Python docroots, Angular project names).
+  List<String> devArgsFor(String workDir, int port) => devArgs(port);
+
+  /// argv (after `npm`) that produces a production build.
+  List<String> buildArgs() => const ['run', 'build'];
+
+  /// Directory (relative to the project) that can be served statically
+  /// after [buildArgs], or null when the framework has no static export.
+  String? get staticOutputDir => 'dist';
 
   /// Structural validation for this framework's project shape.
   /// Empty list = clean. Never throws.

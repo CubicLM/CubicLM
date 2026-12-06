@@ -213,6 +213,7 @@ extension ChatControllerMessages on ChatController {
           temperature: settings.temperature.value.clamp(0.0, 1.0),
           maxTokens:
               settings.autoTuneParams.value ? null : settings.maxTokens.value,
+          includeTools: false,
         );
       } else {
         await settings.setInferenceMode('local');

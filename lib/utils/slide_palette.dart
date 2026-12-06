@@ -25,6 +25,16 @@ class SlidePalette {
   final String bodyFont;
   final bool isDark;
 
+  /// Extended design tokens (from [SlideDeckTheme] extended fields).
+  final String cardStyle; // flat | outlined | filled | shadow
+  final String backgroundStyle; // solid | gradient | blob | grid
+  final String decorStyle; // none | rings | dots | waves
+  final String headingCase; // none | upper
+  final double cardRadius;
+
+  /// Accent-tinted wash for soft variant cards and image placeholders.
+  final Color accentSoft;
+
   const SlidePalette({
     required this.bg,
     required this.bgDeep,
@@ -40,6 +50,12 @@ class SlidePalette {
     required this.headingFont,
     required this.bodyFont,
     required this.isDark,
+    this.cardStyle = SlideDeckTheme.defaultCardStyle,
+    this.backgroundStyle = SlideDeckTheme.defaultBackgroundStyle,
+    this.decorStyle = SlideDeckTheme.defaultDecorStyle,
+    this.headingCase = SlideDeckTheme.defaultHeadingCase,
+    this.cardRadius = SlideDeckTheme.defaultCardRadius,
+    this.accentSoft = const Color(0x24D97757),
   });
 
   /// Google Fonts families the app may request for slide text. Anything
@@ -119,6 +135,12 @@ class SlidePalette {
       headingFont: safeFont(t.fontHeading),
       bodyFont: safeFont(t.fontBody),
       isDark: dark,
+      cardStyle: t.cardStyle,
+      backgroundStyle: t.backgroundStyle,
+      decorStyle: t.decorStyle,
+      headingCase: t.headingCase,
+      cardRadius: t.cardRadius,
+      accentSoft: accent.withValues(alpha: dark ? 0.16 : 0.12),
     );
   }
 }

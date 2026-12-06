@@ -18,6 +18,24 @@ enum ProjectKind {
   /// Next.js project — needs Node + `npm run dev`.
   nextjs,
 
+  /// Astro project — needs Node + `npm run dev`.
+  astro,
+
+  /// Nuxt 3 project — needs Node + `npm run dev`.
+  nuxt,
+
+  /// SvelteKit project — needs Node + `npm run dev`.
+  svelteKit,
+
+  /// Angular CLI project — needs Node + `npm start`.
+  angular,
+
+  /// PHP site (index.php / composer.json) — runs on `php -S`.
+  phpSite,
+
+  /// Python site (app.py / requirements.txt) — Flask or `http.server`.
+  pythonSite,
+
   /// Has package.json but no recognized framework — needs Node.
   nodeGeneric,
 
@@ -34,6 +52,18 @@ String projectKindLabel(ProjectKind kind) {
       return 'Vite project';
     case ProjectKind.nextjs:
       return 'Next.js';
+    case ProjectKind.astro:
+      return 'Astro';
+    case ProjectKind.nuxt:
+      return 'Nuxt';
+    case ProjectKind.svelteKit:
+      return 'SvelteKit';
+    case ProjectKind.angular:
+      return 'Angular';
+    case ProjectKind.phpSite:
+      return 'PHP site';
+    case ProjectKind.pythonSite:
+      return 'Python site';
     case ProjectKind.nodeGeneric:
       return 'Node.js project';
     case ProjectKind.unknown:
@@ -45,7 +75,18 @@ String projectKindLabel(ProjectKind kind) {
 bool projectNeedsNode(ProjectKind kind) =>
     kind == ProjectKind.vite ||
     kind == ProjectKind.nextjs ||
+    kind == ProjectKind.astro ||
+    kind == ProjectKind.nuxt ||
+    kind == ProjectKind.svelteKit ||
+    kind == ProjectKind.angular ||
     kind == ProjectKind.nodeGeneric;
+
+/// True when the kind runs through a dev process (Node, PHP or Python)
+/// rather than being served directly as static files.
+bool projectNeedsDevServer(ProjectKind kind) =>
+    projectNeedsNode(kind) ||
+    kind == ProjectKind.phpSite ||
+    kind == ProjectKind.pythonSite;
 
 /// Lower-cased file lookup that tolerates `./` prefixes.
 String? lookupFile(Map<String, String> files, String name) {
@@ -114,6 +155,29 @@ ProjectKind detectProject(Map<String, String> files) {
     return ProjectKind.nextjs;
   }
 
+  // Nuxt / SvelteKit / Astro / Angular before generic Vite: they may
+  // share Vite internally, but their dev args and output dirs differ.
+  if (_hasDep(pkg, 'nuxt') ||
+      _hasAnyFile(files, const ['nuxt.config.js', 'nuxt.config.ts'])) {
+    return ProjectKind.nuxt;
+  }
+  if (_hasDep(pkg, '@sveltejs/kit') ||
+      _hasAnyFile(files, const ['svelte.config.js'])) {
+    return ProjectKind.svelteKit;
+  }
+  if (_hasDep(pkg, 'astro') ||
+      _hasAnyFile(files, const [
+        'astro.config.mjs',
+        'astro.config.js',
+        'astro.config.ts',
+      ])) {
+    return ProjectKind.astro;
+  }
+  if (_hasDep(pkg, '@angular/core') ||
+      _hasAnyFile(files, const ['angular.json'])) {
+    return ProjectKind.angular;
+  }
+
   final scripts = scriptsText();
   final runsVite = RegExp(r'(^|\s|;)vite(\s|$)').hasMatch(scripts) ||
       scripts.contains('vite build') ||
@@ -133,6 +197,30 @@ ProjectKind detectProject(Map<String, String> files) {
   }
 
   if (hasPkg) return ProjectKind.nodeGeneric;
+
+  // PHP / Python backends (before static): a site can mix index.php or
+  // app.py with static assets and still need its interpreter.
+  if (_hasAnyFile(files, const ['index.php', 'composer.json'])) {
+    return ProjectKind.phpSite;
+  }
+  for (final e in files.keys) {
+    if (e.replaceAll('\\', '/').toLowerCase().endsWith('.php')) {
+      return ProjectKind.phpSite;
+    }
+  }
+  if (_hasAnyFile(files, const [
+    'app.py',
+    'main.py',
+    'requirements.txt',
+    'pyproject.toml',
+  ])) {
+    return ProjectKind.pythonSite;
+  }
+  for (final e in files.keys) {
+    if (e.replaceAll('\\', '/').toLowerCase().endsWith('.py')) {
+      return ProjectKind.pythonSite;
+    }
+  }
 
   // Static: any HTML entry, or loose css/js assets.
   if (_hasAnyFile(files, const ['index.html'])) {

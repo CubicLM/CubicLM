@@ -45,6 +45,7 @@ class StabilityProvider extends CloudProvider {
     String? imageBase64,
     double? temperature,
     int? maxTokens,
+    bool includeTools = true,
   }) async {
     final prompt = messages
         .where((m) => m['role'] == 'user')

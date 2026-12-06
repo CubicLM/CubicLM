@@ -237,6 +237,7 @@ class GoogleProvider extends CloudProvider {
     String? imageBase64,
     double? temperature,
     int? maxTokens,
+    bool includeTools = true,
   }) async {
     final contents = <Map<String, dynamic>>[];
 
@@ -315,6 +316,7 @@ class GoogleProvider extends CloudProvider {
     String? imageBase64,
     double? temperature,
     int? maxTokens,
+    bool includeTools = true,
   }) async* {
     final contents = <Map<String, dynamic>>[];
 

@@ -222,7 +222,7 @@ class _TreeLinePainter extends CustomPainter {
     const x = 7.0;
     final midY = size.height / 2;
     canvas.drawLine(
-        Offset(x, 0), Offset(x, isLast ? midY : size.height), paint);
+        const Offset(x, 0), Offset(x, isLast ? midY : size.height), paint);
     canvas.drawLine(Offset(x, midY), Offset(size.width - 2, midY), paint);
   }
 

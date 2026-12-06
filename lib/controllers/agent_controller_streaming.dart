@@ -144,74 +144,27 @@ extension AgentControllerStreaming on AgentController {
       return;
     }
     validatingBuild.value = true;
-    buildStatus.value = 'Running npm run build…';
-    term('> npm run build  (production validation)');
+    buildStatus.value = 'Running production build…';
+    term('> production build (host or PRoot runtime)');
     try {
-      String? npm;
-      try {
-        npm = (await Get.find<RuntimeManager>().refresh()).npmPath;
-      } catch (_) {}
-      if (npm == null || npm.isEmpty) {
-        term(
-            '✗ NEXT_BUILD_FAILED — npm unavailable (NPM_MISSING): Node.js runtime missing.');
-        lastError.value = 'npm is unavailable — Node.js runtime missing.';
-        try {
-          _cw?.log(
-            severity: CwSeverity.error,
-            category: CwCategory.runtime,
-            component: 'TERMINAL',
-            errorCode: CwCodes.executableUnavailable,
-            title: 'npm unavailable for build check',
-            message:
-                'The project needs Node.js for `npm run build`, but npm is unavailable in this environment.',
-            operation: 'npm run build',
-            projectId: p.id,
-            traceId: currentTraceId,
-            platform: _cwPlatform(),
-            aiCanFix: false,
-            fallbackAvailable: 'USE_CLOUD_RUNTIME',
-          );
-        } catch (_) {}
-        return;
-      }
       final dir = await _ws.dirFor(p.id);
-      final session = await ProcessRunner.startSession(
-        npm,
-        const ['run', 'build'],
-        workingDirectory: dir.path,
-        commandLabel: 'npm run build',
+      // Shared pipeline: host npm when present, PRoot guest on Android,
+      // per-framework build args + static output detection.
+      final outputDir = await Get.find<DevServerManager>().buildForPreview(
+        workDir: dir.path,
+        kind: previewKind.value,
+        onLog: term,
       );
-      final sub1 = session.stdoutLines.listen(term);
-      final sub2 = session.stderrLines.listen(term);
-      int code;
-      try {
-        code = await session.exitCode.timeout(const Duration(minutes: 10));
-      } on TimeoutException {
-        code = -1;
-        try {
-          await session.kill(true);
-        } catch (_) {}
-      }
-      try {
-        await sub1.cancel();
-      } catch (_) {}
-      try {
-        await sub2.cancel();
-      } catch (_) {}
-      if (code == 0) {
-        term('✓ npm run build passed');
-        _say('assistant',
-            'Production build passed (`npm run build` ✅). Preview keeps running the dev server.');
-        AppSnackbar.showTop('Build passed', '`npm run build` succeeded.',
-            logHistory: false);
-      } else {
-        term(
-            '✗ NEXT_BUILD_FAILED (exit $code) — compiler output above; tap the terminal wand (Ask AI) and I’ll fix it');
-        lastError.value =
-            '`npm run build` failed (exit $code) — see Terminal, then Ask AI to Fix.';
-        _say('assistant',
-            'The production build failed (exit $code) — full compiler output is in the Terminal. Tap the wand button there (Ask AI to Fix) and I’ll repair the source.');
-      }
+      term('✓ production build passed — static output: $outputDir');
+      _say('assistant',
+          'Production build passed ✅ Static output: $outputDir. Preview keeps running the dev server.');
+      AppSnackbar.showTop('Build passed', 'Static output: $outputDir',
+          logHistory: false);
+    } on DevServerException catch (e) {
+      term('✗ BUILD_FAILED (${e.code}) — ${e.message}');
+      lastError.value = e.message;
+      _say('assistant',
+          'The production build failed (${e.code}) — full compiler output is in the Terminal. Tap the wand button there (Ask AI to Fix) and I’ll repair the source.');
     } catch (e) {
       term('✗ build check failed: $e');
       lastError.value = '$e';
@@ -317,6 +270,11 @@ extension AgentControllerStreaming on AgentController {
   Future<void> newProject() async {
     final t = topic.value.trim();
     if (t.isEmpty || generating.value) return;
+    if (!_hasUsableModel()) {
+      lastError.value = _noModelMessage;
+      AppSnackbar.showTop('Model needed', _noModelMessage, logHistory: false);
+      return;
+    }
     // If plan mode is on, generate plan first instead of building directly.
     if (planMode.value) {
       await generatePlan();
@@ -460,6 +418,11 @@ extension AgentControllerStreaming on AgentController {
           await _ws.rollbackToCheckpoint(p0.id, cp);
           await refreshFiles();
           _touch();
+          // Never leave a ghost "0 files" project behind after a failed
+          // first generation — remove it and return to the template home.
+          if (files.isEmpty) {
+            await deleteProject(p0.id);
+          }
         } catch (_) {}
       }
       lastError.value = '$e';

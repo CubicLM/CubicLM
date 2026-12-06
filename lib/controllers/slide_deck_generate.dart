@@ -39,7 +39,7 @@ extension SlideDeckControllerGenerate on SlideDeckController {
       final raw = await _ask(
         prompt: 'Create an outline for a ${slideCount.value}-slide presentation about: $t\n\n'
             '${context.isNotEmpty ? "Use this context:\n$context" : ""}',
-        system: outlineSystemPrompt(count: slideCount.value, topic: t),
+        system: outlineSystemPrompt(count: slideCount.value, topic: t, amount: textAmount.value),
         imagePath: inputImage.value?.path,
         onProgress: (fullText) {
           final parsed = parseOutline(fullText);
@@ -64,38 +64,80 @@ extension SlideDeckControllerGenerate on SlideDeckController {
     }
   }
 
+  /// Gamma's core pipeline: one model call PER CARD with the layout locked
+  /// by the (user-editable) outline. Small payloads keep even local models
+  /// accurate — counts and layouts cannot drift the way a single whole-deck
+  /// call does — and a card that fails parsing falls back to a deterministic
+  /// card built from the outline, so the deck is always complete.
   Future<void> generateFromOutline() async {
     if (outline.isEmpty || generating.value) return;
     generating.value = true;
     lastError.value = null;
     try {
       final t = topic.value.trim();
-      final outlineJson = jsonEncode(outline.map((e) => e.toMap()).toList());
+      _deckBody = 'outline';
+      final items = outline.toList();
+      final built = <Slide>[];
+      slides.assignAll(built);
 
-      final raw = await _ask(
-        prompt: 'Create a ${outline.length}-slide presentation about: $t\n\n'
-            'Follow this outline strictly:\n$outlineJson',
-        system: slideSystemPrompt(
-            count: outline.length,
-            style: style.value,
-            visualStyle: visualStyle.value,
-            audience: audience.value),
-        imagePath: inputImage.value?.path,
-        onProgress: (fullText) {
-          final parsed = parseSlides(fullText);
-          if (parsed.isNotEmpty) {
-            slides.assignAll(parsed);
-          }
-        },
-      );
-      final parsed = parseSlides(raw);
-      slides.assignAll(parsed);
+      for (var i = 0; i < items.length; i++) {
+        final item = items[i];
+        final layout = Slide.normLayout(item.layout);
+        genStage.value =
+            'Card ${i + 1} of ${items.length} — ${item.title.isEmpty ? layout : item.title}';
+        Slide card;
+        try {
+          final raw = await _ask(
+            prompt: cardUserPrompt(
+              topic: t.isEmpty ? 'Presentation' : t,
+              index: i + 1,
+              total: items.length,
+              title: item.title,
+              intent: item.intent.isNotEmpty ? item.intent : item.description,
+              layout: layout,
+              keyPoints: item.keyPoints,
+              prevTitle: i > 0 ? items[i - 1].title : null,
+              nextTitle:
+                  i < items.length - 1 ? items[i + 1].title : null,
+            ),
+            system: cardSystemPrompt(
+                layout: layout,
+                style: style.value,
+                visualStyle: visualStyle.value, amount: textAmount.value,
+                audience: audience.value),
+            imagePath: inputImage.value?.path,
+          );
+          final parsed = parseSlides(raw);
+          card = parsed.isNotEmpty
+              ? parsed.first
+              : SlideDesignPass.fallbackSlideFromOutline(item);
+        } catch (_) {
+          card = SlideDesignPass.fallbackSlideFromOutline(item);
+        }
+        // The outline is the contract: layout locked, imagery intent kept.
+        card.layout = layout;
+        if (card.title.trim().isEmpty) card.title = item.title;
+        if (card.imagePrompt.trim().isEmpty) {
+          card.imagePrompt = item.imageQuery;
+        }
+        built.add(card);
+        // Live grid: finished cards appear while later ones still write.
+        slides.assignAll(built);
+      }
+
+      // The deterministic design pass is what makes the deck look
+      // professionally designed: variant rhythm, budgets, icon fills,
+      // stats/step/column normalization.
+      SlideDesignPass.applyDeck(slides, amount: textAmount.value);
       showingOutline.value = false;
+      await _resolveDeckImages();
+      _reportAudit();
     } catch (e) {
       lastError.value = '$e';
       _log('Deck generation failed', e);
     } finally {
       generating.value = false;
+      genStage.value = '';
     }
   }
 
@@ -103,6 +145,7 @@ extension SlideDeckControllerGenerate on SlideDeckController {
     final t = topic.value.trim();
     if (t.isEmpty || generating.value) return;
     generating.value = true;
+    _deckBody = 'direct';
     regenIndex.value = -1;
     lastError.value = null;
     try {
@@ -119,7 +162,7 @@ extension SlideDeckControllerGenerate on SlideDeckController {
         system: slideSystemPrompt(
             count: slideCount.value,
             style: style.value,
-            visualStyle: visualStyle.value,
+            visualStyle: visualStyle.value, amount: textAmount.value,
             audience: audience.value),
         imagePath: inputImage.value?.path,
         onProgress: (fullText) {
@@ -131,11 +174,15 @@ extension SlideDeckControllerGenerate on SlideDeckController {
       );
       final parsed = parseSlides(raw);
       slides.assignAll(parsed);
+      SlideDesignPass.applyDeck(slides, amount: textAmount.value);
+      await _resolveDeckImages();
+      _reportAudit();
     } catch (e) {
       lastError.value = '$e';
       _log('Deck generation failed', e);
     } finally {
       generating.value = false;
+      genStage.value = '';
     }
   }
 
@@ -151,6 +198,7 @@ extension SlideDeckControllerGenerate on SlideDeckController {
     generating.value = true;
     lastError.value = null;
     try {
+      _deckBody = 'import';
       final bytes = await f.readAsBytes();
       final parsed = parsePptx(bytes);
       if (parsed.isEmpty) {
@@ -159,6 +207,7 @@ extension SlideDeckControllerGenerate on SlideDeckController {
         return;
       }
       slides.assignAll(parsed);
+      SlideDesignPass.applyDeck(slides, keepVariant: true, amount: textAmount.value);
       outline.clear();
       showingOutline.value = false;
       final base = f.path.split('/').last.replaceAll(
@@ -189,7 +238,7 @@ extension SlideDeckControllerGenerate on SlideDeckController {
       topic.value = 'Presentation based on $url';
       final raw = await _ask(
         prompt: 'Create a ${slideCount.value}-slide presentation outline based on this web content:\n\n$content',
-        system: outlineSystemPrompt(count: slideCount.value, topic: topic.value),
+        system: outlineSystemPrompt(count: slideCount.value, topic: topic.value, amount: textAmount.value),
       );
       final parsed = parseOutline(raw);
       if (parsed.isNotEmpty) {
@@ -211,6 +260,7 @@ extension SlideDeckControllerGenerate on SlideDeckController {
     generating.value = true;
     lastError.value = null;
     slideCount.value = skeleton.length;
+    _deckBody = 'template';
     try {
       final structureHint = skeleton
           .asMap()
@@ -234,11 +284,94 @@ extension SlideDeckControllerGenerate on SlideDeckController {
       );
       final parsed = parseSlides(raw);
       slides.assignAll(parsed);
+      SlideDesignPass.applyDeck(slides, amount: textAmount.value);
+      await _resolveDeckImages();
+      _reportAudit();
     } catch (e) {
       lastError.value = '$e';
       _log('Template generation failed', e);
     } finally {
       generating.value = false;
+      genStage.value = '';
+    }
+  }
+
+  /// Gamma "Paste in text": notes / an existing outline / a document dump.
+  /// - preserve: blocks (split on `---` or headings) become slides EXACTLY
+  ///   as written — deterministic, no model call.
+  /// - generate: AI builds an (editable) outline from the text, then the
+  ///   normal per-card pipeline runs.
+  /// - condense: same, but instructed to summarize faithfully.
+  Future<void> generateFromPastedText(String text,
+      {required String mode}) async {
+    final t = text.trim();
+    if (t.isEmpty || generating.value) return;
+    if (mode == 'preserve') {
+      await buildDeckFromPastedText(t);
+      return;
+    }
+    generating.value = true;
+    lastError.value = null;
+    _deckBody = 'paste';
+    try {
+      final items = SlideDesignPass.outlineFromPastedText(t);
+      topic.value = items.isNotEmpty && items.first.title.isNotEmpty
+          ? items.first.title
+          : 'Pasted presentation';
+      genStage.value = 'Reading your text…';
+      final raw = await _ask(
+        prompt: 'Create an outline for a ${slideCount.value}-slide presentation '
+            'from this ${mode == 'condense' ? 'text — condense it faithfully, keeping key facts and numbers' : 'text'}:\n\n$t',
+        system: outlineSystemPrompt(
+            count: slideCount.value,
+            topic: topic.value,
+            amount: textAmount.value),
+        imagePath: inputImage.value?.path,
+      );
+      final parsed = parseOutline(raw);
+      if (parsed.isNotEmpty) {
+        outline.assignAll(parsed);
+        showingOutline.value = true;
+      } else {
+        lastError.value = 'Could not build an outline from that text.';
+      }
+    } catch (e) {
+      lastError.value = '$e';
+      _log('Paste-text outline failed', e);
+    } finally {
+      generating.value = false;
+      genStage.value = '';
+    }
+  }
+
+  /// Preserve-exact deck: pasted blocks → slides verbatim (Gamma's
+  /// "Preserve this exact text" + slide-by-slide `---` control).
+  Future<void> buildDeckFromPastedText(String text) async {
+    final items = SlideDesignPass.outlineFromPastedText(text);
+    if (items.isEmpty) {
+      lastError.value = 'Nothing to build — paste some text first.';
+      return;
+    }
+    generating.value = true;
+    lastError.value = null;
+    _deckBody = 'paste-preserve';
+    try {
+      topic.value = items.first.title;
+      slides.assignAll(items
+          .map((o) => SlideDesignPass.fallbackSlideFromOutline(o,
+              amount: textAmount.value))
+          .toList());
+      SlideDesignPass.applyDeck(slides, amount: textAmount.value);
+      outline.clear();
+      showingOutline.value = false;
+      await _resolveDeckImages();
+      _reportAudit();
+    } catch (e) {
+      lastError.value = '$e';
+      _log('Paste-preserve build failed', e);
+    } finally {
+      generating.value = false;
+      genStage.value = '';
     }
   }
 

@@ -19,13 +19,37 @@ class Slide {
   /// List of icon names matching point indices.
   List<String>? icons;
   String
-      layout; // title | bullets | image | quote | comparison | stats | timeline | summary | chart | diagram
+      layout; // cover | section | bullets | icongrid | bignumber | split | fullimage | quote | stats | chart | table | timeline | process | comparison | summary
   String imagePrompt;
   String notes;
   List<int>? imageBytes;
   String? imageUrl;
   List<int>? audioBytes;
   String? backgroundUrl;
+
+  /// Gamma-style card variant: plain | accent (primary-filled) | dark
+  /// (inverted) | soft (tinted). Assigned by the design pass, model can
+  /// request one.
+  String variant;
+
+  /// Column headings for comparison layouts, e.g. ["Before", "After"].
+  List<String> columnsHeading;
+
+  /// Process steps: {"label": "...", "sub": "..."}.
+  List<Map<String, String>> steps;
+
+  /// Where the resolved image came from:
+  /// none | sd | stock | manual | placeholder.
+  String imageSource;
+
+  /// 1-based number among section cards in the deck (0 = unset). Set by
+  /// the design pass; drives the ghost numeral on section layouts.
+  int sectionNo;
+
+  /// License credit that must travel with a stock photo
+  /// (e.g. `"Tide"` by Ann is licensed under CC BY 2.0). Null for
+  /// AI-generated, manual or placeholder imagery.
+  String? imageCredit;
 
   /// List of interactive widgets: {"type": "poll|form", "data": {...}}
   List<Map<String, dynamic>> widgets;
@@ -82,6 +106,12 @@ class Slide {
     this.audioBytes,
     this.embedUrl,
     this.imageMask = 'none',
+    this.variant = 'plain',
+    List<String>? columnsHeading,
+    List<Map<String, String>>? steps,
+    this.imageSource = 'none',
+    this.imageCredit,
+    this.sectionNo = 0,
     List<Map<String, dynamic>>? widgets,
     this.quoteAuthor = '',
     List<List<String>>? columns,
@@ -103,6 +133,8 @@ class Slide {
     this.iS = 1,
   })  : points = points ?? [],
         columns = columns ?? [],
+        columnsHeading = columnsHeading ?? [],
+        steps = steps ?? [],
         stats = stats ?? [],
         tableData = tableData ?? [],
         chartData = chartData ?? {},
@@ -112,25 +144,59 @@ class Slide {
         imagePrompt = imagePrompt ?? '',
         notes = notes ?? '';
 
-  static String _normLayout(String? l) {
-    final v = (l ?? '').trim().toLowerCase();
-    const valid = {
-      'title',
-      'bullets',
-      'image',
-      'quote',
-      'comparison',
-      'stats',
-      'timeline',
-      'summary',
-      'chart',
-      'diagram',
-      'cards',
-      'gallery',
-      'table'
-    };
-    if (valid.contains(v)) return v;
+  static const validLayouts = {
+    'cover',
+    'section',
+    'bullets',
+    'icongrid',
+    'bignumber',
+    'split',
+    'fullimage',
+    'quote',
+    'stats',
+    'chart',
+    'table',
+    'timeline',
+    'process',
+    'comparison',
+    'summary',
+  };
+
+  static const knownVariants = {'plain', 'accent', 'dark', 'soft'};
+
+  /// v1/v2 aliases → normalized layout. Old decks and sloppy model output
+  /// both flow through here so the renderer only ever sees v2 names.
+  static const _layoutAliases = {
+    'title': 'cover',
+    'image': 'split',
+    'cards': 'icongrid',
+    'grid': 'icongrid',
+    'gallery': 'fullimage',
+    'photo': 'fullimage',
+    'number': 'bignumber',
+    'bignum': 'bignumber',
+    'steps': 'process',
+    'twocolumn': 'comparison',
+    'columns': 'comparison',
+    'diagram': 'process',
+    'cta': 'summary',
+    'closing': 'summary',
+  };
+
+  static String _normLayout(String? l) => normLayout(l);
+
+  /// Public normalization used by the design pass and editor.
+  static String normLayout(String? l) {
+    final v = (l ?? '').trim().toLowerCase().replaceAll(RegExp(r'[\s_-]'), '');
+    if (validLayouts.contains(v)) return v;
+    final alias = _layoutAliases[v];
+    if (alias != null) return alias;
     return 'bullets';
+  }
+
+  static String normVariant(String? v) {
+    final x = (v ?? '').trim().toLowerCase();
+    return knownVariants.contains(x) ? x : 'plain';
   }
 
   factory Slide.fromMap(Map m) {
@@ -170,6 +236,24 @@ class Slide {
       }
     }
 
+    List<String> colHeadings = [];
+    if (m['columnsHeading'] is List) {
+      colHeadings =
+          (m['columnsHeading'] as List).map((e) => e.toString()).toList();
+    }
+
+    List<Map<String, String>> stps = [];
+    if (m['steps'] is List) {
+      for (final s in (m['steps'] as List)) {
+        if (s is Map) {
+          stps.add({
+            'label': (s['label'] ?? s['title'] ?? '').toString(),
+            'sub': (s['sub'] ?? s['description'] ?? '').toString(),
+          });
+        }
+      }
+    }
+
     return Slide(
       title: (m['title'] ?? '').toString(),
       subtitle: (m['subtitle'] ?? '').toString(),
@@ -180,10 +264,16 @@ class Slide {
           ? (m['icons'] as List).map((e) => e.toString()).toList()
           : null,
       layout: (m['layout'] ?? '').toString(),
-      imagePrompt: (m['imagePrompt'] ?? '').toString(),
+      imagePrompt: (m['imagePrompt'] ?? m['imageQuery'] ?? '').toString(),
       notes: (m['notes'] ?? '').toString(),
       quoteAuthor: (m['quoteAuthor'] ?? '').toString(),
       columns: cols,
+      columnsHeading: colHeadings,
+      steps: stps,
+      variant: (m['variant'] ?? 'plain').toString(),
+      imageSource: (m['imageSource'] ?? 'none').toString(),
+      imageCredit: m['imageCredit']?.toString(),
+      sectionNo: (m['sectionNo'] is num) ? (m['sectionNo'] as num).toInt() : 0,
       stats: sts,
       tableData: tbl,
       chartData: chart,
@@ -194,11 +284,24 @@ class Slide {
       backgroundUrl: m['backgroundUrl']?.toString(),
       embedUrl: m['embedUrl']?.toString(),
       imageMask: (m['imageMask'] ?? 'none').toString(),
+      freeLayout: m['freeLayout'] == true,
+      tDx: _num(m['tDx']),
+      tDy: _num(m['tDy']),
+      tS: _num(m['tS'], 1),
+      bDx: _num(m['bDx']),
+      bDy: _num(m['bDy']),
+      bS: _num(m['bS'], 1),
+      iDx: _num(m['iDx']),
+      iDy: _num(m['iDy']),
+      iS: _num(m['iS'], 1),
       widgets: (m['widgets'] is List)
           ? (m['widgets'] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList()
           : [],
     );
   }
+
+  static double _num(dynamic v, [double fallback = 0]) =>
+      v is num ? v.toDouble() : fallback;
 
   Map<String, dynamic> toMap() => {
         'title': title,
@@ -210,6 +313,22 @@ class Slide {
         'notes': notes,
         'quoteAuthor': quoteAuthor,
         'columns': columns,
+        'columnsHeading': columnsHeading,
+        'steps': steps,
+        'variant': variant,
+        'imageSource': imageSource,
+        'imageCredit': imageCredit,
+        'sectionNo': sectionNo,
+        'freeLayout': freeLayout,
+        'tDx': tDx,
+        'tDy': tDy,
+        'tS': tS,
+        'bDx': bDx,
+        'bDy': bDy,
+        'bS': bS,
+        'iDx': iDx,
+        'iDy': iDy,
+        'iS': iS,
         'stats': stats,
         'tableData': tableData,
         'chartData': chartData,
@@ -223,7 +342,14 @@ class Slide {
         'widgets': widgets,
       };
 
-  bool get wantsImage => layout == 'image' || layout == 'gallery' || imagePrompt.trim().isNotEmpty || (imageUrl != null && imageUrl!.isNotEmpty);
+  bool get wantsImage =>
+      layout == 'split' ||
+      layout == 'fullimage' ||
+      imagePrompt.trim().isNotEmpty ||
+      (imageUrl != null && imageUrl!.isNotEmpty);
+
+  /// Accent / dark cards invert text colors in the renderer.
+  bool get hasFilledVariant => variant == 'accent' || variant == 'dark';
 }
 
 class Citation {
@@ -249,17 +375,27 @@ class SlideOutline {
   String layout;
   List<String> keyPoints;
 
+  /// What this card must communicate (design intent for card generation).
+  String intent;
+
+  /// What imagery the card should show (feeds imagePrompt).
+  String imageQuery;
+
   SlideOutline({
     required this.title,
     this.description = '',
     this.layout = 'bullets',
+    this.intent = '',
+    this.imageQuery = '',
     List<String>? keyPoints,
   }) : keyPoints = keyPoints ?? [];
 
   factory SlideOutline.fromMap(Map m) => SlideOutline(
         title: (m['title'] ?? '').toString(),
-        description: (m['description'] ?? '').toString(),
+        description: (m['description'] ?? m['intent'] ?? '').toString(),
         layout: (m['layout'] ?? 'bullets').toString(),
+        intent: (m['intent'] ?? '').toString(),
+        imageQuery: (m['imageQuery'] ?? m['imagePrompt'] ?? '').toString(),
         keyPoints: (m['keyPoints'] is List)
             ? (m['keyPoints'] as List).map((e) => e.toString()).toList()
             : [],
@@ -269,6 +405,8 @@ class SlideOutline {
         'title': title,
         'description': description,
         'layout': layout,
+        'intent': intent,
+        'imageQuery': imageQuery,
         'keyPoints': keyPoints,
       };
 }
@@ -284,6 +422,20 @@ class SlideDeckTheme {
   final String fontBody;
   final List<int>? logoBytes;
 
+  /// Deck-wide design tokens (Gamma theme-pack style). All optional with
+  /// safe defaults so v1 themes keep loading.
+  final String cardStyle; // flat | outlined | filled | shadow
+  final String backgroundStyle; // solid | gradient | blob | grid
+  final String decorStyle; // none | rings | dots | waves
+  final String headingCase; // none | upper
+  final double cardRadius;
+
+  static const defaultCardStyle = 'outlined';
+  static const defaultBackgroundStyle = 'gradient';
+  static const defaultDecorStyle = 'rings';
+  static const defaultHeadingCase = 'none';
+  static const defaultCardRadius = 14.0;
+
   SlideDeckTheme({
     required this.name,
     required this.primaryColor,
@@ -294,6 +446,11 @@ class SlideDeckTheme {
     required this.fontHeading,
     required this.fontBody,
     this.logoBytes,
+    this.cardStyle = defaultCardStyle,
+    this.backgroundStyle = defaultBackgroundStyle,
+    this.decorStyle = defaultDecorStyle,
+    this.headingCase = defaultHeadingCase,
+    this.cardRadius = defaultCardRadius,
   });
 
   factory SlideDeckTheme.fromMap(Map m) => SlideDeckTheme(
@@ -306,6 +463,13 @@ class SlideDeckTheme {
         fontHeading: (m['fontHeading'] ?? 'Plus Jakarta Sans').toString(),
         fontBody: (m['fontBody'] ?? 'Plus Jakarta Sans').toString(),
         logoBytes: m['logoBytes'] is List ? List<int>.from(m['logoBytes'] as List) : null,
+        cardStyle: (m['cardStyle'] ?? defaultCardStyle).toString(),
+        backgroundStyle: (m['backgroundStyle'] ?? defaultBackgroundStyle).toString(),
+        decorStyle: (m['decorStyle'] ?? defaultDecorStyle).toString(),
+        headingCase: (m['headingCase'] ?? defaultHeadingCase).toString(),
+        cardRadius: (m['cardRadius'] is num)
+            ? (m['cardRadius'] as num).toDouble()
+            : defaultCardRadius,
       );
 
   Map<String, dynamic> toMap() => {
@@ -318,7 +482,46 @@ class SlideDeckTheme {
         'fontHeading': fontHeading,
         'fontBody': fontBody,
         'logoBytes': logoBytes,
+        'cardStyle': cardStyle,
+        'backgroundStyle': backgroundStyle,
+        'decorStyle': decorStyle,
+        'headingCase': headingCase,
+        'cardRadius': cardRadius,
       };
+
+  /// Copy with overrides (used by theme AI + preset application).
+  SlideDeckTheme copyWith({
+    String? name,
+    String? primaryColor,
+    String? secondaryColor,
+    String? backgroundColor,
+    String? textColor,
+    String? accentColor,
+    String? fontHeading,
+    String? fontBody,
+    List<int>? logoBytes,
+    String? cardStyle,
+    String? backgroundStyle,
+    String? decorStyle,
+    String? headingCase,
+    double? cardRadius,
+  }) =>
+      SlideDeckTheme(
+        name: name ?? this.name,
+        primaryColor: primaryColor ?? this.primaryColor,
+        secondaryColor: secondaryColor ?? this.secondaryColor,
+        backgroundColor: backgroundColor ?? this.backgroundColor,
+        textColor: textColor ?? this.textColor,
+        accentColor: accentColor ?? this.accentColor,
+        fontHeading: fontHeading ?? this.fontHeading,
+        fontBody: fontBody ?? this.fontBody,
+        logoBytes: logoBytes ?? this.logoBytes,
+        cardStyle: cardStyle ?? this.cardStyle,
+        backgroundStyle: backgroundStyle ?? this.backgroundStyle,
+        decorStyle: decorStyle ?? this.decorStyle,
+        headingCase: headingCase ?? this.headingCase,
+        cardRadius: cardRadius ?? this.cardRadius,
+      );
 }
 
 /// Curated one-click themes. Applied instantly (no AI regen) via
@@ -337,6 +540,9 @@ class SlideThemePresets {
       accentColor: '#d97757',
       fontHeading: 'Plus Jakarta Sans',
       fontBody: 'Plus Jakarta Sans',
+      cardStyle: 'outlined',
+      backgroundStyle: 'gradient',
+      decorStyle: 'rings',
     ),
     SlideDeckTheme(
       name: 'Forest',
@@ -347,6 +553,9 @@ class SlideThemePresets {
       accentColor: '#4ade80',
       fontHeading: 'Plus Jakarta Sans',
       fontBody: 'Plus Jakarta Sans',
+      cardStyle: 'filled',
+      backgroundStyle: 'solid',
+      decorStyle: 'dots',
     ),
     SlideDeckTheme(
       name: 'Ocean',
@@ -357,6 +566,9 @@ class SlideThemePresets {
       accentColor: '#60a5fa',
       fontHeading: 'Space Grotesk',
       fontBody: 'Inter',
+      cardStyle: 'shadow',
+      backgroundStyle: 'gradient',
+      decorStyle: 'waves',
     ),
     SlideDeckTheme(
       name: 'Royal',
@@ -367,6 +579,9 @@ class SlideThemePresets {
       accentColor: '#a78bfa',
       fontHeading: 'Montserrat',
       fontBody: 'Inter',
+      cardStyle: 'shadow',
+      backgroundStyle: 'blob',
+      decorStyle: 'rings',
     ),
     SlideDeckTheme(
       name: 'Midnight Gold',
@@ -377,6 +592,9 @@ class SlideThemePresets {
       accentColor: '#eab308',
       fontHeading: 'Playfair Display',
       fontBody: 'Inter',
+      cardStyle: 'outlined',
+      backgroundStyle: 'solid',
+      decorStyle: 'rings',
     ),
     SlideDeckTheme(
       name: 'Paper',
@@ -387,6 +605,9 @@ class SlideThemePresets {
       accentColor: '#c2410c',
       fontHeading: 'Lora',
       fontBody: 'Inter',
+      cardStyle: 'filled',
+      backgroundStyle: 'grid',
+      decorStyle: 'none',
     ),
     SlideDeckTheme(
       name: 'Mint',
@@ -397,6 +618,9 @@ class SlideThemePresets {
       accentColor: '#059669',
       fontHeading: 'Montserrat',
       fontBody: 'Inter',
+      cardStyle: 'filled',
+      backgroundStyle: 'solid',
+      decorStyle: 'dots',
     ),
     SlideDeckTheme(
       name: 'Sunset',
@@ -407,6 +631,9 @@ class SlideThemePresets {
       accentColor: '#fb7185',
       fontHeading: 'Space Grotesk',
       fontBody: 'Inter',
+      cardStyle: 'shadow',
+      backgroundStyle: 'blob',
+      decorStyle: 'waves',
     ),
     SlideDeckTheme(
       name: 'Mono Ink',
@@ -417,6 +644,10 @@ class SlideThemePresets {
       accentColor: '#e5e5e5',
       fontHeading: 'JetBrains Mono',
       fontBody: 'JetBrains Mono',
+      cardStyle: 'outlined',
+      backgroundStyle: 'grid',
+      decorStyle: 'none',
+      headingCase: 'upper',
     ),
     SlideDeckTheme(
       name: 'Lavender',
@@ -427,6 +658,9 @@ class SlideThemePresets {
       accentColor: '#7c3aed',
       fontHeading: 'Montserrat',
       fontBody: 'Inter',
+      cardStyle: 'filled',
+      backgroundStyle: 'gradient',
+      decorStyle: 'dots',
     ),
   ];
 
@@ -630,38 +864,87 @@ List<SlideOutline> parseOutline(String raw) {
   return out;
 }
 
-String outlineSystemPrompt({required int count, required String topic}) {
-  return '''You are a presentation architect. Create a $count-slide outline for a deck about: $topic.
-Output EXACTLY one fenced block containing JSON and nothing else.
+/// Amount-of-text guidance shared by outline/card/full-deck prompts
+/// (Gamma's Minimal/Concise/Detailed/Extensive picker).
+String amountGuidance(String amount) {
+  switch (amount) {
+    case 'Minimal':
+      return 'TEXT AMOUNT — MINIMAL: one idea per card; at most 3 points of ≤8 words each. Prefer whitespace over words.';
+    case 'Detailed':
+      return 'TEXT AMOUNT — DETAILED: up to 6 points per card, 15–30 words each, every point carrying a concrete example, number or named fact; add a one-line takeaway subtitle where useful; speakerNotes 3–5 spoken sentences.';
+    case 'Extensive':
+      return 'TEXT AMOUNT — EXTENSIVE: rich cards — up to 8 points (20–35 words, evidence-backed), full stats/chart/table data where the layout allows; speakerNotes a full spoken paragraph (5–8 sentences).';
+    default:
+      return 'TEXT AMOUNT — CONCISE: at most 6 points of ≤15 words each; speakerNotes 1–3 spoken sentences.';
+  }
+}
+
+String outlineSystemPrompt(
+    {required int count, required String topic, String amount = 'Concise'}) {
+  return '''You are a presentation architect — you design decks at the level of Gamma.app.
+Create an outline for a $count-card presentation about: $topic.
+Output EXACTLY one fenced block containing JSON and nothing else. No prose before or after.
 
 ```slides
 {
   "outline": [
     {
-      "title": "Introduction to Quantum Computing",
-      "description": "Hook the audience and define the scope.",
-      "layout": "title",
-      "keyPoints": ["What is a qubit?", "Why traditional computers fail"]
+      "title": "The Quantum Leap",
+      "intent": "Hook the audience with why quantum computing matters now",
+      "layout": "cover",
+      "keyPoints": ["Subtitle idea", "Presenter name or date"],
+      "imageQuery": "abstract quantum computer core with glowing blue circuits"
     },
     {
-      "title": "Quantum Superposition",
-      "description": "Explain the core concept using a coin analogy.",
+      "title": "Why Classical Computing Hits a Wall",
+      "intent": "Establish the problem with one concrete fact",
       "layout": "bullets",
-      "keyPoints": ["Being in two states at once", "Measurement collapses state"]
+      "keyPoints": ["Transistor scaling stalled below 3nm", "Drug simulation needs 10^120 states"],
+      "imageQuery": ""
     }
   ]
 }
-```''';
+```
+
+Layouts — pick the one that best fits each card's content:
+- cover: deck title + subtitle. FIRST card only.
+- section: chapter divider for a new part of the story. Use in decks of 8+ cards.
+- bullets: one clear idea with 3-5 short supporting points.
+- icongrid: 3-6 parallel items, each gets an icon + one line (features, pillars, benefits).
+- bignumber: ONE hero statistic with context (use keyPoints[0] as the number).
+- split: explanation text + one supporting image.
+- fullimage: full-bleed emotional/visual moment + short overlaid text.
+- quote: one memorable quote + author.
+- stats: 2-4 numbers with labels (market data, results, KPIs).
+- chart: comparison or trend data (bar / donut / line) — label + numeric value pairs.
+- table: structured rows/columns data.
+- timeline: chronological milestones, 3-6 events.
+- process: sequential steps, 3-5 steps, each with a label + one-line detail.
+- comparison: two columns (before/after, us/them, pros/cons).
+- summary: closing takeaways or call-to-action. LAST card.
+
+${amountGuidance(amount)}
+Rules:
+1. EXACTLY $count cards. Card 1 = cover, last card = summary.
+2. Story arc: hook → context → core idea → evidence → impact → action.
+3. VARY layouts — never repeat the same layout twice in a row; use at least 4 different types.
+4. intent = one sentence saying what this card must achieve for the audience.
+5. keyPoints = the raw facts/claims the card will present (not full sentences).
+6. imageQuery: concrete visual description ONLY when imagery clearly helps (split/fullimage/cover). Empty string otherwise.
+7. If the topic is non-English, write titles/intents/keyPoints in that language.''';
 }
 
+/// Whole-deck system prompt (one-shot path: fallbacks, resize, restyle).
+/// The normal path is outline → per-card via [cardSystemPrompt].
 String slideSystemPrompt(
     {required int count,
     required String style,
     String audience = '',
-    String visualStyle = 'Professional'}) {
+    String visualStyle = 'Professional',
+    String amount = 'Concise'}) {
   final audienceHint =
       audience.isNotEmpty ? '\nTarget audience: $audience.' : '';
-  return '''You are a world-class presentation designer who creates decks at the level of Gamma.app and Abacus.ai. Output EXACTLY one fenced block containing JSON and nothing else.
+  return '''You are a world-class presentation designer who creates decks at the level of Gamma.app. Output EXACTLY one fenced block containing JSON and nothing else.
 If the topic is non-English, generate ALL content in that language, but keep JSON keys in English.$audienceHint
 Visual style for all images: $visualStyle.
 
@@ -678,40 +961,142 @@ Visual style for all images: $visualStyle.
       "title": "Welcome to the Future",
       "subtitle": "AI and You",
       "points": [],
-      "layout": "title",
-      "imagePrompt": "A futuristic city skyline at dawn with flying cars, neon lights, cyberpunk style",
+      "layout": "cover",
+      "variant": "plain",
+      "imageQuery": "A futuristic city skyline at dawn, neon lights",
       "notes": "Welcome the audience and set the stage.",
       "speakerNotes": "Start by introducing the goal of this session. Use an energetic tone."
     },
     {
       "title": "Why It Matters",
-      "points": ["Automation saves 40% of manual work", "Data-driven decisions increase revenue 2.5×", "Creative AI tools reduce production time by 70%"],
-      "icons": ["zap", "bar-chart", "palette"],
+      "points": ["Automation saves 40% of manual work", "Data-driven decisions raise revenue 2.5x"],
+      "icons": ["zap", "bar-chart"],
       "layout": "bullets",
-      "imagePrompt": "A glowing brain connected to a circuit board",
+      "imageQuery": "",
       "notes": "Focus on concrete numbers — never vague claims.",
       "citations": [{"source": "Gartner 2024 AI Report", "url": "https://gartner.com/ai"}]
-    },
-...
+    }
+  ]
+}
 ```
+
+Layouts (normalize to exactly these): cover, section, bullets, icongrid, bignumber, split, fullimage, quote, stats, chart, table, timeline, process, comparison, summary.
+- icongrid: pairs "points" (one line each) with "icons" (Lucide names: zap, check, star, bar-chart, users, palette...).
+- stats: "stats": [{"value": "42%", "label": "cost cut"}].
+- chart: "chartData": {"type": "bar|donut|line", "items": [{"label": "...", "value": "42"}]}.
+- table: "tableData": 2D array of strings, first row = header.
+- comparison: "columns": [[...], [...]] + "columnsHeading": ["Before", "After"].
+- process: "steps": [{"label": "...", "sub": "..."}].
+- bignumber: one dominant stat in "stats"[0].
 
 Rules — follow ALL of these:
 1. Produce EXACTLY $count slides. No more, no fewer.
-2. Layouts available: title, bullets, image, quote, comparison, stats, timeline, summary, chart, diagram, table.
-3. First slide MUST be layout "title". Last slide MUST be "summary".
-4. VARY layouts — use at least 4 different types across the deck. Never repeat the same layout twice in a row.
-5. Use "diagram" for logical flows, architecture, or cycles using Mermaid syntax.
-6. Use "icons" for bullet points (Lucide icon names like: zap, check, star, bar-chart, users, palette).
-7. Use "table" for structured data. "tableData" is a 2D array of strings.
-8. Use "embedUrl" (YouTube URL) if the content suggests a video would be helpful.
-9. Use "imageMask" (circle | hexagon | squircle) to style specific slide images.
-10. EVERY content slide MUST include "imagePrompt" following the style: $visualStyle.
-11. Bullet points: max 15 words each. Use SPECIFIC numbers, percentages, and real-world data.
-12. "notes" is a short summary; "speakerNotes" is the actual script for the presenter.
-13. Add "citations" whenever providing specific data or quotes.
-14. Think like a consultant — structure ideas as Problem → Solution → Evidence → Impact.
-15. Valid JSON only inside the fence. No prose outside.
+2. First slide MUST be layout "cover". Last slide MUST be "summary".
+3. VARY layouts — at least 4 different types, never the same layout twice in a row.
+4. ${amountGuidance(amount)} Use SPECIFIC numbers, percentages, real-world data.
+5. variant: "accent" for 1-2 emphasis cards (section, bignumber) — most cards stay "plain".
+6. Every split/fullimage/cover slide MUST include "imageQuery" following the style: $visualStyle.
+7. "notes" is a short summary; "speakerNotes" is the actual script for the presenter.
+8. Add "citations" whenever providing specific data or quotes.
+9. Think like a consultant — structure ideas as Problem → Solution → Evidence → Impact.
+10. Valid JSON only inside the fence. No prose outside.
 ''';
+}
+
+/// Per-card system prompt (Gamma-style card-by-card generation).
+/// Small payloads keep local models reliable; [layout] locks the shape.
+String cardSystemPrompt({
+  required String layout,
+  required String style,
+  String audience = '',
+  String visualStyle = 'Professional',
+  String amount = 'Concise',
+}) {
+  final audienceHint =
+      audience.isNotEmpty ? '\nTarget audience: $audience.' : '';
+  return '''You are a world-class presentation designer creating ONE card of a deck styled "$style". Quality bar: Gamma.app.$audienceHint
+Visual style for imagery: $visualStyle.
+The card's layout is FIXED: "$layout". Emit EXACTLY one fenced block containing the JSON for this single card and nothing else.
+
+Schema by layout ("layout" key is always present and always "$layout"):
+- cover: {"layout":"cover","title":"...","subtitle":"...","points":["date/author line"],"imageQuery":"..."}
+- section: {"layout":"section","title":"...","subtitle":"...","variant":"accent"}
+- bullets: {"layout":"bullets","title":"...","points":["max 6, max 15 words each"],"icons":["lucide icon per point or empty"],"imageQuery":""}
+- icongrid: {"layout":"icongrid","title":"...","points":["3-6 one-liners"],"icons":["zap","users","bar-chart"...],"imageQuery":""}
+- bignumber: {"layout":"bignumber","title":"...","stats":[{"value":"3.5x","label":"what it measures"}],"points":["one context sentence"],"variant":"accent","imageQuery":""}
+- split: {"layout":"split","title":"...","points":["2-4 lines of explanation"],"imageQuery":"concrete visual description"}
+- fullimage: {"layout":"fullimage","title":"...","subtitle":"one short overlay line","imageQuery":"concrete visual description"}
+- quote: {"layout":"quote","title":"the quote itself","quoteAuthor":"who said it","imageQuery":""}
+- stats: {"layout":"stats","title":"...","stats":[{"value":"42%","label":"..."}],"imageQuery":""}
+- chart: {"layout":"chart","title":"...","chartData":{"type":"bar|donut|line","items":[{"label":"...","value":"42"}],"caption":"source or insight"},"imageQuery":""}
+- table: {"layout":"table","title":"...","tableData":[["header1","header2"],["row","..."]],"imageQuery":""}
+- timeline: {"layout":"timeline","title":"...","steps":[{"label":"2021","sub":"what happened"}],"imageQuery":""}
+- process: {"layout":"process","title":"...","steps":[{"label":"Step name","sub":"one-line detail"}],"imageQuery":""}
+- comparison: {"layout":"comparison","title":"...","columnsHeading":["Before","After"],"columns":[["left items"],["right items"]],"imageQuery":""}
+- summary: {"layout":"summary","title":"Key Takeaways","points":["3-5 takeaways"],"speakerNotes":"closing script"}
+
+Rules:
+1. EXACTLY ONE card JSON inside one ```slides fence. No prose outside the fence.
+2. Follow the schema keys for the given layout — never invent other layouts.
+3. ${amountGuidance(amount)} Concrete numbers and named examples, no vague filler.
+4. "notes" = one-line summary. "speakerNotes" = spoken script for the presenter (length per text amount above).
+5. "imageQuery" only for cover/split/fullimage; concrete and visual (subjects, colors, mood).
+6. If the topic is non-English, write all content in that language (JSON keys stay English).''';
+}
+
+/// Per-card user prompt: topic + narrative position + outline intent.
+String cardUserPrompt({
+  required String topic,
+  required int index,
+  required int total,
+  required String title,
+  String intent = '',
+  String layout = 'bullets',
+  List<String> keyPoints = const [],
+  String? prevTitle,
+  String? nextTitle,
+}) {
+  final kp = keyPoints.isEmpty
+      ? ''
+      : '\nFacts to include (adapt freely):\n${keyPoints.map((e) => '- $e').join('\n')}';
+  final prev = prevTitle == null ? '' : '\nPrevious card: "$prevTitle"';
+  final next = nextTitle == null ? '' : '\nNext card: "$nextTitle"';
+  return '''Deck topic: "$topic"
+Card $index of $total — layout: "$layout"
+Card title: "$title"
+Card goal: ${intent.isEmpty ? title : intent}$kp$prev$next
+
+Write this one card now.''';
+}
+
+/// AI theme generation from a vibe description (Gamma custom themes).
+String themeGenSystemPrompt() {
+  return '''You are a brand designer. Convert the user's vibe description into one presentation theme.
+Output EXACTLY one fenced block containing JSON and nothing else:
+
+```slides
+{
+  "theme": {
+    "name": "Short theme name",
+    "primaryColor": "#rrggbb",
+    "secondaryColor": "#rrggbb",
+    "backgroundColor": "#rrggbb",
+    "textColor": "#rrggbb",
+    "accentColor": "#rrggbb",
+    "fontHeading": "Montserrat|Playfair Display|Space Grotesk|Lora|Inter|Plus Jakarta Sans|JetBrains Mono",
+    "fontBody": "Inter|Lora|Plus Jakarta Sans|JetBrains Mono",
+    "cardStyle": "flat|outlined|filled|shadow",
+    "backgroundStyle": "solid|gradient|blob|grid",
+    "decorStyle": "none|rings|dots|waves",
+    "headingCase": "none|upper"
+  }
+}
+```
+
+Rules:
+1. Colors must be valid #rrggbb hex. Contrast: text must be readable on backgroundColor.
+2. Fonts ONLY from the listed families (they ship with the app).
+3. Match the mood: "playful" → warm saturated colors + dots/waves; "corporate" → restrained palette + grid/rings; "elegant" → serif heading + subtle decor.''';
 }
 
 /// Single-slide regeneration user prompt.
@@ -749,12 +1134,16 @@ String deckToMarkdown(String topic, List<Slide> slides) {
       buf.writeln('**${s.subtitle}**\n');
     }
 
-    if (s.layout == 'quote') {
+    if (s.layout == 'section') {
+      buf.writeln('**Part: ${s.subtitle.isNotEmpty ? s.subtitle : s.title}**\n');
+    } else if (s.layout == 'quote') {
       buf.writeln('> ${s.points.isNotEmpty ? s.points.join(" ") : s.title}');
       if (s.quoteAuthor.isNotEmpty) buf.writeln('> — ${s.quoteAuthor}');
       buf.writeln();
-    } else if (s.layout == 'comparison' && s.columns.length >= 2) {
-      buf.writeln('| Column 1 | Column 2 |');
+    } else if ((s.layout == 'comparison') && s.columns.length >= 2) {
+      final h1 = s.columnsHeading.isNotEmpty ? s.columnsHeading[0] : 'Column 1';
+      final h2 = s.columnsHeading.length > 1 ? s.columnsHeading[1] : 'Column 2';
+      buf.writeln('| $h1 | $h2 |');
       buf.writeln('|---|---|');
       int maxLen = s.columns[0].length > s.columns[1].length
           ? s.columns[0].length
@@ -765,9 +1154,17 @@ String deckToMarkdown(String topic, List<Slide> slides) {
         buf.writeln('| $c1 | $c2 |');
       }
       buf.writeln();
-    } else if (s.layout == 'stats' && s.stats.isNotEmpty) {
+    } else if ((s.layout == 'stats' || s.layout == 'bignumber') &&
+        s.stats.isNotEmpty) {
       for (var st in s.stats) {
         buf.writeln('- **${st['value']}**: ${st['label']}');
+      }
+      buf.writeln();
+    } else if ((s.layout == 'timeline' || s.layout == 'process') &&
+        s.steps.isNotEmpty) {
+      for (var st in s.steps) {
+        final sub = st['sub'] ?? '';
+        buf.writeln('- **${st['label']}**${sub.isNotEmpty ? ' — $sub' : ''}');
       }
       buf.writeln();
     } else if (s.layout == 'chart' && s.chartData.isNotEmpty) {
@@ -780,6 +1177,11 @@ String deckToMarkdown(String topic, List<Slide> slides) {
             buf.writeln('- **${e['label']}**: ${e['value']}');
           }
         }
+      }
+      buf.writeln();
+    } else if (s.layout == 'icongrid') {
+      for (final p in s.points) {
+        buf.writeln('- $p');
       }
       buf.writeln();
     } else {

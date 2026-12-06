@@ -391,6 +391,7 @@ class AnthropicProvider extends CloudProvider {
     String? imageBase64,
     double? temperature,
     int? maxTokens,
+    bool includeTools = true,
   }) async {
     final apiMessages = <Map<String, dynamic>>[];
     String? systemPrompt;
@@ -514,6 +515,7 @@ class AnthropicProvider extends CloudProvider {
     String? imageBase64,
     double? temperature,
     int? maxTokens,
+    bool includeTools = true,
   }) async* {
     final apiMessages = <Map<String, dynamic>>[];
     String? systemPrompt;

@@ -10,15 +10,38 @@ extension _AgentIdePanes on _AgentIdeViewState {
     final working = c.generating.value || c.fixing.value || status != null;
     final live = c.streamingActive.value && c.livePreviewReady.value;
 
+    if (c.project.value == null) {
+      return _emptyBuilderHome(context, isDark);
+    }
     if (working && !live) {
       return _buildStatusView(context, isDark, status);
     }
     final url = c.previewUrl.value;
     if (url == null || url.isEmpty) {
+      final p = c.project.value;
       return Center(
-        child: Text('Preview unavailable.',
-            style: GoogleFonts.plusJakartaSans(
-                fontSize: 13, color: Theme.of(context).hintColor)),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(LucideIcons.monitorOff,
+                size: 34, color: Theme.of(context).hintColor),
+            const SizedBox(height: 10),
+            Text('Preview unavailable.',
+                style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13, color: Theme.of(context).hintColor)),
+            const SizedBox(height: 4),
+            Text('The files are safe. Restart the local preview server.',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.plusJakartaSans(
+                    fontSize: 11.5, color: Theme.of(context).hintColor)),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: p == null ? null : () => c.openProject(p),
+              icon: const Icon(LucideIcons.refreshCw, size: 15),
+              label: const Text('Retry preview'),
+            ),
+          ]),
+        ),
       );
     }
     // On short screens the fixed children (diagnosis card + 240px devtools)
@@ -257,6 +280,234 @@ extension _AgentIdePanes on _AgentIdeViewState {
         Text('Output appears here when the structure is complete.',
             style: GoogleFonts.plusJakartaSans(
                 fontSize: 11, color: const Color(0xFF8E8B85))),
+      ]),
+    );
+  }
+
+  /// First-run home: real starter templates + recent projects + model
+  /// readiness. This makes the builder immediately useful instead of a blank
+  /// "Preview unavailable" screen.
+  Widget _emptyBuilderHome(BuildContext context, bool isDark) {
+    final projects = c.projectsOf();
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                  colors: [Color(0xFFF97316), Color(0xFFEA580C)]),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: const Icon(LucideIcons.globe,
+                size: 21, color: Colors.white),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Build a website',
+                  style: GoogleFonts.plusJakartaSans(
+                      fontSize: 19, fontWeight: FontWeight.w800)),
+              Text('Start from a template or describe your idea below.',
+                  style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12.5,
+                      color: Theme.of(context).hintColor)),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 16),
+        _modelReadinessCard(context, isDark),
+        const SizedBox(height: 22),
+        Row(children: [
+          Text('Start from a template',
+              style: GoogleFonts.plusJakartaSans(
+                  fontSize: 14, fontWeight: FontWeight.w800)),
+          const Spacer(),
+          Text('Works offline',
+              style: GoogleFonts.plusJakartaSans(
+                  fontSize: 11, color: Theme.of(context).hintColor)),
+        ]),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 146,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: webTemplates.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 10),
+            itemBuilder: (context, i) {
+              final t = webTemplates[i];
+              return InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () {
+                  _refresh(() => _tab = 'preview');
+                  c.startFromTemplate(t);
+                },
+                child: Container(
+                  width: 216,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: isDark ? AppColors.surface : Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.08)
+                            : Dt.hairline),
+                  ),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: t.accent.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(t.icon, size: 18, color: t.accent),
+                        ),
+                        const Spacer(),
+                        Text(t.name,
+                            style: GoogleFonts.plusJakartaSans(
+                                fontSize: 13.5, fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 3),
+                        Text(t.tagline,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.plusJakartaSans(
+                                fontSize: 10.5,
+                                height: 1.35,
+                                color: Theme.of(context).hintColor)),
+                      ]),
+                ),
+              );
+            },
+          ),
+        ),
+        if (projects.isNotEmpty) ...[
+          const SizedBox(height: 24),
+          Text('Recent projects',
+              style: GoogleFonts.plusJakartaSans(
+                  fontSize: 14, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          for (final p in projects.take(6))
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              leading: const Icon(LucideIcons.folderGit2, size: 19),
+              title: Text(p.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.plusJakartaSans(
+                      fontSize: 13, fontWeight: FontWeight.w600)),
+              subtitle: Text(p.framework,
+                  style: GoogleFonts.plusJakartaSans(
+                      fontSize: 10.5,
+                      color: Theme.of(context).hintColor)),
+              trailing: const Icon(LucideIcons.arrowUpRight, size: 15),
+              onTap: () => c.openProject(p),
+            ),
+        ],
+        const SizedBox(height: 18),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(LucideIcons.sparkles,
+              size: 14, color: Theme.of(context).hintColor),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+                'Templates are complete HTML projects with live preview. '
+                'Connect a model to edit them with AI or generate a new site from scratch.',
+                style: GoogleFonts.plusJakartaSans(
+                    fontSize: 11.5,
+                    height: 1.5,
+                    color: Theme.of(context).hintColor)),
+          ),
+        ]),
+      ]),
+    );
+  }
+
+  Widget _modelReadinessCard(BuildContext context, bool isDark) {
+    final settings = Get.find<SettingsController>();
+    return Obx(() {
+      final cloud = settings.inferenceMode.value == 'cloud';
+      final label = builderModelLabel();
+      var ready = false;
+      if (cloud) {
+        try {
+          ready = Get.find<CloudService>().isConfigured;
+        } catch (_) {}
+      } else {
+        try {
+          ready = Get.find<InferenceService>().isModelLoaded.value;
+        } catch (_) {}
+      }
+      return InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => showModelSwitcherSheet(context),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+          decoration: BoxDecoration(
+            color: (ready ? AppColors.success : const Color(0xFFF59E0B))
+                .withValues(alpha: 0.09),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+                color: (ready ? AppColors.success : const Color(0xFFF59E0B))
+                    .withValues(alpha: 0.28)),
+          ),
+          child: Row(children: [
+            Icon(ready ? LucideIcons.checkCircle2 : LucideIcons.plugZap,
+                size: 16,
+                color:
+                    ready ? AppColors.success : const Color(0xFFF59E0B)),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Text(
+                  ready
+                      ? 'AI ready · $label'
+                      : 'No model connected — templates still work',
+                  style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600)),
+            ),
+            Text('Change',
+                style: GoogleFonts.plusJakartaSans(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: Dt.accent)),
+          ]),
+        ),
+      );
+    });
+  }
+
+  Widget _errorBanner(BuildContext context, bool isDark) {
+    final raw = c.lastError.value;
+    if (raw == null || raw.trim().isEmpty) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 2),
+      padding: const EdgeInsets.fromLTRB(12, 9, 6, 9),
+      decoration: BoxDecoration(
+        color: AppColors.error.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
+      ),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Icon(LucideIcons.alertTriangle,
+            size: 15, color: AppColors.error),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(_friendlyError(raw),
+              style: GoogleFonts.plusJakartaSans(
+                  fontSize: 12, height: 1.4, color: AppColors.error)),
+        ),
+        IconButton(
+          visualDensity: VisualDensity.compact,
+          tooltip: 'Dismiss',
+          icon: const Icon(LucideIcons.x, size: 14),
+          onPressed: () => c.lastError.value = null,
+        ),
       ]),
     );
   }

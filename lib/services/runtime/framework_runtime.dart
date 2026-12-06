@@ -9,10 +9,16 @@
 /// and [runtimeFor].
 library;
 
+import 'frameworks/angular.dart';
+import 'frameworks/astro.dart';
 import 'frameworks/framework.dart';
 import 'frameworks/nextjs.dart';
 import 'frameworks/node_generic.dart';
+import 'frameworks/nuxt.dart';
+import 'frameworks/php_site.dart';
+import 'frameworks/python_site.dart';
 import 'frameworks/static_site.dart';
+import 'frameworks/sveltekit.dart';
 import 'frameworks/vite.dart';
 import 'project_detector.dart';
 
@@ -26,6 +32,18 @@ FrameworkRuntime runtimeFor(ProjectKind kind) {
       return ViteRuntime();
     case ProjectKind.nextjs:
       return NextRuntime();
+    case ProjectKind.astro:
+      return AstroRuntime();
+    case ProjectKind.nuxt:
+      return NuxtRuntime();
+    case ProjectKind.svelteKit:
+      return SvelteKitRuntime();
+    case ProjectKind.angular:
+      return AngularRuntime();
+    case ProjectKind.phpSite:
+      return PhpRuntime();
+    case ProjectKind.pythonSite:
+      return PythonRuntime();
     case ProjectKind.nodeGeneric:
       return NodeRuntime();
     case ProjectKind.staticSite:

@@ -84,12 +84,22 @@ extension _AgentIdeFiles on _AgentIdeViewState {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text(
-            'Build a project above — its files will land here.',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.plusJakartaSans(
-                fontSize: 13, height: 1.5, color: Theme.of(context).hintColor),
-          ),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(
+              'Start a template or describe a site — its files will land here.',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.plusJakartaSans(
+                  fontSize: 13,
+                  height: 1.5,
+                  color: Theme.of(context).hintColor),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () => _refresh(() => _tab = 'preview'),
+              icon: const Icon(LucideIcons.layoutTemplate, size: 15),
+              label: const Text('Browse starter templates'),
+            ),
+          ]),
         ),
       );
     }

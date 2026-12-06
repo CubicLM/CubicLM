@@ -1,32 +1,64 @@
-/// CubicApp Builder — AI-powered Android app builder (Toolkit).
+/// CubicApp Builder — Android-only app builder (Toolkit).
 ///
-/// Pick a template → describe your app → AI generates the full project →
-/// export as ZIP with GitHub Actions workflow → push to GitHub for APK.
+/// Pick a template → a complete, buildable starter appears instantly (no AI
+/// or API key needed) → describe changes in chat to let AI rewrite files →
+/// build + install a real APK on this device. Projects persist locally and
+/// can be reopened from the gallery, exactly like CubicWeb Builder.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform;
 
 import 'package:archive/archive.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 import '../controllers/settings_controller.dart';
 import '../core/colors.dart';
 import '../services/app_log_service.dart';
 import '../services/cloud_service.dart';
 import '../services/cubicapp/cubicapp_build_service.dart';
+import '../services/cubicapp/cubicapp_project_store.dart';
 import '../services/cubicapp/cubicapp_templates.dart';
 import '../services/inference_service.dart';
+import '../services/local_image_service.dart';
 import '../services/sandbox/apk_installer_service.dart';
+import '../services/sandbox/sandbox_manager.dart';
 import '../theme/design_tokens.dart';
+import 'chat/template_sheets.dart' show showAddToChatSheet;
 import '../utils/app_snackbar.dart';
 import '../utils/export_file.dart';
+import '../widgets/app_ui.dart';
+import '../widgets/model_switcher_sheet.dart';
 import 'agent/live_preview.dart';
+import 'cubicapp/cubicapp_asset_builder.dart';
+import 'cubicapp/cubicapp_file_tree.dart';
+import 'cubicapp/cubicapp_logcat_view.dart';
+import 'cubicapp/cubicapp_manifest_editor.dart';
+import 'cubicapp/cubicapp_room_designer.dart';
+import 'cubicapp/cubicapp_api_generator.dart';
+import 'cubicapp/cubicapp_firebase_setup.dart';
+import 'cubicapp/cubicapp_test_generator.dart';
+import 'cubicapp/cubicapp_privacy_generator.dart';
+import 'cubicapp/cubicapp_sensor_simulator.dart';
+import 'cubicapp/cubicapp_adb_manager.dart';
+import 'cubicapp/cubicapp_ai_refactor.dart';
+import 'cubicapp/cubicapp_vector_studio.dart';
+import 'cubicapp/cubicapp_i18n_translator.dart';
+import 'cubicapp/cubicapp_git_manager.dart';
+import 'cubicapp/cubicapp_ci_dashboard.dart';
+import 'cubicapp/cubicapp_crashlytics_view.dart';
+import 'cubicapp/cubicapp_module_generator.dart';
+import 'cubicapp/cubicapp_widget_studio.dart';
+import 'cubicapp/cubicapp_runtime_stream.dart';
 
 class CubicAppBuilderView extends StatefulWidget {
   const CubicAppBuilderView({super.key});
@@ -42,54 +74,296 @@ class _CubicAppBuilderViewState extends State<CubicAppBuilderView> {
   final _generatedFiles = <String, String>{}.obs;
   final _generating = false.obs;
   final _selectedTemplate = Rxn<CubicAppTemplate>();
-  final _tab = 'preview'.obs; // preview | files | chat
+  final _tab = 'preview'.obs; // preview | files | console | chat
   String? _openFile;
+  bool _editingFile = false;
+  TextEditingController? _editCtrl;
   final _expandedFolders = <String>{};
+
+  // ── Project identity + persistence ──────────────────────────────────
+  final _project = Rxn<CubicAppProject>();
+  final _recent = <CubicAppProject>[].obs;
+  final _lastError = RxnString();
+  final _streamChars = 0.obs;
+  bool _cancelRequested = false;
+  String _lastPrompt = '';
+  final _attachedFiles = <String>[].obs;
+  DateTime? _genStartTime;
+  final _speech = stt.SpeechToText();
+  bool _isListening = false;
+
+  void _toggleVoice() async {
+    if (_isListening) {
+      await _speech.stop();
+      if (mounted) setState(() => _isListening = false);
+    } else {
+      final available = await _speech.initialize();
+      if (available) {
+        if (mounted) setState(() => _isListening = true);
+        _speech.listen(onResult: (result) {
+          if (mounted) {
+            setState(() {
+              _promptCtrl.text = result.recognizedWords;
+              if (result.finalResult) {
+                _isListening = false;
+              }
+            });
+          }
+        });
+      } else {
+        AppSnackbar.showTop('Error', 'Speech recognition unavailable');
+      }
+    }
+  }
 
   // ── On-device APK build state ─────────────────────────────────────
   bool _building = false;
   String _buildStatus = 'idle'; // idle | building | success | failed
   String _buildLog = '';
   String? _builtApk;
+  String? _builtAab;
   void Function()? _buildSheetRefresh;
+
+  CubicAppProjectStore get _store =>
+      Get.isRegistered<CubicAppProjectStore>()
+          ? Get.find<CubicAppProjectStore>()
+          : Get.put(CubicAppProjectStore());
 
   @override
   void initState() {
     super.initState();
     AppLogService.trackScreen('CubicApp Builder');
+    // The send button must react to typing, not only to Rx changes.
+    _promptCtrl.addListener(() {
+      if (mounted) setState(() {});
+    });
+    _loadRecent();
   }
 
   @override
   void dispose() {
+    _persist();
     _promptCtrl.dispose();
     _chatScroll.dispose();
     super.dispose();
   }
 
+  /// Merges files produced by the helper sheets (manifest, assets, Room,
+  /// Retrofit, Firebase, tests…) and saves the project immediately.
+  void _mergeGeneratedFiles(Map<String, String> newFiles) {
+    _generatedFiles.addAll(newFiles);
+    _persist();
+  }
+
+  Future<void> _loadRecent() async {
+    try {
+      _recent.assignAll(await _store.listProjects());
+    } catch (_) {}
+  }
+
+  /// Saves the open project (files + identity) to local storage.
+  Future<void> _persist() async {
+    final p = _project.value;
+    if (p == null) return;
+    p.files = Map<String, String>.from(_generatedFiles);
+    try {
+      await _store.save(p);
+    } catch (_) {}
+  }
+
   // ─── AI generation ──────────────────────────────────────────────────
+
+  /// Creates a complete, buildable Android project from a template with no
+  /// AI call at all — the builder is useful even before a model is connected.
+  Future<void> _createFromTemplate(CubicAppTemplate t,
+      {bool announce = true}) async {
+    final rawName = t.id == 'ai_generate' ? 'Untitled App' : t.name;
+    final appId = await _uniqueAppId(rawName);
+    final files = buildCubicAppProject(
+        template: t, appId: appId, appName: rawName);
+    final project = CubicAppProject(
+      id: 'app_${DateTime.now().millisecondsSinceEpoch}',
+      name: rawName,
+      appId: appId,
+      templateId: t.id,
+      updatedAt: DateTime.now(),
+      files: files,
+    );
+    _project.value = project;
+    _selectedTemplate.value = t;
+    _generatedFiles.assignAll(files);
+    _chatMsgs.clear();
+    _openFile = null;
+    _builtApk = null;
+    _buildLog = '';
+    _buildStatus = 'idle';
+    _lastError.value = null;
+    _tab.value = 'preview';
+    await _persist();
+    unawaited(_loadRecent());
+    _chatMsgs.add(_ChatMsg(
+        role: 'assistant',
+        text:
+            '${t.name} starter is ready — ${files.length} files, package $appId.\n\n'
+            'Describe what to change below, or tap the hammer icon to build a real APK on this device.'));
+    if (announce) {
+      AppSnackbar.showTop('Starter ready',
+          '$rawName created offline. Customize in chat or build the APK.');
+    }
+  }
+
+  Future<String> _uniqueAppId(String name) async {
+    final base = cubicAppIdForName(name);
+    try {
+      final existing = (await _store.listProjects())
+          .map((p) => p.appId)
+          .toSet();
+      if (!existing.contains(base)) return base;
+      var i = 2;
+      while (existing.contains('$base$i')) {
+        i++;
+      }
+      return '$base$i';
+    } catch (_) {
+      return base;
+    }
+  }
+
+  Future<void> _openSavedProject(CubicAppProject p) async {
+    final templates = cubicAppTemplates();
+    final template = templates.firstWhere((t) => t.id == p.templateId,
+        orElse: () => templates.firstWhere((t) => t.id == 'ai_generate'));
+    _project.value = p;
+    _selectedTemplate.value = template;
+    _generatedFiles.assignAll(p.files);
+    _chatMsgs.clear();
+    _openFile = null;
+    _builtApk = null;
+    _buildLog = '';
+    _buildStatus = 'idle';
+    _lastError.value = null;
+    _tab.value = 'preview';
+  }
+
+  Future<void> _backToGallery() async {
+    await _persist();
+    _project.value = null;
+    _selectedTemplate.value = null;
+    _generatedFiles.clear();
+    _chatMsgs.clear();
+    _openFile = null;
+    _builtApk = null;
+    _buildLog = '';
+    _buildStatus = 'idle';
+    _lastError.value = null;
+    await _loadRecent();
+  }
+
+  Future<void> _deleteSavedProject(CubicAppProject p) async {
+    await _store.delete(p.id);
+    if (_project.value?.id == p.id) {
+      _project.value = null;
+      _selectedTemplate.value = null;
+      _generatedFiles.clear();
+    }
+    await _loadRecent();
+  }
+
+  /// Returns a user-facing reason generation cannot start, or null.
+  String? _modelProblem() {
+    final settings = Get.find<SettingsController>();
+    if (settings.inferenceMode.value == 'cloud') {
+      final cloud = Get.find<CloudService>();
+      if (!cloud.isConfigured) {
+        return 'No cloud AI model connected — add an API key first.';
+      }
+      if (!cloud.hasModel) return 'No model selected — choose one first.';
+      return null;
+    }
+    if (!Get.find<InferenceService>().isModelLoaded.value) {
+      return 'No local model loaded — load one in Explore → Local, or switch to cloud.';
+    }
+    return null;
+  }
+
+  /// Short label for the composer model pill — mirrors CubicWeb Builder's
+  /// `builderModelLabel()` so both builders read identically.
+  String _modelLabel() {
+    try {
+      final settings = Get.find<SettingsController>();
+      if (settings.inferenceMode.value == 'cloud') {
+        final m = settings.selectedCloudModelName;
+        if (m.isEmpty) return 'Cloud';
+        final short = m.contains('/') ? m.split('/').last : m;
+        return short.length > 18 ? '${short.substring(0, 18)}…' : short;
+      }
+      final inf = Get.find<InferenceService>();
+      final img = Get.find<LocalImageService>();
+      final name = inf.isModelLoaded.value
+          ? inf.loadedModelName.value
+          : img.isModelLoaded.value
+              ? img.loadedModelName.value
+              : '';
+      if (name.isEmpty) return 'Local';
+      final stripped = name.replaceAll(
+          RegExp(r'\.(gguf|litertlm|safetensors)$', caseSensitive: false), '');
+      return stripped.length > 14 ? '${stripped.substring(0, 14)}…' : stripped;
+    } catch (_) {
+      return 'Model';
+    }
+  }
+
+  void _stopGeneration() {
+    _cancelRequested = true;
+  }
 
   Future<void> _generate() async {
     final prompt = _promptCtrl.text.trim();
     if (prompt.isEmpty || _generating.value) return;
 
-    _chatMsgs.add(_ChatMsg(role: 'user', text: prompt));
+    // No project yet → start from the blank/AI starter, then keep going.
+    if (_project.value == null) {
+      await _createFromTemplate(
+        cubicAppTemplates().firstWhere((t) => t.id == 'ai_generate'),
+        announce: false,
+      );
+    }
+    final template = _selectedTemplate.value;
+    final project = _project.value;
+    if (template == null || project == null) return;
+
+    // Preflight BEFORE clearing the field, so a missing key never eats the
+    // prompt the user just typed.
+    final problem = _modelProblem();
+    if (problem != null) {
+      _lastError.value = problem;
+      AppSnackbar.showTop('Model needed', problem, type: 'error');
+      if (!mounted) return;
+      showModelSwitcherSheet(context);
+      return;
+    }
+
+    _lastPrompt = prompt;
     _promptCtrl.clear();
+    _lastError.value = null;
+
+    String userMsgText = prompt;
+    if (_attachedFiles.isNotEmpty) {
+      userMsgText += '\n\n📁 **Attached Files:** ${_attachedFiles.join(', ')}';
+      _attachedFiles.clear();
+    }
+
+    _chatMsgs.add(_ChatMsg(role: 'user', text: userMsgText));
     _generating.value = true;
+    _cancelRequested = false;
+    _streamChars.value = 0;
+    _genStartTime = DateTime.now();
     _tab.value = 'chat';
 
     try {
-      final template = _selectedTemplate.value;
-      if (template == null) {
-        _chatMsgs.add(const _ChatMsg(
-            role: 'assistant',
-            text: 'Pick a template first, then describe your app.'));
-        return;
-      }
-
-      // Build system prompt with template context
-      final sys = _buildSystemPrompt(template, prompt);
-
-      // Generate via cloud or local
+      final sys = project.mainActivityPath == null
+          ? _buildSystemPrompt(template, prompt)
+          : _buildModifyPrompt(project, prompt);
       final settings = Get.find<SettingsController>();
       final buf = StringBuffer();
 
@@ -102,56 +376,168 @@ class _CubicAppBuilderViewState extends State<CubicAppBuilderView> {
             temperature: settings.temperature.value,
             maxTokens: settings.autoTuneParams.value
                 ? null
-                : settings.maxTokens.value)) {
+                : settings.maxTokens.value,
+            // Chat-driven edits are not an agent loop: never offer tools.
+            includeTools: false)) {
+          if (_cancelRequested) break;
           buf.write(chunk);
+          _streamChars.value = buf.length;
         }
       } else {
         final inference = Get.find<InferenceService>();
-        if (!inference.isModelLoaded.value) {
-          throw Exception(
-              'No local model loaded. Switch to Cloud mode or load a model in Explore.');
-        }
         await inference.generate(
           prompt: prompt,
           systemPrompt: sys,
           source: 'cubicapp',
-          onToken: (t) => buf.write(t),
+          onToken: (t) {
+            if (_cancelRequested) return;
+            buf.write(t);
+            _streamChars.value = buf.length;
+          },
         );
       }
 
-      final raw = buf.toString().trim();
-      if (raw.isEmpty) throw Exception('AI returned empty response.');
-
-      // Parse AI-generated files and merge with template base
-      final aiFiles = parseAiGeneratedFiles(raw);
-      final baseFiles = buildCubicAppProject(
-        template: template,
-        appId: 'com.cubicapp.generated',
-        appName: 'MyApp',
-      );
-
-      // Merge: AI files override template base where paths overlap
-      final allFiles = <String, String>{...baseFiles, ...aiFiles};
-
-      _generatedFiles.assignAll(allFiles);
-
-      // Show file count summary
-      final fileNames = allFiles.keys.toList()..sort();
-      final summary = StringBuffer('**Project generated** (${allFiles.length} files)\n\n');
-      for (final f in fileNames) {
-        summary.writeln('  $f');
+      if (_cancelRequested) {
+        _chatMsgs.add(_ChatMsg(
+            role: 'assistant',
+            text: 'Generation stopped — your project was left unchanged.'));
+        return;
       }
 
-      _chatMsgs.add(_ChatMsg(role: 'assistant', text: summary.toString()));
+      final raw = buf.toString().trim();
+      if (raw.isEmpty) {
+        throw Exception(
+            'The model returned nothing. Try again or pick another model.');
+      }
+
+      final aiFiles = parseAiGeneratedFiles(raw);
+      if (aiFiles.isEmpty) {
+        throw Exception(
+            'No usable files found in the AI reply, so nothing was changed. '
+            'Retry, or use a model that follows JSON output better.');
+      }
+      // Toolchain files stay canonical — the on-device build pins them.
+      aiFiles.removeWhere((path, _) =>
+          path == 'settings.gradle.kts' || path == 'local.properties');
+
+      final allFiles = <String, String>{...project.files, ...aiFiles};
+      _generatedFiles.assignAll(allFiles);
+      project.files = Map<String, String>.from(allFiles);
+
+      // "AI Generate" projects get a real name once we know the idea.
+      if (project.templateId == 'ai_generate' &&
+          project.name == 'Untitled App') {
+        _renameProject(cubicAppNameFromPrompt(prompt));
+      }
+      await _persist();
+      unawaited(_loadRecent());
+
+      final changed = aiFiles.keys.toList()..sort();
+      final summary = StringBuffer(
+          'Updated ${changed.length} file(s) — ${allFiles.length} total.\n\n');
+      for (final f in changed) {
+        summary.writeln('  $f');
+      }
+      summary.write('\nTap the hammer icon to build the APK on this device.');
+      _chatMsgs.add(_ChatMsg(
+        role: 'assistant',
+        text: summary.toString(),
+        updatedFiles: changed,
+      ));
+      _tab.value = 'preview';
     } catch (e) {
-      _chatMsgs.add(_ChatMsg(role: 'assistant', text: 'Error: $e'));
+      final message = _friendlyError(e);
+      _lastError.value = message;
+      _chatMsgs.add(_ChatMsg(role: 'assistant', text: 'Error: $message'));
+      AppSnackbar.showTop('Generation failed', message, type: 'error');
     } finally {
       _generating.value = false;
+      _streamChars.value = 0;
       _scrollChat();
     }
   }
 
+  String _friendlyError(Object error) {
+    final raw = error.toString().replaceFirst('Exception: ', '');
+    final lower = raw.toLowerCase();
+    if (lower.contains('429') || lower.contains('rate limit')) {
+      return 'Rate limited — wait a moment and try again.';
+    }
+    if (lower.contains('timeout') || lower.contains('timed out')) {
+      return 'The model stopped responding — check your connection and retry.';
+    }
+    if (lower.contains('401') ||
+        lower.contains('403') ||
+        lower.contains('unauthorized')) {
+      return 'API key issue — check your provider settings.';
+    }
+    if (lower.contains('socket') || lower.contains('network')) {
+      return 'Network error — check your internet connection.';
+    }
+    return raw.length > 220 ? '${raw.substring(0, 220)}…' : raw;
+  }
+
+  /// Updates the display name plus the user-visible label in the manifest.
+  void _renameProject(String name) {
+    final p = _project.value;
+    if (p == null || name.trim().isEmpty) return;
+    p.name = name.trim();
+    const manifestPath = 'app/src/main/AndroidManifest.xml';
+    final manifest = _generatedFiles[manifestPath];
+    if (manifest != null) {
+      _generatedFiles[manifestPath] = manifest.replaceFirst(
+          RegExp(r'android:label="[^"]*"'), 'android:label="${p.name}"');
+    }
+    _generatedFiles['README.md'] = '# ${p.name}\n\nGenerated by CubicApp Builder.\n';
+    _persist();
+  }
+
+  /// Iterative edit prompt: the model sees the current sources and returns
+  /// only the files it wants to add or replace.
+  String _buildModifyPrompt(CubicAppProject project, String userPrompt) {
+    final buffer = StringBuffer()
+      ..writeln('You are CubicApp Builder, an Android (Kotlin) app editor.')
+      ..writeln('App name: ${project.name}')
+      ..writeln('applicationId / Kotlin package: ${project.appId}')
+      ..writeln('The project builds with Gradle on-device (API 34, AndroidX, '
+          'Material 3, Jetpack Compose and RecyclerView available).')
+      ..writeln('\nCURRENT PROJECT FILES:');
+    final paths = project.files.keys.toList()..sort();
+    var budget = 42000;
+    for (final path in paths) {
+      if (budget <= 0) break;
+      // Skip CI/metadata; the model only needs sources and resources.
+      if (path.startsWith('.github/') ||
+          path == 'README.md' ||
+          path == '.gitignore' ||
+          path.endsWith('proguard-rules.pro')) {
+        continue;
+      }
+      final content = project.files[path] ?? '';
+      final clipped = content.length > 14000
+          ? '${content.substring(0, 14000)}\n// …truncated…'
+          : content;
+      buffer.writeln('\n=== $path ===\n$clipped');
+      budget -= clipped.length;
+    }
+    buffer
+      ..writeln('\nUSER REQUEST: $userPrompt')
+      ..writeln('\nRULES:')
+      ..writeln('1. Reply with ONLY {"files":[{"path":"…","content":"…"}]}.')
+      ..writeln('2. Include the COMPLETE content of every file you add or '
+          'change; unchanged files are kept automatically.')
+      ..writeln('3. Keep the Kotlin package ${project.appId} and the existing '
+          'file paths. New Kotlin files go under '
+          'app/src/main/java/${project.appId.replaceAll('.', '/')}/.')
+      ..writeln('4. Every R.layout / R.id you reference must exist in a layout '
+          'XML you also return. Code must compile with Kotlin 1.9 / API 34.')
+      ..writeln('5. Do not return build.gradle.kts or settings.gradle.kts.');
+    return buffer.toString();
+  }
+
   String _buildSystemPrompt(CubicAppTemplate template, String userPrompt) {
+    final appId = _project.value?.appId ?? 'com.cubicapp.generated';
+    final pkgPath = appId.replaceAll('.', '/');
     return '''You are CubicApp Builder, an Android project generator.
 
 TEMPLATE: ${template.name}
@@ -163,12 +549,12 @@ RULES:
 1. Generate ALL project files in JSON format:
 {"files":[{"path":"relative/path","content":"file content"}]}
 
-2. Include complete, buildable Kotlin/Android code.
+2. Include complete, buildable Kotlin/Android code with package $appId.
 3. Files MUST include at least:
-   - app/src/main/java/com/cubicapp/generated/MainActivity.kt
+   - app/src/main/java/$pkgPath/MainActivity.kt
    - app/src/main/res/layout/activity_main.xml (if needed)
-4. Use Material Design 3 components.
-5. Keep code clean and well-organized.
+4. Use Material Design 3 components (Compose, RecyclerView and AndroidX are available).
+5. Every R.layout / R.id you reference must exist in a layout XML you also return.
 6. Do NOT include build system files (build.gradle, etc.) — those are provided.
 
 Output ONLY the JSON block. No explanation needed.''';
@@ -226,14 +612,34 @@ Output ONLY the JSON block. No explanation needed.''';
           ? Get.find<ApkInstallerService>()
           : Get.put(ApkInstallerService());
 
+  /// Clear guidance instead of a confusing failure when the on-device
+  /// Android toolchain (PRoot sandbox) is not installed yet.
+  bool _runtimeReady() {
+    if (Get.isRegistered<SandboxManager>()) return true;
+    const message =
+        'The Android build runtime is not installed. Open Toolkit → Runtime '
+        '& Toolchains and install it first — the Gradle build runs inside it.';
+    setState(() {
+      _buildStatus = 'failed';
+      _buildLog = message;
+    });
+    AppSnackbar.showTop('Runtime needed', message, type: 'error');
+    return false;
+  }
+
   Future<void> _buildOnDevice() async {
     if (_generatedFiles.isEmpty || _building) return;
+    if (!_runtimeReady()) {
+      _tab.value = 'console';
+      return;
+    }
     setState(() {
       _building = true;
       _buildStatus = 'building';
       _buildLog = '';
       _builtApk = null;
     });
+    _tab.value = 'console';
     _showBuildSheet();
     final result = await _buildService
         .buildOnDevice(Map<String, String>.from(_generatedFiles));
@@ -245,6 +651,246 @@ Output ONLY the JSON block. No explanation needed.''';
       _builtApk = result.apkPath;
     });
     _buildSheetRefresh?.call();
+    AppSnackbar.showTop(
+      result.success ? 'APK ready' : 'Build failed',
+      result.success
+          ? 'Install it on this device or share the APK.'
+          : (result.errors.isNotEmpty
+              ? result.errors.first.toString()
+              : 'Read the Gradle log in the Console tab.'),
+      type: result.success ? 'success' : 'error',
+    );
+  }
+
+  Future<void> _buildAabOnDevice() async {
+    if (_generatedFiles.isEmpty || _building) return;
+    if (!_runtimeReady()) {
+      _tab.value = 'console';
+      return;
+    }
+    setState(() {
+      _building = true;
+      _buildStatus = 'building';
+      _buildLog = 'Running gradle :app:bundleDebug…';
+    });
+    _tab.value = 'console';
+    final result = await _buildService
+        .buildAabOnDevice(Map<String, String>.from(_generatedFiles));
+    if (!mounted) return;
+    setState(() {
+      _building = false;
+      _buildStatus = result.success ? 'success' : 'failed';
+      _buildLog = result.log;
+      _builtAab = result.aabPath;
+    });
+    AppSnackbar.showTop(
+      result.success ? 'AAB ready' : 'Bundle build failed',
+      result.success ? result.aabPath ?? '' : 'See the Console tab for the log.',
+      type: result.success ? 'success' : 'error',
+    );
+  }
+
+  /// Single entry point for every app-bar menu action.
+  void _onProjectTool(String val) {
+    switch (val) {
+      case 'export':
+        _exportZip();
+        break;
+      case 'logcat':
+        Get.to(() => const CubicAppLogcatView());
+        break;
+      case 'manifest':
+        const manifestKey = 'app/src/main/AndroidManifest.xml';
+        final manifestXml = _generatedFiles[manifestKey] ?? '';
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          builder: (ctx) => CubicAppManifestEditorSheet(
+            currentManifestXml: manifestXml,
+            onManifestUpdated: (newXml) {
+              _generatedFiles[manifestKey] = newXml;
+              _persist();
+            },
+          ),
+        );
+        break;
+      case 'assets':
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          builder: (ctx) => CubicAppAssetBuilderSheet(
+            projectFiles: _generatedFiles,
+            onFilesGenerated: _mergeGeneratedFiles,
+          ),
+        );
+        break;
+      case 'rename':
+        _showRenameDialog();
+        break;
+      case 'aab':
+        _buildAabOnDevice();
+        break;
+      case 'room':
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          builder: (ctx) => CubicAppRoomDesignerSheet(
+            onRoomFilesGenerated: _mergeGeneratedFiles,
+          ),
+        );
+        break;
+      case 'api':
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          builder: (ctx) => CubicAppApiGeneratorSheet(
+            onApiGenerated: _mergeGeneratedFiles,
+          ),
+        );
+        break;
+      case 'firebase':
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          builder: (ctx) => CubicAppFirebaseSetupSheet(
+            onFirebaseFilesGenerated: _mergeGeneratedFiles,
+          ),
+        );
+        break;
+      case 'test':
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          builder: (ctx) => CubicAppTestGeneratorSheet(
+            onTestsGenerated: _mergeGeneratedFiles,
+          ),
+        );
+        break;
+      case 'privacy':
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          builder: (ctx) => CubicAppPrivacyGeneratorSheet(
+            onPrivacyGenerated: _mergeGeneratedFiles,
+          ),
+        );
+        break;
+      case 'sensor':
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          builder: (ctx) => const CubicAppSensorSimulatorSheet(),
+        );
+        break;
+      case 'module':
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          builder: (ctx) => CubicAppModuleGeneratorSheet(
+            onModulesGenerated: _mergeGeneratedFiles,
+          ),
+        );
+        break;
+      case 'widget':
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          builder: (ctx) => CubicAppWidgetStudioSheet(
+            onWidgetGenerated: _mergeGeneratedFiles,
+          ),
+        );
+        break;
+      case 'vector':
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          builder: (ctx) => CubicAppVectorStudioSheet(
+            onVectorGenerated: _mergeGeneratedFiles,
+          ),
+        );
+        break;
+      case 'i18n':
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          builder: (ctx) => CubicAppI18nTranslatorSheet(
+            onTranslationsGenerated: _mergeGeneratedFiles,
+          ),
+        );
+        break;
+      case 'refactor':
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          builder: (ctx) => CubicAppAiRefactorSheet(
+            onRefactorRequested: (instruction) {
+              _promptCtrl.text = instruction;
+              _generate();
+            },
+          ),
+        );
+        break;
+      case 'git':
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          builder: (ctx) => const CubicAppGitManagerSheet(),
+        );
+        break;
+      case 'ci':
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          builder: (ctx) => const CubicAppCiDashboardSheet(),
+        );
+        break;
+      case 'crashlytics':
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          builder: (ctx) => const CubicAppCrashlyticsSheet(),
+        );
+        break;
+      case 'adb':
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          builder: (ctx) => const CubicAppAdbManagerSheet(),
+        );
+        break;
+      case 'runtime_stream':
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          builder: (ctx) => const CubicAppRuntimeStreamSheet(),
+        );
+        break;
+    }
+  }
+
+  Future<void> _showRenameDialog() async {
+    final p = _project.value;
+    if (p == null) return;
+    final ctrl = TextEditingController(text: p.name);
+    final next = await Get.dialog<String>(AlertDialog(
+      title: const Text('Rename app'),
+      content: TextField(
+        controller: ctrl,
+        autofocus: true,
+        textCapitalization: TextCapitalization.words,
+        decoration: const InputDecoration(labelText: 'App name', isDense: true),
+      ),
+      actions: [
+        TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
+        FilledButton(
+          onPressed: () => Get.back(result: ctrl.text.trim()),
+          child: const Text('Save'),
+        ),
+      ],
+    ));
+    if (next == null || next.trim().isEmpty) return;
+    setState(() => _renameProject(next));
+    await _loadRecent();
   }
 
   void _showBuildSheet() {
@@ -399,7 +1045,13 @@ Output ONLY the JSON block. No explanation needed.''';
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
           icon: const Icon(LucideIcons.arrowLeft, size: 20),
-          onPressed: () => Get.back(),
+          onPressed: () {
+            if (_project.value != null) {
+              _backToGallery();
+            } else {
+              Get.back();
+            }
+          },
         ),
         title: Row(
           children: [
@@ -413,31 +1065,118 @@ Output ONLY the JSON block. No explanation needed.''';
               child: const Icon(LucideIcons.smartphone, size: 16, color: Dt.accent),
             ),
             const SizedBox(width: 10),
-            Text(
-              'CubicApp Builder',
-              style: GoogleFonts.plusJakartaSans(
-                  fontSize: 16, fontWeight: FontWeight.w700),
+            Expanded(
+              child: Obx(() {
+                final p = _project.value;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      p?.name ?? 'CubicApp Builder',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.plusJakartaSans(
+                          fontSize: 16, fontWeight: FontWeight.w700),
+                    ),
+                    Text(
+                      p == null
+                          ? 'Android apps · on-device APK'
+                          : '${p.appId} · ${_generatedFiles.length} files',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.plusJakartaSans(
+                          fontSize: 10.5,
+                          color: Theme.of(context).hintColor),
+                    ),
+                  ],
+                );
+              }),
             ),
           ],
         ),
         actions: [
-          if (_generatedFiles.isNotEmpty) ...[
-            IconButton(
-              icon: const Icon(LucideIcons.hammer, size: 18),
-              tooltip: 'Build APK on this device',
-              onPressed: _building ? null : _buildOnDevice,
-            ),
-            IconButton(
-              icon: const Icon(LucideIcons.download, size: 18),
-              tooltip: 'Export ZIP',
-              onPressed: _exportZip,
-            ),
-          ],
+          Obx(() {
+            if (_project.value == null) return const SizedBox.shrink();
+            return IconButton(
+              icon: const Icon(LucideIcons.layoutGrid, size: 18),
+              tooltip: 'All projects',
+              onPressed: _backToGallery,
+            );
+          }),
+          IconButton(
+            icon: const Icon(LucideIcons.hammer, size: 18),
+            tooltip: 'Build APK on this device',
+            onPressed: _building
+                ? null
+                : () {
+                    if (_generatedFiles.isEmpty) {
+                      AppSnackbar.showTop('Generate a project first',
+                          'Pick a template, let AI write the app, then build the APK right here.');
+                      return;
+                    }
+                    _buildOnDevice();
+                  },
+          ),
+          // Everything else lives in one menu — seven separate icons used to
+          // squeeze the app title to zero width on a phone.
+          PopupMenuButton<String>(
+            icon: const Icon(LucideIcons.moreVertical, size: 18),
+            tooltip: 'Project tools',
+            onSelected: _onProjectTool,
+            itemBuilder: (ctx) => [
+              const PopupMenuItem(value: 'export', child: Text('Export ZIP')),
+              const PopupMenuItem(
+                  value: 'logcat', child: Text('Logcat console')),
+              if (_generatedFiles.isNotEmpty) ...[
+                const PopupMenuItem(
+                    value: 'manifest', child: Text('Manifest permissions')),
+                const PopupMenuItem(
+                    value: 'assets', child: Text('Theme & assets generator')),
+                const PopupMenuItem(value: 'rename', child: Text('Rename app')),
+                const PopupMenuItem(
+                    value: 'aab', child: Text('Build AAB (Play Bundle)')),
+                const PopupMenuDivider(),
+                const PopupMenuItem(
+                    value: 'room', child: Text('Room Database Designer')),
+                const PopupMenuItem(
+                    value: 'api', child: Text('JSON to Retrofit API Converter')),
+                const PopupMenuItem(
+                    value: 'firebase', child: Text('Firebase Cloud Backend')),
+                const PopupMenuItem(
+                    value: 'test', child: Text('Automated Test Generator')),
+                const PopupMenuItem(
+                    value: 'privacy', child: Text('Play Store Privacy Policy')),
+                const PopupMenuItem(
+                    value: 'sensor', child: Text('Hardware Sensor Simulator')),
+                const PopupMenuDivider(),
+                const PopupMenuItem(
+                    value: 'module', child: Text('Feature Module Generator')),
+                const PopupMenuItem(
+                    value: 'widget', child: Text('Home Screen Widget Studio')),
+                const PopupMenuItem(
+                    value: 'vector', child: Text('Vector Asset Studio')),
+                const PopupMenuItem(
+                    value: 'i18n', child: Text('i18n String Translator')),
+                const PopupMenuItem(
+                    value: 'refactor', child: Text('AI Code Refactor')),
+                const PopupMenuDivider(),
+                const PopupMenuItem(value: 'git', child: Text('Git Manager')),
+                const PopupMenuItem(
+                    value: 'ci', child: Text('CI/CD Dashboard')),
+                const PopupMenuItem(
+                    value: 'crashlytics', child: Text('Crashlytics')),
+                const PopupMenuItem(value: 'adb', child: Text('ADB Manager')),
+                const PopupMenuItem(
+                    value: 'runtime_stream', child: Text('Runtime Log Stream')),
+              ],
+            ],
+          ),
         ],
       ),
-      body: _selectedTemplate.value == null
+      body: Obx(() => _project.value == null
           ? _templateGrid(context, isDark)
-          : _builderScaffold(context, isDark),
+          : _builderScaffold(context, isDark)),
     );
   }
 
@@ -445,13 +1184,13 @@ Output ONLY the JSON block. No explanation needed.''';
 
   Widget _templateGrid(BuildContext context, bool isDark) {
     final templates = cubicAppTemplates();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 24),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
           child: Text(
-            'Choose a starting template',
+            'Build an Android app',
             style: GoogleFonts.plusJakartaSans(
                 fontSize: 18, fontWeight: FontWeight.w800),
           ),
@@ -459,37 +1198,88 @@ Output ONLY the JSON block. No explanation needed.''';
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Text(
-            'Each template includes a complete Android project with Kotlin + Material Design. AI customizes it based on your description.',
+            'Tap a template to get a complete Kotlin + Material Design project instantly — no AI key needed. Then customize it in chat and build a real APK on this device.',
             style: GoogleFonts.plusJakartaSans(
                 fontSize: 12.5,
                 height: 1.45,
                 color: Theme.of(context).hintColor),
           ),
         ),
-        const SizedBox(height: 16),
-        Expanded(
-          child: GridView.builder(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: 1.6,
-            ),
-            itemCount: templates.length,
-            itemBuilder: (context, i) {
-              final t = templates[i];
-              return _templateCard(context, isDark, t);
-            },
+        Obx(() {
+          if (_recent.isEmpty) return const SizedBox.shrink();
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 18),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Text('Recent projects',
+                    style: GoogleFonts.plusJakartaSans(
+                        fontSize: 13, fontWeight: FontWeight.w800)),
+              ),
+              const SizedBox(height: 8),
+              ..._recent.take(6).map((p) => _recentProjectTile(p)),
+            ],
+          );
+        }),
+        const SizedBox(height: 18),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Text('Starter templates',
+              style: GoogleFonts.plusJakartaSans(
+                  fontSize: 13, fontWeight: FontWeight.w800)),
+        ),
+        const SizedBox(height: 10),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 1.45,
           ),
+          itemCount: templates.length,
+          itemBuilder: (context, i) => _templateCard(context, isDark, templates[i]),
         ),
       ],
     );
   }
 
+  Widget _recentProjectTile(CubicAppProject p) {
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+      leading: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: Dt.accent.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: const Icon(LucideIcons.smartphone, size: 16, color: Dt.accent),
+      ),
+      title: Text(p.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: GoogleFonts.plusJakartaSans(
+              fontSize: 13, fontWeight: FontWeight.w700)),
+      subtitle: Text('${p.appId} · ${p.fileCount} files',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: GoogleFonts.plusJakartaSans(fontSize: 11)),
+      trailing: IconButton(
+        icon: const Icon(LucideIcons.trash2, size: 16),
+        tooltip: 'Delete project',
+        onPressed: () => _deleteSavedProject(p),
+      ),
+      onTap: () => _openSavedProject(p),
+    );
+  }
+
   Widget _templateCard(BuildContext context, bool isDark, CubicAppTemplate t) {
     return InkWell(
-      onTap: () => _selectedTemplate.value = t,
+      onTap: () => _createFromTemplate(t),
       borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.all(14),
@@ -545,6 +1335,8 @@ Output ONLY the JSON block. No explanation needed.''';
             switch (_tab.value) {
               case 'files':
                 return _filesPane(context, isDark);
+              case 'console':
+                return _consolePane(context, isDark);
               case 'chat':
                 return _chatPane(context, isDark);
               default:
@@ -552,6 +1344,7 @@ Output ONLY the JSON block. No explanation needed.''';
             }
           }),
         ),
+        _errorBanner(context, isDark),
         // Input area
         _inputBar(context, isDark),
       ],
@@ -569,6 +1362,8 @@ Output ONLY the JSON block. No explanation needed.''';
             _tabBtn(context, 'Preview', 'preview', LucideIcons.eye, isDark),
             _tabBtn(context, 'Files', 'files', LucideIcons.folderOpen, isDark,
                 badge: hasFiles ? '${_generatedFiles.length}' : null),
+            _tabBtn(context, 'Console', 'console', LucideIcons.terminal, isDark,
+                badge: _buildStatus == 'failed' ? '!' : null),
             _tabBtn(context, 'Chat', 'chat', LucideIcons.messageSquare, isDark),
           ],
         ),
@@ -628,6 +1423,149 @@ Output ONLY the JSON block. No explanation needed.''';
     );
   }
 
+  /// Prominent, dismissible generation error (mirrors CubicWeb Builder) so a
+  /// failed build request is never just another chat bubble.
+  Widget _errorBanner(BuildContext context, bool isDark) {
+    return Obx(() {
+      final error = _lastError.value;
+      if (error == null || error.isEmpty) return const SizedBox.shrink();
+      return Container(
+        width: double.infinity,
+        margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.red.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.red.withValues(alpha: 0.35)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.error_outline_rounded,
+                size: 18, color: Colors.redAccent),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(error,
+                  style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12, height: 1.4)),
+            ),
+            if (_lastPrompt.isNotEmpty && !_generating.value)
+              TextButton(
+                onPressed: () {
+                  _promptCtrl.text = _lastPrompt;
+                  _generate();
+                },
+                child: const Text('Retry'),
+              ),
+            IconButton(
+              icon: const Icon(Icons.close_rounded, size: 16),
+              onPressed: () => _lastError.value = null,
+            ),
+          ],
+        ),
+      );
+    });
+  }
+
+  // ─── Console pane (Gradle output + APK actions) ───────────────────────
+
+  Widget _consolePane(BuildContext context, bool isDark) {
+    final running = _buildStatus == 'building';
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  running
+                      ? 'Building on this device…'
+                      : _buildStatus == 'success'
+                          ? 'Last build succeeded'
+                          : _buildStatus == 'failed'
+                              ? 'Last build failed'
+                              : 'No build yet',
+                  style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12.5, fontWeight: FontWeight.w700),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: () => Get.to(() => const CubicAppLogcatView()),
+                icon: const Icon(LucideIcons.activity, size: 14),
+                label: const Text('Logcat'),
+              ),
+              const SizedBox(width: 4),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(backgroundColor: Dt.accent),
+                onPressed: _building ? null : _buildOnDevice,
+                icon: const Icon(LucideIcons.hammer, size: 14),
+                label: Text(running ? 'Building…' : 'Build APK'),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: Container(
+            width: double.infinity,
+            margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0F172A),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: SingleChildScrollView(
+              child: SelectableText(
+                _buildLog.isEmpty
+                    ? '> gradle :app:assembleDebug\n\n'
+                        'Gradle output appears here. The first build downloads '
+                        'AndroidX/AGP and can take several minutes; later builds '
+                        'reuse the cache.'
+                    : _buildLog,
+                style: GoogleFonts.firaCode(
+                    fontSize: 10.5,
+                    height: 1.5,
+                    color: const Color(0xFFE2E8F0)),
+              ),
+            ),
+          ),
+        ),
+        if (_builtApk != null || _builtAab != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            child: Row(
+              children: [
+                if (_builtApk != null)
+                  Expanded(
+                    child: FilledButton.icon(
+                      icon: const Icon(Icons.install_mobile_rounded, size: 18),
+                      label: const Text('Install APK'),
+                      onPressed: _installBuiltApk,
+                    ),
+                  ),
+                const SizedBox(width: 8),
+                IconButton(
+                  tooltip: 'Share artifact',
+                  icon: const Icon(LucideIcons.share2),
+                  onPressed: _builtApk != null ? _shareBuiltApk : _shareBuiltAab,
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _shareBuiltAab() async {
+    final path = _builtAab;
+    if (path == null) return;
+    try {
+      await Share.shareXFiles([XFile(path)]);
+    } catch (e) {
+      AppSnackbar.showTop('Share failed', '$e', type: 'error');
+    }
+  }
+
   // ─── Preview pane ───────────────────────────────────────────────────
 
   Widget _previewPane(BuildContext context, bool isDark) {
@@ -651,12 +1589,18 @@ Output ONLY the JSON block. No explanation needed.''';
               ),
               const SizedBox(height: 8),
               Text(
-                'Describe your app in the chat below and AI will generate the full Android project.',
+                'Pick a starter template, or describe your app below and AI will generate the Android project.',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.plusJakartaSans(
                     fontSize: 12.5,
                     height: 1.45,
                     color: Theme.of(context).hintColor),
+              ),
+              const SizedBox(height: 14),
+              OutlinedButton.icon(
+                onPressed: _backToGallery,
+                icon: const Icon(LucideIcons.layoutGrid, size: 15),
+                label: const Text('Browse starter templates'),
               ),
             ],
           ),
@@ -667,13 +1611,163 @@ Output ONLY the JSON block. No explanation needed.''';
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        // Live preview for HTML/JS/CSS content
+        _appIdentityCard(context, isDark),
+        const SizedBox(height: 16),
+        if (_builtApk != null || _builtAab != null) ...[
+          _artifactReadyCard(context, isDark),
+          const SizedBox(height: 16),
+        ],
+        // Live preview for HTML/JS/CSS content (WebView wrapper apps)
         if (_hasWebPreview()) _livePreviewSection(context, isDark),
         if (_hasWebPreview()) const SizedBox(height: 16),
         _infoCard(context, isDark),
         const SizedBox(height: 16),
         _projectSummary(context, isDark),
       ],
+    );
+  }
+
+  /// The "home" card of a project: identity + the two primary actions, so the
+  /// main job (build an APK) is always one tap away.
+  Widget _appIdentityCard(BuildContext context, bool isDark) {
+    final p = _project.value;
+    final t = _selectedTemplate.value;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.surface : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark ? Colors.white.withValues(alpha: 0.07) : Dt.hairline,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: Dt.accent.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(_iconForTemplate(t?.icon ?? 'file'),
+                    size: 20, color: Dt.accent),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(p?.name ?? 'Android project',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.plusJakartaSans(
+                            fontSize: 15, fontWeight: FontWeight.w800)),
+                    Text(p?.appId ?? '',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.firaCode(
+                            fontSize: 10.5,
+                            color: Theme.of(context).hintColor)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            '${t?.name ?? 'Custom'} · ${_generatedFiles.length} files · Android (Kotlin, API 34)',
+            style: GoogleFonts.plusJakartaSans(
+                fontSize: 11.5, color: Theme.of(context).hintColor),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: Dt.accent),
+                  onPressed: _building ? null : _buildOnDevice,
+                  icon: const Icon(LucideIcons.hammer, size: 16),
+                  label: Text(_building ? 'Building…' : 'Build APK on device'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              IconButton(
+                tooltip: 'Export ZIP',
+                icon: const Icon(LucideIcons.download, size: 18),
+                onPressed: _exportZip,
+              ),
+              IconButton(
+                tooltip: 'Build console',
+                icon: const Icon(LucideIcons.terminal, size: 18),
+                onPressed: () => _tab.value = 'console',
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _artifactReadyCard(BuildContext context, bool isDark) {
+    final isApk = _builtApk != null;
+    final path = _builtApk ?? _builtAab ?? '';
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.green.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.green.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            const Icon(Icons.check_circle_rounded,
+                size: 18, color: Colors.green),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(isApk ? 'APK built on this device' : 'AAB built',
+                  style: GoogleFonts.plusJakartaSans(
+                      fontSize: 13, fontWeight: FontWeight.w800)),
+            ),
+          ]),
+          const SizedBox(height: 6),
+          Text(path,
+              style: GoogleFonts.firaCode(
+                  fontSize: 10, color: Theme.of(context).hintColor)),
+          const SizedBox(height: 10),
+          Row(children: [
+            if (isApk)
+              Expanded(
+                child: FilledButton.icon(
+                  icon: const Icon(Icons.install_mobile_rounded, size: 16),
+                  label: const Text('Install on this device'),
+                  onPressed: _installBuiltApk,
+                ),
+              )
+            else
+              Expanded(
+                child: FilledButton.icon(
+                  icon: const Icon(LucideIcons.share2, size: 16),
+                  label: const Text('Share AAB'),
+                  onPressed: _shareBuiltAab,
+                ),
+              ),
+            if (isApk) ...[
+              const SizedBox(width: 8),
+              IconButton(
+                tooltip: 'Share APK',
+                icon: const Icon(LucideIcons.share2),
+                onPressed: _shareBuiltApk,
+              ),
+            ],
+          ]),
+        ],
+      ),
     );
   }
 
@@ -701,22 +1795,22 @@ Output ONLY the JSON block. No explanation needed.''';
           ),
           const SizedBox(height: 8),
           Text(
-            'This project includes a GitHub Actions workflow that builds the APK automatically when you push to GitHub.',
+            'Build the APK right here (Gradle runs on-device), or push the exported ZIP to GitHub — the included Actions workflow builds it there too.',
             style: GoogleFonts.plusJakartaSans(
                 fontSize: 12, height: 1.45, color: Theme.of(context).hintColor),
           ),
           const SizedBox(height: 12),
           Row(
             children: [
-              _stepBadge('1', 'Push to GitHub'),
+              _stepBadge('1', 'Build APK'),
               const SizedBox(width: 8),
               Icon(LucideIcons.arrowRight, size: 12, color: Theme.of(context).hintColor),
               const SizedBox(width: 8),
-              _stepBadge('2', 'APK builds'),
+              _stepBadge('2', 'Install'),
               const SizedBox(width: 8),
               Icon(LucideIcons.arrowRight, size: 12, color: Theme.of(context).hintColor),
               const SizedBox(width: 8),
-              _stepBadge('3', 'Download APK'),
+              _stepBadge('3', 'Test app'),
             ],
           ),
           const SizedBox(height: 12),
@@ -893,14 +1987,26 @@ Output ONLY the JSON block. No explanation needed.''';
   Widget _filesPane(BuildContext context, bool isDark) {
     if (_generatedFiles.isEmpty) {
       return Center(
-        child: Text('Generate a project to see files here.',
-            style: GoogleFonts.plusJakartaSans(
-                fontSize: 13, color: Theme.of(context).hintColor)),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('Pick a template or describe an app — its Kotlin/XML files will land here.',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13, height: 1.5, color: Theme.of(context).hintColor)),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: _backToGallery,
+              icon: const Icon(LucideIcons.layoutGrid, size: 15),
+              label: const Text('Browse starter templates'),
+            ),
+          ]),
+        ),
       );
     }
 
     final paths = _generatedFiles.keys.toList()..sort();
-    final root = _buildFileTree(paths);
+    final root = buildCubicAppFileTree(paths);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -920,35 +2026,8 @@ Output ONLY the JSON block. No explanation needed.''';
     );
   }
 
-  _FileNode _buildFileTree(List<String> paths) {
-    const root = _FileNode(name: '', path: '', isDir: true, children: []);
-    for (final path in paths) {
-      final parts = path.split('/');
-      _FileNode current = root;
-      String currentPath = '';
-      for (int i = 0; i < parts.length; i++) {
-        final name = parts[i];
-        currentPath = currentPath.isEmpty ? name : '$currentPath/$name';
-        final isLast = i == parts.length - 1;
-        var existing =
-            current.children.firstWhereOrNull((n) => n.name == name);
-        if (existing == null) {
-          existing = _FileNode(
-              name: name, path: currentPath, isDir: !isLast, children: []);
-          current.children.add(existing);
-          current.children.sort((a, b) {
-            if (a.isDir != b.isDir) return a.isDir ? -1 : 1;
-            return a.name.toLowerCase().compareTo(b.name.toLowerCase());
-          });
-        }
-        current = existing;
-      }
-    }
-    return root;
-  }
-
   List<Widget> _renderTree(
-      BuildContext context, bool isDark, List<_FileNode> nodes, int depth) {
+      BuildContext context, bool isDark, List<CubicAppFileNode> nodes, int depth) {
     final items = <Widget>[];
     for (final node in nodes) {
       final isExpanded = _expandedFolders.contains(node.path);
@@ -964,7 +2043,12 @@ Output ONLY the JSON block. No explanation needed.''';
               }
               setState(() {});
             } else {
-              setState(() => _openFile = node.path);
+              setState(() {
+                _openFile = node.path;
+                _editingFile = false;
+                _editCtrl?.dispose();
+                _editCtrl = null;
+              });
             }
           },
           child: Padding(
@@ -1071,42 +2155,105 @@ Output ONLY the JSON block. No explanation needed.''';
                     AppSnackbar.showTop('Copied', 'File content copied.');
                   },
                 ),
+                IconButton(
+                  tooltip: _editingFile ? 'Save changes' : 'Edit file',
+                  icon: Icon(
+                      _editingFile ? LucideIcons.check : LucideIcons.pencil,
+                      size: 12),
+                  color: Colors.white54,
+                  onPressed: () {
+                    if (_editingFile) {
+                      final edited = _editCtrl?.text;
+                      if (edited != null && edited != content) {
+                        _generatedFiles[path] = edited;
+                        _persist();
+                        AppSnackbar.showTop('Saved', '$path updated.');
+                      }
+                      setState(() {
+                        _editingFile = false;
+                        _editCtrl?.dispose();
+                        _editCtrl = null;
+                      });
+                    } else {
+                      setState(() {
+                        _editingFile = true;
+                        _editCtrl = TextEditingController(text: content);
+                      });
+                    }
+                  },
+                ),
               ],
             ),
           ),
           Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(12),
-              child: SelectableText(
-                content,
-                style: GoogleFonts.firaCode(
-                    fontSize: 11, color: Colors.white70, height: 1.5),
-              ),
-            ),
+            child: _editingFile
+                ? TextField(
+                    controller: _editCtrl,
+                    maxLines: null,
+                    expands: true,
+                    textAlignVertical: TextAlignVertical.top,
+                    style: GoogleFonts.firaCode(
+                        fontSize: 11, color: Colors.white70, height: 1.5),
+                    decoration: const InputDecoration(
+                      border: InputBorder.none,
+                      contentPadding: EdgeInsets.all(12),
+                    ),
+                  )
+                : SingleChildScrollView(
+                    padding: const EdgeInsets.all(12),
+                    child: SelectableText(
+                      content,
+                      style: GoogleFonts.firaCode(
+                          fontSize: 11, color: Colors.white70, height: 1.5),
+                    ),
+                  ),
           ),
         ],
       ),
     );
   }
 
-  // ─── Chat pane ──────────────────────────────────────────────────────
+  // ─── Chat pane & Improvements ─────────────────────────────────────
+
+  static const _chatSuggestions = [
+    '✨ Add Dark Mode theme',
+    '🚀 Add Floating Action Button',
+    '🗄️ Setup Room Database',
+    '🌐 Add Retrofit API Client',
+    '📱 Create Settings Screen',
+    '🔒 Integrate Firebase Auth',
+    '🎨 Redesign with Material 3',
+    '📊 Add Live Data Chart',
+  ];
+
+  void _applySuggestion(String suggestion) {
+    final cleanText = suggestion.replaceAll(RegExp(r'^[^\w\s]+\s*'), '');
+    _promptCtrl.text = cleanText;
+    _generate();
+  }
+
+  Future<void> _pickAttachment() async {
+    try {
+      final result = await FilePicker.pickFiles(allowMultiple: true);
+      if (result != null && result.files.isNotEmpty) {
+        for (final f in result.files) {
+          if (f.name.isNotEmpty && !_attachedFiles.contains(f.name)) {
+            _attachedFiles.add(f.name);
+          }
+        }
+        AppSnackbar.showTop(
+            'Attached', '${result.files.length} file(s) attached',
+            type: 'info');
+      }
+    } catch (e) {
+      AppSnackbar.showTop('Attachment failed', e.toString(), type: 'error');
+    }
+  }
 
   Widget _chatPane(BuildContext context, bool isDark) {
     return Obx(() {
       if (_chatMsgs.isEmpty) {
-        return Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text(
-              'Describe your app and AI will generate the full Android project.',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
-                  fontSize: 13,
-                  height: 1.5,
-                  color: Theme.of(context).hintColor),
-            ),
-          ),
-        );
+        return _emptyChatPane(context, isDark);
       }
       return ListView.builder(
         controller: _chatScroll,
@@ -1123,55 +2270,459 @@ Output ONLY the JSON block. No explanation needed.''';
     });
   }
 
+  Widget _emptyChatPane(BuildContext context, bool isDark) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const SizedBox(height: 24),
+          Container(
+            width: 54,
+            height: 54,
+            decoration: BoxDecoration(
+              color: Dt.accent.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(LucideIcons.sparkles, size: 26, color: Dt.accent),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'CubicApp AI Builder',
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: isDark ? AppColors.textPrimary : Colors.black87,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Describe changes and AI will update the Android project files.\nYour current files are kept unless replaced.',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 13,
+              height: 1.5,
+              color: Theme.of(context).hintColor,
+            ),
+          ),
+          const SizedBox(height: 28),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Quick Prompts:',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: Theme.of(context).hintColor,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _chatSuggestions.map((s) {
+              return InkWell(
+                onTap: () => _applySuggestion(s),
+                borderRadius: BorderRadius.circular(20),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.05)
+                        : Colors.grey.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: isDark
+                          ? Colors.white.withValues(alpha: 0.1)
+                          : Dt.hairline,
+                    ),
+                  ),
+                  child: Text(
+                    s,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: isDark ? AppColors.textPrimary : Colors.black87,
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _chatBubble(BuildContext context, bool isDark, _ChatMsg msg) {
     final isUser = msg.role == 'user';
-    return Align(
-      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.85,
-        ),
-        decoration: BoxDecoration(
-          color: isUser
-              ? Dt.accent.withValues(alpha: 0.9)
-              : (isDark ? AppColors.surface : Colors.white),
-          borderRadius: BorderRadius.circular(14),
-          border: isUser
-              ? null
-              : Border.all(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.07)
-                      : Dt.hairline),
-        ),
-        child: Text(
-          msg.text,
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 13,
-            height: 1.5,
-            color: isUser
-                ? Colors.white
-                : (isDark ? AppColors.textPrimary : Colors.black87),
+    final timeStr =
+        '${msg.timestamp.hour.toString().padLeft(2, '0')}:${msg.timestamp.minute.toString().padLeft(2, '0')}';
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment:
+            isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
+        children: [
+          if (!isUser) ...[
+            Container(
+              width: 32,
+              height: 32,
+              margin: const EdgeInsets.only(right: 8, top: 2),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? Dt.accent.withValues(alpha: 0.2)
+                    : Dt.accent.withValues(alpha: 0.1),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Dt.accent.withValues(alpha: 0.3),
+                ),
+              ),
+              child: const Icon(LucideIcons.sparkles, size: 16, color: Dt.accent),
+            ),
+          ],
+          Flexible(
+            child: Container(
+              constraints: BoxConstraints(
+                maxWidth: MediaQuery.of(context).size.width * 0.82,
+              ),
+              decoration: BoxDecoration(
+                color: isUser
+                    ? Dt.accent
+                    : (isDark ? AppColors.surface : Colors.white),
+                borderRadius: BorderRadius.only(
+                  topLeft: const Radius.circular(16),
+                  topRight: const Radius.circular(16),
+                  bottomLeft: Radius.circular(isUser ? 16 : 4),
+                  bottomRight: Radius.circular(isUser ? 4 : 16),
+                ),
+                border: isUser
+                    ? null
+                    : Border.all(
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.08)
+                            : Dt.hairline),
+                boxShadow: !isUser
+                    ? [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+                          blurRadius: 6,
+                          offset: const Offset(0, 2),
+                        )
+                      ]
+                    : null,
+              ),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Content
+                    if (isUser)
+                      SelectableText(
+                        msg.text,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 13.5,
+                          height: 1.5,
+                          color: Colors.white,
+                        ),
+                      )
+                    else
+                      MarkdownBody(
+                        data: msg.text,
+                        selectable: true,
+                        styleSheet: MarkdownStyleSheet(
+                          p: GoogleFonts.plusJakartaSans(
+                            fontSize: 13.5,
+                            height: 1.5,
+                            color: isDark ? AppColors.textPrimary : Colors.black87,
+                          ),
+                          code: GoogleFonts.firaCode(
+                            fontSize: 12,
+                            backgroundColor: isDark
+                                ? Colors.black26
+                                : Colors.black.withValues(alpha: 0.05),
+                          ),
+                          codeblockDecoration: BoxDecoration(
+                            color: isDark
+                                ? const Color(0xFF1E1E2E)
+                                : const Color(0xFFF1F5F9),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: isDark
+                                  ? Colors.white.withValues(alpha: 0.1)
+                                  : Colors.black.withValues(alpha: 0.08),
+                            ),
+                          ),
+                          codeblockPadding: const EdgeInsets.all(12),
+                        ),
+                      ),
+
+                    // File Changes Card (if updatedFiles present)
+                    if (!isUser &&
+                        msg.updatedFiles != null &&
+                        msg.updatedFiles!.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      _fileChangesCard(context, isDark, msg.updatedFiles!),
+                    ],
+
+                    const SizedBox(height: 8),
+
+                    // Bubble footer: Time + Copy + Regenerate/Edit
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          timeStr,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 10,
+                            color: isUser
+                                ? Colors.white.withValues(alpha: 0.7)
+                                : Theme.of(context).hintColor,
+                          ),
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            InkWell(
+                              onTap: () {
+                                Clipboard.setData(
+                                    ClipboardData(text: msg.text));
+                                AppSnackbar.showTop('Copied',
+                                    'Message copied to clipboard',
+                                    type: 'info');
+                              },
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 4),
+                                child: Icon(
+                                  LucideIcons.copy,
+                                  size: 13,
+                                  color: isUser
+                                      ? Colors.white70
+                                      : Theme.of(context).hintColor,
+                                ),
+                              ),
+                            ),
+                            if (isUser) ...[
+                              const SizedBox(width: 6),
+                              InkWell(
+                                onTap: () {
+                                  _promptCtrl.text = msg.text;
+                                },
+                                child: const Padding(
+                                  padding: EdgeInsets.symmetric(
+                                      horizontal: 4),
+                                  child: Icon(
+                                    LucideIcons.edit3,
+                                    size: 13,
+                                    color: Colors.white70,
+                                  ),
+                                ),
+                              ),
+                            ] else if (_lastPrompt.isNotEmpty) ...[
+                              const SizedBox(width: 6),
+                              InkWell(
+                                onTap: () {
+                                  _promptCtrl.text = _lastPrompt;
+                                  _generate();
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 4),
+                                  child: Icon(
+                                    LucideIcons.rotateCcw,
+                                    size: 13,
+                                    color: Theme.of(context).hintColor,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
+          if (isUser) ...[
+            Container(
+              width: 32,
+              height: 32,
+              margin: const EdgeInsets.only(left: 8, top: 2),
+              decoration: const BoxDecoration(
+                color: Dt.accent,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(LucideIcons.user, size: 16, color: Colors.white),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _fileChangesCard(
+      BuildContext context, bool isDark, List<String> files) {
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: isDark
+            ? Colors.black.withValues(alpha: 0.3)
+            : const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.08)
+              : Dt.hairline,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(LucideIcons.checkCircle2, size: 14, color: Colors.greenAccent),
+              const SizedBox(width: 6),
+              Text(
+                'Modified Files (${files.length})',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? AppColors.textPrimary : Colors.black87,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ...files.take(4).map((f) => Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Row(
+                  children: [
+                    Icon(_iconForFile(f), size: 12, color: Dt.accent),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        f,
+                        style: GoogleFonts.firaCode(
+                          fontSize: 11,
+                          color: isDark ? Colors.white70 : Colors.black87,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    InkWell(
+                      onTap: () {
+                        _openFile = f;
+                        _tab.value = 'files';
+                      },
+                      child: Text(
+                        'View',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: Dt.accent,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              )),
+          if (files.length > 4)
+            Text(
+              '+ ${files.length - 4} more files',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 11,
+                fontStyle: FontStyle.italic,
+                color: Theme.of(context).hintColor,
+              ),
+            ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              _chatActionButton(context, isDark, LucideIcons.eye, 'Preview', () {
+                _tab.value = 'preview';
+              }),
+              const SizedBox(width: 8),
+              _chatActionButton(context, isDark, LucideIcons.folderOpen, 'Files', () {
+                _tab.value = 'files';
+              }),
+              const SizedBox(width: 8),
+              _chatActionButton(context, isDark, LucideIcons.hammer, 'Build APK', () {
+                _showBuildSheet();
+              }),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _chatActionButton(
+      BuildContext context, bool isDark, IconData icon, String label, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(6),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: Dt.accent.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 11, color: Dt.accent),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: Dt.accent,
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
   Widget _typingIndicator(bool isDark) {
+    final elapsedMs = _genStartTime != null
+        ? DateTime.now().difference(_genStartTime!).inMilliseconds
+        : 0;
+    final elapsedSec = elapsedMs / 1000.0;
+    final speed = elapsedSec > 0.5
+        ? (_streamChars.value / elapsedSec).toStringAsFixed(0)
+        : '0';
+
     return Align(
       alignment: Alignment.centerLeft,
       child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
+        margin: const EdgeInsets.only(bottom: 14, left: 40),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: isDark ? AppColors.surface : Colors.white,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
               color: isDark
-                  ? Colors.white.withValues(alpha: 0.07)
+                  ? Colors.white.withValues(alpha: 0.08)
                   : Dt.hairline),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            )
+          ],
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -1180,14 +2731,42 @@ Output ONLY the JSON block. No explanation needed.''';
               width: 14,
               height: 14,
               child: CircularProgressIndicator(
-                  strokeWidth: 2, color: Dt.accent.withValues(alpha: 0.7)),
+                  strokeWidth: 2, color: Dt.accent.withValues(alpha: 0.8)),
             ),
-            const SizedBox(width: 8),
-            Text('Generating...',
+            const SizedBox(width: 10),
+            Obx(() => Text(
+                _streamChars.value > 0
+                    ? 'Writing code… ${(_streamChars.value / 1000).toStringAsFixed(1)}k chars ($speed c/s)'
+                    : 'Thinking…',
                 style: GoogleFonts.plusJakartaSans(
                     fontSize: 12,
                     color: Theme.of(context).hintColor,
-                    fontStyle: FontStyle.italic)),
+                    fontWeight: FontWeight.w500))),
+            const SizedBox(width: 12),
+            InkWell(
+              onTap: _stopGeneration,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.redAccent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.stop_rounded, size: 12, color: Colors.redAccent),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Stop',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.redAccent,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -1198,7 +2777,7 @@ Output ONLY the JSON block. No explanation needed.''';
 
   Widget _inputBar(BuildContext context, bool isDark) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
       decoration: BoxDecoration(
         color: isDark ? AppColors.surface : Colors.white,
         border: Border(
@@ -1208,61 +2787,237 @@ Output ONLY the JSON block. No explanation needed.''';
       ),
       child: SafeArea(
         top: false,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: Container(
-                constraints: const BoxConstraints(maxHeight: 120),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.05)
-                      : Colors.grey.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.1)
-                          : Dt.hairline),
-                ),
-                child: TextField(
-                  controller: _promptCtrl,
-                  maxLines: null,
-                  textInputAction: TextInputAction.newline,
-                  style: GoogleFonts.plusJakartaSans(fontSize: 13),
-                  decoration: InputDecoration(
-                    hintText: _selectedTemplate.value == null
-                        ? 'Pick a template first...'
-                        : 'Describe your Android app...',
-                    hintStyle: GoogleFonts.plusJakartaSans(
-                        fontSize: 13, color: Theme.of(context).hintColor),
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 10),
-                  ),
-                  onSubmitted: (_) => _generate(),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
+            // Suggestion chips row above input box when in Chat tab
             Obx(() {
-              final canSend = _promptCtrl.text.trim().isNotEmpty &&
-                  !_generating.value &&
-                  _selectedTemplate.value != null;
-              return GestureDetector(
-                onTap: canSend ? _generate : null,
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: canSend
-                        ? Dt.accent
-                        : Dt.accent.withValues(alpha: 0.3),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(LucideIcons.send, size: 16, color: Colors.white),
+              if (_tab.value != 'chat' || _chatMsgs.isEmpty) {
+                return const SizedBox.shrink();
+              }
+              return Container(
+                height: 32,
+                margin: const EdgeInsets.only(bottom: 8),
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _chatSuggestions.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 6),
+                  itemBuilder: (context, index) {
+                    final s = _chatSuggestions[index];
+                    return InkWell(
+                      onTap: () => _applySuggestion(s),
+                      borderRadius: BorderRadius.circular(16),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? Colors.white.withValues(alpha: 0.06)
+                              : Colors.grey.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: isDark
+                                ? Colors.white.withValues(alpha: 0.08)
+                                : Dt.hairline,
+                          ),
+                        ),
+                        child: Text(
+                          s,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 11,
+                            color: isDark ? Colors.white70 : Colors.black87,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
               );
             }),
+
+            // Attached files badges
+            Obx(() {
+              if (_attachedFiles.isEmpty) return const SizedBox.shrink();
+              return Container(
+                margin: const EdgeInsets.only(bottom: 6),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: _attachedFiles.map((f) {
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: Dt.accent.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Dt.accent.withValues(alpha: 0.3)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(LucideIcons.paperclip,
+                              size: 11, color: Dt.accent),
+                          const SizedBox(width: 4),
+                          Text(
+                            f,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: Dt.accent,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          InkWell(
+                            onTap: () => _attachedFiles.remove(f),
+                            child: const Icon(LucideIcons.x,
+                                size: 12, color: Colors.grey),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
+              );
+            }),
+
+            // Composer card — mirrors CubicWeb Builder's ask bar: text on
+            // top, then attach + model pill + context chip + CTA below.
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.surface : Dt.card,
+                borderRadius: BorderRadius.circular(Dt.rComposer),
+                border: isDark
+                    ? Border.all(color: Colors.white.withValues(alpha: 0.08))
+                    : null,
+                boxShadow: [
+                  BoxShadow(
+                    color:
+                        Colors.black.withValues(alpha: isDark ? 0.2 : 0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 2, 8, 0),
+                    child: TextField(
+                      controller: _promptCtrl,
+                      minLines: 1,
+                      maxLines: 6,
+                      textInputAction: TextInputAction.newline,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 16,
+                        height: 1.35,
+                        fontWeight: FontWeight.w500,
+                        color:
+                            isDark ? AppColors.textPrimary : Dt.textPrimary,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: _project.value == null
+                            ? 'Describe what to build…'
+                            : 'Ask AI to change anything…',
+                        hintStyle: GoogleFonts.plusJakartaSans(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                          color: Dt.textPlaceholder,
+                        ),
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        filled: false,
+                        fillColor: Colors.transparent,
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 4, vertical: 10),
+                      ),
+                      onSubmitted: (_) => _generate(),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      AppCircleButton(
+                        icon: LucideIcons.plus,
+                        tooltip: 'Add attachment or tools',
+                        onTap: () => showAddToChatSheet(
+                          context,
+                          isDark: isDark,
+                          onCamera: () {},
+                          onImage: () {},
+                          onFile: _pickAttachment,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      // Model switcher — same pill as CubicWeb Builder/chat.
+                      Flexible(
+                        child: Obx(() => AppModelPill(
+                              label: _modelLabel(),
+                              onTap: () => showModelSwitcherSheet(context),
+                            )),
+                      ),
+                      const SizedBox(width: 6),
+                      // Context chip: current starter + file count.
+                      Obx(() {
+                        final t = _selectedTemplate.value;
+                        final label = t == null
+                            ? 'Android · Kotlin'
+                            : '${t.name} · ${_generatedFiles.length} files';
+                        return Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 9, vertical: 7),
+                          decoration: BoxDecoration(
+                            color: Dt.accent.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                                color: Dt.accent.withValues(alpha: 0.3)),
+                          ),
+                          child: Text(
+                            label,
+                            style: GoogleFonts.plusJakartaSans(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: Dt.accent),
+                          ),
+                        );
+                      }),
+                      const Spacer(),
+                      AppCircleButton(
+                        icon: _isListening ? LucideIcons.mic : LucideIcons.micOff,
+                        tooltip: _isListening ? 'Listening…' : 'Voice input',
+                        iconColor: _isListening ? AppColors.error : null,
+                        onTap: _toggleVoice,
+                      ),
+                      const SizedBox(width: 6),
+                      Obx(() {
+                        final busy = _generating.value;
+                        final hasContent =
+                            _promptCtrl.text.trim().isNotEmpty;
+                        return Tooltip(
+                          message: busy
+                              ? 'Stop'
+                              : (hasContent ? 'Generate' : 'Describe your app first'),
+                          child: AppCtaButton(
+                            icon: busy
+                                ? LucideIcons.square
+                                : LucideIcons.arrowUp,
+                            onTap: busy
+                                ? _stopGeneration
+                                : (hasContent ? _generate : null),
+                          ),
+                        );
+                      }),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -1275,6 +3030,12 @@ Output ONLY the JSON block. No explanation needed.''';
     switch (name) {
       case 'globe':
         return LucideIcons.globe;
+      case 'watch':
+        return LucideIcons.watch;
+      case 'layout':
+        return LucideIcons.layoutTemplate;
+      case 'smartphone':
+        return LucideIcons.smartphone;
       case 'file':
         return LucideIcons.file;
       case 'stickyNote':
@@ -1312,18 +3073,16 @@ Output ONLY the JSON block. No explanation needed.''';
 class _ChatMsg {
   final String role; // user | assistant
   final String text;
-  const _ChatMsg({required this.role, required this.text});
+  final DateTime timestamp;
+  final List<String>? updatedFiles;
+
+  _ChatMsg({
+    required this.role,
+    required this.text,
+    DateTime? timestamp,
+    this.updatedFiles,
+  }) : timestamp = timestamp ?? DateTime.now();
 }
 
-class _FileNode {
-  final String name;
-  final String path;
-  final bool isDir;
-  final List<_FileNode> children;
-  const _FileNode({
-    required this.name,
-    required this.path,
-    required this.isDir,
-    required this.children,
-  });
-}
+
+

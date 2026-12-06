@@ -9,6 +9,7 @@ import '../../utils/slide_deck.dart';
 import '../../utils/slide_pptx.dart';
 import 'doc_models.dart';
 import 'office_io.dart';
+import 'pdf_images.dart';
 import 'pdf_ops.dart';
 
 /// Office ↔ PDF and PDF → Office conversions.
@@ -192,9 +193,9 @@ class OfficeConvert {
       }
       heights.sort();
       final median = heights.isEmpty ? 10.0 : heights[heights.length ~/ 2];
-      var previousBottom = -1.0;
       for (var p = 0; p < pdf.pages.count; p++) {
         if (p > 0) blocks.add(const OfficeBlock(kind: BlockKind.pageBreak));
+        var previousBottom = -1.0;
         final lines = PdfTextExtractor(pdf)
             .extractTextLines(startPageIndex: p, endPageIndex: p);
         for (var i = 0; i < lines.length; i++) {
@@ -220,6 +221,12 @@ class OfficeConvert {
         throw const DocException(
             'No selectable text was found — scan it with OCR PDF first.');
       }
+      try {
+        final images = await PdfImageExtractor.extract(bytes);
+        for (final im in images.take(5)) {
+          blocks.add(OfficeBlock(kind: BlockKind.image, image: im.bytes));
+        }
+      } catch (_) {}
       return OfficeDoc(blocks, 'pdf');
     } finally {
       pdf.dispose();
@@ -260,6 +267,7 @@ class OfficeConvert {
             rowY.add(w.y);
           }
         }
+        rowY.sort();
         final table = <List<String>>[];
         for (final y in rowY) {
           final rowWords = words
@@ -303,12 +311,28 @@ class OfficeConvert {
   static Future<Uint8List> pdfToPptx(
     Uint8List bytes, {
     String? password,
+    bool visualPages = false,
     void Function(int done, int total)? onProgress,
   }) async {
     final pdf = await PdfOps.open(bytes, password: password);
     try {
       final slides = <Slide>[];
       for (var p = 0; p < pdf.pages.count; p++) {
+        if (visualPages) {
+          final pngs = await PdfOps.rasterPages(
+            bytes,
+            pages: [p],
+            dpi: 144,
+            password: password,
+          );
+          slides.add(Slide(
+            title: 'Page ${p + 1}',
+            layout: 'fullimage',
+            imageBytes: pngs.first,
+          ));
+          onProgress?.call(p + 1, pdf.pages.count);
+          continue;
+        }
         final lines = PdfTextExtractor(pdf)
             .extractTextLines(startPageIndex: p, endPageIndex: p);
         final text =

@@ -214,6 +214,7 @@ extension AgentControllerWorkspace on AgentController {
           messages: [
             {'role': 'user', 'content': prompt}
           ],
+          includeTools: false,
         );
       } else {
         // Mock generation for testing if no API key

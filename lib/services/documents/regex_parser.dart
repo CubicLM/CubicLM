@@ -60,19 +60,67 @@ class RegexParser {
 
   RegexNode _postfix() {
     var node = _atom();
-    while (_i < src.length && (_peek == '*' || _peek == '+' || _peek == '?')) {
-      final op = src[_i++];
-      node = RegexNode(
-        op == '*'
-            ? RegexKind.star
-            : op == '+'
-                ? RegexKind.plus
-                : RegexKind.optional,
-        children: [node],
-      );
+    while (_i < src.length) {
+      if (_peek == '*' || _peek == '+' || _peek == '?') {
+        final op = src[_i++];
+        node = RegexNode(
+          op == '*'
+              ? RegexKind.star
+              : op == '+'
+                  ? RegexKind.plus
+                  : RegexKind.optional,
+          children: [node],
+        );
+        continue;
+      }
+      if (_peek != '{') break;
+      _i++;
+      final start = _i;
+      while (_i < src.length && _isDigit(src[_i])) {
+        _i++;
+      }
+      if (start == _i) {
+        throw FormatException('Missing repeat count at $_i');
+      }
+      final min = int.parse(src.substring(start, _i));
+      int? max = min;
+      if (_peek == ',') {
+        _i++;
+        final maxStart = _i;
+        while (_i < src.length && _isDigit(src[_i])) {
+        _i++;
+      }
+        max = maxStart == _i ? null : int.parse(src.substring(maxStart, _i));
+      }
+      if (_peek != '}') {
+        throw FormatException('Unclosed repeat at $_i');
+      }
+      _i++;
+      if (max != null && max < min) {
+        throw const FormatException('Repeat maximum is smaller than minimum');
+      }
+      final parts = <RegexNode>[];
+      for (var i = 0; i < min; i++) {
+        parts.add(node);
+      }
+      if (max != null) {
+        for (var i = min; i < max; i++) {
+          parts.add(RegexNode(RegexKind.optional, children: [node]));
+        }
+      } else if (min == 0) {
+        parts.add(node);
+        parts.last = RegexNode(RegexKind.star, children: [node]);
+      }
+      node = parts.isEmpty
+          ? const RegexNode(RegexKind.epsilon)
+          : parts.length == 1
+              ? parts.first
+              : RegexNode(RegexKind.concat, children: parts);
     }
     return node;
   }
+
+  bool _isDigit(String ch) => ch.codeUnitAt(0) >= 48 && ch.codeUnitAt(0) <= 57;
 
   RegexNode _atom() {
     if (_i >= src.length) return const RegexNode(RegexKind.epsilon);
@@ -95,6 +143,10 @@ class RegexParser {
         return RegexNode(RegexKind.set, symbols: Set.of(alphabet));
       case '\\':
         return _escape();
+      case '^':
+      case '\$':
+        // Anchors are no-ops: automata matching is always full-string.
+        return const RegexNode(RegexKind.epsilon);
       case '*':
       case '+':
       case '?':

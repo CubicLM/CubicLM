@@ -1,5 +1,7 @@
 import 'dart:io' show File;
+import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -13,6 +15,8 @@ import '../../utils/export_file.dart';
 import 'doc_catalog.dart';
 import 'doc_tool_runner.dart';
 import 'documents_home_view.dart';
+
+const int maxDocFileBytes = 200 * 1024 * 1024;
 
 class DocToolScreen extends StatefulWidget {
   final DocToolSpec tool;
@@ -62,7 +66,9 @@ class _DocToolScreenState extends State<DocToolScreen> {
           bytes = await File(f.path!).readAsBytes();
         } catch (_) {}
       }
-      if (bytes == null || bytes.isEmpty) {
+      if (bytes == null ||
+          bytes.isEmpty ||
+          bytes.length > maxDocFileBytes) {
         skipped.add(f.name);
         continue;
       }
@@ -100,7 +106,7 @@ class _DocToolScreenState extends State<DocToolScreen> {
         final bytes = x.path.isNotEmpty
             ? await File(x.path).readAsBytes()
             : await x.readAsBytes();
-        if (bytes.isEmpty) {
+        if (bytes.isEmpty || bytes.length > maxDocFileBytes) {
           skipped.add(x.name);
           continue;
         }
@@ -195,6 +201,31 @@ class _DocToolScreenState extends State<DocToolScreen> {
     }
   }
 
+  Future<void> _saveZip() async {
+    if (_outputs.isEmpty) return;
+    try {
+      final archive = Archive();
+      for (final out in _outputs) {
+        archive.addFile(ArchiveFile(out.name, out.bytes.length, out.bytes));
+      }
+      final encoder = ZipEncoder();
+      final zipData = encoder.encode(archive);
+      final bytes = Uint8List.fromList(zipData);
+      final stem = _files.isNotEmpty ? _files.first.stem : 'converted';
+      final path = await ExportFile.saveBytes(
+        bytes: bytes,
+        fileName: '$stem-converted.zip',
+        dialogTitle: 'Save Zip Archive',
+        mimeType: 'application/zip',
+      );
+      if (path != null && mounted) {
+        AppSnackbar.showTop('Saved', '$stem-converted.zip', logHistory: false);
+      }
+    } catch (e) {
+      AppSnackbar.showTop('Zip Failed', e.toString(), logHistory: false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => DocShell(
         title: widget.tool.title,
@@ -211,7 +242,22 @@ class _DocToolScreenState extends State<DocToolScreen> {
               ],
             ),
             const SizedBox(height: 16),
-            _sectionLabel('01  INPUT'),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                _sectionLabel('01  INPUT'),
+                if (_files.isNotEmpty && !_running)
+                  TextButton.icon(
+                    onPressed: () => setState(() {
+                      _files.clear();
+                      _outputs = [];
+                      _error = '';
+                    }),
+                    icon: const Icon(LucideIcons.trash2, size: 13, color: DocInk.muted),
+                    label: Text('Clear all', style: GoogleFonts.firaCode(fontSize: 10.5, color: DocInk.muted)),
+                  ),
+              ],
+            ),
             const SizedBox(height: 8),
             DropTarget(
               onDragDone: (d) => _addDropped(d.files),
@@ -252,45 +298,117 @@ class _DocToolScreenState extends State<DocToolScreen> {
             ),
             if (_files.isNotEmpty) ...[
               const SizedBox(height: 10),
-              for (final f in _files)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: DocInk.raised,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: DocInk.border),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(LucideIcons.fileText,
-                            size: 15, color: DocInk.green),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            f.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.firaCode(
-                                fontSize: 11.5, color: DocInk.text),
+              if (_files.length > 1 && widget.tool.multiple)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 6),
+                  child: DocHint('Drag items to reorder before processing:'),
+                ),
+              if (_files.length > 1 && widget.tool.multiple)
+                ReorderableListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: _files.length,
+                  onReorderItem: (oldIndex, newIndex) {
+                    setState(() {
+                      final item = _files.removeAt(oldIndex);
+                      _files.insert(newIndex, item);
+                    });
+                  },
+                  itemBuilder: (context, index) {
+                    final f = _files[index];
+                    return Container(
+                      key: ValueKey(f),
+                      margin: const EdgeInsets.only(bottom: 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: DocInk.raised,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: DocInk.border),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(LucideIcons.gripVertical, size: 14, color: DocInk.muted),
+                          const SizedBox(width: 8),
+                          Icon(
+                            f.ext == 'pdf'
+                                ? LucideIcons.fileText
+                                : imageTypes.contains(f.ext)
+                                    ? LucideIcons.image
+                                    : LucideIcons.file,
+                            size: 15,
+                            color: DocInk.green,
                           ),
-                        ),
-                        Text(formatBytes(f.size),
-                            style: GoogleFonts.firaCode(
-                                fontSize: 10, color: DocInk.muted)),
-                        if (!_running)
-                          IconButton(
-                            visualDensity: VisualDensity.compact,
-                            icon: const Icon(LucideIcons.x,
-                                size: 14, color: DocInk.muted),
-                            onPressed: () => setState(() => _files.remove(f)),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              f.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.firaCode(
+                                  fontSize: 11.5, color: DocInk.text),
+                            ),
                           ),
-                      ],
+                          Text(formatBytes(f.size),
+                              style: GoogleFonts.firaCode(
+                                  fontSize: 10, color: DocInk.muted)),
+                          if (!_running)
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              icon: const Icon(LucideIcons.x,
+                                  size: 14, color: DocInk.muted),
+                              onPressed: () => setState(() => _files.remove(f)),
+                            ),
+                        ],
+                      ),
+                    );
+                  },
+                )
+              else
+                for (final f in _files)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: DocInk.raised,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: DocInk.border),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            f.ext == 'pdf'
+                                ? LucideIcons.fileText
+                                : imageTypes.contains(f.ext)
+                                    ? LucideIcons.image
+                                    : LucideIcons.file,
+                            size: 15,
+                            color: DocInk.green,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              f.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.firaCode(
+                                  fontSize: 11.5, color: DocInk.text),
+                            ),
+                          ),
+                          Text(formatBytes(f.size),
+                              style: GoogleFonts.firaCode(
+                                  fontSize: 10, color: DocInk.muted)),
+                          if (!_running)
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              icon: const Icon(LucideIcons.x,
+                                  size: 14, color: DocInk.muted),
+                              onPressed: () => setState(() => _files.remove(f)),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
             ],
             const SizedBox(height: 18),
             _sectionLabel('02  OPTIONS'),
@@ -363,7 +481,24 @@ class _DocToolScreenState extends State<DocToolScreen> {
             ],
             if (_outputs.isNotEmpty) ...[
               const SizedBox(height: 20),
-              _sectionLabel('03  OUTPUT  (${_outputs.length})'),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _sectionLabel('03  OUTPUT  (${_outputs.length})'),
+                  if (_outputs.length > 1)
+                    OutlinedButton.icon(
+                      onPressed: _saveZip,
+                      icon: const Icon(LucideIcons.archive, size: 13),
+                      label: const Text('Save All (ZIP)'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: DocInk.green,
+                        side: const BorderSide(color: DocInk.green),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        textStyle: GoogleFonts.firaCode(fontSize: 11, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                ],
+              ),
               const SizedBox(height: 8),
               for (final out in _outputs)
                 Padding(
@@ -454,9 +589,11 @@ class _DocToolScreenState extends State<DocToolScreen> {
   Widget _options() {
     final id = widget.tool.id;
     final pages = <Widget>[];
-    if (['split_pdf', 'delete_pages', 'rotate_pdf'].contains(id)) {
+    if (['split_pdf', 'delete_pages', 'rotate_pdf', 'ocr_pdf'].contains(id)) {
       pages.add(_field(
-        label: 'Pages  (e.g. 1-3,5,9- ; empty = all)',
+        label: id == 'ocr_pdf'
+            ? 'Pages to OCR  (e.g. 1-3,5 ; empty = all)'
+            : 'Pages  (e.g. 1-3,5,9- ; empty = all)',
         controller: TextEditingController(text: _opt.pageSpec),
         onChanged: (v) => _opt.pageSpec = v,
       ));
@@ -475,7 +612,68 @@ class _DocToolScreenState extends State<DocToolScreen> {
     }
     if (id == 'merge_pdf') {
       pages.add(const DocHint(
-          'Files are merged in the order shown above. Any page rotation is preserved.'));
+          'Files are merged in the order shown above. Annotations/forms are preserved on the first file; later files are flattened.'));
+    }
+    if (id == 'edit_metadata') {
+      pages.add(_field(
+          label: 'Title',
+          controller: TextEditingController(text: _opt.metaTitle),
+          onChanged: (v) => _opt.metaTitle = v));
+      pages.add(_field(
+          label: 'Author',
+          controller: TextEditingController(text: _opt.metaAuthor),
+          onChanged: (v) => _opt.metaAuthor = v));
+      pages.add(_field(
+          label: 'Subject',
+          controller: TextEditingController(text: _opt.metaSubject),
+          onChanged: (v) => _opt.metaSubject = v));
+      pages.add(_field(
+          label: 'Keywords',
+          controller: TextEditingController(text: _opt.metaKeywords),
+          onChanged: (v) => _opt.metaKeywords = v));
+    }
+    if (id == 'protect_pdf') {
+      pages.add(_toggle('Allow printing', _opt.allowPrint,
+          (v) => setState(() => _opt.allowPrint = v)));
+      pages.add(_toggle('Allow copying', _opt.allowCopy,
+          (v) => setState(() => _opt.allowCopy = v)));
+      pages.add(_toggle('Allow modification', _opt.allowModify,
+          (v) => setState(() => _opt.allowModify = v)));
+      pages.add(_toggle('Allow annotations', _opt.allowAnnotate,
+          (v) => setState(() => _opt.allowAnnotate = v)));
+    }
+    if (id == 'watermark_pdf') {
+      pages.add(_field(
+        label: 'Opacity  (0.05 - 0.95)',
+        controller: TextEditingController(text: '${_opt.watermarkOpacity}'),
+        onChanged: (v) => _opt.watermarkOpacity =
+            (double.tryParse(v) ?? 0.25).clamp(0.05, 0.95),
+      ));
+      pages.add(_field(
+        label: 'Font size',
+        controller: TextEditingController(text: '${_opt.watermarkFontSize}'),
+        onChanged: (v) => _opt.watermarkFontSize =
+            (int.tryParse(v) ?? 36).clamp(8, 200),
+        number: true,
+      ));
+      pages.add(_dropdown(
+        'Position',
+        ['center', 'top', 'bottom'],
+        _opt.watermarkPosition,
+        (v) => setState(() => _opt.watermarkPosition = v!),
+      ));
+      pages.add(_field(
+        label: 'Rotation (degrees)',
+        controller: TextEditingController(text: '${_opt.watermarkAngle}'),
+        onChanged: (v) => _opt.watermarkAngle = double.tryParse(v) ?? -45,
+      ));
+    }
+    if (['ai_summary', 'doc_qa', 'translate_doc', 'ai_entity_extraction']
+        .contains(id)) {
+      pages.add(_toggle('Force local model', _opt.localOnly,
+          (v) => setState(() => _opt.localOnly = v)));
+      pages.add(_toggle('Redact PII before sending', _opt.redactPii,
+          (v) => setState(() => _opt.redactPii = v)));
     }
     if (_isPdf && id != 'unlock_pdf') {
       pages.add(_field(
@@ -541,6 +739,26 @@ class _DocToolScreenState extends State<DocToolScreen> {
         ));
       }
     }
+    if (id == 'pdf_to_ppt') {
+      pages.add(_toggle('Visual pages (high fidelity)', _opt.visualPpt,
+          (v) => setState(() => _opt.visualPpt = v)));
+      pages.add(const DocHint(
+          'Visual pages use a full-page image per slide. Off produces editable bullet slides.'));
+    }
+    if (id == 'replace_text') {
+      pages.add(_field(
+        label: 'Find text',
+        controller: TextEditingController(text: _opt.find),
+        onChanged: (v) => _opt.find = v,
+      ));
+      pages.add(_field(
+        label: 'Replace with',
+        controller: TextEditingController(text: _opt.replace),
+        onChanged: (v) => _opt.replace = v,
+      ));
+      pages.add(const DocHint(
+          'Replaces the whole line containing the match. Affected pages are rasterized, so text selection on those pages is lost.'));
+    }
     if (id == 'ocr_pdf') {
       pages.add(_dropdown(
         'Language',
@@ -548,8 +766,20 @@ class _DocToolScreenState extends State<DocToolScreen> {
         _opt.script,
         (v) => setState(() => _opt.script = v!),
       ));
+      pages.add(_dropdown(
+        'Output',
+        ['pdf', 'docx', 'xlsx', 'txt'],
+        _opt.ocrOutput,
+        (v) => setState(() => _opt.ocrOutput = v!),
+        labels: const [
+          'Searchable PDF',
+          'Word (DOCX)',
+          'Excel (XLSX)',
+          'Text (TXT)',
+        ],
+      ));
       pages.add(const DocHint(
-          'OCR uses ML Kit on-device and is available on Android / iOS.'));
+          'OCR uses ML Kit on-device and is available on Android / iOS. Text exports keep page breaks.'));
     }
     if (id == 'compress_pdf') {
       pages.add(const DocHint(
@@ -634,7 +864,8 @@ class _DocToolScreenState extends State<DocToolScreen> {
       );
 
   Widget _dropdown(String label, List<String> values, String value,
-          ValueChanged<String?> onChanged) =>
+          ValueChanged<String?> onChanged,
+          {List<String>? labels}) =>
       InputDecorator(
         decoration: InputDecoration(
           labelText: label,
@@ -659,7 +890,11 @@ class _DocToolScreenState extends State<DocToolScreen> {
           underline: const SizedBox.shrink(),
           style: GoogleFonts.firaCode(fontSize: 12, color: DocInk.text),
           items: [
-            for (final v in values) DropdownMenuItem(value: v, child: Text(v)),
+            for (var i = 0; i < values.length; i++)
+              DropdownMenuItem(
+                value: values[i],
+                child: Text(labels?[i] ?? values[i]),
+              ),
           ],
           onChanged: onChanged,
         ),

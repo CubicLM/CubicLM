@@ -36,7 +36,7 @@ extension AgentControllerRuntime on AgentController {
       final issues = validateProject(kind, contents);
       previewIssues.assignAll(issues);
 
-      if (!projectNeedsNode(kind)) {
+      if (!projectNeedsDevServer(kind)) {
         previewSteps.assignAll([
           PreviewStep('Detect project', 'ok', projectKindLabel(kind)),
           const PreviewStep('Validate', 'ok', 'entry present'),
@@ -80,7 +80,13 @@ extension AgentControllerRuntime on AgentController {
 
       final rt = Get.find<RuntimeManager>();
       final st = await rt.refresh();
-      if (!st.nodeAvailable) {
+      // Android's Node/Python/PHP live inside the PRoot guest, not on the
+      // host PATH — that fallback counts as a usable runtime too.
+      final adapter = runtimeFor(kind);
+      final prootReady = adapter.tool != 'node'
+          ? true
+          : (st.nodeAvailable || await ProotProcessRunner.isAvailable());
+      if (!prootReady) {
         steps.add(const PreviewStep('Runtime', 'fail', 'Node.js missing'));
         steps.add(const PreviewStep('Preview', 'fail', 'needs runtime'));
         previewSteps.assignAll(steps);

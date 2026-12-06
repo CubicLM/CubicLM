@@ -61,6 +61,12 @@ PreviewDecision routePreview({
       return const PreviewDecision(PreviewRoute.staticServe, 'Static preview');
     case ProjectKind.vite:
     case ProjectKind.nextjs:
+    case ProjectKind.astro:
+    case ProjectKind.nuxt:
+    case ProjectKind.svelteKit:
+    case ProjectKind.angular:
+    case ProjectKind.phpSite:
+    case ProjectKind.pythonSite:
     case ProjectKind.nodeGeneric:
       if (nodeAvailable) {
         return const PreviewDecision(

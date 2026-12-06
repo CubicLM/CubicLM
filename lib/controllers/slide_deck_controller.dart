@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:get/get.dart';
@@ -12,12 +13,16 @@ import '../services/cubicdata/models.dart';
 import '../services/document_extractor_service.dart';
 import '../services/inference_service.dart';
 import '../services/local_image_service.dart';
+import '../services/slide_deck_store.dart';
+import '../services/stock_image_service.dart';
 import '../services/web_fetch_service.dart';
 import '../utils/app_snackbar.dart';
 import '../utils/export_file.dart';
 import '../utils/prompt_export.dart';
 import '../utils/slide_deck.dart';
 import '../utils/slide_pptx.dart';
+import '../utils/slide_pdf.dart';
+import '../utils/slide_design.dart';
 
 part 'slide_deck_generate.dart';
 part 'slide_deck_edit.dart';
@@ -66,6 +71,29 @@ class SlideDeckController extends GetxController {
     fontBody: 'Plus Jakarta Sans',
   ).obs;
 
+  /// Canvas size (Gamma Page Setup parity): Fluid = auto-height docs/web
+  /// with a 16:9 slide canvas, Traditional = fixed 16:9, Tall = fixed 4:3.
+  /// Chosen BEFORE generation; exports follow the same size.
+  static const aspectOptions = ['Fluid', 'Traditional (16:9)', 'Tall (4:3)'];
+  final aspectName = 'Traditional (16:9)'.obs;
+  RxDouble get aspect =>
+      aspectName.value == 'Tall (4:3)' ? _aspect43 : _aspect169;
+  final _aspect169 = (16 / 9).obs;
+  final _aspect43 = (4 / 3).obs;
+
+  /// How much text each card carries (Gamma "Amount of text"). Drives both
+  /// the generation prompts and the design-pass budgets/audit thresholds.
+  static const textAmounts = ['Minimal', 'Concise', 'Detailed', 'Extensive'];
+  final textAmount = 'Concise'.obs;
+
+  /// Image resolution strategy: auto (stock → SD → designed placeholder),
+  /// ai (SD only), none (no imagery).
+  static const imageModes = ['Auto', 'AI image', 'None'];
+  final imageMode = 'Auto'.obs;
+
+  /// Gamma-style staged generation progress ("Card 3 of 8…").
+  final genStage = ''.obs;
+
   final generating = false.obs;
   final showingOutline = false.obs;
   final useResearch = false.obs;
@@ -78,6 +106,58 @@ class SlideDeckController extends GetxController {
   final imageBusyIndex = (-1).obs;
   final lastError = RxnString();
 
+  // ── Persistence (recent decks survive restarts) ─────────────────────
+  final recentDecks = <SavedSlideDeck>[].obs;
+  String? _deckId;
+  String _deckBody = 'outline';
+  Worker? _persistWorker;
+
+  SlideDeckStore get _deckStore => Get.isRegistered<SlideDeckStore>()
+      ? Get.find<SlideDeckStore>()
+      : Get.put(SlideDeckStore());
+
+  @override
+  void onInit() {
+    super.onInit();
+    _loadRecentDecks();
+    // Debounced autosave: generation, edits, restyles and image fills all
+    // land on disk ~1s after the last change (crash-safe partial decks).
+    _persistWorker = debounce(slides, (_) => _persistDeck(),
+        time: const Duration(milliseconds: 900));
+  }
+
+  @override
+  void onClose() {
+    _persistWorker?.dispose();
+    super.onClose();
+  }
+
+  Future<void> _loadRecentDecks() async {
+    try {
+      recentDecks.assignAll(await _deckStore.listDecks());
+    } catch (_) {}
+  }
+
+  Future<void> _persistDeck() async {
+    if (slides.isEmpty) return;
+    final id = _deckId ??=
+        'deck_${DateTime.now().millisecondsSinceEpoch}';
+    final deck = SavedSlideDeck(
+      id: id,
+      name: _deckTitle,
+      updatedAt: DateTime.now(),
+      body: _deckBody,
+      aspectName: aspectName.value,
+      theme: theme.value,
+      slides: slides.toList(),
+    );
+    try {
+      await _deckStore.save(deck);
+      recentDecks.removeWhere((e) => e.id == id);
+      recentDecks.insert(0, deck);
+    } catch (_) {}
+  }
+
   bool get hasDeck => slides.isNotEmpty;
 
   void setCount(int v) {
@@ -86,6 +166,12 @@ class SlideDeckController extends GetxController {
 
   void setSourceFile(File? f) {
     sourceFile.value = f;
+  }
+
+  void setAspect(String name) {
+    if (SlideDeckController.aspectOptions.contains(name)) {
+      aspectName.value = name;
+    }
   }
 
 

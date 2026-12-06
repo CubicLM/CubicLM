@@ -18,10 +18,24 @@ void showEditDialog(BuildContext context, bool isDark, int index, Slide s) {
   final titleCtrl = TextEditingController(text: s.title);
   final subtitleCtrl = TextEditingController(text: s.subtitle);
   final authorCtrl = TextEditingController(text: s.quoteAuthor);
-  final pointsCtrl =
-      TextEditingController(text: s.points.map((p) => '- $p').join('\n'));
+  // Layouts render from structured fields (stats/steps/tableData), so the
+  // editor must start from THOSE — editing plain points used to be a no-op
+  // on stats/timeline/table slides.
+  final initialPoints = switch (s.layout) {
+    'stats' || 'bignumber' when s.stats.isNotEmpty =>
+      s.stats.map((e) => '${e['value']}: ${e['label']}').join('\n'),
+    'timeline' || 'process' when s.steps.isNotEmpty =>
+      s.steps.map((e) => '${e['label']}: ${e['sub']}').join('\n'),
+    'table' when s.tableData.isNotEmpty =>
+      s.tableData.map((r) => r.join(', ')).join('\n'),
+    'comparison' when s.columns.isNotEmpty =>
+      s.columns.expand((c) => c).map((p) => '- $p').join('\n'),
+    _ => s.points.map((p) => '- $p').join('\n'),
+  };
+  final pointsCtrl = TextEditingController(text: initialPoints);
   final imgCtrl = TextEditingController(text: s.imagePrompt);
   final notesCtrl = TextEditingController(text: s.notes);
+  final speakerCtrl = TextEditingController(text: s.speakerNotes);
   var layout = s.layout;
   var chartType = s.chartData['type']?.toString() ?? 'bar';
   final chartItemsCtrl = TextEditingController(
@@ -47,12 +61,21 @@ void showEditDialog(BuildContext context, bool isDark, int index, Slide s) {
                   const InputDecoration(labelText: 'Title', isDense: true),
             ),
             const SizedBox(height: 10),
-            if (layout == 'title') ...[
+            if (layout == 'cover') ...[
               TextField(
                 controller: subtitleCtrl,
                 textCapitalization: TextCapitalization.sentences,
                 decoration:
                     const InputDecoration(labelText: 'Subtitle', isDense: true),
+              ),
+              const SizedBox(height: 10),
+            ],
+            if (layout == 'section') ...[
+              TextField(
+                controller: subtitleCtrl,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                    labelText: 'Section description', isDense: true),
               ),
               const SizedBox(height: 10),
             ],
@@ -66,46 +89,49 @@ void showEditDialog(BuildContext context, bool isDark, int index, Slide s) {
             ],
             TextField(
               controller: pointsCtrl,
-              maxLines: 5,
+              maxLines: 6,
               decoration: InputDecoration(
-                  labelText: layout == 'comparison'
-                      ? 'Points (first half vs second half)'
-                      : 'Points (one per line, - optional)',
+                  labelText: switch (layout) {
+                    'comparison' => 'Points (first half vs second half)',
+                    'timeline' || 'process' =>
+                      'Steps (one per line: Label: detail)',
+                    'stats' || 'bignumber' =>
+                      'Statistics (one per line: Value: Label)',
+                    'table' =>
+                      'Table rows (comma-separated; first row = header)',
+                    _ => 'Points (one per line, - optional)',
+                  },
                   alignLabelWithHint: true,
                   isDense: true),
             ),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
-              initialValue: [
-                'title',
-                'bullets',
-                'image',
-                'quote',
-                'comparison',
-                'stats',
-                'timeline',
-                'summary',
-                'chart'
-              ].contains(layout)
+              initialValue: Slide.validLayouts.contains(layout)
                   ? layout
                   : 'bullets',
               items: const [
                 DropdownMenuItem(
-                    value: 'title', child: Text('Title & Subtitle')),
+                    value: 'cover', child: Text('Cover (Title & Subtitle)')),
+                DropdownMenuItem(value: 'section', child: Text('Section Divider')),
                 DropdownMenuItem(
                     value: 'bullets', child: Text('Bullet Points')),
-                DropdownMenuItem(value: 'image', child: Text('Image + Text')),
+                DropdownMenuItem(value: 'icongrid', child: Text('Icon Grid')),
+                DropdownMenuItem(value: 'bignumber', child: Text('Big Number')),
+                DropdownMenuItem(value: 'split', child: Text('Split (Text + Image)')),
+                DropdownMenuItem(value: 'fullimage', child: Text('Full-Bleed Image')),
                 DropdownMenuItem(
                     value: 'quote', child: Text('Quote / Key Insight')),
-                DropdownMenuItem(
-                    value: 'comparison', child: Text('Comparison (2 Columns)')),
                 DropdownMenuItem(value: 'stats', child: Text('Key Statistics')),
                 DropdownMenuItem(
-                    value: 'timeline', child: Text('Timeline / Steps')),
+                    value: 'timeline', child: Text('Timeline')),
+                DropdownMenuItem(value: 'process', child: Text('Process Steps')),
+                DropdownMenuItem(
+                    value: 'comparison', child: Text('Comparison (2 Columns)')),
                 DropdownMenuItem(
                     value: 'summary', child: Text('Summary / Takeaways')),
                 DropdownMenuItem(
                     value: 'chart', child: Text('Chart (Bar / Donut / Line)')),
+                DropdownMenuItem(value: 'table', child: Text('Data Table')),
               ],
               onChanged: (v) {
                 if (v != null) setDlg(() => layout = v);
@@ -161,9 +187,8 @@ void showEditDialog(BuildContext context, bool isDark, int index, Slide s) {
             ),
             const SizedBox(height: 10),
             TextField(
-              controller: TextEditingController(text: s.speakerNotes),
+              controller: speakerCtrl,
               maxLines: 3,
-              onChanged: (v) => s.speakerNotes = v,
               decoration: const InputDecoration(
                   labelText: 'Full Presenter Script',
                   alignLabelWithHint: true,
@@ -194,6 +219,7 @@ void showEditDialog(BuildContext context, bool isDark, int index, Slide s) {
                   }).toList(),
                 };
               }
+              s.speakerNotes = speakerCtrl.text.trim();
               _c.applyEdit(index,
                   title: titleCtrl.text,
                   subtitle: subtitleCtrl.text,

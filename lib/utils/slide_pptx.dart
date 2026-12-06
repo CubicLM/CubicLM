@@ -4,7 +4,14 @@ import 'package:xml/xml.dart';
 import 'slide_deck.dart';
 
 /// Generates a valid .pptx (OpenXML) file from a list of slides.
-Future<List<int>> deckToPptx(String topic, List<Slide> slides, {SlideDeckTheme? theme}) async {
+Future<List<int>> deckToPptx(String topic, List<Slide> slides,
+    {SlideDeckTheme? theme, double aspect = 16 / 9}) async {
+  // Page geometry follows the deck's chosen slide size:
+  // Traditional 16:9 (13.33×7.5in) or Tall 4:3 (10×7.5in). Fluid decks
+  // export as Traditional; their flexibility lives in Docs/web views.
+  final tall = aspect < 1.6;
+  final pageW = tall ? 9144000 : 12192000;
+  const pageH = 6858000;
   final archive = Archive();
 
   final primaryHex = (theme?.primaryColor ?? 'D97757').replaceAll('#', '');
@@ -20,7 +27,7 @@ Future<List<int>> deckToPptx(String topic, List<Slide> slides, {SlideDeckTheme? 
   archive.addFile(ArchiveFile('_rels/.rels', packageRelsXml.length, packageRelsXml));
 
   // 3. ppt/presentation.xml
-  final presentationXml = _buildPresentation(slides);
+  final presentationXml = _buildPresentation(slides, tall: tall);
   archive.addFile(ArchiveFile('ppt/presentation.xml', presentationXml.length, presentationXml));
 
   // 4. ppt/_rels/presentation.xml.rels
@@ -64,7 +71,8 @@ Future<List<int>> deckToPptx(String topic, List<Slide> slides, {SlideDeckTheme? 
       archive.addFile(ArchiveFile('ppt/media/image$currentImageId.png', imageBytes.length, imageBytes));
     }
 
-    final slideXml = _buildSlide(slide, currentImageId, hasLogo: logoMediaId != null);
+    final slideXml = _buildSlide(slide, currentImageId,
+        hasLogo: logoMediaId != null, cxW: pageW, cyH: pageH);
     archive.addFile(ArchiveFile('ppt/slides/slide$slideId.xml', slideXml.length, slideXml));
 
     final slideRelsXml = _buildSlideRels(hasNotes: hasNotes, imageId: currentImageId, slideId: slideId, logoMediaId: logoMediaId);
@@ -127,7 +135,7 @@ List<int> _buildPackageRels() {
   return _utf8(xml);
 }
 
-List<int> _buildPresentation(List<Slide> slides) {
+List<int> _buildPresentation(List<Slide> slides, {bool tall = false}) {
   final buffer = StringBuffer();
   buffer.write('<?xml version="1.0" encoding="UTF-8"?>');
   buffer.write('<p:presentation xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">');
@@ -139,8 +147,10 @@ List<int> _buildPresentation(List<Slide> slides) {
     buffer.write('<p:sldId id="$slideId" r:id="rId$rId"/>');
   }
   buffer.write('</p:sldIdLst>');
-  // 16:9 standard size
-  buffer.write('<p:sldSz cx="12192000" cy="6858000" type="screen16x9"/>');
+  // Page size follows the deck's chosen slide size.
+  buffer.write(tall
+      ? '<p:sldSz cx="9144000" cy="6858000" type="screen4x3"/>'
+      : '<p:sldSz cx="12192000" cy="6858000" type="screen16x9"/>');
   buffer.write('<p:notesSz cx="6858000" cy="9144000"/>');
   buffer.write('</p:presentation>');
   return _utf8(buffer.toString());
@@ -357,7 +367,8 @@ String _imageRect(int id, int imageRId, int x, int y, int cx, int cy) {
 ''';
 }
 
-List<int> _buildSlide(Slide slide, int? imageId, {bool hasLogo = false}) {
+List<int> _buildSlide(Slide slide, int? imageId,
+    {bool hasLogo = false, int cxW = 12192000, int cyH = 6858000}) {
   final buffer = StringBuffer();
   buffer.write('''<?xml version="1.0" encoding="UTF-8"?>
 <p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
@@ -368,9 +379,7 @@ List<int> _buildSlide(Slide slide, int? imageId, {bool hasLogo = false}) {
 ''');
 
   int spId = 2;
-  // Common dims
-  const cxW = 12192000;
-  const cyH = 6858000;
+  // Common dims (page geometry from the deck's slide-size choice).
   const margin = 800000;
 
   if (hasLogo) {
@@ -399,7 +408,11 @@ List<int> _buildSlide(Slide slide, int? imageId, {bool hasLogo = false}) {
       }
       var bodyPts = slide.points;
       if (slide.layout == 'timeline') {
-        bodyPts = [for (var i = 0; i < slide.points.length; i++) '${i + 1}. ${slide.points[i]}'];
+        bodyPts = slide.steps.isNotEmpty
+            ? slide.steps
+                .map((s) => '${s['label']}: ${s['sub']}')
+                .toList()
+            : [for (var i = 0; i < slide.points.length; i++) '${i + 1}. ${slide.points[i]}'];
       } else if (slide.layout == 'summary') {
         bodyPts = slide.points.map((p) => '✓ $p').toList();
       }
@@ -429,11 +442,17 @@ List<int> _buildSlide(Slide slide, int? imageId, {bool hasLogo = false}) {
     case 'comparison':
       buffer.write(_textBox(spId++, slide.title, margin, margin, cxW - margin*2, 1000000, fontSize: 4400, bold: true, color: "D97757"));
       int halfW = (cxW - margin*3) ~/ 2;
+      if (slide.columnsHeading.isNotEmpty) {
+        buffer.write(_textBox(spId++, slide.columnsHeading[0], margin, margin + 1100000, halfW, 500000, fontSize: 2400, bold: true, color: "D97757"));
+      }
+      if (slide.columnsHeading.length > 1) {
+        buffer.write(_textBox(spId++, slide.columnsHeading[1], margin*2 + halfW, margin + 1100000, halfW, 500000, fontSize: 2400, bold: true, color: "D97757"));
+      }
       if (slide.columns.isNotEmpty) {
-        buffer.write(_bulletList(spId++, slide.columns[0], margin, margin + 1200000, halfW, cyH - margin*2 - 1200000, fontSize: 2400));
+        buffer.write(_bulletList(spId++, slide.columns[0], margin, margin + 1700000, halfW, cyH - margin*2 - 1700000, fontSize: 2400));
       }
       if (slide.columns.length > 1) {
-        buffer.write(_bulletList(spId++, slide.columns[1], margin*2 + halfW, margin + 1200000, halfW, cyH - margin*2 - 1200000, fontSize: 2400));
+        buffer.write(_bulletList(spId++, slide.columns[1], margin*2 + halfW, margin + 1700000, halfW, cyH - margin*2 - 1700000, fontSize: 2400));
       }
       break;
 
@@ -465,7 +484,7 @@ List<int> _buildSlide(Slide slide, int? imageId, {bool hasLogo = false}) {
         if (type == 'bar' && items.isNotEmpty && maxV > 0) {
           // Visual horizontal bars: label | bar | value
           const barAreaX = 3200000;
-          const barAreaW = cxW - margin - barAreaX;
+          final barAreaW = cxW - margin - barAreaX;
           const rowH = 550000;
           const gap = 150000;
           int y0 = 2000000;
@@ -487,6 +506,127 @@ List<int> _buildSlide(Slide slide, int? imageId, {bool hasLogo = false}) {
             final value = (item['value'] ?? '').toString();
             buffer.write(_textBox(spId++, '$label: $value', margin, 2200000 + idx * 600000, cxW - margin*2, 500000, fontSize: 2600, align: "ctr"));
             idx++;
+          }
+        }
+      }
+      break;
+
+    case 'cover':
+      // Gamma-style cover: centered hero title + subtitle + meta line.
+      if (imageId != null) {
+        buffer.write(_imageRect(spId++, 2, 0, 0, cxW, cyH));
+      }
+      buffer.write(_textBox(spId++, slide.title, margin, 2200000, cxW - margin*2, 1400000, fontSize: 5400, align: "ctr", bold: true, color: "D97757"));
+      if (slide.subtitle.isNotEmpty) {
+        buffer.write(_textBox(spId++, slide.subtitle, margin, 3700000, cxW - margin*2, 900000, fontSize: 2800, align: "ctr"));
+      }
+      if (slide.points.isNotEmpty) {
+        buffer.write(_textBox(spId++, slide.points.join('  ·  '), margin, 5000000, cxW - margin*2, 700000, fontSize: 2000, align: "ctr", color: "B8B2A6"));
+      }
+      break;
+
+    case 'section':
+      buffer.write(_textBox(spId++, slide.title, margin, 2400000, cxW - margin*3, 1400000, fontSize: 4800, bold: true, color: "D97757"));
+      if (slide.subtitle.isNotEmpty) {
+        buffer.write(_textBox(spId++, slide.subtitle, margin, 3900000, cxW - margin*3, 900000, fontSize: 2600, color: "B8B2A6"));
+      }
+      if (slide.sectionNo > 0) {
+        buffer.write(_textBox(spId++, '${slide.sectionNo}', cxW - 3200000, 1800000, 2400000, 2400000, fontSize: 12000, align: "r", bold: true, color: "3A3A46"));
+      }
+      break;
+
+    case 'icongrid':
+      buffer.write(_textBox(spId++, slide.title, margin, margin, cxW - margin*2, 1000000, fontSize: 4400, bold: true, color: "D97757"));
+      final cells = slide.points.take(6).toList();
+      final cols = cells.length <= 2 ? cells.length : 2;
+      final cellW = (cxW - margin * (cols + 1)) ~/ (cols == 0 ? 1 : cols);
+      for (var i = 0; i < cells.length; i++) {
+        final col = cols <= 1 ? 0 : i % 2;
+        final row = cols <= 1 ? i : i ~/ 2;
+        final x = margin + col * (cellW + margin);
+        final y = margin + 1400000 + row * 1300000;
+        buffer.write(_solidRect(spId++, 'D97757', x, y + 120000, 140000, 140000));
+        buffer.write(_textBox(spId++, cells[i], x + 260000, y, cellW - 260000, 1100000, fontSize: 2200));
+      }
+      break;
+
+    case 'bignumber':
+      buffer.write(_textBox(spId++, slide.title, margin, margin, cxW - margin*2, 1000000, fontSize: 4400, bold: true, color: "D97757"));
+      final stats = slide.stats.take(4).toList();
+      if (stats.isNotEmpty) {
+        final statW = (cxW - margin * (stats.length + 1)) ~/ stats.length;
+        for (var i = 0; i < stats.length; i++) {
+          final x = margin + (margin + statW) * i;
+          buffer.write(_textBox(spId++, stats[i]['value'] ?? '', x, 2300000, statW, 1400000, fontSize: 7200, align: "ctr", bold: true, color: "D97757"));
+          buffer.write(_textBox(spId++, stats[i]['label'] ?? '', x, 3900000, statW, 1000000, fontSize: 2400, align: "ctr"));
+        }
+      }
+      if (slide.points.isNotEmpty) {
+        buffer.write(_textBox(spId++, slide.points.join(' '), margin, 5300000, cxW - margin*2, 900000, fontSize: 2400, align: "ctr", color: "B8B2A6"));
+      }
+      break;
+
+    case 'split':
+      buffer.write(_textBox(spId++, slide.title, margin, margin, cxW - margin*2, 1000000, fontSize: 4400, bold: true, color: "D97757"));
+      final leftW = (cxW - margin*3) ~/ 2;
+      buffer.write(_bulletList(spId++, slide.points, margin, margin + 1200000, leftW, cyH - margin*2 - 1200000, fontSize: 2400));
+      if (imageId != null) {
+        buffer.write(_imageRect(spId++, 2, margin*2 + leftW, margin + 1200000, leftW, cyH - margin*2 - 1200000));
+      } else if (slide.imagePrompt.isNotEmpty) {
+        buffer.write(_textBox(spId++, "Image: ${slide.imagePrompt}", margin*2 + leftW, margin + 1200000, leftW, cyH - margin*2 - 1200000, fontSize: 2000, align: "ctr", color: "8E8B85"));
+      }
+      break;
+
+    case 'fullimage':
+      if (imageId != null) {
+        buffer.write(_imageRect(spId++, 2, 0, 0, cxW, cyH));
+      }
+      buffer.write(_textBox(spId++, slide.title, margin, cyH - 1800000, cxW - margin*2, 900000, fontSize: 4000, bold: true, color: "D97757"));
+      if (slide.subtitle.isNotEmpty) {
+        buffer.write(_textBox(spId++, slide.subtitle, margin, cyH - 900000, cxW - margin*2, 600000, fontSize: 2400, color: "B8B2A6"));
+      }
+      break;
+
+    case 'process':
+      buffer.write(_textBox(spId++, slide.title, margin, margin, cxW - margin*2, 1000000, fontSize: 4400, bold: true, color: "D97757"));
+      final steps = slide.steps.isNotEmpty
+          ? slide.steps.take(6).toList()
+          : slide.points.take(6).map((p) => {'label': p, 'sub': ''}).toList();
+      for (var i = 0; i < steps.length; i++) {
+        final y = margin + 1300000 + i * 800000;
+        buffer.write(_solidRect(spId++, 'D97757', margin, y + 60000, 360000, 360000));
+        buffer.write(_textBox(spId++, '${i + 1}', margin, y + 60000, 360000, 360000, fontSize: 2000, align: "ctr", bold: true, color: "FFFFFF"));
+        buffer.write(_textBox(spId++, steps[i]['label'] ?? '', margin + 520000, y, cxW - margin*2 - 520000, 500000, fontSize: 2600, bold: true));
+        final sub = steps[i]['sub'] ?? '';
+        if (sub.isNotEmpty) {
+          buffer.write(_textBox(spId++, sub, margin + 520000, y + 420000, cxW - margin*2 - 520000, 400000, fontSize: 2000, color: "B8B2A6"));
+        }
+      }
+      break;
+
+    case 'table':
+      buffer.write(_textBox(spId++, slide.title, margin, margin, cxW - margin*2, 1000000, fontSize: 4400, bold: true, color: "D97757"));
+      final rows = slide.tableData.take(12).toList();
+      if (rows.isNotEmpty) {
+        final colCount = rows.map((r) => r.length).fold<int>(1, (a, b) => a > b ? a : b);
+        final colW = (cxW - margin*2) ~/ colCount;
+        for (var r = 0; r < rows.length; r++) {
+          final y = margin + 1300000 + r * 520000;
+          if (r == 0) {
+            buffer.write(_solidRect(spId++, 'D97757', margin, y, cxW - margin*2, 480000));
+          }
+          for (var c = 0; c < rows[r].length; c++) {
+            buffer.write(_textBox(
+              spId++,
+              rows[r][c],
+              margin + c * colW + 80000,
+              y + 40000,
+              colW - 120000,
+              440000,
+              fontSize: 2000,
+              bold: r == 0,
+              color: r == 0 ? "FFFFFF" : "F2F0EA",
+            ));
           }
         }
       }

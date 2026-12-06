@@ -48,6 +48,7 @@ extension ChatControllerGeneration on ChatController {
             {'role': 'user', 'content': prompt}
           ],
           maxTokens: maxTokens,
+          includeTools: false,
         );
         return raw.trim().isEmpty ? null : raw;
       }
@@ -1129,6 +1130,7 @@ extension ChatControllerGeneration on ChatController {
           maxTokens:
               settings.autoTuneParams.value ? null : settings.maxTokens.value,
           onToken: bufferToken,
+          includeTools: false,
         );
       }
       } // end non-perplexity local/cloud generation
@@ -1232,6 +1234,7 @@ extension ChatControllerGeneration on ChatController {
         raw = await cloud.sendMessage(
           messages: [{'role': 'user', 'content': prompt}],
           maxTokens: 100,
+          includeTools: false,
         );
       } else {
         if (!inference.isModelLoaded.value) return;

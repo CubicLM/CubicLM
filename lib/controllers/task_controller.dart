@@ -70,7 +70,7 @@ Steps:''';
         final cloud = Get.find<CloudService>();
         response = await cloud.sendMessage(messages: [
           {'role': 'user', 'content': planPrompt},
-        ]);
+        ], includeTools: false);
       }
 
       // Parse steps from response

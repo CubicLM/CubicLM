@@ -38,7 +38,7 @@ class CubicAppTemplate {
 
 // ─── GitHub Actions Workflow ─────────────────────────────────────────────
 
-const _githubActionsWorkflow = r'''name: Build Android APK
+const _githubActionsWorkflow = r'''name: Build Android APK & Bundle
 
 on:
   push:
@@ -61,24 +61,31 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.32.0'
-          channel: 'stable'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
 
-      - name: Flutter pub get
-        run: flutter pub get
+      - name: Make gradlew executable
+        run: chmod +x gradlew
 
-      - name: Build APK (release)
-        run: flutter build apk --release --split-per-abi
+      - name: Build Debug APK
+        run: ./gradlew assembleDebug --stacktrace --no-daemon
 
-      - name: Upload APK artifacts
+      - name: Build Debug AAB
+        run: ./gradlew bundleDebug --stacktrace --no-daemon
+
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: apk-release
-          path: build/app/outputs/flutter-apk/*.apk
-          if-no-files-found: error
+          name: apk-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: ignore
+
+      - name: Upload AAB Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: aab-debug
+          path: app/build/outputs/bundle/debug/*.aab
+          if-no-files-found: ignore
 ''';
 
 // ─── Helper: Generate build.gradle.kts ──────────────────────────────────
@@ -109,6 +116,14 @@ android {
         versionName = "1.0"
     }
 
+    buildFeatures {
+        compose = true
+        viewBinding = true
+    }
+    composeOptions {
+        kotlinCompilerExtensionVersion = "1.5.11"
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -132,7 +147,15 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.6.1")
     implementation("com.google.android.material:material:1.11.0")
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
+    implementation("androidx.recyclerview:recyclerview:1.3.2")
     implementation("androidx.webkit:webkit:1.8.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.7.0")
+    implementation("androidx.activity:activity-compose:1.8.2")
+    implementation(platform("androidx.compose:compose-bom:2024.02.01"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.ui:ui-graphics")
+    implementation("androidx.compose.ui:ui-tooling-preview")
+    implementation("androidx.compose.material3:material3")
 }
 ''';
 
@@ -209,7 +232,7 @@ local.properties
 
 // ─── Template: WebView Wrapper ──────────────────────────────────────────
 
-const _webViewActivity = r'''package {{PACKAGE}}.MainActivity
+const _webViewActivity = r'''package {{PACKAGE}}
 
 import android.annotation.SuppressLint
 import android.os.Bundle
@@ -295,10 +318,36 @@ const _notesLayoutXml = r'''<?xml version="1.0" encoding="utf-8"?>
 </LinearLayout>
 ''';
 
-const _notesMainActivity = r'''package {{PACKAGE}}.MainActivity
+const _notesItemXml = r'''<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <TextView
+        android:id="@+id/noteText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textSize="16sp"/>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Long-press to delete"
+        android:textSize="11sp"
+        android:alpha="0.55"/>
+</LinearLayout>
+''';
+
+const _notesMainActivity = r'''package {{PACKAGE}}
 
 import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -336,11 +385,89 @@ class MainActivity : AppCompatActivity() {
         }
     }
 }
+
+class NotesAdapter(
+    private val items: List<String>,
+    private val onDelete: (Int) -> Unit
+) : RecyclerView.Adapter<NotesAdapter.VH>() {
+    class VH(v: View) : RecyclerView.ViewHolder(v) {
+        val text: TextView = v.findViewById(R.id.noteText)
+    }
+    override fun onCreateViewHolder(p: ViewGroup, viewType: Int) =
+        VH(LayoutInflater.from(p.context).inflate(R.layout.item_note, p, false))
+    override fun getItemCount() = items.size
+    override fun onBindViewHolder(h: VH, pos: Int) {
+        h.text.text = items[pos]
+        h.itemView.setOnLongClickListener {
+            onDelete(pos)
+            true
+        }
+    }
+}
 ''';
 
 // ─── Template: Todo App ─────────────────────────────────────────────────
 
-const _todoMainActivity = r'''package {{PACKAGE}}.MainActivity
+const _todoLayoutXml = r'''<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="My Tasks"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        android:layout_marginBottom="16dp"/>
+
+    <EditText
+        android:id="@+id/todoInput"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="New task"
+        android:layout_marginBottom="8dp"/>
+
+    <Button
+        android:id="@+id/addBtn"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Add Task"
+        android:layout_marginBottom="16dp"/>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/todoList"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"/>
+</LinearLayout>
+''';
+
+const _todoItemXml = r'''<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:padding="12dp">
+
+    <CheckBox
+        android:id="@+id/todoCheck"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"/>
+
+    <TextView
+        android:id="@+id/todoText"
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:layout_height="wrap_content"
+        android:textSize="16sp"/>
+</LinearLayout>
+''';
+
+const _todoMainActivity = r'''package {{PACKAGE}}
 
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -404,7 +531,78 @@ class TodoAdapter(
 
 // ─── Template: Calculator ───────────────────────────────────────────────
 
-const _calcMainActivity = r'''package {{PACKAGE}}.MainActivity
+const _calcLayoutXml = r'''<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:id="@+id/display"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="end"
+        android:padding="16dp"
+        android:text="0"
+        android:textSize="36sp"
+        android:textStyle="bold"
+        android:layout_marginBottom="16dp"/>
+
+    <GridLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:columnCount="4">
+
+        <Button android:id="@+id/btnClear" style="@style/Widget.AppCompat.Button"
+            android:layout_width="0dp" android:layout_columnWeight="1" android:text="C"/>
+        <Button android:id="@+id/btnOpen" style="@style/Widget.AppCompat.Button"
+            android:layout_width="0dp" android:layout_columnWeight="1" android:text="("/>
+        <Button android:id="@+id/btnClose" style="@style/Widget.AppCompat.Button"
+            android:layout_width="0dp" android:layout_columnWeight="1" android:text=")"/>
+        <Button android:id="@+id/btnBack" style="@style/Widget.AppCompat.Button"
+            android:layout_width="0dp" android:layout_columnWeight="1" android:text="Del"/>
+
+        <Button android:id="@+id/btn7" style="@style/Widget.AppCompat.Button"
+            android:layout_width="0dp" android:layout_columnWeight="1" android:text="7"/>
+        <Button android:id="@+id/btn8" style="@style/Widget.AppCompat.Button"
+            android:layout_width="0dp" android:layout_columnWeight="1" android:text="8"/>
+        <Button android:id="@+id/btn9" style="@style/Widget.AppCompat.Button"
+            android:layout_width="0dp" android:layout_columnWeight="1" android:text="9"/>
+        <Button android:id="@+id/btnDiv" style="@style/Widget.AppCompat.Button"
+            android:layout_width="0dp" android:layout_columnWeight="1" android:text="/"/>
+
+        <Button android:id="@+id/btn4" style="@style/Widget.AppCompat.Button"
+            android:layout_width="0dp" android:layout_columnWeight="1" android:text="4"/>
+        <Button android:id="@+id/btn5" style="@style/Widget.AppCompat.Button"
+            android:layout_width="0dp" android:layout_columnWeight="1" android:text="5"/>
+        <Button android:id="@+id/btn6" style="@style/Widget.AppCompat.Button"
+            android:layout_width="0dp" android:layout_columnWeight="1" android:text="6"/>
+        <Button android:id="@+id/btnMul" style="@style/Widget.AppCompat.Button"
+            android:layout_width="0dp" android:layout_columnWeight="1" android:text="*"/>
+
+        <Button android:id="@+id/btn1" style="@style/Widget.AppCompat.Button"
+            android:layout_width="0dp" android:layout_columnWeight="1" android:text="1"/>
+        <Button android:id="@+id/btn2" style="@style/Widget.AppCompat.Button"
+            android:layout_width="0dp" android:layout_columnWeight="1" android:text="2"/>
+        <Button android:id="@+id/btn3" style="@style/Widget.AppCompat.Button"
+            android:layout_width="0dp" android:layout_columnWeight="1" android:text="3"/>
+        <Button android:id="@+id/btnSub" style="@style/Widget.AppCompat.Button"
+            android:layout_width="0dp" android:layout_columnWeight="1" android:text="-"/>
+
+        <Button android:id="@+id/btn0" style="@style/Widget.AppCompat.Button"
+            android:layout_width="0dp" android:layout_columnWeight="1" android:text="0"/>
+        <Button android:id="@+id/btnDot" style="@style/Widget.AppCompat.Button"
+            android:layout_width="0dp" android:layout_columnWeight="1" android:text="."/>
+        <Button android:id="@+id/btnEquals" style="@style/Widget.AppCompat.Button"
+            android:layout_width="0dp" android:layout_columnWeight="1" android:text="="/>
+        <Button android:id="@+id/btnAdd" style="@style/Widget.AppCompat.Button"
+            android:layout_width="0dp" android:layout_columnWeight="1" android:text="+"/>
+    </GridLayout>
+</LinearLayout>
+''';
+
+const _calcMainActivity = r'''package {{PACKAGE}}
 
 import android.os.Bundle
 import android.widget.Button
@@ -519,7 +717,7 @@ class MainActivity : AppCompatActivity() {
 
 // ─── Template: Quiz App ─────────────────────────────────────────────────
 
-const _quizMainActivity = r'''package {{PACKAGE}}.MainActivity
+const _quizMainActivity = r'''package {{PACKAGE}}
 
 import android.os.Bundle
 import android.widget.*
@@ -538,7 +736,6 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
         showQuestion()
     }
 
@@ -581,6 +778,40 @@ class MainActivity : AppCompatActivity() {
 // ─── Export all templates ───────────────────────────────────────────────
 
 List<CubicAppTemplate> cubicAppTemplates() => [
+      const CubicAppTemplate(
+        id: 'compose_m3',
+        name: 'Jetpack Compose M3',
+        description:
+            'Modern declarative Android UI using Jetpack Compose, Material3, and ViewModel.',
+        icon: 'layout',
+        baseFiles: [],
+        systemPrompt:
+            'Generate a Jetpack Compose Material 3 Android app. Use setContent { MaterialTheme { ... } }, '
+            'Composable functions, ViewModel with StateFlow, Surface, Scaffold, TopAppBar, and Cards.',
+      ),
+      const CubicAppTemplate(
+        id: 'wear_os',
+        name: 'Wear OS Watch App',
+        description:
+            'Compact watch-style Compose UI for tiny screens. Builds with standard Material 3.',
+        icon: 'watch',
+        baseFiles: [],
+        systemPrompt:
+            'Generate a watch-style Android app using Kotlin and Jetpack Compose Material 3. '
+            'Optimize for very small round/square screens: one focused action per screen, large '
+            'tap targets, short text. Use only the dependencies already in app/build.gradle.kts.',
+      ),
+      const CubicAppTemplate(
+        id: 'adaptive_pane',
+        name: 'Adaptive Multi-Pane',
+        description:
+            'Responsive layout adapting dynamically across phones, tablets, and foldables.',
+        icon: 'smartphone',
+        baseFiles: [],
+        systemPrompt:
+            'Generate an adaptive Android app supporting Phone (single-pane) and Tablet/Foldable (two-pane List-Detail). '
+            'Use Jetpack Compose WindowSizeClass or SlidingPaneLayout for responsive UI.',
+      ),
       const CubicAppTemplate(
         id: 'webview',
         name: 'WebView Wrapper',
@@ -716,9 +947,117 @@ Map<String, String> buildCubicAppProject({
 </manifest>
 ''';
 
-  // Template-specific files
+  // Template-specific files. `ai_generate` (and any unknown id) starts from
+  // the blank starter so an offline project is always buildable.
   final pkg = appId.replaceAll('.', '/');
-  switch (template.id) {
+  final templateId = template.id == 'ai_generate' ? 'blank' : template.id;
+  switch (templateId) {
+    case 'compose_m3':
+      files['app/src/main/java/$pkg/MainActivity.kt'] = '''package $appId
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            MaterialTheme {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
+                    MainScreen()
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MainScreen() {
+    var count by remember { mutableIntStateOf(0) }
+    Scaffold(
+        topBar = { TopAppBar(title = { Text("CubicApp Compose") }) }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text("Counter: \$count", style = MaterialTheme.typography.headlineMedium)
+            Spacer(modifier = Modifier.height(16.dp))
+            Button(onClick = { count++ }) {
+                Text("Increment")
+            }
+        }
+    }
+}
+''';
+    case 'wear_os':
+      files['app/src/main/java/$pkg/MainActivity.kt'] = '''package $appId
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            MaterialTheme {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Wear OS App", style = MaterialTheme.typography.titleMedium)
+                }
+            }
+        }
+    }
+}
+''';
+    case 'adaptive_pane':
+      files['app/src/main/java/$pkg/MainActivity.kt'] = '''package $appId
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            MaterialTheme {
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    Text("Adaptive Two-Pane Layout", modifier = Modifier.padding(16.dp))
+                }
+            }
+        }
+    }
+}
+''';
     case 'webview':
       files['app/src/main/java/$pkg/MainActivity.kt'] = _webViewActivity
           .replaceAll('{{PACKAGE}}', appId)
@@ -727,12 +1066,16 @@ Map<String, String> buildCubicAppProject({
       files['app/src/main/java/$pkg/MainActivity.kt'] =
           _notesMainActivity.replaceAll('{{PACKAGE}}', appId);
       files['app/src/main/res/layout/activity_main.xml'] = _notesLayoutXml;
+      files['app/src/main/res/layout/item_note.xml'] = _notesItemXml;
     case 'todo':
       files['app/src/main/java/$pkg/MainActivity.kt'] =
           _todoMainActivity.replaceAll('{{PACKAGE}}', appId);
+      files['app/src/main/res/layout/activity_main.xml'] = _todoLayoutXml;
+      files['app/src/main/res/layout/item_todo.xml'] = _todoItemXml;
     case 'calculator':
       files['app/src/main/java/$pkg/MainActivity.kt'] =
           _calcMainActivity.replaceAll('{{PACKAGE}}', appId);
+      files['app/src/main/res/layout/activity_main.xml'] = _calcLayoutXml;
     case 'quiz':
       files['app/src/main/java/$pkg/MainActivity.kt'] =
           _quizMainActivity.replaceAll('{{PACKAGE}}', appId);
@@ -767,14 +1110,31 @@ class MainActivity : AppCompatActivity() {
       break;
   }
 
+  // Safety net: every project must ship a launcher activity, otherwise the
+  // APK cannot start. Unknown template ids fall back to the blank starter.
+  final mainActivityPath = 'app/src/main/java/$pkg/MainActivity.kt';
+  if (!files.containsKey(mainActivityPath)) {
+    final blank = cubicAppTemplates().firstWhere((t) => t.id == 'blank');
+    files.addAll(buildCubicAppProject(
+        template: blank, appId: appId, appName: appName));
+  }
+
   return files;
 }
 
 /// Parse AI-generated files from structured JSON output.
+///
+/// Models rarely return perfectly valid JSON for multi-file projects, so this
+/// falls back through three strategies instead of silently returning nothing:
+/// strict JSON → lenient JSON (raw newlines / unescaped quotes) → markdown
+/// code fences (` ```kotlin ` with a path comment). Paths are sanitised so a
+/// malformed response can never write outside the project.
 Map<String, String> parseAiGeneratedFiles(String raw) {
   final files = <String, String>{};
-  // Try JSON format: {"files":[{"path":"...","content":"..."}]}
-  final jsonMatch = RegExp(r'\{[\s\S]*"files"[\s\S]*\}').firstMatch(raw);
+  final source = raw.trim();
+
+  // 1) Strict JSON: {"files":[{"path":"...","content":"..."}]}
+  final jsonMatch = RegExp(r'\{[\s\S]*"files"[\s\S]*\}').firstMatch(source);
   if (jsonMatch != null) {
     try {
       final decoded = Map<String, dynamic>.from(
@@ -791,8 +1151,177 @@ Map<String, String> parseAiGeneratedFiles(String raw) {
         }
       }
     } catch (_) {
-      // AI output might not be structured, skip
+      // Fall through to the lenient readers below.
+    }
+  }
+
+  // 2) Lenient JSON: same shape, but content may hold raw newlines or
+  //    unescaped quotes (very common with smaller models).
+  if (files.isEmpty) files.addAll(_parseFilesLenient(source));
+
+  // 3) Markdown fences with a path hint, or a bare Kotlin activity.
+  if (files.isEmpty) files.addAll(_parseFilesFromMarkdown(source));
+
+  final out = <String, String>{};
+  for (final entry in files.entries) {
+    final path = entry.key
+        .replaceAll('\\', '/')
+        .replaceFirst(RegExp(r'^\.?/'), '')
+        .trim();
+    if (path.isEmpty || path.startsWith('/') || path.contains('..')) continue;
+    if (entry.value.trim().isEmpty) continue;
+    out[path] = entry.value;
+  }
+  return out;
+}
+
+/// Reads `"path": "...", "content": "..."` pairs without a strict JSON
+/// parser. A quote only closes the content string when it is followed by
+/// `}`, `]` or `,`, so Kotlin string literals survive.
+Map<String, String> _parseFilesLenient(String source) {
+  final files = <String, String>{};
+  final pathRe = RegExp(r'"path"\s*:\s*"((?:[^"\\]|\\.)*)"');
+  for (final match in pathRe.allMatches(source)) {
+    final path = match.group(1) ?? '';
+    final contentKey = RegExp(r'"content"\s*:\s*"').firstMatch(
+        source.substring(match.end));
+    if (contentKey == null) continue;
+    final contentStart = match.end + contentKey.end;
+    final content = _readLooseJsonString(source, contentStart);
+    if (path.isNotEmpty && content != null && content.isNotEmpty) {
+      files[path] = content;
     }
   }
   return files;
+}
+
+/// [start] must point just after the opening quote. Returns the decoded
+/// string, or null when the string never terminates.
+String? _readLooseJsonString(String s, int start) {
+  final buf = StringBuffer();
+  var i = start;
+  while (i < s.length) {
+    final c = s[i];
+    if (c == '\\' && i + 1 < s.length) {
+      final n = s[i + 1];
+      switch (n) {
+        case 'n':
+          buf.write('\n');
+        case 'r':
+          buf.write('\r');
+        case 't':
+          buf.write('\t');
+        case 'u':
+          if (i + 5 < s.length) {
+            final code =
+                int.tryParse(s.substring(i + 2, i + 6), radix: 16);
+            if (code != null) {
+              buf.writeCharCode(code);
+              i += 4;
+            }
+          }
+        default:
+          buf.write(n);
+      }
+      i += 2;
+      continue;
+    }
+    if (c == '"') {
+      // Only a structural quote closes the string; anything else is code.
+      var j = i + 1;
+      while (j < s.length && (s[j] == ' ' || s[j] == '\n' || s[j] == '\r')) {
+        j++;
+      }
+      if (j >= s.length || s[j] == '}' || s[j] == ']' || s[j] == ',') {
+        return buf.toString();
+      }
+      buf.write(c);
+      i++;
+      continue;
+    }
+    buf.write(c);
+    i++;
+  }
+  return null;
+}
+
+/// Salvages files from ``` fenced blocks. The path comes from the fence info
+/// string, a `// path/to/File.kt` first-line comment, or — for a lone
+/// activity — the declared Kotlin package.
+Map<String, String> _parseFilesFromMarkdown(String source) {
+  final files = <String, String>{};
+  final fenceRe = RegExp(r'```([\w+./-]*)\s*\n([\s\S]*?)```');
+  for (final match in fenceRe.allMatches(source)) {
+    final info = (match.group(1) ?? '').trim();
+    var body = match.group(2) ?? '';
+    if (body.trim().isEmpty) continue;
+    var path = info.contains('/') ? info : '';
+
+    if (path.isEmpty) {
+      final firstLine = body.split('\n').first.trim();
+      final hint = RegExp(
+              r'^(?://|<!--|#|/\*)\s*(?:file:)?\s*([\w./-]+\.(?:kt|java|xml|kts|gradle|json|md|properties|pro))',
+              caseSensitive: false)
+          .firstMatch(firstLine);
+      if (hint != null) {
+        path = hint.group(1) ?? '';
+        body = body.split('\n').skip(1).join('\n');
+      }
+    }
+
+    if (path.isEmpty && body.contains('class MainActivity')) {
+      final pkg = RegExp(r'^package\s+([\w.]+)', multiLine: true)
+          .firstMatch(body)
+          ?.group(1);
+      if (pkg != null) {
+        path = 'app/src/main/java/${pkg.replaceAll('.', '/')}/MainActivity.kt';
+      }
+    }
+    if (path.isEmpty && body.contains('<manifest')) {
+      path = 'app/src/main/AndroidManifest.xml';
+    }
+    if (path.isNotEmpty) files[path] = body;
+  }
+
+  // Bare Kotlin response (no fences, no JSON).
+  if (files.isEmpty &&
+      source.startsWith('package ') &&
+      source.contains('class MainActivity')) {
+    final pkg =
+        RegExp(r'^package\s+([\w.]+)').firstMatch(source)?.group(1);
+    if (pkg != null) {
+      files['app/src/main/java/${pkg.replaceAll('.', '/')}/MainActivity.kt'] =
+          source;
+    }
+  }
+  return files;
+}
+
+/// Lowercase alphanumeric slug used for package ids and file names.
+String cubicAppSlug(String input) {
+  final slug = input.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '');
+  return slug.isEmpty ? 'app' : slug;
+}
+
+/// Stable, unique-per-name Android applicationId.
+String cubicAppIdForName(String name) => 'com.cubicapp.${cubicAppSlug(name)}';
+
+/// Turns a free-form prompt into a short, human-readable app name.
+String cubicAppNameFromPrompt(String prompt, {String fallback = 'My App'}) {
+  var text = prompt.replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (text.isEmpty) return fallback;
+  text = text.replaceFirst(
+      RegExp(r'^(please\s+)?(build|create|make|generate|develop|design)\s+',
+          caseSensitive: false),
+      '');
+  text = text.replaceFirst(
+      RegExp(r'^(me\s+)?(an?|the)?\s*(android\s+)?(app|application)?\s*(for|that|which|to)?\s+',
+          caseSensitive: false),
+      '');
+  text = text.trim();
+  if (text.isEmpty) return fallback;
+  final words = text.split(' ').take(5).join(' ');
+  final trimmed =
+      words.length > 40 ? '${words.substring(0, 40).trimRight()}…' : words;
+  return trimmed[0].toUpperCase() + trimmed.substring(1);
 }

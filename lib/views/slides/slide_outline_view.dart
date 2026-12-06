@@ -50,6 +50,17 @@ class SlideOutlineView extends StatelessWidget {
                 )),
           ),
           const SizedBox(height: 16),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: c.generating.value
+                  ? null
+                  : () => c.outline.add(SlideOutline(
+                      title: 'New card', layout: 'bullets')),
+              icon: const Icon(LucideIcons.plus, size: 15),
+              label: const Text('Add card'),
+            ),
+          ),
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
@@ -112,6 +123,28 @@ class SlideOutlineView extends StatelessWidget {
                 ),
               ),
               IconButton(
+                icon: const Icon(LucideIcons.chevronUp, size: 14),
+                tooltip: 'Move up',
+                onPressed: index == 0
+                    ? null
+                    : () {
+                        final it = c.outline.removeAt(index);
+                        c.outline.insert(index - 1, it);
+                        c.outline.refresh();
+                      },
+              ),
+              IconButton(
+                icon: const Icon(LucideIcons.chevronDown, size: 14),
+                tooltip: 'Move down',
+                onPressed: index >= c.outline.length - 1
+                    ? null
+                    : () {
+                        final it = c.outline.removeAt(index);
+                        c.outline.insert(index + 1, it);
+                        c.outline.refresh();
+                      },
+              ),
+              IconButton(
                 icon: const Icon(LucideIcons.pencil, size: 14),
                 onPressed: () => _editOutlineItem(context, isDark, index, item),
               ),
@@ -128,6 +161,22 @@ class SlideOutlineView extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 color: Theme.of(context).hintColor,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(left: 32, top: 6),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: Dt.accent.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: Dt.accent.withValues(alpha: 0.3)),
+              ),
+              child: Text(
+                Slide.normLayout(item.layout),
+                style: GoogleFonts.firaCode(
+                    fontSize: 10, fontWeight: FontWeight.w600, color: Dt.accent),
               ),
             ),
           ),
@@ -165,40 +214,70 @@ class SlideOutlineView extends StatelessWidget {
       BuildContext context, bool isDark, int index, SlideOutline item) {
     final titleCtrl = TextEditingController(text: item.title);
     final descCtrl = TextEditingController(text: item.description);
+    final intentCtrl = TextEditingController(text: item.intent);
+    final imageCtrl = TextEditingController(text: item.imageQuery);
     final pointsCtrl = TextEditingController(text: item.keyPoints.join('\n'));
-    
+    var selectedLayout = Slide.normLayout(item.layout);
+    const layouts = [
+      'cover', 'section', 'bullets', 'icongrid', 'bignumber', 'split',
+      'fullimage', 'quote', 'stats', 'chart', 'table', 'timeline',
+      'process', 'comparison', 'summary',
+    ];
+
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: isDark ? AppColors.surface : Colors.white,
-        title: const Text('Edit Slide Outline'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Title')),
-            TextField(controller: descCtrl, decoration: const InputDecoration(labelText: 'Description')),
-            TextField(
-              controller: pointsCtrl,
-              maxLines: 3,
-              decoration: const InputDecoration(labelText: 'Key Points (one per line)'),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: isDark ? AppColors.surface : Colors.white,
+          title: const Text('Edit Slide Outline'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Title')),
+                TextField(controller: descCtrl, decoration: const InputDecoration(labelText: 'Description')),
+                TextField(controller: intentCtrl, decoration: const InputDecoration(labelText: 'Intent (what this card must achieve)')),
+                TextField(controller: imageCtrl, decoration: const InputDecoration(labelText: 'Image query (visuals for this card)')),
+                TextField(
+                  controller: pointsCtrl,
+                  maxLines: 3,
+                  decoration: const InputDecoration(labelText: 'Key Points (one per line)'),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: selectedLayout,
+                  isDense: true,
+                  decoration: const InputDecoration(labelText: 'Layout'),
+                  items: [
+                    for (final l in layouts)
+                      DropdownMenuItem(value: l, child: Text(l)),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) setDialogState(() => selectedLayout = v);
+                  },
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () {
+                c.outline[index] = SlideOutline(
+                  title: titleCtrl.text,
+                  description: descCtrl.text,
+                  intent: intentCtrl.text,
+                  imageQuery: imageCtrl.text,
+                  keyPoints: pointsCtrl.text.split('\n').where((s) => s.trim().isNotEmpty).toList(),
+                  layout: selectedLayout,
+                );
+                c.outline.refresh();
+                Navigator.pop(ctx);
+              },
+              child: const Text('Save'),
             ),
           ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          TextButton(
-            onPressed: () {
-              c.outline[index] = SlideOutline(
-                title: titleCtrl.text,
-                description: descCtrl.text,
-                keyPoints: pointsCtrl.text.split('\n').where((s) => s.trim().isNotEmpty).toList(),
-                layout: item.layout,
-              );
-              Navigator.pop(ctx);
-            },
-            child: const Text('Save'),
-          ),
-        ],
       ),
     );
   }

@@ -20,6 +20,7 @@ import 'dev_url_parser.dart';
 import 'framework_runtime.dart';
 import 'process_runner.dart';
 import 'project_detector.dart';
+import 'proot_process_runner.dart';
 import 'runtime_manager.dart';
 
 /// Machine-readable dev-server failure.
@@ -106,27 +107,27 @@ class DevServerManager extends GetxService {
       throw const DevServerException(
           'unsupported-platform', 'Local processes are unavailable on Web builds.');
     }
-    final rt = Get.find<RuntimeManager>();
-    final st = await rt.refresh();
-    if (!st.nodeAvailable || st.npmPath == null) {
-      throw DevServerException('node-missing',
-          'Node.js runtime unavailable — ${st.missingGuidance()}');
-    }
-    final npm = st.npmPath!;
+    final adapter = runtimeFor(kind);
+    final tool = await _resolveTool(adapter.tool, workDir);
 
-    await _ensureDeps(npm: npm, workDir: workDir, onLog: onLog);
+    await _ensureDeps(
+        npm: tool.executable,
+        useProot: tool.useProot,
+        workDir: workDir,
+        onLog: onLog,
+        isNode: adapter.tool == 'node');
 
     final port = await _freePort();
-    final adapter = runtimeFor(kind);
-    final args = adapter.devArgs(port);
-    onLog('> npm ${args.join(' ')}  (${adapter.label} in project dir)');
+    final args = adapter.devArgsFor(workDir, port);
+    onLog('> ${tool.executable} ${args.join(' ')}  (${adapter.label}${tool.useProot ? ' · PRoot' : ''})');
     ProcessSession proc;
     try {
-      proc = await ProcessRunner.startSession(
-        npm,
-        args,
-        workingDirectory: workDir,
-        commandLabel: 'npm run dev',
+      proc = await _spawn(
+        executable: tool.executable,
+        args: args,
+        useProot: tool.useProot,
+        workDir: workDir,
+        label: '${adapter.label} dev',
       );
     } catch (e) {
       throw DevServerException('spawn-failed', 'Could not start dev server: $e');
@@ -212,9 +213,12 @@ class DevServerManager extends GetxService {
 
   Future<void> _ensureDeps({
     required String npm,
+    required bool useProot,
     required String workDir,
     required void Function(String line) onLog,
+    required bool isNode,
   }) async {
+    if (!isNode) return; // PHP/Python sites need no npm install
     final pkg = File('$workDir/package.json');
     if (!await pkg.exists()) return; // nothing to install
     final modules = Directory('$workDir/node_modules');
@@ -225,11 +229,12 @@ class DevServerManager extends GetxService {
     onLog('> npm install  (first run — downloads dependencies…)');
     ProcessSession proc;
     try {
-      proc = await ProcessRunner.startSession(
-        npm,
-        const ['install', '--no-audit', '--no-fund'],
-        workingDirectory: workDir,
-        commandLabel: 'npm install',
+      proc = await _spawn(
+        executable: npm,
+        args: const ['install', '--no-audit', '--no-fund'],
+        useProot: useProot,
+        workDir: workDir,
+        label: 'npm install',
       );
     } catch (e) {
       throw DevServerException(
@@ -259,6 +264,133 @@ class DevServerManager extends GetxService {
           'npm install failed (exit $code) — see terminal log above.');
     }
     onLog('✓ dependencies installed');
+  }
+
+  /// Resolve the executable for a framework's tool, preferring host
+  /// binaries and falling back to the PRoot runtime on Android.
+  Future<_ToolChoice> _resolveTool(String tool, String workDir) async {
+    if (tool == 'node') {
+      final rt = Get.find<RuntimeManager>();
+      final st = await rt.refresh();
+      if (st.nodeAvailable && st.npmPath != null) {
+        return _ToolChoice(st.npmPath!, false);
+      }
+      if (await ProotProcessRunner.isAvailable()) {
+        return const _ToolChoice('npm', true);
+      }
+      throw DevServerException('node-missing', st.missingGuidance());
+    }
+    final candidates =
+        tool == 'php' ? const ['php'] : const ['python3', 'python'];
+    for (final name in candidates) {
+      final path = await ProcessRunner.resolveExecutable(name);
+      if (path != null) return _ToolChoice(path, false);
+    }
+    if (await ProotProcessRunner.isAvailable()) {
+      return _ToolChoice(tool == 'php' ? 'php' : 'python3', true);
+    }
+    throw DevServerException('$tool-missing',
+        'No $tool runtime found. Install it in Toolkit → Runtime & Toolchains, or export the project and run it where $tool exists.');
+  }
+
+  /// Spawn a command on the host or inside PRoot, with identical streaming.
+  Future<ProcessSession> _spawn({
+    required String executable,
+    required List<String> args,
+    required bool useProot,
+    required String workDir,
+    required String label,
+  }) {
+    if (useProot) {
+      final command = [executable, ...args].map(_shQuote).join(' ');
+      return ProotProcessRunner.startSession(
+          command: command, workDir: workDir, commandLabel: label);
+    }
+    return ProcessRunner.startSession(executable, args,
+        workingDirectory: workDir, commandLabel: label);
+  }
+
+  static String _shQuote(String arg) {
+    if (arg.isEmpty) return "''";
+    if (RegExp(r'^[A-Za-z0-9_./:=@+-]+$').hasMatch(arg)) return arg;
+    return "'${arg.replaceAll("'", r"'\''")}'";
+  }
+
+  /// Production-build a framework project and return the directory that
+  /// can be served statically (dist/build/out/.output/public).
+  Future<String> buildForPreview({
+    required String workDir,
+    required ProjectKind kind,
+    required void Function(String line) onLog,
+  }) async {
+    final adapter = runtimeFor(kind);
+    if (adapter.staticOutputDir == null) {
+      throw DevServerException('no-static-export',
+          '${adapter.label} has no static export — use the dev server instead.');
+    }
+    final tool = await _resolveTool(adapter.tool, workDir);
+    await _ensureDeps(
+        npm: tool.executable,
+        useProot: tool.useProot,
+        workDir: workDir,
+        onLog: onLog,
+        isNode: adapter.tool == 'node');
+    final args = adapter.buildArgs();
+    onLog('> ${tool.executable} ${args.join(' ')} (production build)');
+    final proc = await _spawn(
+      executable: tool.executable,
+      args: args,
+      useProot: tool.useProot,
+      workDir: workDir,
+      label: '${adapter.label} build',
+    );
+    final sub1 = proc.stdoutLines.listen(onLog);
+    final sub2 = proc.stderrLines.listen(onLog);
+    int code;
+    try {
+      code = await proc.exitCode
+          .timeout(const Duration(minutes: 10), onTimeout: () => -1);
+    } finally {
+      try {
+        await sub1.cancel();
+      } catch (_) {}
+      try {
+        await sub2.cancel();
+      } catch (_) {}
+    }
+    if (code == -1) {
+      await _killQuietly(proc);
+      throw const DevServerException('build-timeout',
+          'Production build timed out after 10 minutes.');
+    }
+    if (code != 0) {
+      throw DevServerException('build-failed',
+          'Production build failed (exit $code) — see the log above.');
+    }
+
+    final candidates = <String>[
+      adapter.staticOutputDir!,
+      'dist',
+      'build',
+      'out',
+      '.output/public',
+    ];
+    for (final rel in candidates) {
+      final dir = Directory('$workDir/$rel');
+      if (!await dir.exists()) continue;
+      if (rel == 'dist') {
+        // Angular emits dist/<project-name>; unwrap that single child.
+        final children =
+            await dir.list().where((e) => e is Directory).toList();
+        if (children.length == 1 &&
+            !await File('${dir.path}/index.html').exists()) {
+          return children.first.path;
+        }
+      }
+      return dir.path;
+    }
+    throw const DevServerException('no-static-output',
+        'Build finished but no static output folder was found - use the dev server instead.');
   }
 
   Future<int> _freePort() async {
@@ -308,4 +440,11 @@ class DevServerManager extends GetxService {
       } catch (_) {}
     }
   }
+}
+
+/// Resolved executable + whether it must run inside the PRoot guest.
+class _ToolChoice {
+  final String executable;
+  final bool useProot;
+  const _ToolChoice(this.executable, this.useProot);
 }

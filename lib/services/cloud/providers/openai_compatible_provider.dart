@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -489,8 +490,12 @@ abstract class OpenAICompatibleProvider extends CloudProvider {
     String? imageBase64,
     double? temperature,
     int? maxTokens,
+    bool includeTools = true,
   }) async {
-    final mcpTools = _mcpToolsPayload();
+    // Plain generation calls (builder, slides, helpers) must not advertise
+    // tools: models otherwise stop mid-task to call todo_write / MCP tools
+    // and block the pipeline on an approval dialog.
+    final mcpTools = includeTools ? _mcpToolsPayload() : null;
     final body = buildRequestBody(
       messages: messages,
       model: model,
@@ -535,8 +540,9 @@ abstract class OpenAICompatibleProvider extends CloudProvider {
     String? imageBase64,
     double? temperature,
     int? maxTokens,
+    bool includeTools = true,
   }) async* {
-    final mcpTools = _mcpToolsPayload();
+    final mcpTools = includeTools ? _mcpToolsPayload() : null;
     final body = buildRequestBody(
       messages: messages,
       model: model,
@@ -555,7 +561,7 @@ abstract class OpenAICompatibleProvider extends CloudProvider {
     request.body = jsonEncode(body);
 
     final streamedResponse = await request.send().timeout(
-          const Duration(minutes: 3),
+          const Duration(seconds: 90),
         );
 
     if (streamedResponse.statusCode != 200) {
@@ -574,8 +580,18 @@ abstract class OpenAICompatibleProvider extends CloudProvider {
     var sawContent = false;
 
     String buffer = '';
-    await for (final chunk in streamedResponse.stream.transform(
-        utf8.decoder)) {
+    // SSE headers can arrive quickly while the body stalls forever. Abort
+    // after two minutes without a single byte so the UI cannot sit on
+    // "Designing project…" indefinitely.
+    final liveStream = streamedResponse.stream.timeout(
+      const Duration(seconds: 120),
+      onTimeout: (sink) {
+        sink.addError(TimeoutException(
+            'No data from the AI provider for 2 minutes. Check the selected model/endpoint and try again.'));
+        sink.close();
+      },
+    );
+    await for (final chunk in liveStream.transform(utf8.decoder)) {
       buffer += chunk;
       final lines = buffer.split('\n');
       buffer = lines.removeLast();
@@ -586,7 +602,7 @@ abstract class OpenAICompatibleProvider extends CloudProvider {
         final jsonStr = trimmed.substring(6);
         if (jsonStr == '[DONE]') {
           // Tool handling will happen after loop if needed.
-          if (pendingToolCalls.isNotEmpty) {
+          if (pendingToolCalls.isNotEmpty && mcpTools != null) {
             final finalAnswer = await _handleToolCalls(
                 messages,
                 apiKey,
@@ -669,7 +685,7 @@ abstract class OpenAICompatibleProvider extends CloudProvider {
       }
     }
 
-    if (pendingToolCalls.isNotEmpty) {
+    if (pendingToolCalls.isNotEmpty && mcpTools != null) {
       final finalAnswer = await _handleToolCalls(
           messages,
           apiKey,

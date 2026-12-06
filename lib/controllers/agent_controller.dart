@@ -27,11 +27,14 @@ import '../services/runtime/dev_server_manager.dart';
 import '../services/runtime/preview_router.dart';
 import '../services/runtime/process_runner.dart';
 import '../services/runtime/project_detector.dart';
+import '../services/runtime/framework_runtime.dart';
+import '../services/runtime/proot_process_runner.dart';
 import '../services/runtime/project_validator.dart';
 import '../services/runtime/runtime_manager.dart';
 import '../utils/app_snackbar.dart';
 import '../utils/export_file.dart';
 import '../utils/web_project.dart';
+import '../utils/web_templates.dart';
 import '../models/preview_step.dart';
 part 'agent_controller_workspace.dart';
 part 'agent_controller_chat.dart';
@@ -212,6 +215,43 @@ class AgentController extends GetxController {
 
   // ── Engine (same rules as chat) ──
 
+  /// True when the selected inference mode can actually serve a request.
+  /// Used to fail before creating an empty project (never leave a ghost
+  /// "0 files" project behind after a model/API-key problem).
+  bool _hasUsableModel() {
+    try {
+      final settings = Get.find<SettingsController>();
+      if (settings.inferenceMode.value == 'cloud') {
+        final cloud = Get.find<CloudService>();
+        return cloud.isReadyForGeneration;
+      }
+      return Get.find<InferenceService>().isModelLoaded.value;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  String get _noModelMessage {
+    try {
+      final settings = Get.find<SettingsController>();
+      if (settings.inferenceMode.value == 'cloud') {
+        final cloud = Get.find<CloudService>();
+        if (!cloud.isConfigured) {
+          return 'No cloud AI model connected — tap the model pill and add an API key first.';
+        }
+        return 'No model selected — tap the model pill and choose one.';
+      }
+    } catch (_) {}
+    return 'No local model loaded — load one in Explore → Local, or switch to a cloud model.';
+  }
+
+  /// Public mirror of the preflight used by the builder UI so a prompt is
+  /// never cleared when the tap would only fail with "model needed".
+  bool get isModelReady => _hasUsableModel();
+
+  /// Message to show when [isModelReady] is false.
+  String get modelUnavailableMessage => _noModelMessage;
+
   Future<String> _ask(
       {required String prompt,
       required String system,
@@ -254,6 +294,14 @@ class AgentController extends GetxController {
     try {
       if (settings.inferenceMode.value == 'cloud') {
         final cloud = Get.find<CloudService>();
+        if (!cloud.isConfigured) {
+          throw Exception(
+              'No AI model connected — tap the model pill and add a cloud API key, or switch to a local model.');
+        }
+        if (!cloud.hasModel) {
+          throw Exception(
+              'No model selected — tap the model pill and choose a model first.');
+        }
         await for (final chunk in cloud.streamMessage(
           [
             {'role': 'system', 'content': sys},
@@ -263,7 +311,11 @@ class AgentController extends GetxController {
           maxTokens:
               settings.autoTuneParams.value ? null : settings.maxTokens.value,
           imageBase64: attachedImage.value,
+          // Generation is not an agent loop: never advertise tools, or
+          // models call todo_write/MCP tools and block on approval dialogs.
+          includeTools: false,
         )) {
+          if (_cancelled) break;
           bump(chunk);
         }
       } else {
@@ -298,6 +350,11 @@ class AgentController extends GetxController {
   Future<void> autoPolish() async {
     final p = project.value;
     if (p == null || generating.value || fixing.value) return;
+    if (!_hasUsableModel()) {
+      lastError.value = _noModelMessage;
+      AppSnackbar.showTop('Model needed', _noModelMessage, logHistory: false);
+      return;
+    }
     
     generating.value = true;
     _cancelled = false;

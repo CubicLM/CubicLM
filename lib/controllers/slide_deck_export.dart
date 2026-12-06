@@ -36,6 +36,9 @@ extension SlideDeckControllerExport on SlideDeckController {
       final bytes = await svc.generateImage(prompt: prompt);
       if (bytes != null && bytes.isNotEmpty) {
         s.imageBytes = bytes;
+        s.imageSource = 'sd';
+        s.imageCredit = null;
+        s.imageUrl = null;
         slides.refresh();
       } else {
         AppSnackbar.showTop('Image failed', 'The image engine returned nothing.');
@@ -55,6 +58,82 @@ extension SlideDeckControllerExport on SlideDeckController {
     );
   }
 
+  StockImageService get _stock =>
+      Get.isRegistered<StockImageService>()
+          ? Get.find<StockImageService>()
+          : Get.put(StockImageService());
+
+  /// One slide's imagery source, honoring [imageMode]:
+  /// Auto = real stock photo (Openverse, licensed + credited) → AI image;
+  /// AI image = Stable Diffusion only; None = skip. Returns false when no
+  /// source produced a usable image (the canvas then draws a designed
+  /// placeholder instead of a broken box).
+  Future<bool> _resolveSlideImage(Slide s) async {
+    if (imageMode.value == 'None') return false;
+    final query = s.imagePrompt.trim().isNotEmpty
+        ? s.imagePrompt.trim()
+        : '${topic.value.trim()}: ${s.title}'.trim();
+    if (query.isEmpty) return false;
+
+    if (imageMode.value != 'AI image') {
+      final photo = await _stock.find(query);
+      if (photo != null) {
+        s.imageBytes = photo.bytes;
+        s.imageCredit = photo.credit;
+        s.imageSource = 'stock';
+        s.imageUrl = null;
+        return true;
+      }
+    }
+    if (canGenerateImages) {
+      try {
+        final svc = Get.find<LocalImageService>();
+        final bytes = await svc.generateImage(prompt: query);
+        if (bytes != null && bytes.isNotEmpty) {
+          s.imageBytes = bytes;
+          s.imageCredit = null;
+          s.imageSource = 'sd';
+          s.imageUrl = null;
+          return true;
+        }
+      } catch (_) {}
+    }
+    return false;
+  }
+
+  /// Fills every visual card that has no image yet (post-generation pass,
+  /// like Gamma's media step). Sequential so local SD never runs twice at
+  /// once, and the stage label narrates progress ("Card 3 of 8…").
+  Future<void> _resolveDeckImages() async {
+    if (imageMode.value == 'None' || slides.isEmpty) return;
+    for (var i = 0; i < slides.length; i++) {
+      final s = slides[i];
+      if (!s.wantsImage) continue;
+      if (s.imageBytes != null && s.imageBytes!.isNotEmpty) continue;
+      if (s.imageUrl != null && s.imageUrl!.isNotEmpty) continue;
+      genStage.value = 'Adding visuals — card ${i + 1} of ${slides.length}';
+      imageBusyIndex.value = i;
+      try {
+        await _resolveSlideImage(s);
+      } catch (_) {
+        // One failed photo must not sink the deck.
+      } finally {
+        imageBusyIndex.value = -1;
+      }
+      slides.refresh();
+    }
+  }
+
+  /// Deterministic post-generation QA (Gamma renders + checks every card;
+  /// we run the pure-Dart auditor): budget/overflow/layout-rhythm issues
+  /// become one honest summary instead of silent bad slides.
+  void _reportAudit() {
+    final issues = SlideDesignPass.audit(slides.toList(), amount: textAmount.value);
+    if (issues.isEmpty) return;
+    genStage.value = 'Quality check: ${issues.length} note(s) — see AI Audit';
+    _log('Deck audit notes', issues.join(' | '));
+  }
+
   String get _deckTitle =>
       topic.value.trim().isEmpty ? 'Untitled deck' : topic.value.trim();
 
@@ -68,10 +147,20 @@ extension SlideDeckControllerExport on SlideDeckController {
 
   Future<void> exportPdf() async {
     if (slides.isEmpty) return;
-    await PromptExport.shareAsPdf(
-      deckToMarkdown(_deckTitle, slides.toList()),
-      baseName: 'slides',
-    );
+    try {
+      // Real slide pages (16:9) with the deck theme — not a markdown dump.
+      final bytes = await deckToPdf(_deckTitle, slides.toList(),
+          theme: theme.value, aspect: aspect.value);
+      final stamp = DateTime.now().millisecondsSinceEpoch;
+      await ExportFile.quickExport(
+        bytes: Uint8List.fromList(bytes),
+        fileName: 'cubiclm_slides_$stamp.pdf',
+        mimeType: 'application/pdf',
+        category: 'slides',
+      );
+    } catch (e) {
+      AppSnackbar.showTop('prompt_export_failed'.tr, '$e');
+    }
   }
 
   Future<void> exportHtml() async {
@@ -111,7 +200,8 @@ extension SlideDeckControllerExport on SlideDeckController {
   Future<void> exportPptx() async {
     if (slides.isEmpty) return;
     try {
-      final bytes = await deckToPptx(_deckTitle, slides.toList(), theme: theme.value);
+      final bytes = await deckToPptx(_deckTitle, slides.toList(),
+          theme: theme.value, aspect: aspect.value);
       final stamp = DateTime.now().millisecondsSinceEpoch;
       await ExportFile.quickExport(
         bytes: Uint8List.fromList(bytes),

@@ -21,13 +21,15 @@ extension _SlideDeckCanvas on _SlideDeckViewState {
     // Touch the observable so one-click theme presets rebuild the canvas.
     final pal = SlidePalette.fromTheme(c.theme.value);
     return AspectRatio(
-      aspectRatio: 4 / 3,
+      aspectRatio: c.aspect.value,
       child: SlideCanvas(
         key: ValueKey('slide-$index'),
         slide: s,
         index: index,
         pal: pal,
         logoBytes: c.theme.value.logoBytes,
+        onEditTap: () => showEditDialog(
+            context, Theme.of(context).brightness == Brightness.dark, index, s),
       ),
     );
   }
@@ -216,9 +218,9 @@ extension _SlideDeckCanvas on _SlideDeckViewState {
       s.tDx = 0.07;
       s.tDy = 0.05;
       s.bDx = 0.07;
-      s.bDy = 0.34;
+      s.bDy = 0.28;
       s.iDx = 0.07;
-      s.iDy = 0.64;
+      s.iDy = 0.70;
     }
     s.freeLayout = !s.freeLayout;
     c.slides.refresh();
