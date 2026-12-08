@@ -82,19 +82,102 @@ extension AgentControllerWorkspace on AgentController {
     }
   }
 
-  /// Initialize a project with a pre-built skeleton based on the prompt.
-  Future<void> initializeSkeleton(String projectId, String topic) async {
-    String? template;
-    final t = topic.toLowerCase();
-    if (t.contains('landing')) template = 'Landing Page';
-    if (t.contains('dashboard')) template = 'Dashboard';
-    
-    if (template != null && projectSkeletons.containsKey(template)) {
-      term('🪄 initializing $template skeleton...');
-      final skeleton = projectSkeletons[template]!;
-      await _ws.importFiles(projectId, skeleton);
+  /// Preload the framework "bones" (entry, config, README) into a
+  /// project — add-missing only, never overwrites existing files.
+  /// Returns how many files were added.
+  Future<int> preloadFrameworkScaffold(
+      String projectId, String fw, String name) async {
+    final scaffold = frameworkScaffoldFiles(fw, name);
+    final existing = await _ws.listFiles(projectId, includeHidden: true);
+    final missing = <String, String>{
+      for (final e in scaffold.entries)
+        if (!existing.contains(e.key)) e.key: e.value,
+    };
+    if (missing.isEmpty) return 0;
+    final err = await _ws.importFiles(projectId, missing);
+    if (err != null) return 0;
+    await refreshFiles();
+    _touch();
+    term('✓ $fw skeleton ready (${missing.length} files)');
+    return missing.length;
+  }
+
+  /// Initialize a fresh project with its framework skeleton. The AI
+  /// then modifies these bones instead of starting from scratch.
+  Future<void> initializeSkeleton(
+      String projectId, String fw, String name) async {
+    await preloadFrameworkScaffold(projectId, fw, name);
+  }
+
+  /// True when every file still matches the untouched scaffold (or
+  /// Blank Scratch bones) byte-for-byte — safe to swap skeletons.
+  Future<bool> _isUntouchedScaffold(AgentProject p) async {
+    final existing = await _ws.listFiles(p.id, includeHidden: true);
+    if (existing.isEmpty) return true;
+    final candidates = <Map<String, String>>[
+      frameworkScaffoldFiles(p.framework, p.name),
+    ];
+    try {
+      candidates.add(
+          webTemplates.firstWhere((t) => t.id == 'blank').buildFiles(p.name));
+    } catch (_) {}
+    for (final cand in candidates) {
+      if (!existing.every(cand.containsKey)) continue;
+      var allMatch = true;
+      for (final path in existing) {
+        final content = await _ws.readFile(p.id, path);
+        if (content != cand[path]) {
+          allMatch = false;
+          break;
+        }
+      }
+      if (allMatch) return true;
+    }
+    return false;
+  }
+
+  /// Framework picker entry point. No project yet → create one and
+  /// preload that framework's skeleton so the first prompt builds ON
+  /// it. Bare-scaffold project → bones swap to the new framework.
+  /// Real project → relabel only; existing files are never touched.
+  Future<void> applyFrameworkSelection(String f) async {
+    framework.value = f;
+    if (generating.value || fixing.value || stopping.value) return;
+    final p = project.value;
+    if (p == null) {
+      final np = await _ws.createProject('', f);
+      project.value = np;
+      await _ws.importFiles(np.id, frameworkScaffoldFiles(f, np.name));
       await refreshFiles();
       _touch();
+      await _serve();
+      term('✓ $f skeleton ready — describe your site in chat');
+      AppSnackbar.showTop('$f skeleton ready',
+          'Describe your site below and the AI builds on this structure.',
+          logHistory: false);
+      return;
+    }
+    if (await _isUntouchedScaffold(p)) {
+      final oldPaths = await _ws.listFiles(p.id, includeHidden: true);
+      for (final path in oldPaths) {
+        await _ws.deleteFile(p.id, path);
+      }
+      await _ws.setProjectFramework(p.id, f);
+      p.framework = f;
+      await _ws.importFiles(p.id, frameworkScaffoldFiles(f, p.name));
+      await refreshFiles();
+      _touch();
+      await _serve();
+      term('✓ skeleton switched to $f');
+      AppSnackbar.showTop('Skeleton: $f',
+          'Fresh $f structure is ready — describe your site in chat.',
+          logHistory: false);
+    } else {
+      await _ws.setProjectFramework(p.id, f);
+      p.framework = f;
+      AppSnackbar.showTop('Framework: $f',
+          'Existing files kept — AI builds in $f from now on.',
+          logHistory: false);
     }
   }
 
@@ -111,6 +194,35 @@ extension AgentControllerWorkspace on AgentController {
     final oldSet = oldLines.toSet();
     lastInsertions.value += newLines.where((l) => !oldSet.contains(l)).length;
     lastDeletions.value += oldLines.where((l) => !newLines.contains(l)).length;
+  }
+
+  /// Bounded +/- diff body for one file (same set-based rule as
+  /// [_calculateDiffStats]) for the framed per-file step in Chat.
+  /// Capped lines/chars so a huge rewrite can't bloat the transcript.
+  String fileDiffBody(String oldContent, String newContent,
+      {int maxLines = 36}) {
+    try {
+      final oldLines = oldContent.isEmpty ? const <String>[] : oldContent.split('\n');
+      final newLines = newContent.split('\n');
+      final oldSet = oldLines.toSet();
+      final newSet = newLines.toSet();
+      final removed =
+          oldLines.where((l) => !newSet.contains(l)).take(maxLines).toList();
+      final added =
+          newLines.where((l) => !oldSet.contains(l)).take(maxLines).toList();
+      final buf = StringBuffer();
+      for (final l in removed) {
+        buf.write('- $l\n');
+      }
+      for (final l in added) {
+        buf.write('+ $l\n');
+      }
+      var body = buf.toString();
+      if (body.length > 6000) body = body.substring(0, 6000);
+      return body.trimRight();
+    } catch (_) {
+      return '';
+    }
   }
 
   /// Recent system diagnostics for AI prompts (§16/17). Empty when
@@ -185,9 +297,101 @@ extension AgentControllerWorkspace on AgentController {
       // In a real system we'd compare against a cached dep map.
       if (deps.isNotEmpty || devDeps.isNotEmpty) {
         term('🚀 new dependencies detected, running autonomous install...');
-        runTerminal('npm install');
+        // PRoot-aware path (session terminal cannot resolve guest npm).
+        final dir = await _ws.dirFor(p.id);
+        unawaited(Get.find<DevServerManager>()
+            .runToolCommand(
+                workDir: dir.path,
+                tool: 'node',
+                args: const ['install', '--no-audit', '--no-fund'],
+                onLog: term)
+            .catchError((Object e) {
+          term('✗ auto-install failed: $e');
+          return -1;
+        }));
       }
     } catch (_) {}
+  }
+
+  /// Update project dependencies to the latest allowed versions from
+  /// the source registry (npm / pip), through the same PRoot-aware
+  /// runner as dev servers. Progress streams to Console → Terminal.
+  Future<void> updateProjectDependencies() async {
+    final p = project.value;
+    if (p == null || generating.value || fixing.value || stopping.value) return;
+    try {
+      final hasPkg = await _ws.readFile(p.id, 'package.json') != null;
+      final hasReq = await _ws.readFile(p.id, 'requirements.txt') != null;
+      if (!hasPkg && !hasReq) {
+        AppSnackbar.showTop('No dependency file',
+            'This project has no package.json or requirements.txt.',
+            logHistory: false);
+        return;
+      }
+      final dir = await _ws.dirFor(p.id);
+      final mgr = Get.find<DevServerManager>();
+      term('⬆ updating dependencies…');
+      AppSnackbar.showTop(
+          'Updating dependencies', 'Watch Console → Terminal for progress.',
+          logHistory: false);
+      final code = hasPkg
+          ? await mgr.runToolCommand(
+              workDir: dir.path,
+              tool: 'node',
+              args: const ['update', '--no-audit', '--no-fund'],
+              onLog: term)
+          : await mgr.runToolCommand(
+              workDir: dir.path,
+              tool: 'python',
+              args: const [
+                '-m',
+                'pip',
+                'install',
+                '--upgrade',
+                '-r',
+                'requirements.txt'
+              ],
+              onLog: term);
+      if (code == 0) {
+        term('✓ dependencies updated');
+        AppSnackbar.showTop('Dependencies updated',
+            'package-lock.json / environment refreshed.',
+            logHistory: false);
+        await refreshFiles();
+      } else {
+        term('✗ dependency update failed (exit $code)');
+        AppSnackbar.showTop(
+            'Update failed', 'Exit $code — see Console → Terminal.');
+      }
+    } catch (e) {
+      term('✗ dependency update failed: $e');
+      AppSnackbar.showTop('Update failed', '$e');
+    }
+  }
+
+  /// Update one dependency to its latest allowed version. Returns the
+  /// process exit code (0 = success, -1 = failed/timeout).
+  Future<int> updateDependency(String name, {bool isPip = false}) async {
+    final p = project.value;
+    if (p == null) return -1;
+    try {
+      final dir = await _ws.dirFor(p.id);
+      final mgr = Get.find<DevServerManager>();
+      term(isPip ? '⬆ pip upgrade $name…' : '⬆ npm update $name…');
+      return await mgr.runToolCommand(
+        workDir: dir.path,
+        tool: isPip ? 'python' : 'node',
+        // npm: install@latest (crosses majors + bumps the range in
+        // package.json); pip upgrade already targets latest.
+        args: isPip
+            ? ['-m', 'pip', 'install', '--upgrade', name]
+            : ['install', '$name@latest', '--no-audit', '--no-fund'],
+        onLog: term,
+      );
+    } catch (e) {
+      term('✗ update $name failed: $e');
+      return -1;
+    }
   }
 
   /// Take a visual snapshot of the preview and link it to the latest checkpoint.
@@ -264,17 +468,77 @@ extension AgentControllerWorkspace on AgentController {
   Future<List<Map<String, String>>> getProjectDependencies() async {
     final p = project.value;
     if (p == null) return [];
-    
+
     final deps = <Map<String, String>>[];
-    final importPattern = RegExp("import\\s+.*from\\s+['\"](.+)['\"]|import\\s+['\"](.+)['\"]");
+    final seen = <String>{};
+    final fileSet =
+        files.map((f) => f.replaceAll('\\', '/')).toSet();
+    final importPattern = RegExp(
+        r"""import\s+.*from\s+['"]([^'"]+)['"]|import\s+['"]([^'"]+)['"]|import\s*\(\s*['"]([^'"]+)['"]\s*\)""");
+    final htmlRefPattern = RegExp(r'''(?:src|href)\s*=\s*["']([^"']+)["']''');
+    final cssImportPattern =
+        RegExp(r"""@import\s+(?:url\()?['"]?([^'"\)\s]+)['"]?\)?""");
+
+    String resolve(String fromPath, String ref) {
+      var r = ref.trim();
+      if (r.isEmpty ||
+          r.startsWith('http://') ||
+          r.startsWith('https://') ||
+          r.startsWith('//') ||
+          r.startsWith('data:') ||
+          r.startsWith('blob:') ||
+          r.startsWith('#')) {
+        return '';
+      }
+      r = r.split('?').first.split('#').first;
+      if (r.startsWith('/')) r = r.substring(1);
+      final dir = fromPath.contains('/')
+          ? fromPath.substring(0, fromPath.lastIndexOf('/') + 1)
+          : '';
+      final parts = <String>[];
+      for (final seg in '$dir$r'.split('/')) {
+        if (seg.isEmpty || seg == '.') continue;
+        if (seg == '..') {
+          if (parts.isNotEmpty) parts.removeLast();
+        } else {
+          parts.add(seg);
+        }
+      }
+      final cand = parts.join('/');
+      if (cand.isEmpty) return '';
+      if (fileSet.contains(cand)) return cand;
+      for (final ext in ['.js', '.jsx', '.ts', '.tsx', '.css', '.json']) {
+        if (fileSet.contains('$cand$ext')) return '$cand$ext';
+      }
+      for (final idx in ['index.js', 'index.jsx']) {
+        if (fileSet.contains('$cand/$idx')) return '$cand/$idx';
+      }
+      return cand;
+    }
+
+    void addDep(String from, String ref) {
+      final to = resolve(from, ref);
+      if (to.isEmpty || to == from) return;
+      if (seen.add('$from->$to')) deps.add({'from': from, 'to': to});
+    }
 
     for (final path in files) {
       final content = await _ws.readFile(p.id, path) ?? '';
-      final matches = importPattern.allMatches(content);
-      for (final m in matches) {
-        final imported = m.group(1) ?? m.group(2);
-        if (imported != null) {
-          deps.add({'from': path, 'to': imported});
+      final lower = path.toLowerCase();
+      if (lower.endsWith('.html') || lower.endsWith('.htm')) {
+        for (final m in htmlRefPattern.allMatches(content)) {
+          final r = m.group(1);
+          if (r != null) addDep(path, r);
+        }
+      } else if (lower.endsWith('.css')) {
+        for (final m in cssImportPattern.allMatches(content)) {
+          final r = m.group(1);
+          if (r != null) addDep(path, r);
+        }
+      } else {
+        for (final m in importPattern.allMatches(content)) {
+          final r = m.group(1) ?? m.group(2) ?? m.group(3);
+          if (r != null) addDep(path, r);
         }
       }
     }

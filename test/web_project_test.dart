@@ -67,7 +67,7 @@ void main() {
     test('browser-run frameworks forbid bare specifiers + TS', () {
       final vue = webSystemPrompt(framework: 'Vue 3');
       expect(vue.contains('import map'), isTrue);
-      expect(vue.contains('esm.sh'), isTrue);
+      expect(vue.contains('jsdelivr.net'), isTrue);
       final single = webSystemPrompt(framework: 'Single HTML');
       expect(single.contains('PLAIN JAVASCRIPT'), isTrue);
     });

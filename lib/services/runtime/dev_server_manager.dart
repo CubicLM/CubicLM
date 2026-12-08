@@ -1,7 +1,8 @@
 /// Long-running dev-server manager (GetxService).
 ///
 /// Real pipeline for framework projects:
-///   Node probe → npm install (if node_modules missing) → spawn
+///   Node probe → npm install (if node_modules missing) — or
+///   pip install -r requirements.txt for Python → spawn
 ///   `npm run dev -- --host 127.0.0.1 --port <free>` → parse the actual
 ///   `Local: http://…` URL from stdout (never assume 5173) → HTTP
 ///   health-check → hand the URL to Preview.
@@ -116,6 +117,12 @@ class DevServerManager extends GetxService {
         workDir: workDir,
         onLog: onLog,
         isNode: adapter.tool == 'node');
+    await _ensurePipDeps(
+        python: tool.executable,
+        useProot: tool.useProot,
+        workDir: workDir,
+        onLog: onLog,
+        isPython: adapter.tool == 'python');
 
     final port = await _freePort();
     final args = adapter.devArgsFor(workDir, port);
@@ -145,11 +152,11 @@ class DevServerManager extends GetxService {
 
     try {
       final url = await _waitForUrl(logs,
-          timeout: const Duration(seconds: 60));
+          timeout: const Duration(seconds: 180));
       if (url == null) {
         await _killQuietly(proc);
         throw const DevServerException('start-timeout',
-            'Dev server printed no Local URL within 60s — see terminal log.');
+            'Dev server printed no Local URL within 180s — see terminal log.');
       }
       final healthy = await _waitHealthy(url);
       if (!healthy) {
@@ -266,6 +273,88 @@ class DevServerManager extends GetxService {
     onLog('✓ dependencies installed');
   }
 
+  /// Flask/Python projects: install `requirements.txt` the first time
+  /// (mirrors the npm flow). Skipped when the file is absent/empty,
+  /// and when a hash marker beside it matches the current contents —
+  /// so repeat previews start instantly and offline-safe. Without
+  /// this, `python -m flask` dies with "No module named flask" and
+  /// the preview only fails after the 180s start timeout.
+  Future<void> _ensurePipDeps({
+    required String python,
+    required bool useProot,
+    required String workDir,
+    required void Function(String line) onLog,
+    required bool isPython,
+  }) async {
+    if (!isPython) return; // Node/PHP flows handle their own deps
+    final req = File('$workDir/requirements.txt');
+    if (!await req.exists()) return; // nothing to install
+    String content;
+    try {
+      content = await req.readAsString();
+    } catch (_) {
+      return;
+    }
+    if (content.trim().isEmpty) return;
+    final marker = File('$workDir/.cubiclm-pip-${_requirementsHash(content)}');
+    if (await marker.exists()) {
+      onLog('✓ Python requirements already installed — skipping pip');
+      return;
+    }
+    onLog('> pip install -r requirements.txt  (first run — downloads packages…)');
+    ProcessSession proc;
+    try {
+      proc = await _spawn(
+        executable: python,
+        args: const ['-m', 'pip', 'install', '-r', 'requirements.txt'],
+        useProot: useProot,
+        workDir: workDir,
+        label: 'pip install',
+      );
+    } catch (e) {
+      throw DevServerException(
+          'pip-install-spawn-failed', 'Could not run pip install: $e');
+    }
+    final sub1 = proc.stdoutLines.listen(onLog);
+    final sub2 = proc.stderrLines.listen(onLog);
+    int code;
+    try {
+      code = await proc.exitCode
+          .timeout(const Duration(minutes: 10), onTimeout: () => -1);
+    } finally {
+      try {
+        await sub1.cancel();
+      } catch (_) {}
+      try {
+        await sub2.cancel();
+      } catch (_) {}
+    }
+    if (code == -1) {
+      await _killQuietly(proc);
+      throw const DevServerException('pip-install-timeout',
+          'pip install timed out after 10 minutes — check network and retry.');
+    }
+    if (code != 0) {
+      throw DevServerException('pip-install-failed',
+          'pip install failed (exit $code) — see terminal log above.');
+    }
+    try {
+      await marker.writeAsString(content);
+    } catch (_) {}
+    onLog('✓ Python packages installed');
+  }
+
+  /// Stable short hash of a requirements file (djb2) for the pip
+  /// marker filename. Pure — changing any requirement busts the
+  /// marker and reinstalls.
+  static String _requirementsHash(String s) {
+    var h = 5381;
+    for (final u in s.codeUnits) {
+      h = ((h << 5) + h + u) & 0x7fffffff;
+    }
+    return h.toRadixString(16);
+  }
+
   /// Resolve the executable for a framework's tool, preferring host
   /// binaries and falling back to the PRoot runtime on Android.
   Future<_ToolChoice> _resolveTool(String tool, String workDir) async {
@@ -314,6 +403,41 @@ class DevServerManager extends GetxService {
     if (arg.isEmpty) return "''";
     if (RegExp(r'^[A-Za-z0-9_./:=@+-]+$').hasMatch(arg)) return arg;
     return "'${arg.replaceAll("'", r"'\''")}'";
+  }
+
+  /// Run a short-lived tool command (npm update, pip upgrade…) inside
+  /// a project directory through the same host/PRoot resolution as
+  /// dev servers. Returns the exit code (-1 on timeout).
+  Future<int> runToolCommand({
+    required String workDir,
+    required String tool,
+    required List<String> args,
+    required void Function(String line) onLog,
+  }) async {
+    final choice = await _resolveTool(tool, workDir);
+    onLog('> ${choice.executable} ${args.join(' ')}');
+    final proc = await _spawn(
+      executable: choice.executable,
+      args: args,
+      useProot: choice.useProot,
+      workDir: workDir,
+      label: '${choice.executable} ${args.isEmpty ? '' : args.first}',
+    );
+    final sub1 = proc.stdoutLines.listen(onLog);
+    final sub2 = proc.stderrLines.listen(onLog);
+    try {
+      final code = await proc.exitCode
+          .timeout(const Duration(minutes: 5), onTimeout: () => -1);
+      if (code == -1) await _killQuietly(proc);
+      return code;
+    } finally {
+      try {
+        await sub1.cancel();
+      } catch (_) {}
+      try {
+        await sub2.cancel();
+      } catch (_) {}
+    }
   }
 
   /// Production-build a framework project and return the directory that
@@ -417,15 +541,20 @@ class DevServerManager extends GetxService {
   }
 
   Future<bool> _waitHealthy(String url) async {
-    final deadline = DateTime.now().add(const Duration(seconds: 15));
+    // First compiles are slow on-device (Next/Angular/Nuxt can take
+    // 30-90s in PRoot before the first 200). A 15s window killed
+    // healthy Next servers mid-compile — probe patiently instead:
+    // each GET either succeeds once ready or times out harmlessly
+    // while the server keeps compiling.
+    final deadline = DateTime.now().add(const Duration(seconds: 150));
     while (DateTime.now().isBefore(deadline)) {
       try {
         final r = await http
             .get(Uri.parse(url))
-            .timeout(const Duration(seconds: 3));
+            .timeout(const Duration(seconds: 10));
         if (r.statusCode < 500) return true;
       } catch (_) {}
-      await Future<void>.delayed(const Duration(milliseconds: 800));
+      await Future<void>.delayed(const Duration(milliseconds: 1000));
     }
     return false;
   }

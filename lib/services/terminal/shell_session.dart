@@ -73,6 +73,21 @@ class ShellSession {
   /// Fired when the process dies (view offers a restart).
   final onExit = <VoidCallback>[];
 
+  /// Optional sink for ANSI-stripped output chunks (URL detection for
+  /// CLI auth flows). Set by the owning service.
+  void Function(String plainChunk)? onPlainOutput;
+
+  static final _ansiStrip =
+      RegExp(r'\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(\x07|\x1b\\)|\x1b[@-Z\\-_]');
+
+  void _emitPlain(String chunk) {
+    final cb = onPlainOutput;
+    if (cb == null || chunk.isEmpty) return;
+    try {
+      cb(chunk.replaceAll(_ansiStrip, ''));
+    } catch (_) {}
+  }
+
   String _sizeFile = '';
 
   bool get isAlive => alive.value;
@@ -351,12 +366,16 @@ class ShellSession {
     _outSub = proc.stdout
         .transform(const Utf8Decoder(allowMalformed: true))
         .listen(
-            (chunk) => emulator.feed(isPty ? chunk : _normalizeNewlines(chunk)),
+            (chunk) {
+              _emitPlain(chunk);
+              emulator.feed(isPty ? chunk : _normalizeNewlines(chunk));
+            },
             onDone: _onProcExit,
             onError: (_) {});
     _errSub = proc.stderr
         .transform(const Utf8Decoder(allowMalformed: true))
         .listen((chunk) {
+      _emitPlain(chunk);
       final clean = isPty ? chunk : _filterStderr(chunk);
       if (clean.isNotEmpty) {
         // A real PTY already emits CRLF; only pipes need translation.
@@ -399,8 +418,9 @@ export CLICOLOR=1
 export CLICOLOR_FORCE=1
 export LS_COLORS='rs=0:di=01;34:ln=01;36:mh=00:pi=40;33:so=01;35:do=01;35:bd=40;33;01:cd=40;33;01:or=40;31;01:mi=00:su=37;41:sg=30;43:ca=30;41:tw=30;42:ow=34;42:st=37;44:ex=01;32'
 export GREP_COLORS='ms=01;31:mc=01;31:sl=:cx=:fn=35:ln=32:bn=32:se=36'
-export HISTCONTROL=ignoredups
+export HISTCONTROL=ignoredups:erasedups
 export HISTSIZE=10000
+shopt -s histappend 2>/dev/null
 export EDITOR=nano
 export PAGER=less
 export LESS='-R'
@@ -421,7 +441,7 @@ __cubiclm_resize() {
 __cubiclm_title() {
   printf '\\033]0;%s@%s: %s\\007' "\${USER:-root}" "\${HOSTNAME:-localhost}" "\$PWD"
 }
-PROMPT_COMMAND="__cubiclm_resize; __cubiclm_title\${PROMPT_COMMAND:+; \$PROMPT_COMMAND}"
+PROMPT_COMMAND="history -a; __cubiclm_resize; __cubiclm_title\${PROMPT_COMMAND:+; \$PROMPT_COMMAND}"
 __cubiclm_resize
 # Poll the size file so live resizes reach full-screen apps too. While
 # vim/htop owns the foreground process group, PROMPT_COMMAND cannot run,

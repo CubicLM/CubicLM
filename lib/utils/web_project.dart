@@ -238,6 +238,16 @@ String? entryHtmlPath(List<WebFile> files) {
   return null;
 }
 
+/// Preview device sizes for responsive QA (Grid tab, preview device
+/// switcher, Browser Automation screenshots). Index = device id used
+/// by AgentController.previewDevice.
+const List<({String label, double width, double height})>
+    kPreviewDevices = [
+  (label: 'Desktop', width: 1280, height: 800),
+  (label: 'Tablet', width: 768, height: 1024),
+  (label: 'Phone', width: 390, height: 844),
+];
+
 /// Frameworks the builder guides (the model writes all code).
 const List<String> webFrameworks = [
   'Single HTML',
@@ -274,8 +284,9 @@ String _frameworkBrief(String framework) {
       'BROWSER-RUNNABLE MODULES (critical): never use bare specifiers like '
       '"vue", "react" or relative paths missing ./ or ../ — browsers throw '
       '"Failed to resolve module specifier". Either import from a full '
-      'https://esm.sh/... URL, or add an import map in index.html mapping '
-      'bare names to esm.sh URLs.';
+      'CDN ESM URL (prefer https://cdn.jsdelivr.net/npm/<pkg>@latest/+esm, '
+      'or the package\'s own dist ESM build), or add an import map in '
+      'index.html mapping bare names to those URLs.';
   const plainJsRule =
       'PLAIN JAVASCRIPT ONLY for browser-run targets: never emit .ts/.tsx '
       'files or TypeScript syntax (types, interfaces, enums) — browsers '
@@ -286,7 +297,7 @@ String _frameworkBrief(String framework) {
           '$plainJsRule';
     case 'React (Vite)':
       return 'Two legal shapes, pick ONE and be consistent: (A) browser-run: '
-          'single index.html + htm + esm.sh React (no JSX, no build). (B) '
+          'single index.html + htm + CDN ESM React (no JSX, no build). (B) '
           'Vite project for npm users: package.json (react, react-dom, vite, '
           'scripts dev/build), vite.config.js, index.html with '
           '<div id="root"></div> + <script type="module" src="/src/main.jsx">, '
@@ -301,7 +312,7 @@ String _frameworkBrief(String framework) {
           'app\'s Node dev-server pipeline when a runtime is available. $esmRule';
     case 'Vue 3':
       return 'Two legal shapes, pick ONE: (A) browser-run: index.html with '
-          'an import map {"imports":{"vue":"https://esm.sh/vue@3"}} + '
+          'an import map {"imports":{"vue":"https://cdn.jsdelivr.net/npm/vue@3/dist/vue.esm-browser.js"}} + '
           'inline module script using Vue.createApp (no SFC, no build). '
           '(B) Vite SFC project for npm users. $esmRule $plainJsRule';
     case 'SvelteKit':
@@ -396,6 +407,7 @@ Rules:
   const Navbar = () => ...
   </component>
 - Relative paths only; never absolute or external local files. CDN https links allowed.
+- DEPENDENCIES: never output node_modules/, package-lock.json, yarn.lock, pnpm-lock.yaml, dist/ or build output. package.json / requirements.txt declare dependencies and the runtime installs them. A preloaded skeleton (if shown in CURRENT FILES) already exists on disk — modify it in place and return only changed/new files.
 - FORMATTING: Always output pretty-printed code with proper indentation and newlines within the "content" string. Use "\\n" for newlines. NEVER output minified or single-line blocks of code.
 - Keep every file focused; valid JSON with \\n escapes handled correctly.
 - Valid JSON only inside the fence. No prose outside.

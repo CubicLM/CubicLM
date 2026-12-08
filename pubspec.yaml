@@ -124,4 +124,5 @@ flutter:
     - assets/skills/
     - assets/device_soc/
     - assets/android_version/
+    - assets/toolchain/
     - assets/adblock_hosts.txt

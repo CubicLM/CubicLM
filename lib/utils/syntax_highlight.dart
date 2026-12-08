@@ -38,22 +38,161 @@ class SyntaxColors {
   static const surfaceLight = Color(0xFFF8F9FA);
 }
 
-/// Resolve palette for current brightness.
+/// A full code-editor color theme preset (background + token colors).
+/// Builder Settings offers these; `auto` (null spec) follows the app
+/// light/dark palette above.
+class EditorThemeSpec {
+  final String id;
+  final String name;
+  final bool isDark;
+  final Color bg;
+  final Color gutterBg;
+  final Color keyword;
+  final Color string;
+  final Color comment;
+  final Color tag;
+  final Color attr;
+  final Color number;
+  final Color punct;
+  final Color plain;
+  final Color ghost;
+  const EditorThemeSpec({
+    required this.id,
+    required this.name,
+    required this.isDark,
+    required this.bg,
+    required this.gutterBg,
+    required this.keyword,
+    required this.string,
+    required this.comment,
+    required this.tag,
+    required this.attr,
+    required this.number,
+    required this.punct,
+    required this.plain,
+    required this.ghost,
+  });
+}
+
+const List<EditorThemeSpec> kEditorThemes = [
+  EditorThemeSpec(
+    id: 'vscode_dark',
+    name: 'VS Code Dark',
+    isDark: true,
+    bg: Color(0xFF1E1E1E),
+    gutterBg: Color(0xFF1E1E1E),
+    keyword: Color(0xFF569CD6),
+    string: Color(0xFFCE9178),
+    comment: Color(0xFF6A9955),
+    tag: Color(0xFF569CD6),
+    attr: Color(0xFF9CDCFE),
+    number: Color(0xFFB5CEA8),
+    punct: Color(0xFFD4D4D4),
+    plain: Color(0xFFD4D4D4),
+    ghost: Color(0x66D4D4D4),
+  ),
+  EditorThemeSpec(
+    id: 'one_dark',
+    name: 'One Dark',
+    isDark: true,
+    bg: Color(0xFF282C34),
+    gutterBg: Color(0xFF21252B),
+    keyword: Color(0xFFC678DD),
+    string: Color(0xFF98C379),
+    comment: Color(0xFF5C6370),
+    tag: Color(0xFFE06C75),
+    attr: Color(0xFFD19A66),
+    number: Color(0xFFD19A66),
+    punct: Color(0xFFABB2BF),
+    plain: Color(0xFFABB2BF),
+    ghost: Color(0x66ABB2BF),
+  ),
+  EditorThemeSpec(
+    id: 'dracula',
+    name: 'Dracula',
+    isDark: true,
+    bg: Color(0xFF282A36),
+    gutterBg: Color(0xFF21222C),
+    keyword: Color(0xFFFF79C6),
+    string: Color(0xFFF1FA8C),
+    comment: Color(0xFF6272A4),
+    tag: Color(0xFF8BE9FD),
+    attr: Color(0xFF50FA7B),
+    number: Color(0xFFBD93F9),
+    punct: Color(0xFFF8F8F2),
+    plain: Color(0xFFF8F8F2),
+    ghost: Color(0x66F8F8F2),
+  ),
+  EditorThemeSpec(
+    id: 'monokai',
+    name: 'Monokai',
+    isDark: true,
+    bg: Color(0xFF272822),
+    gutterBg: Color(0xFF272822),
+    keyword: Color(0xFFF92672),
+    string: Color(0xFFE6DB74),
+    comment: Color(0xFF75715E),
+    tag: Color(0xFFF92672),
+    attr: Color(0xFFA6E22E),
+    number: Color(0xFFAE81FF),
+    punct: Color(0xFFF8F8F2),
+    plain: Color(0xFFF8F8F2),
+    ghost: Color(0x66F8F8F2),
+  ),
+  EditorThemeSpec(
+    id: 'light_plus',
+    name: 'Light+',
+    isDark: false,
+    bg: Color(0xFFFFFFFF),
+    gutterBg: Color(0xFFF3F3F3),
+    keyword: Color(0xFF0000FF),
+    string: Color(0xFFA31515),
+    comment: Color(0xFF008000),
+    tag: Color(0xFF800000),
+    attr: Color(0xFFD00000),
+    number: Color(0xFF098658),
+    punct: Color(0xFF1F1F1F),
+    plain: Color(0xFF1F1F1F),
+    ghost: Color(0x661F1F1F),
+  ),
+];
+
+/// Resolve a settings theme id ('auto' → null = follow app theme).
+EditorThemeSpec? editorThemeById(String? id) {
+  if (id == null || id == 'auto') return null;
+  for (final t in kEditorThemes) {
+    if (t.id == id) return t;
+  }
+  return null;
+}
+
+/// Resolve palette for current brightness, optionally overridden by a
+/// user-selected editor theme preset.
 class SyntaxPalette {
   final bool isDark;
-  const SyntaxPalette(this.isDark);
+  final EditorThemeSpec? spec;
+  const SyntaxPalette(this.isDark, {this.spec});
 
-  Color get keyword => isDark ? SyntaxColors.keyword : SyntaxColors.keywordLight;
-  Color get string => isDark ? SyntaxColors.string : SyntaxColors.stringLight;
-  Color get comment => isDark ? SyntaxColors.comment : SyntaxColors.commentLight;
-  Color get tag => isDark ? SyntaxColors.tag : SyntaxColors.tagLight;
-  Color get attr => isDark ? SyntaxColors.attr : SyntaxColors.attrLight;
-  Color get number => isDark ? SyntaxColors.number : SyntaxColors.numberLight;
-  Color get punct => isDark ? SyntaxColors.punct : SyntaxColors.punctLight;
-  Color get plain => isDark ? SyntaxColors.plain : SyntaxColors.plainLight;
-  Color get ghost => isDark ? SyntaxColors.ghost : SyntaxColors.ghostLight;
+  Color get keyword =>
+      spec?.keyword ?? (isDark ? SyntaxColors.keyword : SyntaxColors.keywordLight);
+  Color get string =>
+      spec?.string ?? (isDark ? SyntaxColors.string : SyntaxColors.stringLight);
+  Color get comment =>
+      spec?.comment ?? (isDark ? SyntaxColors.comment : SyntaxColors.commentLight);
+  Color get tag =>
+      spec?.tag ?? (isDark ? SyntaxColors.tag : SyntaxColors.tagLight);
+  Color get attr =>
+      spec?.attr ?? (isDark ? SyntaxColors.attr : SyntaxColors.attrLight);
+  Color get number =>
+      spec?.number ?? (isDark ? SyntaxColors.number : SyntaxColors.numberLight);
+  Color get punct =>
+      spec?.punct ?? (isDark ? SyntaxColors.punct : SyntaxColors.punctLight);
+  Color get plain =>
+      spec?.plain ?? (isDark ? SyntaxColors.plain : SyntaxColors.plainLight);
+  Color get ghost =>
+      spec?.ghost ?? (isDark ? SyntaxColors.ghost : SyntaxColors.ghostLight);
   Color get surface =>
-      isDark ? SyntaxColors.surfaceDark : SyntaxColors.surfaceLight;
+      spec?.bg ?? (isDark ? SyntaxColors.surfaceDark : SyntaxColors.surfaceLight);
 }
 
 /// Detect file type from path.
@@ -77,8 +216,9 @@ String detectLangFromPath(String path) {
 }
 
 /// Tokenize source code into colored spans (theme-aware).
-List<SyntaxToken> highlight(String source, String path, {bool isDark = true}) {
-  final pal = SyntaxPalette(isDark);
+List<SyntaxToken> highlight(String source, String path,
+    {bool isDark = true, SyntaxPalette? palette}) {
+  final pal = palette ?? SyntaxPalette(isDark);
   final lang = detectLangFromPath(path);
   switch (lang) {
     case 'html':
@@ -218,6 +358,24 @@ List<SyntaxToken> _highlightCode(String src, String lang, SyntaxPalette pal) {
   }
 
   final kw = RegExp(kwPattern);
+
+  // Identifiers/keywords are not matched by the main regex — they fall
+  // into the gaps between matches. Split gaps so keywords actually
+  // get colored (previously every keyword rendered as plain text).
+  void addGap(String text) {
+    if (text.isEmpty) return;
+    var start = 0;
+    for (final km in kw.allMatches(text)) {
+      if (km.start > start) {
+        tokens.add(SyntaxToken(text.substring(start, km.start), pal.plain));
+      }
+      tokens.add(SyntaxToken(km.group(0)!, pal.keyword));
+      start = km.end;
+    }
+    if (start < text.length) {
+      tokens.add(SyntaxToken(text.substring(start), pal.plain));
+    }
+  }
   final re = RegExp(
     r'(\/\/[^\n]*)'
     r'|(\/\*[\s\S]*?\*\/)'
@@ -235,7 +393,7 @@ List<SyntaxToken> _highlightCode(String src, String lang, SyntaxPalette pal) {
   var lastIndex = 0;
   for (final m in re.allMatches(src)) {
     if (m.start > lastIndex) {
-      tokens.add(SyntaxToken(src.substring(lastIndex, m.start), pal.plain));
+      addGap(src.substring(lastIndex, m.start));
     }
 
     final fullMatch = m.group(0)!;
@@ -265,7 +423,7 @@ List<SyntaxToken> _highlightCode(String src, String lang, SyntaxPalette pal) {
   }
 
   if (lastIndex < src.length) {
-    tokens.add(SyntaxToken(src.substring(lastIndex), pal.plain));
+    addGap(src.substring(lastIndex));
   }
   return tokens;
 }
@@ -339,6 +497,9 @@ class SyntaxHighlightingController extends TextEditingController {
   /// Theme flag (mutable for the same reason).
   bool isDark;
 
+  /// Optional user-selected editor theme preset (null = auto palette).
+  EditorThemeSpec? themeSpec;
+
   /// Files larger than this render as plain text to keep typing responsive.
   int maxHighlightChars;
 
@@ -347,6 +508,7 @@ class SyntaxHighlightingController extends TextEditingController {
   String? _cachedText;
   String? _cachedPath;
   bool? _cachedDark;
+  String? _cachedThemeId;
   List<SyntaxToken>? _cachedTokens;
 
   SyntaxHighlightingController({
@@ -360,13 +522,16 @@ class SyntaxHighlightingController extends TextEditingController {
     if (_cachedText == text &&
         _cachedPath == path &&
         _cachedDark == dark &&
+        _cachedThemeId == themeSpec?.id &&
         _cachedTokens != null) {
       return _cachedTokens!;
     }
-    final tokens = highlight(text, path, isDark: dark);
+    final tokens = highlight(text, path,
+        isDark: dark, palette: SyntaxPalette(dark, spec: themeSpec));
     _cachedText = text;
     _cachedPath = path;
     _cachedDark = dark;
+    _cachedThemeId = themeSpec?.id;
     _cachedTokens = tokens;
     return tokens;
   }
@@ -393,7 +558,7 @@ class SyntaxHighlightingController extends TextEditingController {
     final dark =
         isDark && (Theme.of(context).brightness == Brightness.dark || isDark);
     final tokens = _tokens(dark);
-    final pal = SyntaxPalette(dark);
+    final pal = SyntaxPalette(dark, spec: themeSpec);
     final base = style ?? const TextStyle(fontSize: 12);
 
     final children = <InlineSpan>[

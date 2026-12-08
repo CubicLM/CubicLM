@@ -16,6 +16,20 @@ extension AgentControllerStreaming on AgentController {
     if (now - _lastStatusMs < 300) return;
     _lastStatusMs = now;
     buildStatus.value = '$prefix… ${(chars / 1024).toStringAsFixed(1)}k chars';
+    // Mirror streaming progress into the activity timeline too (throttled
+    // to one step per 20s, and only when no real step landed recently),
+    // so Chat shows the model actively working between file steps
+    // without flooding the timeline with near-identical lines.
+    try {
+      var lastMs = 0;
+      if (buildSteps.isNotEmpty) {
+        lastMs = int.tryParse(buildSteps.last['ms'] ?? '') ?? 0;
+      }
+      if (now - lastMs >= 20000) {
+        stepWorking(
+            '$prefix · ${(chars / 1024).toStringAsFixed(1)}k chars received');
+      }
+    } catch (_) {}
   }
 
 
@@ -44,7 +58,12 @@ extension AgentControllerStreaming on AgentController {
       if (streamingFiles[f.path] != f.content) {
         streamingFiles[f.path] = f.content;
         changed = true;
-        if (_announcedPaths.add(f.path)) step('file', 'Writing ${f.path}…');
+        if (_announcedPaths.add(f.path)) {
+          step('file', 'Writing ${f.path}…',
+              path: f.path,
+              diff: fileDiffBody('', f.content),
+              ins: '${f.content.split('\n').length}');
+        }
       }
     }
     if (!changed) return;
@@ -235,7 +254,7 @@ extension AgentControllerStreaming on AgentController {
   /// Fork the current project into a copy and open it.
   Future<void> forkProject() async {
     final p = project.value;
-    if (p == null || generating.value || fixing.value) return;
+    if (p == null || generating.value || fixing.value || stopping.value) return;
     try {
       buildStatus.value = 'Forking project…';
       final np = await _ws.forkProject(p.id);
@@ -323,7 +342,7 @@ extension AgentControllerStreaming on AgentController {
       }
     }
     generating.value = true;
-    _cancelled = false;
+    _cancelled = false; stopping.value = false;
     lastError.value = null;
     consoleError.value = null;
     _autoRounds = 0;
@@ -341,13 +360,32 @@ extension AgentControllerStreaming on AgentController {
       final name = t.length > 40 ? '${t.substring(0, 40)}…' : t;
       final p = await _ws.createProject(name, buildFramework);
       project.value = p;
-      createdCp = await _ws.saveCheckpoint(p.id, label: 'Project created');
-      
-      // Smart Skeleton Initialization
-      await initializeSkeleton(p.id, t);
+      // Persist the prompt NOW (before the long model call): if the
+      // app is closed/killed mid-generation, the project exists in
+      // Recent with this conversation instead of vanishing.
+      _persistTranscript();
+
+      // Preload the framework bones first — the AI modifies this
+      // skeleton instead of inventing the project from scratch.
+      await initializeSkeleton(p.id, buildFramework, p.name);
+      createdCp = await _ws.saveCheckpoint(p.id, label: 'Skeleton ready');
+      final skeletonCtx = await _projectContext(p.id, t);
+      step('phase',
+          'Scaffold ready — building on the $buildFramework skeleton');
+      step('thinking',
+          'Writing the site on the scaffold — only changed/new files will be returned');
 
       final raw = await _ask(
-        prompt: 'Build this website with $buildFramework: $t',
+        prompt: 'Build this website with $buildFramework: $t\n\n'
+            'A $buildFramework skeleton is already preloaded in this project '
+            '(entry files, config, README — see CURRENT SKELETON FILES below). '
+            'Build ON it: modify and extend the existing files, create new '
+            'files/folders only where the site needs them, and return ONLY '
+            'files you change or add (complete new contents for each). Keep '
+            'the skeleton structure and config intact unless the design '
+            'requires changes. Never output node_modules/ or lockfiles — '
+            'dependencies install from package.json.\n\n'
+            'CURRENT SKELETON FILES:\n$skeletonCtx',
         system: webSystemPrompt(
           framework: buildFramework, 
           brandIdentity: brandIdentity,
@@ -358,8 +396,8 @@ extension AgentControllerStreaming on AgentController {
         onPartial: (buf) => unawaited(_flushPartial(buf, p.id)),
       );
       if (_cancelled) {
-        // Live partial writes may already be on disk — roll back to the
-        // empty just-created state so cancel means "never happened".
+        // Live partial writes may already be on disk — roll back to
+        // the preloaded skeleton so cancel leaves a clean starter.
         // (createdCp is definitely assigned here; the catch block below
         // keeps the null-safe variant.)
         try {
@@ -373,12 +411,26 @@ extension AgentControllerStreaming on AgentController {
       buildStatus.value = 'Saving files…';
       final truncated = <String>[];
       final parsed = _parseChecked(raw, truncated);
+      step('thinking',
+          'Model replied with ${parsed.length} file(s) — saving them to the project');
+      // Non-streaming providers never announce live writes; announce
+      // each parsed file here (deduped against streaming announces).
+      for (final f in parsed) {
+        if (_announcedPaths.add(f.path)) {
+          step('file', 'Writing ${f.path}…',
+              path: f.path,
+              diff: fileDiffBody('', f.content),
+              ins: '${f.content.split('\n').length}');
+        }
+      }
       final err = await _ws
           .importFiles(p.id, {for (final f in parsed) f.path: f.content});
       if (err != null) {
         lastError.value = 'Some files failed: $err';
       }
       await refreshFiles();
+      step('phase',
+          'Validating ${parsed.length} written file(s) byte-for-byte, then starting the preview server');
       await _serve();
       // Integrity gate (§8): what landed on disk must equal what the
       // model emitted — byte-for-byte — plus hygiene scan.
@@ -425,23 +477,23 @@ extension AgentControllerStreaming on AgentController {
           await _ws.rollbackToCheckpoint(p0.id, cp);
           await refreshFiles();
           _touch();
-          // Never leave a ghost "0 files" project behind after a failed
-          // first generation — remove it and return to the template home.
-          if (files.isEmpty) {
-            await deleteProject(p0.id);
-          }
+          // Keep the project: it holds the scaffold + the saved user
+          // prompt (persisted before the model call), so the user can
+          // simply retry instead of losing the whole request.
         } catch (_) {}
       }
       lastError.value = '$e';
       term('✗ build failed: $e');
-      step('error', 'Build failed — rolled back.');
+      step('error', 'Build failed — rolled back to the scaffold.');
       _snapshotActivity();
+      _say('assistant',
+          'That run failed ($e), but your project and prompt are saved with the starter scaffold. Send the same request again (or tap Retry on your message) to try once more.');
       _log('Project build failed', e);
     } finally {
       _clearStreaming();
       generating.value = false;
       buildStatus.value = null;
-      _cancelled = false;
+      _cancelled = false; stopping.value = false;
     }
   }
 }

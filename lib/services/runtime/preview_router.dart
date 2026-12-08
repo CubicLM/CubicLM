@@ -65,8 +65,6 @@ PreviewDecision routePreview({
     case ProjectKind.nuxt:
     case ProjectKind.svelteKit:
     case ProjectKind.angular:
-    case ProjectKind.phpSite:
-    case ProjectKind.pythonSite:
     case ProjectKind.nodeGeneric:
       if (nodeAvailable) {
         return const PreviewDecision(
@@ -79,8 +77,28 @@ PreviewDecision routePreview({
         PreviewRoute.devServerPipeline,
         'Framework project needs Node.js — runtime unavailable on this device',
         cloudConfigured
-            ? const ['recheck-runtime', 'use-cloud', 'open-terminal']
-            : const ['recheck-runtime', 'export-zip', 'open-terminal'],
+            ? const ['recheck-runtime', 'install-runtime', 'use-cloud', 'open-terminal']
+            : const ['recheck-runtime', 'install-runtime', 'export-zip', 'open-terminal'],
+      );
+    case ProjectKind.phpSite:
+      return PreviewDecision(
+        PreviewRoute.devServerPipeline,
+        nodeAvailable
+            ? 'PHP available — dev server can run'
+            : 'PHP project needs the PHP runtime — install it in Runtime & Toolchains',
+        nodeAvailable
+            ? const ['start-dev-server', 'validate-build', 'open-terminal']
+            : const ['recheck-runtime', 'install-runtime', 'open-terminal'],
+      );
+    case ProjectKind.pythonSite:
+      return PreviewDecision(
+        PreviewRoute.devServerPipeline,
+        nodeAvailable
+            ? 'Python available — dev server can run'
+            : 'Python project needs the Python runtime — install it in Runtime & Toolchains',
+        nodeAvailable
+            ? const ['start-dev-server', 'validate-build', 'open-terminal']
+            : const ['recheck-runtime', 'install-runtime', 'open-terminal'],
       );
   }
 }

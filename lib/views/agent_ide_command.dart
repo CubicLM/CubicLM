@@ -168,8 +168,20 @@ extension _AgentIdeCommand on _AgentIdeViewState {
   }
 
   void _sendFromAskBar() {
-    if (c.generating.value || c.fixing.value) {
-      c.cancelWork();
+    if (c.generating.value || c.fixing.value || c.stopping.value) {
+      final queuedText = _askCtrl.text.trim();
+      if (queuedText.isEmpty && c.attachedImage.value == null) {
+        if (!c.stopping.value) c.cancelWork();
+        return;
+      }
+      // Busy: queue instead of interrupting (other AI tools keep the
+      // message and send it when the current task finishes).
+      c.promptQueue.add(
+          queuedText.isEmpty ? 'Build from this screenshot' : queuedText);
+      _askCtrl.clear();
+      AppSnackbar.showTop('Queued',
+          'Will send after the current task finishes.',
+          logHistory: false);
       return;
     }
     if (_askCtrl.text.trim().isEmpty && c.attachedImage.value == null) return;

@@ -74,9 +74,13 @@ extension AgentControllerRuntime on AgentController {
         term('✗ preview blocked: ${blocking.map((i) => i.code).join(', ')}');
         _say('assistant',
             'I generated a ${projectKindLabel(kind)} project, but ${blocking.length} structural problem(s) block preview:\n${blocking.map((i) => '• ${i.message}').join('\n')}\nTap “Ask AI to Fix” in the preview pane and I’ll repair them.');
-        // Keep the static fallback servable for file inspection, but the
-        // UI flags it as non-running (see previewDecision).
-        previewUrl.value = await _preview.start(p.id, dir.path);
+        // Keep the static fallback servable ONLY when a root index.html
+        // exists — otherwise the WebView lands on the 404 page and
+        // looks broken. Diagnosis card explains the real state.
+        final hasRootIndex = contents.keys.any(
+            (k) => k.replaceAll('\\', '/').toLowerCase() == 'index.html');
+        previewUrl.value =
+            hasRootIndex ? await _preview.start(p.id, dir.path) : null;
         devServerUrl.value = null;
         return;
       }
@@ -124,16 +128,24 @@ extension AgentControllerRuntime on AgentController {
             'This is a ${projectKindLabel(kind)} project — it needs Node.js (`npm run dev`), which is not available on this device. '
                 'Static serving cannot execute JSX, so the preview would only show unstyled HTML. '
                 'Use “Recheck” after installing a runtime, “Cloud” if configured, or export the ZIP and run it where Node exists.');
-        previewUrl.value = await _preview.start(p.id, dir.path);
+        final hasRootIndex = contents.keys.any(
+            (k) => k.replaceAll('\\', '/').toLowerCase() == 'index.html');
+        previewUrl.value =
+            hasRootIndex ? await _preview.start(p.id, dir.path) : null;
         devServerUrl.value = null;
         return;
       }
-      steps.add(PreviewStep('Runtime', 'ok', 'node ${st.nodeVersion}'.trim()));
+      steps.add(adapter.tool == 'node'
+          ? PreviewStep('Runtime', 'ok', 'node ${st.nodeVersion}'.trim())
+          : PreviewStep(
+              'Runtime', '…', '${adapter.tool} via dev server'));
       previewSteps.assignAll(steps);
       previewDecision.value = routePreview(
           kind: kind,
           issues: issues,
-          nodeAvailable: true,
+          // nodeAvailable is the "runtime for this kind is present"
+          // signal per-tool: only Node kinds can claim it here.
+          nodeAvailable: adapter.tool == 'node',
           cloudConfigured: cloudRuntime.isConfigured);
       // Auto-start the dev server and point preview at the REAL url.
       await startDevServer();
@@ -320,7 +332,7 @@ extension AgentControllerRuntime on AgentController {
   /// back into the normal modify flow so the AI fixes them.
   Future<void> fixPreviewIssues() async {
     final blockers = previewIssues.where((i) => i.blocksPreview).toList();
-    if (blockers.isEmpty || generating.value || fixing.value) return;
+    if (blockers.isEmpty || generating.value || fixing.value || stopping.value) return;
     topic.value =
         'Fix these preview blockers in the "${project.value?.name}" project:\n'
         '${blockers.map((i) => '• [${i.path ?? 'project'}] ${i.message}').join('\n')}\n'
@@ -556,7 +568,7 @@ extension AgentControllerRuntime on AgentController {
   /// agent with command + error + project context (info only, the agent
   /// edits files through its normal confirmed flow).
   Future<void> askAiToFixTerminalError() async {
-    if (generating.value || fixing.value) return;
+    if (generating.value || fixing.value || stopping.value) return;
     final p = project.value;
     if (p == null) {
       AppSnackbar.showTop('No project open',

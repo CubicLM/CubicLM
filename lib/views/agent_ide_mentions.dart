@@ -20,7 +20,9 @@ extension _AgentIdeMentions on _AgentIdeViewState {
       _showMentionOverlay('icon');
     } else if (before.endsWith(r'$')) {
       _showMentionOverlay('font');
-    } else if (!before.contains('@') && !before.contains('#') && !before.contains(r'$')) {
+    } else if (before.endsWith('/')) {
+      _showMentionOverlay('command');
+    } else if (!before.contains('@') && !before.contains('#') && !before.contains(r'$') && !before.contains('/')) {
       _hideMentionOverlay();
     }
   }
@@ -51,6 +53,23 @@ extension _AgentIdeMentions on _AgentIdeViewState {
           onTap: () => _insertMention(s['name'] ?? '', '@'),
         )),
       ];
+    } else if (type == 'command') {
+      title = 'QUICK SLASH COMMANDS';
+      final commands = [
+        {'cmd': 'darkmode', 'desc': 'Add dark mode toggle & CSS palette', 'icon': LucideIcons.moon},
+        {'cmd': 'responsive', 'desc': 'Make layout responsive for mobile & desktop', 'icon': LucideIcons.smartphone},
+        {'cmd': 'refactor', 'desc': 'Clean code and extract reusable components', 'icon': LucideIcons.wand2},
+        {'cmd': 'fix-errors', 'desc': 'Audit HTML/CSS/JS errors and fix them', 'icon': LucideIcons.wrench},
+        {'cmd': 'animations', 'desc': 'Add smooth scroll & hover animations', 'icon': LucideIcons.sparkles},
+        {'cmd': 'seo', 'desc': 'Add Meta tags, OpenGraph data & A11y', 'icon': LucideIcons.search},
+      ];
+      items = commands.map((cm) => ListTile(
+        dense: true,
+        leading: Icon(cm['icon'] as IconData, size: 14, color: Dt.accent),
+        title: Text('/${cm['cmd']}', style: GoogleFonts.firaCode(fontSize: 12, fontWeight: FontWeight.bold, color: Dt.accent)),
+        subtitle: Text(cm['desc'] as String, style: const TextStyle(fontSize: 10)),
+        onTap: () => _insertMention(cm['cmd'] as String, '/'),
+      )).toList();
     } else if (type == 'icon') {
       title = 'LUCIDE ICONS';
       items = AssetsData.lucideIcons.map((icon) => ListTile(
@@ -122,6 +141,7 @@ extension _AgentIdeMentions on _AgentIdeViewState {
     String prefix = '';
     if (trigger == '#') prefix = 'icon:';
     if (trigger == r'$') prefix = 'font:';
+    if (trigger == '/') prefix = '/';
 
     final newText = before.substring(0, before.length - 1) + prefix + value + after;
     _askCtrl.text = newText;

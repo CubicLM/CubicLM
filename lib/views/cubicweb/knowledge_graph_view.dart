@@ -20,7 +20,17 @@ class _KnowledgeGraphViewState extends State<KnowledgeGraphView> {
   final TransformationController _transform = TransformationController();
   List<Map<String, String>> _deps = [];
   bool _loading = true;
+  bool _centered = false;
+  Size _vp = Size.zero;
   final Map<String, Offset> _positions = {};
+
+  /// Fit the whole 2000×2000 graph canvas into the viewport, centered.
+  Matrix4 _centerTransform(Size vp) {
+    final s = (math.min(vp.width, vp.height) / 2100).clamp(0.15, 0.6);
+    return Matrix4.identity()
+      ..translateByDouble(vp.width / 2 - 1000 * s, vp.height / 2 - 1000 * s, 0, 1)
+      ..scaleByDouble(s, s, 1.0, 1.0);
+  }
 
   @override
   void initState() {
@@ -31,16 +41,14 @@ class _KnowledgeGraphViewState extends State<KnowledgeGraphView> {
   Future<void> _loadData() async {
     final ac = Get.find<AgentController>();
     final deps = await ac.getProjectDependencies();
-    
-    // Initial centering
-    // ignore: deprecated_member_use
-    _transform.value = Matrix4.identity()..translate(100.0, 100.0, 0.0);
 
     if (mounted) {
       setState(() {
         _deps = deps;
+        _positions.clear();
         _calculatePositions(ac.files.toList());
         _loading = false;
+        _centered = false;
       });
     }
   }
@@ -74,7 +82,30 @@ class _KnowledgeGraphViewState extends State<KnowledgeGraphView> {
 
     return Container(
       color: widget.isDark ? const Color(0xFF0D0D12) : const Color(0xFFF9FAFB),
-      child: Stack(
+      child: LayoutBuilder(builder: (context, cons) {
+        _vp = Size(cons.maxWidth, cons.maxHeight);
+        if (!_centered && cons.maxWidth > 0 && cons.maxHeight > 0) {
+          _centered = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _transform.value = _centerTransform(_vp);
+          });
+        }
+        if (files.isEmpty) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                'No files yet — build or open a project first, then its architecture map appears here.',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13,
+                    height: 1.5,
+                    color: Theme.of(context).hintColor),
+              ),
+            ),
+          );
+        }
+        return Stack(
         children: [
           InteractiveViewer(
             transformationController: _transform,
@@ -126,10 +157,23 @@ class _KnowledgeGraphViewState extends State<KnowledgeGraphView> {
                 boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 10)],
               ),
               child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   const Icon(LucideIcons.gitBranch, size: 16, color: Colors.blueAccent),
                   const SizedBox(width: 8),
                   Text('Project Architecture', style: GoogleFonts.plusJakartaSans(fontSize: 13, fontWeight: FontWeight.w800)),
+                  const SizedBox(width: 4),
+                  IconButton(
+                    tooltip: 'Refresh map',
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                    icon: const Icon(LucideIcons.refreshCw, size: 14, color: Colors.blueAccent),
+                    onPressed: () {
+                      setState(() => _loading = true);
+                      _loadData();
+                    },
+                  ),
                 ],
               ),
             ),
@@ -151,14 +195,14 @@ class _KnowledgeGraphViewState extends State<KnowledgeGraphView> {
                 }),
                 const SizedBox(height: 8),
                 _zoomBtn(LucideIcons.maximize, () {
-                  // ignore: deprecated_member_use
-                  _transform.value = Matrix4.identity()..translate(100.0, 100.0, 0.0);
+                  _transform.value = _centerTransform(_vp);
                 }),
               ],
             ),
           ),
         ],
-      ),
+      );
+      }),
     );
   }
 

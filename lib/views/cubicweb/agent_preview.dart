@@ -17,12 +17,18 @@ class AgentPreview extends StatefulWidget {
   final void Function(String) onConsoleError;
   final bool pickMode;
   final void Function(String) onElementPicked;
+
+  /// Fullscreen toggle (browser-header expand button). Null hides it.
+  final VoidCallback? onToggleFullscreen;
+  final bool isFullscreen;
   const AgentPreview(
       {super.key,
       required this.url,
       required this.onConsoleError,
       this.pickMode = false,
-      required this.onElementPicked});
+      required this.onElementPicked,
+      this.onToggleFullscreen,
+      this.isFullscreen = false});
 
   @override
   State<AgentPreview> createState() => _AgentPreviewState();
@@ -31,12 +37,49 @@ class AgentPreview extends StatefulWidget {
 class _AgentPreviewState extends State<AgentPreview> {
   bool _loading = true;
   double _widthFactor = 1.0;
+
+  /// Device viewport emulation: 0 desktop (pane width), 1 tablet
+  /// 768×1024, 2 phone 390×844. Non-desktop modes render the WebView
+  /// at the TRUE device size and scale it to fit, so responsive
+  /// breakpoints respond exactly like the real device.
+  int _pvDevice = 0;
+  static const _tabletSize = Size(768, 1024);
+  static const _phoneSize = Size(390, 844);
   bool _isResizing = false;
   OverlayEntry? _promptOverlay;
   final _promptLayer = LayerLink();
   final _canvasPromptCtrl = TextEditingController();
 
   bool _forwardedLoadError = false;
+  Worker? _deviceWorker;
+
+  @override
+  void initState() {
+    super.initState();
+    // Controller-driven device switching (Browser Automation captures
+    // desktop/phone/tablet screenshots by flipping previewDevice).
+    try {
+      final ac = Get.find<AgentController>();
+      _pvDevice = ac.previewDevice.value;
+      _deviceWorker = ever<int>(ac.previewDevice, (v) {
+        if (mounted && v != _pvDevice) setState(() => _pvDevice = v);
+      });
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    _deviceWorker?.dispose();
+    _promptOverlay?.remove();
+    _canvasPromptCtrl.dispose();
+    super.dispose();
+  }
+
+  /// True between a URL change (project switch) and the new page's
+  /// loadStop. Console/runtime errors from the PREVIOUS project's
+  /// still-loaded page must not forward into the new project (stale
+  /// errors triggered bogus auto-fix rounds on the wrong project).
+  bool _gateErrorsUntilLoad = false;
   String? _lastFwdMsg;
   String? _lastFwdNorm;
   DateTime? _lastFwdAt;
@@ -46,6 +89,7 @@ class _AgentPreviewState extends State<AgentPreview> {
   /// (bare message); dedupe identical reports within a short window,
   /// letting the located handler version supersede a bare console copy.
   void _forwardRuntimeError(String formatted, {bool fromHandler = false}) {
+    if (_gateErrorsUntilLoad) return;
     final now = DateTime.now();
     final norm = formatted.replaceFirst(RegExp(r'^[^:\s]+:\d+: '), '');
     final recent = _lastFwdAt != null &&
@@ -297,6 +341,7 @@ class _AgentPreviewState extends State<AgentPreview> {
     }
     if (oldWidget.url != widget.url) {
       _forwardedLoadError = false;
+      _gateErrorsUntilLoad = true;
     }
   }
 
@@ -335,6 +380,114 @@ class _AgentPreviewState extends State<AgentPreview> {
         );
       }
       final currentWidth = maxWidth * _widthFactor;
+      final devSize = _pvDevice == 1
+          ? _tabletSize
+          : _pvDevice == 2
+              ? _phoneSize
+              : null;
+
+      final webViewStack = Stack(children: [
+        InAppWebView(
+          initialUrlRequest: URLRequest(url: WebUri(widget.url)),
+          initialUserScripts: UnmodifiableListView([
+            UserScript(
+              source: _errorInterceptorJs,
+              injectionTime: UserScriptInjectionTime.AT_DOCUMENT_START,
+            ),
+          ]),
+          initialSettings: InAppWebViewSettings(
+            javaScriptEnabled: true,
+            domStorageEnabled: true,
+            supportZoom: true,
+            transparentBackground: false,
+          ),
+          onWebViewCreated: (ctrl) {
+            _webCtrl = ctrl;
+            ac.previewWebController = ctrl;
+            ctrl.addJavaScriptHandler(
+              handlerName: 'cubicOnElement',
+              callback: (args) {
+                final info = args.isNotEmpty ? '${args.first}' : '';
+                if (info.isNotEmpty && info != '{}') {
+                  _showFloatingPrompt(context, info);
+                  widget.onElementPicked(info);
+                }
+              },
+            );
+            ctrl.addJavaScriptHandler(
+              handlerName: 'cubicOnHover',
+              callback: (args) {
+                if (args.isNotEmpty) ac.hoveredElement.value = '${args.first}';
+              },
+            );
+            ctrl.addJavaScriptHandler(
+              handlerName: 'cubicOnRuntimeError',
+              callback: (args) {
+                if (args.isNotEmpty) {
+                  try {
+                    final Map<String, dynamic> data =
+                        jsonDecode('${args.first}');
+                    ac.runtimeError.value = data;
+                    if (!ac.generating.value && !ac.fixing.value) {
+                      final file = (data['file'] ?? '').toString().trim();
+                      final line = data['line'];
+                      final loc = file.isEmpty
+                          ? ''
+                          : (line != null && line != 0
+                              ? '$file:$line: '
+                              : '$file: ');
+                      _forwardRuntimeError(
+                          '$loc${data['message'] ?? 'Runtime error'}',
+                          fromHandler: true);
+                    }
+                  } catch (_) {}
+                }
+              },
+            );
+          },
+          onLoadStop: (_, __) {
+            _gateErrorsUntilLoad = false;
+            if (mounted) setState(() => _loading = false);
+            _webCtrl?.evaluateJavascript(source: _pickerJs);
+            _armPicker(widget.pickMode);
+          },
+          onReceivedError: (_, __, err) {
+            if (mounted) setState(() => _loading = false);
+            if (!_forwardedLoadError) {
+              _forwardedLoadError = true;
+              if (!ac.generating.value && !ac.fixing.value) {
+                ac.onConsoleError('Page load failed: ${err.description}');
+              }
+            }
+          },
+          onConsoleMessage: (_, msg) {
+            final level =
+                msg.messageLevel.toString().split('.').last.toLowerCase();
+            ac.addConsoleLog(level, msg.message);
+            if (msg.messageLevel == ConsoleMessageLevel.ERROR && mounted) {
+              if (!msg.message.startsWith('Failed to load resource')) {
+                _forwardRuntimeError(msg.message);
+              }
+            }
+          },
+        ),
+        if (_loading) const LinearProgressIndicator(minHeight: 2),
+      ]);
+
+      final framedWeb = Container(
+        width: devSize?.width ??
+            (currentWidth - 16).clamp(0.0, double.infinity),
+        height: devSize?.height,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(
+              color: isDark ? Colors.white10 : Dt.hairline),
+        ),
+        child: CompositedTransformTarget(
+          link: _promptLayer,
+          child: webViewStack,
+        ),
+      );
 
       return Column(
         children: [
@@ -346,112 +499,18 @@ class _AgentPreviewState extends State<AgentPreview> {
               children: [
                 Row(
                   children: [
-                    Container(
-                      width: (currentWidth - 16).clamp(0.0, double.infinity),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        border: Border.all(color: isDark ? Colors.white10 : Dt.hairline),
-                      ),
-                      child: CompositedTransformTarget(
-                        link: _promptLayer,
-                        child: Stack(children: [
-                          InAppWebView(
-                            initialUrlRequest: URLRequest(url: WebUri(widget.url)),
-                            initialUserScripts: UnmodifiableListView([
-                              UserScript(
-                                source: _errorInterceptorJs,
-                                injectionTime:
-                                    UserScriptInjectionTime.AT_DOCUMENT_START,
-                              ),
-                            ]),
-                            initialSettings: InAppWebViewSettings(
-                              javaScriptEnabled: true,
-                              domStorageEnabled: true,
-                              supportZoom: true,
-                              transparentBackground: false,
-                            ),
-                            onWebViewCreated: (ctrl) {
-                              _webCtrl = ctrl;
-                              ac.previewWebController = ctrl;
-                              ctrl.addJavaScriptHandler(
-                                handlerName: 'cubicOnElement',
-                                callback: (args) {
-                                  final info = args.isNotEmpty ? '${args.first}' : '';
-                                  if (info.isNotEmpty && info != '{}') {
-                                    _showFloatingPrompt(context, info);
-                                    widget.onElementPicked(info);
-                                  }
-                                },
-                              );
-                              ctrl.addJavaScriptHandler(
-                                handlerName: 'cubicOnHover',
-                                callback: (args) {
-                                  if (args.isNotEmpty) ac.hoveredElement.value = '${args.first}';
-                                },
-                              );
-                              ctrl.addJavaScriptHandler(
-                                handlerName: 'cubicOnRuntimeError',
-                                callback: (args) {
-                                  if (args.isNotEmpty) {
-                                    try {
-                                      final Map<String, dynamic> data = jsonDecode('${args.first}');
-                                      ac.runtimeError.value = data;
-                                      // Forward with file:line so the banner
-                                      // and auto-fix prompt can pinpoint it.
-                                      if (!ac.generating.value &&
-                                          !ac.fixing.value) {
-                                        final file = (data['file'] ?? '')
-                                            .toString()
-                                            .trim();
-                                        final line = data['line'];
-                                        final loc = file.isEmpty
-                                            ? ''
-                                            : (line != null && line != 0
-                                                ? '$file:$line: '
-                                                : '$file: ');
-                                        _forwardRuntimeError(
-                                            '$loc${data['message'] ?? 'Runtime error'}',
-                                            fromHandler: true);
-                                      }
-                                    } catch (_) {}
-                                  }
-                                },
-                              );
-                            },
-                            onLoadStop: (_, __) {
-                              if (mounted) setState(() => _loading = false);
-                              _webCtrl?.evaluateJavascript(source: _pickerJs);
-                              _armPicker(widget.pickMode);
-                            },
-                            onReceivedError: (_, __, err) {
-                              if (mounted) setState(() => _loading = false);
-                              if (!_forwardedLoadError) {
-                                _forwardedLoadError = true;
-                                if (!ac.generating.value && !ac.fixing.value) {
-                                  ac.onConsoleError('Page load failed: ${err.description}');
-                                }
-                              }
-                            },
-                            onConsoleMessage: (_, msg) {
-                              final level = msg.messageLevel.toString().split('.').last.toLowerCase();
-                              ac.addConsoleLog(level, msg.message);
-                              
-                              if (msg.messageLevel == ConsoleMessageLevel.ERROR && mounted) {
-                                // Resource-load failures (404 assets) are
-                                // logged to the console pane but must not
-                                // trigger AI repair loops — the diagnosis
-                                // card surfaces missing assets instead.
-                                if (!msg.message.startsWith('Failed to load resource')) {
-                                  _forwardRuntimeError(msg.message);
-                                }
-                              }
-                            },
+                    if (_pvDevice == 0)
+                      framedWeb
+                    else
+                      Expanded(
+                        child: Center(
+                          child: FittedBox(
+                            fit: BoxFit.contain,
+                            child: framedWeb,
                           ),
-                          if (_loading) const LinearProgressIndicator(minHeight: 2),
-                        ]),
+                        ),
                       ),
-                    ),
-                    // Resize Handle
+                    if (_pvDevice == 0) // Resize Handle (desktop only)
                     GestureDetector(
                       onHorizontalDragStart: (_) => setState(() => _isResizing = true),
                       onHorizontalDragUpdate: (details) {
@@ -604,6 +663,23 @@ class _AgentPreviewState extends State<AgentPreview> {
     );
   }
 
+  Widget _deviceBtn(IconData icon, String tooltip, int mode) {
+    final active = _pvDevice == mode;
+    return IconButton(
+      tooltip: tooltip,
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+      icon: Icon(icon, size: 15, color: active ? Dt.accent : Colors.grey),
+      onPressed: () {
+        setState(() => _pvDevice = mode);
+        try {
+          Get.find<AgentController>().previewDevice.value = mode;
+        } catch (_) {}
+      },
+    );
+  }
+
   Widget _browserHeader(BuildContext context, bool isDark) {
     return Container(
       height: 40,
@@ -644,13 +720,27 @@ class _AgentPreviewState extends State<AgentPreview> {
               ),
             ),
           ),
-          const SizedBox(width: 8),
-          const Icon(LucideIcons.monitor, size: 14, color: Colors.grey),
           const SizedBox(width: 4),
-          const Icon(LucideIcons.tablet, size: 14, color: Colors.grey),
-          const SizedBox(width: 4),
-          const Icon(LucideIcons.smartphone, size: 14, color: Colors.grey),
-          const SizedBox(width: 4),
+          _deviceBtn(LucideIcons.monitor, 'Desktop 1280×800', 0),
+          _deviceBtn(LucideIcons.tablet, 'Tablet 768×1024', 1),
+          _deviceBtn(LucideIcons.smartphone, 'Phone 390×844', 2),
+          if (widget.onToggleFullscreen != null)
+            IconButton(
+              tooltip: widget.isFullscreen
+                  ? 'Exit full screen'
+                  : 'Full screen preview',
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              icon: Icon(
+                widget.isFullscreen
+                    ? LucideIcons.minimize2
+                    : LucideIcons.maximize2,
+                size: 15,
+                color: Colors.grey,
+              ),
+              onPressed: widget.onToggleFullscreen,
+            ),
         ],
       ),
     );

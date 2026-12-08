@@ -204,9 +204,9 @@ extension AgentControllerGeneration on AgentController {
   /// offline-capable HTML/CSS/JS — no AI call required — so CubicWeb Builder
   /// is usable (and previewable) before a model is connected.
   Future<void> startFromTemplate(WebStarterTemplate template) async {
-    if (generating.value || fixing.value) return;
+    if (generating.value || fixing.value || stopping.value) return;
     generating.value = true;
-    _cancelled = false;
+    _cancelled = false; stopping.value = false;
     lastError.value = null;
     consoleError.value = null;
     pendingPlan.value = null;
@@ -222,9 +222,9 @@ extension AgentControllerGeneration on AgentController {
     _beginSteps();
     step('thinking', 'Creating ${template.name} project…');
     try {
-      final p = await _ws.createProject(template.name, 'Single HTML');
+      final p = await _ws.createProject(template.name, template.framework);
       project.value = p;
-      framework.value = 'Single HTML';
+      framework.value = template.framework;
       topic.value = template.prompt;
       final templateFiles = template.buildFiles(p.name);
       final err = await _ws.importFiles(p.id, templateFiles);
@@ -257,7 +257,7 @@ extension AgentControllerGeneration on AgentController {
     } finally {
       generating.value = false;
       buildStatus.value = null;
-      _cancelled = false;
+      _cancelled = false; stopping.value = false;
       updateSuggestions();
     }
   }
@@ -267,14 +267,14 @@ extension AgentControllerGeneration on AgentController {
   Future<void> modifyProject() async {
     final p = project.value;
     final t = topic.value.trim();
-    if (p == null || t.isEmpty || generating.value || fixing.value) return;
+    if (p == null || t.isEmpty || generating.value || fixing.value || stopping.value) return;
     if (!_hasUsableModel()) {
       lastError.value = _noModelMessage;
       AppSnackbar.showTop('Model needed', _noModelMessage, logHistory: false);
       return;
     }
     generating.value = true;
-    _cancelled = false;
+    _cancelled = false; stopping.value = false;
     lastError.value = null;
     currentTraceId = newTraceId();
     _say('user', t);
@@ -336,12 +336,26 @@ extension AgentControllerGeneration on AgentController {
       lastDeletions.value = 0;
       final truncated = <String>[];
       final parsed = _parseChecked(raw, truncated);
-      
+      step('thinking',
+          'Model returned ${parsed.length} changed/new file(s) — preparing the review diff');
+
       pendingChanges.clear();
       for (final f in parsed) {
         final old = before[f.path] ?? await _ws.readFile(p.id, f.path);
         _calculateDiffStats(old ?? '', f.content);
         pendingChanges[f.path] = {'old': old ?? '', 'new': f.content};
+        // Activity timeline: streaming already announced live writes;
+        // non-streaming providers never fire onPartial, so announce
+        // here (deduped via _announcedPaths) — otherwise the chat
+        // shows thinking → done with no file steps at all.
+        if (_announcedPaths.add(f.path)) {
+          step('file',
+              '${old == null ? 'Created' : 'Modified'} ${f.path}',
+              path: f.path,
+              diff: fileDiffBody(old ?? '', f.content),
+              ins: '${f.content.split('\n').where((l) => !(old ?? '').split('\n').contains(l)).length}',
+              del: '${(old ?? '').split('\n').where((l) => !f.content.split('\n').contains(l)).length}');
+        }
       }
       
       if (pendingChanges.isNotEmpty) {
@@ -354,7 +368,13 @@ extension AgentControllerGeneration on AgentController {
       }
       
       _snapshotActivity();
-      _say('assistant', 'I\'ve generated the changes. Please review them in the diff view.');
+      final summary = buildTaskCompletionSummary(
+        userPrompt: t,
+        files: parsed,
+        diffs: pendingChanges,
+        thinkingText: _thinkingFull,
+      );
+      _say('assistant', summary);
       _markLastAssistantWithBuild();
 
     } catch (e) {
@@ -381,7 +401,7 @@ extension AgentControllerGeneration on AgentController {
       _clearStreaming();
       generating.value = false;
       buildStatus.value = null;
-      _cancelled = false;
+      _cancelled = false; stopping.value = false;
       updateSuggestions();
     }
   }
@@ -398,7 +418,7 @@ extension AgentControllerGeneration on AgentController {
       return;
     }
     generating.value = true;
-    _cancelled = false;
+    _cancelled = false; stopping.value = false;
     lastError.value = null;
     transcript.clear();
     _say('user', t);
@@ -444,7 +464,7 @@ extension AgentControllerGeneration on AgentController {
     } finally {
       generating.value = false;
       buildStatus.value = null;
-      _cancelled = false;
+      _cancelled = false; stopping.value = false;
       updateSuggestions();
     }
   }
@@ -461,7 +481,7 @@ extension AgentControllerGeneration on AgentController {
     }
     pendingPlan.value = null; // consume the plan
     generating.value = true;
-    _cancelled = false;
+    _cancelled = false; stopping.value = false;
     lastError.value = null;
     consoleError.value = null;
     _autoRounds = 0;
@@ -472,14 +492,23 @@ extension AgentControllerGeneration on AgentController {
       final name = t.length > 40 ? '${t.substring(0, 40)}…' : t;
       final p = await _ws.createProject(name, framework.value);
       project.value = p;
+      // Preload framework bones; the build modifies them from the plan.
+      await initializeSkeleton(p.id, framework.value, p.name);
+      final skeletonCtx = await _projectContext(p.id, t);
       final raw = await _ask(
         prompt:
             'Build this ${framework.value} project NOW based on this APPROVED plan:\n\n'
             '$plan\n\n'
             'ORIGINAL REQUEST: $t\n\n'
-            'Output EXACTLY one ```files fenced block with ALL the code. '
-            'Every file listed in the plan MUST be included with complete, '
-            'working code. No placeholders.',
+            'A ${framework.value} skeleton is already preloaded (see CURRENT '
+            'SKELETON FILES below). Build ON it: every file listed in the '
+            'plan MUST exist complete and working in the final project — '
+            'return complete contents for every plan file you change or add; '
+            'untouched skeleton files (config, README) need not be returned. '
+            'Create new files/folders where the plan needs them. Never output '
+            'node_modules/ or lockfiles. No placeholders.\n\n'
+            'CURRENT SKELETON FILES:\n$skeletonCtx\n\n'
+            'Output EXACTLY one ```files fenced block.',
         system: webSystemPrompt(
           framework: framework.value, 
           brandIdentity: brandIdentity,
@@ -492,6 +521,16 @@ extension AgentControllerGeneration on AgentController {
       buildStatus.value = 'Saving files…';
       final truncated = <String>[];
       final parsed = _parseChecked(raw, truncated);
+      // Activity timeline file steps (this flow has no onPartial
+      // streaming, so announce each parsed file explicitly).
+      for (final f in parsed) {
+        if (_announcedPaths.add(f.path)) {
+          step('file', 'Writing ${f.path}…',
+              path: f.path,
+              diff: fileDiffBody('', f.content),
+              ins: '${f.content.split('\n').length}');
+        }
+      }
       final err = await _ws
           .importFiles(p.id, {for (final f in parsed) f.path: f.content});
       if (err != null) {
@@ -506,10 +545,13 @@ extension AgentControllerGeneration on AgentController {
       }
       _touch();
       buildStatus.value = null;
-      final summary =
-          'Built ${parsed.length} files from plan — preview is live.';
       step('done', 'Built ${parsed.length} files from plan.');
       _snapshotActivity();
+      final summary = buildTaskCompletionSummary(
+        userPrompt: 'Build project from plan',
+        files: parsed,
+        thinkingText: _thinkingFull,
+      );
       _say('assistant', summary);
       _markLastAssistantWithBuild();
       term('✓ build done — ${files.length} files, preview live');
@@ -533,7 +575,7 @@ extension AgentControllerGeneration on AgentController {
     } finally {
       generating.value = false;
       buildStatus.value = null;
-      _cancelled = false;
+      _cancelled = false; stopping.value = false;
       updateSuggestions();
     }
   }
@@ -644,7 +686,7 @@ extension AgentControllerGeneration on AgentController {
     // No-loop guard (§5): environment failures must not trigger rewrites.
     if (!_shouldRewriteForError(err)) return;
     fixing.value = true;
-    _cancelled = false;
+    _cancelled = false; stopping.value = false;
     lastError.value = null;
     currentTraceId = newTraceId();
     _say('user', 'Auto-fix error: ${err.length > 200 ? '${err.substring(0, 200)}…' : err}');
@@ -705,7 +747,13 @@ extension AgentControllerGeneration on AgentController {
       }
 
       _snapshotActivity();
-      _say('assistant', 'I\'ve diagnosed the error and prepared a fix. Please review it in the diff view.');
+      final summary = buildTaskCompletionSummary(
+        userPrompt: 'Diagnose and fix project issue',
+        files: parsed,
+        diffs: pendingChanges,
+        thinkingText: _thinkingFull,
+      );
+      _say('assistant', summary);
       _markLastAssistantWithBuild();
       
       AppSnackbar.showTop(
@@ -727,7 +775,7 @@ extension AgentControllerGeneration on AgentController {
     } finally {
       fixing.value = false;
       buildStatus.value = null;
-      _cancelled = false;
+      _cancelled = false; stopping.value = false;
     }
   }
 
@@ -737,14 +785,14 @@ extension AgentControllerGeneration on AgentController {
   /// then auto-fixes any issues found.
   Future<void> runAutoTest() async {
     final p = project.value;
-    if (p == null || generating.value || fixing.value) return;
+    if (p == null || generating.value || fixing.value || stopping.value) return;
     if (!_hasUsableModel()) {
       lastError.value = _noModelMessage;
       AppSnackbar.showTop('Model needed', _noModelMessage, logHistory: false);
       return;
     }
     generating.value = true;
-    _cancelled = false;
+    _cancelled = false; stopping.value = false;
     lastError.value = null;
     _say('user', '🔍 Auto-test: review project for bugs and improvements');
     _say('activity', '');
@@ -825,7 +873,7 @@ extension AgentControllerGeneration on AgentController {
     } finally {
       generating.value = false;
       buildStatus.value = null;
-      _cancelled = false;
+      _cancelled = false; stopping.value = false;
       updateSuggestions();
     }
   }
@@ -929,7 +977,40 @@ return JSON.stringify({title:document.title,h1:(document.querySelector('h1')||{}
     return '';
   }
 
-  Future<List<String>> _reviewScreenshot(String shotB64) async {
+  /// Stitches per-device screenshots side by side (desktop | phone |
+  /// tablet) into one image the vision model can judge at once.
+  String? _montageShots(List<String> shotsB64) {
+    try {
+      final imgs = <img.Image>[];
+      for (final s in shotsB64) {
+        final d = img.decodeImage(base64Decode(s));
+        if (d == null) continue;
+        imgs.add(img.copyResize(d, height: 560));
+      }
+      if (imgs.isEmpty) return null;
+      if (imgs.length == 1) return shotsB64.first;
+      const gap = 12;
+      var totalW = gap;
+      var maxH = 0;
+      for (final i in imgs) {
+        totalW += i.width + gap;
+        if (i.height > maxH) maxH = i.height;
+      }
+      final out = img.Image(width: totalW, height: maxH);
+      img.fill(out, color: img.ColorRgb8(20, 20, 24));
+      var x = gap;
+      for (final i in imgs) {
+        img.compositeImage(out, i, dstX: x, dstY: 0);
+        x += i.width + gap;
+      }
+      return base64Encode(img.encodeJpg(out, quality: 72));
+    } catch (_) {
+      return shotsB64.isNotEmpty ? shotsB64.first : null;
+    }
+  }
+
+  Future<List<String>> _reviewScreenshot(String shotB64,
+      [String devicesLabel = 'Desktop']) async {
     final prev = attachedImage.value;
     attachedImage.value = shotB64;
     generating.value = true;
@@ -946,7 +1027,11 @@ return JSON.stringify({title:document.title,h1:(document.querySelector('h1')||{}
             'Reply with ONLY a JSON object: {"ok": true, "issues": []} when the '
             'page renders correctly, otherwise {"ok": false, "issues": ["specific visual problem", ...]}. '
             'Max 5 issues, each very specific and actionable.',
-        prompt: 'Review this preview screenshot.\n'
+        prompt: 'Review this preview screenshot(s).\n'
+            'Devices shown left to right: $devicesLabel. Judge EACH device '
+            'size separately (desktop / phone / tablet layouts, overflow, '
+            'tap targets, readability) and prefix device-specific issues '
+            'with [phone]/[tablet]/[desktop].\n'
             'DOM summary: $dom\n'
             'Console error: ${consoleErr.isEmpty ? 'none' : consoleErr}\n'
             'What the user asked for in this build: ${topic.value}',
@@ -968,7 +1053,7 @@ return JSON.stringify({title:document.title,h1:(document.querySelector('h1')||{}
   /// ready, and the preview is actually serving.
   Future<void> verifyPreviewWithAi() async {
     if (_verifyRunning || !browserAutomation.value) return;
-    if (generating.value || fixing.value) return;
+    if (generating.value || fixing.value || stopping.value) return;
     final p = project.value;
     if (p == null || !_hasUsableModel()) return;
     final url = previewUrl.value;
@@ -977,16 +1062,39 @@ return JSON.stringify({title:document.title,h1:(document.querySelector('h1')||{}
     try {
       for (var round = 0; round <= 1; round++) {
         if (_cancelled) break;
-        final shot = await _capturePreviewShot();
-        if (shot == null || _cancelled) {
+        // Multi-device capture (Grid parity): flip the preview
+        // emulator through desktop → phone → tablet so the model
+        // judges responsive layout at each real viewport size.
+        final shots = <String>[];
+        final labels = <String>[];
+        try {
+          _say('assistant',
+              'Browser Automation: capturing desktop, phone and tablet previews…');
+          for (final d in [0, 2, 1]) {
+            if (_cancelled) break;
+            previewDevice.value = d;
+            await Future.delayed(
+                Duration(milliseconds: d == 0 ? 900 : 1900));
+            final shot = await _capturePreviewShot();
+            if (shot != null) {
+              _say('screenshot', shot);
+              shots.add(shot);
+              labels.add(kPreviewDevices[d].label);
+            }
+          }
+        } finally {
+          previewDevice.value = 0;
+        }
+        if (shots.isEmpty || _cancelled) {
           if (round == 0 && !_cancelled) {
             _say('assistant',
                 'Browser Automation could not capture the preview screenshot — is the preview loaded?');
           }
           break;
         }
-        _say('screenshot', shot);
-        final issues = await _reviewScreenshot(shot);
+        final montage = _montageShots(shots) ?? shots.first;
+        final issues =
+            await _reviewScreenshot(montage, labels.join(' | '));
         if (_cancelled) break;
         if (issues.isEmpty) {
           _say(
@@ -1016,10 +1124,26 @@ return JSON.stringify({title:document.title,h1:(document.querySelector('h1')||{}
   }
 
   Future<void> openProject(AgentProject p) async {
+    // Switching projects mid-run: stop the current run first. Its
+    // flow unwinds against ITS captured project and discards results
+    // (stopping serialization), so nothing leaks into this project —
+    // neither the prompt, nor the reply, nor file writes.
+    final current = project.value;
+    if ((generating.value || fixing.value || stopping.value) &&
+        current != null &&
+        current.id != p.id) {
+      cancelWork();
+    }
     project.value = p;
     consoleError.value = null;
     lastError.value = null;
     _autoRounds = 0;
+    buildSteps.clear();
+    pendingChanges.clear();
+    reviewingChanges.value = false;
+    // Per-project transcript: restore THIS project's saved chat
+    // instead of leaking the previous project's conversation.
+    await _loadTranscriptFor(p.id);
     await refreshFiles();
     await _serve();
     _touch();

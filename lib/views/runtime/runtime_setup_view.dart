@@ -352,14 +352,70 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
         ToolchainId.php => 'PHP',
       };
 
+  /// Bundled brand icon per toolchain stack (assets/toolchain/*.png).
+  static String? _toolchainIcon(ToolchainId id) => switch (id) {
+        ToolchainId.core => 'assets/toolchain/obuntu.png',
+        ToolchainId.node => 'assets/toolchain/nodejs.png',
+        ToolchainId.python => 'assets/toolchain/python.png',
+        ToolchainId.android => 'assets/toolchain/android_jvm.png',
+        ToolchainId.cpp => 'assets/toolchain/C.png',
+        ToolchainId.php => 'assets/toolchain/php.png',
+      };
+
+  /// Brand tile for a toolchain stack: the real logo image when
+  /// bundled, monogram on brand color as fallback.
+  Widget _brandTile(ToolchainId id) {
+    final fallback = _brandMonogram(id);
+    final icon = _toolchainIcon(id);
+    if (icon == null) return fallback;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(11),
+      child: Image.asset(
+        icon,
+        width: 40,
+        height: 40,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => fallback,
+      ),
+    );
+  }
+
+  Widget _brandMonogram(ToolchainId id) {
+    final (label, bg, fg) = switch (id) {
+      ToolchainId.core => ('UB', const Color(0xFFE95420), Colors.white),
+      ToolchainId.node => ('JS', const Color(0xFF339933), Colors.white),
+      ToolchainId.python => ('PY', const Color(0xFF3776AB), Colors.white),
+      ToolchainId.android => ('A', const Color(0xFF3DDC84), const Color(0xFF14532D)),
+      ToolchainId.cpp => ('C++', const Color(0xFF00599C), Colors.white),
+      ToolchainId.php => ('php', const Color(0xFF777BB4), Colors.white),
+    };
+    return Container(
+      width: 40,
+      height: 40,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(11),
+      ),
+      child: Text(
+        label,
+        style: GoogleFonts.plusJakartaSans(
+          fontSize: label.length > 2 ? 11 : 13,
+          fontWeight: FontWeight.w800,
+          color: fg,
+        ),
+      ),
+    );
+  }
+
   Widget _stackCard(BuildContext context, bool isDark, ToolchainStack s) {
     final st =
         _installer.statuses[s.id] ?? const StackStatus();
     final hostVersion = _installer.hostVersions[s.id];
-    final busy = _installer.busy.value;
     final inFlight = st.state == ToolchainState.downloading ||
         st.state == ToolchainState.verifying ||
         st.state == ToolchainState.extracting;
+    final queued = st.state == ToolchainState.queued;
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
@@ -378,6 +434,8 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
         children: [
           Row(
             children: [
+              _brandTile(s.id),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -502,7 +560,15 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
                 OutlinedButton.icon(
                   icon: const Icon(Icons.delete_outline_rounded, size: 14),
                   label: const Text('Remove'),
-                  onPressed: busy ? null : () => _installer.remove(s.id),
+                  onPressed: inFlight
+                      ? null
+                      : () => _installer.remove(s.id),
+                )
+              else if (queued)
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.close_rounded, size: 14),
+                  label: const Text('Dequeue'),
+                  onPressed: () => _installer.dequeue(s.id),
                 )
               else if (inFlight)
                 OutlinedButton.icon(
@@ -535,9 +601,7 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
                   label: Text(st.state == ToolchainState.failed
                       ? 'Retry'
                       : 'Install'),
-                  onPressed: busy || !runtimeSupported
-                      ? null
-                      : () => _installStack(s.id),
+                  onPressed: !runtimeSupported ? null : () => _installStack(s.id),
                 ),
             ],
           ),
@@ -553,6 +617,7 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
       ToolchainState.verifying => ('Verifying', Dt.accent),
       ToolchainState.extracting => ('Extracting', Dt.accent),
       ToolchainState.failed => ('Failed', Colors.red),
+      ToolchainState.queued => ('Queued', Colors.orange),
       _ => ('Not installed', Colors.grey),
     };
     return Container(
@@ -576,18 +641,24 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
         ToolchainState.downloading => 'Downloading…',
         ToolchainState.verifying => 'Verifying…',
         ToolchainState.extracting => 'Extracting…',
+        ToolchainState.queued => 'Queued — waiting for current download…',
         _ => '',
       };
 
   Future<void> _installStack(ToolchainId id) async {
+    final title = ToolchainCatalog.stackOf(id).title;
     final err = await _installer.install(id);
     if (!mounted) return;
-    if (err != null && err != 'Cancelled.') {
+    final st = _installer.statuses[id];
+    if (st?.state == ToolchainState.queued) {
+      AppSnackbar.showTop('Queued', '$title will install after the current download.');
+      setState(() {});
+    } else if (err != null && err != 'Cancelled.') {
       AppSnackbar.showTop('Install failed', err);
     } else if (err == null) {
       AppSnackbar.showTop(
         'Installed',
-        '${ToolchainCatalog.stackOf(id).title} is ready.',
+        '$title is ready.',
       );
       setState(() {});
     }

@@ -90,6 +90,14 @@ class RuntimeInstaller extends GetxService {
   String _root = '';
   bool _cancelRequested = false;
 
+  /// FIFO install queue: installs run one at a time in the background
+  /// so users can queue several toolchains without babysitting them.
+  final List<ToolchainId> _queue = [];
+  bool _processing = false;
+  ToolchainId? _current;
+
+  bool get isQueued => _queue.isNotEmpty;
+
   /// True on Windows/macOS/Linux — the PRoot rootfs cannot run there,
   /// so stacks are satisfied by system toolchains instead.
   static bool get hostModeSupported => !kIsWeb && !Platform.isAndroid;
@@ -342,22 +350,64 @@ class RuntimeInstaller extends GetxService {
     } catch (_) {}
   }
 
-  /// Install [id] (all its bundles in order). One at a time; returns null
-  /// on success, else an error message. Never throws.
+  /// Install [id] (all its bundles in order). When another install is
+  /// running, [id] is queued FIFO and null is returned immediately —
+  /// the queue drains in the background. Returns an error string only
+  /// for immediate validation failures; per-stack errors land in
+  /// [statuses] when their turn runs. Never throws.
   Future<String?> install(ToolchainId id) async {
     if (kIsWeb) return 'Toolchain install needs Android or desktop.';
-    if (busy.value) return 'Another install is already running.';
     final stack = ToolchainCatalog.stackOf(id);
     if (!stack.available) {
       return 'This stack is not published yet — coming soon.';
     }
     final blocks = await preflight(id);
     if (blocks.isNotEmpty) return blocks.join('\n');
+    if (_processing || busy.value) {
+      if (!_queue.contains(id) && _current != id) {
+        _queue.add(id);
+        _set(id,
+            state: ToolchainState.queued, line: 'Queued — waiting…');
+      }
+      return null;
+    }
+    return _runQueue(id);
+  }
 
+  Future<String?> _runQueue(ToolchainId first) async {
+    _processing = true;
     busy.value = true;
     _cancelRequested = false;
-    _rtLog('runtime install ${id.name} started');
     await _setKeepAlive(true);
+    String? lastErr;
+    try {
+      ToolchainId? cur = first;
+      while (cur != null) {
+        _current = cur;
+        lastErr = await _installOne(cur);
+        cur = _queue.isEmpty ? null : _queue.removeAt(0);
+        if (cur != null) _cancelRequested = false;
+      }
+      return lastErr;
+    } finally {
+      _processing = false;
+      _current = null;
+      busy.value = false;
+      await _setKeepAlive(false);
+    }
+  }
+
+  /// Remove [id] from the pending queue (no-op if not queued).
+  void dequeue(ToolchainId id) {
+    if (_queue.remove(id)) {
+      _set(id, state: ToolchainState.notInstalled, line: 'Cancelled.');
+    }
+  }
+
+  Future<String?> _installOne(ToolchainId id) async {
+    final stack = ToolchainCatalog.stackOf(id);
+    _cancelRequested = false;
+    _rtLog('runtime install ${id.name} started');
     try {
       for (final bundle in stack.bundles) {
         final err = await _installBundle(id, bundle);
@@ -378,21 +428,30 @@ class RuntimeInstaller extends GetxService {
       AppLogService.trailAction('runtime install ${id.name} ready');
       await _refreshSandbox();
       return null;
-    } finally {
-      busy.value = false;
-      await _setKeepAlive(false);
+    } catch (e) {
+      _set(id, state: ToolchainState.failed, error: '$e');
+      return '$e';
     }
   }
 
-  /// Cancel the in-flight install (checked between bundles/chunks).
+  /// Cancel the in-flight install and clear the pending queue
+  /// (checked between bundles/chunks).
   void cancel() {
     _cancelRequested = true;
+    for (final id in _queue) {
+      _set(id, state: ToolchainState.notInstalled, line: 'Cancelled.');
+    }
+    _queue.clear();
   }
 
   /// Remove [id]. Core removal wipes the whole runtime tree (overlays live
   /// inside it); other stacks drop their marker for a clean reinstall.
   /// Never throws.
   Future<void> remove(ToolchainId id) async {
+    if (_queue.contains(id)) {
+      dequeue(id);
+      return;
+    }
     if (busy.value) return;
     try {
       await _runtimeRoot;

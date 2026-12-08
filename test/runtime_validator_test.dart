@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:cubiclm/services/runtime/project_detector.dart';
 import 'package:cubiclm/services/runtime/project_validator.dart';
+import 'package:cubiclm/utils/web_templates.dart';
 
 const _goodVite = {
   'package.json':
@@ -68,6 +69,46 @@ void main() {
         ..['src/main.jsx'] = 'import App from App\nrender( , )';
       final issues = validateProject(ProjectKind.vite, files);
       expect(issues.any((i) => i.code == 'main-no-jsx'), isTrue);
+    });
+
+    test('valid vue vite project is clean (no React rules applied)', () {
+      final issues = validateProject(ProjectKind.vite, {
+        'package.json':
+            '{"name":"v","private":true,"scripts":{"dev":"vite"},"dependencies":{"vue":"^3"},"devDependencies":{"vite":"^5","@vitejs/plugin-vue":"^5"}}',
+        'index.html':
+            '<!doctype html><html><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>',
+        'src/main.js':
+            "import { createApp } from 'vue'\nimport App from './App.vue'\ncreateApp(App).mount('#app')",
+        'src/App.vue':
+            '<script setup>import { ref } from "vue"</script><template><div>hi</div></template>',
+      });
+      expect(issues, isEmpty);
+    });
+
+    test('vue project is not flagged with React mount rules', () {
+      final issues = validateProject(ProjectKind.vite, {
+        'package.json':
+            '{"scripts":{"dev":"vite"},"dependencies":{"vue":"^3"}}',
+        'index.html':
+            '<html><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>',
+        'src/main.js': "createApp(App).mount('#app')",
+        'src/App.vue': '<template><div>hi</div></template>',
+      });
+      expect(issues.any((i) => i.code == 'entry-no-root'), isFalse);
+      expect(issues.any((i) => i.code == 'main-no-jsx'), isFalse);
+      expect(issues.any((i) => i.code == 'missing-app'), isFalse);
+    });
+
+    test('vue main without createApp is flagged', () {
+      final issues = validateProject(ProjectKind.vite, {
+        'package.json':
+            '{"scripts":{"dev":"vite"},"dependencies":{"vue":"^3"}}',
+        'index.html':
+            '<html><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>',
+        'src/main.js': "import App from './App.vue'",
+        'src/App.vue': '<template><div>hi</div></template>',
+      });
+      expect(issues.any((i) => i.code == 'main-no-mount'), isTrue);
     });
 
     test('bad package.json is flagged', () {
@@ -166,6 +207,23 @@ void main() {
       });
       final hit = issues.firstWhere((i) => i.code == 'missing-import');
       expect(hit.path, 'src/App.jsx');
+    });
+
+    test('every built-in template validates with no blocking issues', () {
+      for (final t in webTemplates) {
+        final files = t.buildFiles('Validate Site');
+        final kind = detectProject(files);
+        final blocking = validateProject(kind, files)
+            .where((i) => i.blocksPreview)
+            .toList();
+        expect(
+          blocking,
+          isEmpty,
+          reason:
+              '${t.id} (${t.framework}, kind=$kind) must preview: '
+              '${blocking.map((i) => '${i.code}: ${i.message}').join(' | ')}',
+        );
+      }
     });
 
     test('existing relative + bare imports are clean', () {

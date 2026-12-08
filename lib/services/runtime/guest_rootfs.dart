@@ -29,6 +29,7 @@ Future<bool> ensureGuestUsrMerge(String rootfsPath) async {
     for (final name in dirs) {
       await _mergeUsrMergeLink(rootfsPath, name);
     }
+    await _ensureGuestHosts(rootfsPath);
     return await Link('$rootfsPath/lib').exists();
   } catch (_) {
     return false;
@@ -61,6 +62,41 @@ Future<void> _mergeUsrMergeLink(String rootfsPath, String name) async {
       await File(path).delete();
     }
     await Link(path).create('usr/$name');
+  } catch (_) {}
+}
+
+/// Ensure the guest `/etc/hosts` maps `localhost` to loopback.
+///
+/// Minimal PRoot rootfs images ship an empty or missing hosts file,
+/// so glibc falls through to DNS for `localhost` and Node dev servers
+/// (Nuxt/Nitro most visibly) die with
+/// `getaddrinfo ENFOUND localhost`. Appending the standard entries
+/// (only the missing ones) fixes resolution for every guest process.
+/// Never throws; a read-only rootfs simply keeps the old behavior.
+Future<void> _ensureGuestHosts(String rootfsPath) async {
+  try {
+    final etc = Directory('$rootfsPath/etc');
+    final file = File('${etc.path}/hosts');
+    const v4 = '127.0.0.1 localhost';
+    const v6 = '::1 localhost ip6-localhost ip6-loopback';
+    if (!await file.exists()) {
+      if (!await etc.exists()) await etc.create(recursive: true);
+      await file.writeAsString('$v4\n$v6\n');
+      return;
+    }
+    final content = await file.readAsString();
+    bool hasLocalhostFor(String ip) => content.split('\n').any((line) {
+          final l = line.trim();
+          return l.startsWith(ip) &&
+              l.split(RegExp(r'\s+')).contains('localhost');
+        });
+    final missing = <String>[
+      if (!hasLocalhostFor('127.0.0.1')) v4,
+      if (!hasLocalhostFor('::1')) v6,
+    ];
+    if (missing.isEmpty) return;
+    final sep = content.isEmpty || content.endsWith('\n') ? '' : '\n';
+    await file.writeAsString('$content$sep${missing.join('\n')}\n');
   } catch (_) {}
 }
 

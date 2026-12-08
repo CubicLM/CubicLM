@@ -16,6 +16,7 @@ import '../../services/inference_service.dart';
 import '../../services/local_image_service.dart';
 import '../../theme/design_tokens.dart';
 import '../../utils/app_snackbar.dart';
+import '../../utils/syntax_highlight.dart';
 import '../../utils/web_project.dart';
 import '../../widgets/model_switcher_sheet.dart';
 import 'framework_icons.dart';
@@ -898,7 +899,7 @@ void showFrameworkSheet(BuildContext context) {
             const Padding(
               padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
               child: Text(
-                'Framework, library and design shape every AI build.',
+                'Picking a framework preloads its starter skeleton (entry + config + README) — the AI then builds on it. Library and design shape every build.',
                 style: TextStyle(fontSize: 12),
               ),
             ),
@@ -924,7 +925,10 @@ void showFrameworkSheet(BuildContext context) {
                           selected: _c.framework.value,
                           withIcons: true,
                           onChanged: (v) {
-                            if (v != null) _c.framework.value = v;
+                            // Selecting a framework preloads its skeleton
+                            // bones (new project) or swaps an untouched
+                            // scaffold — existing work is never overwritten.
+                            if (v != null) _c.applyFrameworkSelection(v);
                           },
                         )),
                   ),
@@ -1001,7 +1005,8 @@ void showBuilderSettingsSheet(BuildContext context) {
     builder: (_) => SafeArea(
       child: Padding(
         padding: const EdgeInsets.all(20),
-        child: Column(
+        child: SingleChildScrollView(
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1021,6 +1026,70 @@ void showBuilderSettingsSheet(BuildContext context) {
                       'After each build, AI screenshots the preview, reviews it visually, and fixes issues itself. Screenshots appear in chat.'),
                   value: _c.browserAutomation.value,
                   onChanged: (v) => _c.browserAutomation.value = v,
+                )),
+            Obx(() => SwitchListTile(
+                  title: const Text('Word wrap'),
+                  subtitle: const Text(
+                      'Wrap long code lines in the editor (VS Code style). Off = horizontal scrolling.'),
+                  value: _c.wordWrap.value,
+                  onChanged: (v) => _c.wordWrap.value = v,
+                )),
+            Obx(() => SwitchListTile(
+                  title: const Text('Preview diagnostics card'),
+                  subtitle: const Text(
+                      'Show the "project detected" steps strip below the preview (tap to expand).'),
+                  value: _c.showPreviewDiagnostics.value,
+                  onChanged: (v) => _c.showPreviewDiagnostics.value = v,
+                )),
+            Obx(() => Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(16, 14, 16, 6),
+                      child: Text('Code editor theme',
+                          style: TextStyle(
+                              fontSize: 14, fontWeight: FontWeight.w700)),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          ChoiceChip(
+                            label: const Text('Auto (app)'),
+                            selected: _c.codeTheme.value == 'auto',
+                            onSelected: (v) {
+                              if (v) _c.codeTheme.value = 'auto';
+                            },
+                          ),
+                          for (final t in kEditorThemes)
+                            ChoiceChip(
+                              label: Row(mainAxisSize: MainAxisSize.min, children: [
+                                Container(
+                                  width: 14,
+                                  height: 14,
+                                  decoration: BoxDecoration(
+                                    color: t.bg,
+                                    borderRadius: BorderRadius.circular(4),
+                                    border: Border.all(
+                                        color: Colors.grey.withValues(
+                                            alpha: 0.4)),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(t.name),
+                              ]),
+                              selected: _c.codeTheme.value == t.id,
+                              onSelected: (v) {
+                                if (v) _c.codeTheme.value = t.id;
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                 )),
             Obx(() => Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1043,6 +1112,7 @@ void showBuilderSettingsSheet(BuildContext context) {
                 )),
             const SizedBox(height: 12),
           ],
+          ),
         ),
       ),
     ),

@@ -25,7 +25,12 @@ class WebComponent {
 class StreamingFileCard extends StatefulWidget {
   final String path;
   final bool isDark;
-  const StreamingFileCard({super.key, required this.path, required this.isDark});
+  final String themeId;
+  const StreamingFileCard(
+      {super.key,
+      required this.path,
+      required this.isDark,
+      this.themeId = 'auto'});
 
   @override
   State<StreamingFileCard> createState() => StreamingFileCardState();
@@ -57,7 +62,8 @@ class StreamingFileCardState extends State<StreamingFileCard> {
       return Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: const Color(0xFF0D0D10),
+          color: editorThemeById(widget.themeId)?.bg ??
+              const Color(0xFF0D0D10),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: Dt.accent.withValues(alpha: 0.4)),
         ),
@@ -98,8 +104,10 @@ class StreamingFileCardState extends State<StreamingFileCard> {
                   isDark: true,
                   scrollController: _scroll,
                   child: SelectableText.rich(
-                    buildHighlightedSpan(
-                        highlight(content, widget.path, isDark: true)),
+                    buildHighlightedSpan(highlight(content, widget.path,
+                        isDark: true,
+                        palette: SyntaxPalette(true,
+                            spec: editorThemeById(widget.themeId)))),
                     style: GoogleFonts.firaCode(fontSize: 11.5, height: 1.5),
                   ),
                 ),
@@ -130,11 +138,25 @@ class FileEditorCard extends StatefulWidget {
   final String path;
   final String initial;
   final bool isDark;
+
+  /// True in the full-pane editor: the code area expands to fill the
+  /// available height instead of the compact 400px preview box.
+  final bool fillHeight;
+
+  /// VS Code style word wrap: long lines wrap onto visual rows.
+  /// Off = single-line rows with horizontal scrolling.
+  final bool wordWrap;
+
+  /// Code theme preset id ('auto' follows the app theme).
+  final String themeId;
   const FileEditorCard({
     super.key,
     required this.path,
     required this.initial,
     required this.isDark,
+    this.fillHeight = false,
+    this.wordWrap = true,
+    this.themeId = 'auto',
   });
 
   @override
@@ -143,6 +165,7 @@ class FileEditorCard extends StatefulWidget {
 
 class FileEditorCardState extends State<FileEditorCard> {
   late final SyntaxHighlightingController _ctrl;
+  late String _savedText;
   bool _dirty = false;
   bool _viewMode = false; // false = edit, true = highlighted view
   final _aiEditCtrl = TextEditingController();
@@ -152,7 +175,7 @@ class FileEditorCardState extends State<FileEditorCard> {
   void _onTextChanged() {
     if (!mounted) return;
     setState(() {
-      _dirty = _ctrl.text != widget.initial;
+      _dirty = _ctrl.text != _savedText;
     });
     
     // Ghost Autocomplete Logic
@@ -189,6 +212,9 @@ class FileEditorCardState extends State<FileEditorCard> {
     }
   }
 
+  // Ghost-text accept (Tab) removed with CallbackShortcuts — mobile
+  // keyboards have no Tab key; suggestion stays visual-only for now.
+  // ignore: unused_element
   void _acceptGhost() {
     if (_ctrl.ghostText != null) {
       final text = _ctrl.text + _ctrl.ghostText!;
@@ -260,11 +286,40 @@ class FileEditorCardState extends State<FileEditorCard> {
     _aiEditCtrl.clear();
   }
 
+  EditorThemeSpec? get _spec => editorThemeById(widget.themeId);
+
   @override
   void initState() {
     super.initState();
+    _savedText = widget.initial;
     _ctrl = SyntaxHighlightingController(text: widget.initial, path: widget.path);
+    _ctrl.themeSpec = _spec;
     _ctrl.addListener(_onTextChanged);
+  }
+
+  @override
+  void didUpdateWidget(FileEditorCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.themeId != widget.themeId) {
+      _ctrl.themeSpec = _spec;
+    }
+  }
+
+  Future<void> _save() async {
+    final ws = Get.find<AgentWorkspaceService>();
+    final ac = Get.find<AgentController>();
+    final pid = ac.project.value?.id;
+    if (pid == null) return;
+    final err = await ws.writeFile(pid, widget.path, _ctrl.text);
+    if (!mounted) return;
+    if (err != null) {
+      AppSnackbar.showTop('Save failed', err);
+      return;
+    }
+    _savedText = _ctrl.text;
+    await ac.notifyFilesChanged();
+    if (mounted) setState(() => _dirty = false);
+    AppSnackbar.showTop('Saved', widget.path, logHistory: false);
   }
 
   @override
@@ -276,8 +331,193 @@ class FileEditorCardState extends State<FileEditorCard> {
     super.dispose();
   }
 
+  /// Edit-mode body: ONE vertical scroller, gutter + wrapping text
+  /// field side by side. (The previous horizontal-scroller layout
+  /// swallowed taps — the field never gained focus, so manual edits
+  /// were impossible.) Gutter cells grow with hard-wrapped lines so
+  /// numbers stay aligned with their logical line.
+  /// No-wrap editing: gutter + horizontally scrolling single-line
+  /// rows (VS Code wordWrap off). Width follows the longest line.
+  Widget _editBodyNoWrap() {
+    final lines = _ctrl.text.split('\n');
+    var longest = 0;
+    for (final l in lines) {
+      if (l.length > longest) longest = l.length;
+    }
+    final editWidth = (longest * 7.3 + 48).clamp(320.0, 6000.0);
+    final lineDigits = lines.length.toString().length;
+    final gutterWidth = lineDigits * 8.0 + 32.0;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.only(bottom: 32),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: gutterWidth,
+            padding: const EdgeInsets.only(top: 12, right: 12),
+            decoration: BoxDecoration(
+              color: _spec?.gutterBg ??
+                  (widget.isDark
+                      ? const Color(0xFF0F0F14)
+                      : Colors.black.withValues(alpha: 0.03)),
+              border: Border(
+                right: BorderSide(
+                  color: widget.isDark
+                      ? Colors.white10
+                      : Colors.black.withValues(alpha: 0.05),
+                ),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (var i = 0; i < lines.length; i++)
+                  SizedBox(
+                    height: 18.0,
+                    child: Text(
+                      '${i + 1}',
+                      style: GoogleFonts.firaCode(
+                        fontSize: 12 * 0.85,
+                        fontWeight: FontWeight.w500,
+                        color: _spec?.plain.withValues(alpha: 0.45) ??
+                            (widget.isDark
+                                ? Colors.white24
+                                : Colors.black26),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: SizedBox(
+                width: editWidth,
+                child: TextField(
+                  controller: _ctrl,
+                  maxLines: null,
+                  scrollPhysics: const NeverScrollableScrollPhysics(),
+                  keyboardType: TextInputType.multiline,
+                  style: GoogleFonts.firaCode(
+                      fontSize: 12, height: 1.5, color: _spec?.plain),
+                  decoration: const InputDecoration.collapsed(hintText: ''),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _editBody(BuildContext context) {
+    if (!widget.wordWrap) return _editBodyNoWrap();
+    final lines = _ctrl.text.split('\n');
+    final lineDigits = lines.length.toString().length;
+    final gutterWidth = lineDigits * 8.0 + 32.0;
+    // Approximate text width from the screen (LayoutBuilder removed:
+    // suspected in tap-focus failure, and an estimate suffices for
+    // gutter wrap alignment).
+    final availWidth = (MediaQuery.sizeOf(context).width -
+            gutterWidth -
+            32 -
+            48)
+        .clamp(80.0, 100000.0);
+    final charsPerLine = (availWidth / 7.3).floor().clamp(8, 100000);
+    return SingleChildScrollView(
+        padding: const EdgeInsets.only(bottom: 32),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: gutterWidth,
+              padding: const EdgeInsets.only(top: 12, right: 12),
+              decoration: BoxDecoration(
+                color: _spec?.gutterBg ??
+                    (widget.isDark
+                        ? const Color(0xFF0F0F14)
+                        : Colors.black.withValues(alpha: 0.03)),
+                border: Border(
+                  right: BorderSide(
+                    color: widget.isDark
+                        ? Colors.white10
+                        : Colors.black.withValues(alpha: 0.05),
+                  ),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (var i = 0; i < lines.length; i++)
+                    SizedBox(
+                      height: 18.0 *
+                          ((lines[i].length / charsPerLine)
+                              .ceil()
+                              .clamp(1, 9999)),
+                      child: Text(
+                        '${i + 1}',
+                        style: GoogleFonts.firaCode(
+                          fontSize: 12 * 0.85,
+                          fontWeight: FontWeight.w500,
+                          color: _spec?.plain.withValues(alpha: 0.45) ??
+                              (widget.isDark
+                                  ? Colors.white24
+                                  : Colors.black26),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: TextField(
+                  controller: _ctrl,
+                  maxLines: null,
+                  keyboardType: TextInputType.multiline,
+                  style: GoogleFonts.firaCode(
+                      fontSize: 12, height: 1.5, color: _spec?.plain),
+                  decoration: const InputDecoration.collapsed(hintText: ''),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final codeBox = Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: _spec?.bg ??
+            (widget.isDark
+                ? const Color(0xFF16161E)
+                : const Color(0xFFF8F9FB)),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: widget.isDark ? Colors.white.withValues(alpha: 0.03) : Dt.hairline,
+        ),
+      ),
+      child: _viewMode
+          ? LineNumberWrapper(
+              content: _ctrl.text,
+              isDark: widget.isDark,
+              child: SelectableText.rich(
+                buildHighlightedSpan(highlight(_ctrl.text, widget.path,
+                    isDark: _spec?.isDark ?? widget.isDark,
+                    palette:
+                        SyntaxPalette(widget.isDark, spec: _spec))),
+                style: GoogleFonts.firaCode(fontSize: 12, height: 1.5),
+              ),
+            )
+          : _editBody(context),
+    );
+
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -295,7 +535,11 @@ class FileEditorCardState extends State<FileEditorCard> {
           )
         ],
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize:
+            widget.fillHeight ? MainAxisSize.max : MainAxisSize.min,
+        children: [
         Row(children: [
           const Icon(LucideIcons.fileCode, size: 16, color: Dt.accent),
           const SizedBox(width: 8),
@@ -309,75 +553,52 @@ class FileEditorCardState extends State<FileEditorCard> {
           if (_dirty)
             Container(
               margin: const EdgeInsets.only(right: 6),
-              width: 7,
-              height: 7,
-              decoration:
-                  const BoxDecoration(color: Dt.accent, shape: BoxShape.circle),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: Dt.accent.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text('Unsaved',
+                  style: GoogleFonts.plusJakartaSans(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: Dt.accent)),
             ),
           _actionIcon(LucideIcons.copy, 'Copy', () {
             Clipboard.setData(ClipboardData(text: _ctrl.text));
             AppSnackbar.showTop('Copied', 'Code copied to clipboard', logHistory: false);
           }),
           _actionIcon(LucideIcons.sparkles, 'AI Edit', _showAiEditDialog, color: Dt.accent),
-          _actionIcon(_viewMode ? LucideIcons.pencil : LucideIcons.eye,
-              _viewMode ? 'Edit' : 'Preview',
-              () => setState(() => _viewMode = !_viewMode)),
-          _actionIcon(LucideIcons.check, 'Save', () async {
-            final ws = Get.find<AgentWorkspaceService>();
-            final ac = Get.find<AgentController>();
-            final pid = ac.project.value?.id;
-            if (pid == null) return;
-            final err = await ws.writeFile(pid, widget.path, _ctrl.text);
-            if (err != null && context.mounted) {
-              AppSnackbar.showTop('Save failed', err);
-            } else {
-              await ac.notifyFilesChanged();
-              if (mounted) setState(() => _dirty = false);
-              AppSnackbar.showTop('Saved', widget.path, logHistory: false);
-            }
-          }, color: Dt.accent),
-        ]),
-        const SizedBox(height: 10),
-        Container(
-          constraints: const BoxConstraints(maxHeight: 400),
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: widget.isDark
-                ? const Color(0xFF16161E)
-                : const Color(0xFFF8F9FB),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: widget.isDark ? Colors.white.withValues(alpha: 0.03) : Dt.hairline,
+          TextButton.icon(
+            onPressed: () => setState(() => _viewMode = !_viewMode),
+            icon: Icon(_viewMode ? LucideIcons.pencil : LucideIcons.eye,
+                size: 14),
+            label: Text(_viewMode ? 'Edit' : 'Preview'),
+            style: TextButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
             ),
           ),
-          child: LineNumberWrapper(
-            content: _ctrl.text,
-            isDark: widget.isDark,
-            child: _viewMode
-                ? SelectableText.rich(
-                    buildHighlightedSpan(highlight(_ctrl.text, widget.path,
-                        isDark: widget.isDark)),
-                    style: GoogleFonts.firaCode(fontSize: 12, height: 1.5),
-                  )
-                : CallbackShortcuts(
-                    bindings: {
-                      const SingleActivator(LogicalKeyboardKey.tab): () {
-                        if (_ctrl.ghostText != null) {
-                          _acceptGhost();
-                        }
-                      },
-                    },
-                    child: TextField(
-                      controller: _ctrl,
-                      maxLines: null,
-                      scrollPhysics: const NeverScrollableScrollPhysics(),
-                      keyboardType: TextInputType.multiline,
-                      style: GoogleFonts.firaCode(fontSize: 12, height: 1.5),
-                      decoration: const InputDecoration.collapsed(hintText: ''),
-                    ),
-                  ),
+          FilledButton.icon(
+            onPressed: _dirty ? _save : null,
+            icon: const Icon(LucideIcons.check, size: 14),
+            label: const Text('Save'),
+            style: FilledButton.styleFrom(
+              backgroundColor: Dt.accent,
+              foregroundColor: Colors.white,
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+            ),
           ),
-        ),
+        ]),
+        const SizedBox(height: 10),
+        if (widget.fillHeight)
+          Expanded(child: codeBox)
+        else
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 400),
+            child: codeBox,
+          ),
       ]),
     );
   }
@@ -428,6 +649,9 @@ class LineNumberWrapper extends StatelessWidget {
   final double fontSize;
   final ScrollController? scrollController;
 
+  /// First displayed line number (for tail previews of long files).
+  final int startLine;
+
   const LineNumberWrapper({
     super.key,
     required this.content,
@@ -435,6 +659,7 @@ class LineNumberWrapper extends StatelessWidget {
     required this.isDark,
     this.fontSize = 12,
     this.scrollController,
+    this.startLine = 1,
   });
 
   @override
@@ -464,7 +689,7 @@ class LineNumberWrapper extends StatelessWidget {
                 return SizedBox(
                   height: fontSize * 1.5, // Match line height (1.5)
                   child: Text(
-                    '${i + 1}',
+                    '${startLine + i}',
                     style: GoogleFonts.firaCode(
                       fontSize: fontSize * 0.85,
                       fontWeight: FontWeight.w500,

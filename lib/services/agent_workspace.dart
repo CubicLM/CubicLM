@@ -492,6 +492,16 @@ if __name__ == "__main__":
     await _save();
   }
 
+  /// Re-label a project's framework (builder stack switch). Files are
+  /// untouched — callers decide whether to re-scaffold the bones.
+  Future<void> setProjectFramework(String projectId, String framework) async {
+    final i = projects.indexWhere((p) => p.id == projectId);
+    if (i < 0 || framework.trim().isEmpty) return;
+    projects[i].framework = framework.trim();
+    projects[i].updatedMs = DateTime.now().millisecondsSinceEpoch;
+    await _save();
+  }
+
   // ── Chats (switcher parity) ────────────────────────────────────
 
   static String _chatsKey(String projectId) => 'agent_chats_$projectId';
@@ -796,6 +806,9 @@ if __name__ == "__main__":
             (rel.startsWith('.') || rel.contains('/.'))) {
           continue;
         }
+        // Installed dependencies are never project files: listing them
+        // floods the Files tab (thousands of entries) and AI context.
+        if (rel.split('/').contains('node_modules')) continue;
         if (e is File) {
           out.add(rel);
         }

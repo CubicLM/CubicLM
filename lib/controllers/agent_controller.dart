@@ -35,6 +35,7 @@ import '../services/runtime/runtime_manager.dart';
 import '../utils/app_snackbar.dart';
 import '../utils/export_file.dart';
 import '../utils/web_project.dart';
+import '../utils/web_scaffold.dart';
 import '../utils/web_templates.dart';
 import '../models/preview_step.dart';
 part 'agent_controller_workspace.dart';
@@ -67,6 +68,42 @@ class AgentController extends GetxController {
   /// New Builder Settings
   final liveFlushThrottle = 1500.obs; // ms
   final enableLivePreview = true.obs;
+
+  /// Editor word wrap (VS Code style): long lines wrap onto visual
+  /// rows; off = single-line rows with horizontal scrolling.
+  final wordWrap = true.obs;
+
+  /// Show the preview diagnosis strip ("Vite project detected" steps).
+  /// It lives below the preview and collapses to one line; Builder
+  /// Settings can hide it entirely.
+  final showPreviewDiagnostics = true.obs;
+
+  /// Preview device emulation: 0 desktop, 1 tablet, 2 phone (see
+  /// kPreviewDevices). Browser Automation drives this to capture
+  /// multi-device screenshots for visual QA.
+  final previewDevice = 0.obs;
+
+  /// Code editor theme preset id ('auto' follows app light/dark).
+  final codeTheme = 'auto'.obs;
+
+  /// Live pre-fence model text (thinking/plan narration) while a run
+  /// streams. Shown in the activity card so users can follow along.
+  final liveThinking = ''.obs;
+
+  /// FULL pre-fence thinking text of the current _ask call (capped),
+  /// accumulated separately from the 220-char live tail. When the
+  /// call ends it lands in the activity timeline as a thinking step
+  /// with the complete text in its detail — so the model's actual
+  /// reasoning stays readable after the run, not just a tail glimpse.
+  String _thinkingFull = '';
+
+  /// Last-saved transcript signature (see _persistTranscript).
+  String _persistSig = '';
+
+  /// Messages sent while a run is busy — drained in order when idle.
+  final promptQueue = <String>[].obs;
+
+  bool get verifyRunning => _verifyRunning;
   final selectedLibrary = 'Auto'.obs; // Auto | shadcn | Tailwind | Lucide
   final selectedDesignSystem = 'Modern'.obs; // Modern | Retro | Enterprise
   
@@ -95,8 +132,32 @@ class AgentController extends GetxController {
   /// are discarded and flags reset.
   bool _cancelled = false;
 
+  /// True from Stop until the cancelled run's flow actually unwinds
+  /// (its finally clears it). While stopping, the UI counts as busy
+  /// (sends queue instead of starting a new run) — this serializes
+  /// runs so a stale flow can never write its results into a newer
+  /// run or a freshly opened project (the old cross-project leak).
+  final stopping = false.obs;
+
+  /// Stop the current run NOW: flags reset immediately (composer
+  /// leaves busy state, sends queue), the flow discards its results
+  /// when its await returns (streaming breaks instantly; a
+  /// non-streaming HTTP call finishes in the background but its
+  /// files/reply are thrown away), and the finally block clears
+  /// [stopping] so the queued prompt drains right after.
   void cancelWork() {
+    final wasBusy = generating.value || fixing.value;
     _cancelled = true;
+    if (!wasBusy) return;
+    stopping.value = true;
+    generating.value = false;
+    fixing.value = false;
+    buildStatus.value = null;
+    try {
+      step('error', 'Stopped by user — discarding this run.');
+      _snapshotActivity();
+    } catch (_) {}
+    term('■ stop requested — run discarded, queued prompts kept');
   }
 
   final previewUrl = RxnString();
@@ -175,6 +236,12 @@ class AgentController extends GetxController {
   InAppWebViewController? previewWebController;
   int _lastStatusMs = 0;
   int _lastLiveWriteMs = 0;
+  // Activity heartbeat: while a run waits on a slow (often
+  // non-streaming) model, no steps arrive for minutes and the Chat
+  // activity card looks frozen. A periodic timer drops a
+  // "still working" thinking step so the timeline stays alive.
+  Timer? _heartbeat;
+  int _heartbeatStartMs = 0;
 
   Future<void> deleteProject(String id) async {
     try {
@@ -278,9 +345,45 @@ class AgentController extends GetxController {
     final buf = StringBuffer();
     var count = 0;
     var lastPartialMs = 0;
+    liveThinking.value = '';
+    _thinkingFull = '';
     void bump(String chunk) {
       buf.write(chunk);
       count += chunk.length;
+      // Surface pre-fence narration (thinking/plan) live in the chat
+      // activity card. Once the ```files fence starts, freeze at the
+      // last pre-fence text.
+      try {
+        final soFar = buf.toString();
+        final fenceIdx = soFar.indexOf('```');
+        if (fenceIdx < 0) {
+          final cleaned = soFar
+              .replaceAll(RegExp(r'<[^>]+>'), ' ')
+              .replaceAll(RegExp(r'\s+'), ' ')
+              .trim();
+          if (cleaned.isNotEmpty) {
+            // Models that stream raw code (no fence yet) would flood
+            // the thinking view with CSS/JS garbage. Only narration
+            // counts as thinking: if the recent tail is brace-heavy
+            // code, keep the last real narration frozen.
+            final tailStart = cleaned.length > 600 ? cleaned.length - 600 : 0;
+            final tail = cleaned.substring(tailStart);
+            var braces = 0;
+            for (var i = 0; i < tail.length; i++) {
+              if (tail[i] == '{' || tail[i] == '}') braces++;
+            }
+            if (braces < 3) {
+              liveThinking.value = cleaned.length > 600
+                  ? '…${cleaned.substring(cleaned.length - 600)}'
+                  : cleaned;
+              // Keep the FULL text (bounded) for the timeline step.
+              _thinkingFull = cleaned.length > 12000
+                  ? cleaned.substring(cleaned.length - 12000)
+                  : cleaned;
+            }
+          }
+        }
+      } catch (_) {}
       try {
         onProgress?.call(count);
       } catch (_) {}
@@ -347,14 +450,30 @@ class AgentController extends GetxController {
       
       return out;
     } finally {
-      // Any cleanup if needed
+      // Deep-detail: the model's full pre-code thinking (plan,
+      // reasoning, narration) becomes a permanent timeline step —
+      // tap it in Chat to read everything it considered.
+      try {
+        var full = _thinkingFull.trim();
+        // Cut any code payload the model appended without a fence
+        // (raw {"files":…} JSON / HTML) — thinking steps stay prose.
+        for (final marker in ['```', '{"files"', '{"path"', '<!DOCTYPE']) {
+          final idx = full.indexOf(marker);
+          if (idx > 0) full = full.substring(0, idx).trim();
+        }
+        if (full.length > 200) {
+          step('thinking', full);
+        }
+      } catch (_) {}
+      _thinkingFull = '';
+      liveThinking.value = '';
     }
   }
 
   /// Magic Wand: Auto-Polish the UI
   Future<void> autoPolish() async {
     final p = project.value;
-    if (p == null || generating.value || fixing.value) return;
+    if (p == null || generating.value || fixing.value || stopping.value) return;
     if (!_hasUsableModel()) {
       lastError.value = _noModelMessage;
       AppSnackbar.showTop('Model needed', _noModelMessage, logHistory: false);
@@ -362,7 +481,7 @@ class AgentController extends GetxController {
     }
     
     generating.value = true;
-    _cancelled = false;
+    _cancelled = false; stopping.value = false;
     lastError.value = null;
     currentTraceId = newTraceId();
     
@@ -423,7 +542,13 @@ class AgentController extends GetxController {
       }
       
       _snapshotActivity();
-      _say('assistant', 'I\'ve polished the UI. Review the refinements in the diff view.');
+      final summary = buildTaskCompletionSummary(
+        userPrompt: 'Polish and refine UI styling',
+        files: parsed,
+        diffs: pendingChanges,
+        thinkingText: _thinkingFull,
+      );
+      _say('assistant', summary);
       _markLastAssistantWithBuild();
 
     } catch (e) {

@@ -218,6 +218,10 @@ class TerminalService extends GetxService {
   final lastExitCode = RxnInt();
   final activeSessionId = defaultSessionId.obs;
 
+  /// Ad-hoc sessions created from the drawer ("+ New session"),
+  /// persisted as ids; transcripts/history load lazily per session.
+  final customSessionIds = <String>[].obs;
+
   /// Latest loopback URL seen in output (Mobile-Harness parity: dev
   /// servers print `http://localhost:PORT`). Null when none this run.
   final previewUrl = RxnString();
@@ -243,6 +247,19 @@ class TerminalService extends GetxService {
   /// Latest shell-reported window title (OSC 0/2).
   final shellTitle = ''.obs;
 
+  /// Latest auth/printable URL spotted in shell output (CLI login
+  /// flows: opencode/claude/gh print a URL the user must open in a
+  /// browser). The view shows an "open link" chip for it.
+  final authUrl = RxnString();
+  Timer? _openUrlPoll;
+  String? _openUrlPollPath;
+  String? _bashHistoryPath;
+  int _pollTicks = 0;
+
+  /// Recent bash commands synced from the guest's ~/.bash_history
+  /// (PTY shells don't flow through [history]).
+  final bashHistory = <String>[].obs;
+
   final Map<String, _SessionState> _sessions = {};
   Process? _process;
 
@@ -251,12 +268,18 @@ class TerminalService extends GetxService {
   bool _stopRequested = false;
 
   Future<TerminalService> init() async {
+    final rawCustom = _hive?.getSetting<List>('terminal_custom_sessions');
+    if (rawCustom != null) {
+      customSessionIds.assignAll(
+          rawCustom.map((e) => e.toString()).where((e) => e.isNotEmpty));
+    }
     _loadSession(defaultSessionId);
     return this;
   }
 
   @override
   void onClose() {
+    _stopOpenUrlPoll();
     _titleWorker?.dispose();
     _titleWorker = null;
     unawaited(_shell?.stop());
@@ -289,6 +312,32 @@ class TerminalService extends GetxService {
     // Persistent shell is per-session: the old one dies with the switch;
     // the view re-enables for the new session's cwd.
     await disablePersistentShell();
+  }
+
+  /// Create a fresh ad-hoc session and return its id (persisted).
+  Future<String> createCustomSession() async {
+    final id = 'custom-${DateTime.now().millisecondsSinceEpoch}';
+    customSessionIds.add(id);
+    await _hive?.setSetting(
+        'terminal_custom_sessions', customSessionIds.toList());
+    _loadSession(id);
+    return id;
+  }
+
+  /// Close a custom session: switch away if active, drop its state
+  /// and persisted transcript/history.
+  Future<void> closeCustomSession(String id) async {
+    if (!customSessionIds.contains(id)) return;
+    customSessionIds.remove(id);
+    await _hive?.setSetting(
+        'terminal_custom_sessions', customSessionIds.toList());
+    if (activeSessionId.value == id) {
+      await switchSession(defaultSessionId);
+    }
+    _sessions.remove(id);
+    await _hive?.deleteSetting('terminal_transcript_$id');
+    await _hive?.deleteSetting('terminal_history_$id');
+    await _hive?.deleteSetting('terminal_cwd_$id');
   }
 
   void _stashActive() {
@@ -402,6 +451,14 @@ class TerminalService extends GetxService {
         } catch (_) {}
       }
       final shell = ShellSession();
+      shell.onPlainOutput = _scanForUrls;
+      if (prootRoot != null) {
+        await _ensureOpenShim(prootRoot);
+        _startOpenUrlPoll(
+          dir,
+          historyPath: '$prootRoot/ubuntu/root/.bash_history',
+        );
+      }
       shell.onExit.add(() {
         if (identical(_shell, shell)) {
           _shellSessionId = null;
@@ -550,6 +607,8 @@ class TerminalService extends GetxService {
   /// [keepScreen] the final grid stays visible behind a "shell ended"
   /// bar; without it the emulator is dropped for a clean restart/switch.
   Future<void> disablePersistentShell({bool keepScreen = false}) async {
+    _stopOpenUrlPoll();
+    authUrl.value = null;
     _titleWorker?.dispose();
     _titleWorker = null;
     final old = _shell;
@@ -969,6 +1028,101 @@ class TerminalService extends GetxService {
             clean.text.contains('127.0.0.1'))) {
       previewUrl.value = findPreviewUrl(clean.text);
     }
+    // Auth/printable links (CLI login flows) surface as an open chip.
+    if (!clean.isCommand) _scanForUrls(clean.text);
+  }
+
+  static final _urlPattern =
+      RegExp(r'''https?://[^\s<>"'()\[\]{}]+''');
+
+  /// Finds printable http(s) URLs in shell output and exposes the
+  /// latest as [authUrl] for the "open link" chip. Loopback URLs are
+  /// skipped (dev-server noise); trailing punctuation is trimmed.
+  void _scanForUrls(String text) {
+    if (text.isEmpty || !text.contains('http')) return;
+    for (final m in _urlPattern.allMatches(text)) {
+      var url = m.group(0)!;
+      while (url.isNotEmpty &&
+          '.,;:'.contains(url[url.length - 1])) {
+        url = url.substring(0, url.length - 1);
+      }
+      if (url.contains('127.0.0.1') || url.contains('localhost')) continue;
+      if (url != previewUrl.value) authUrl.value = url;
+    }
+  }
+
+  /// Install an `xdg-open`/`open` shim into the guest so CLIs that
+  /// spawn a browser (auth flows) hand their URL to us via a shared
+  /// file the poller below surfaces as an auth chip.
+  Future<void> _ensureOpenShim(String root) async {
+    const script = '''#!/bin/sh\n'''
+        '''for a in "\$@"; do\n'''
+        '''  case "\$a" in\n'''
+        '''    http://*|https://*) printf '%s\\n' "\$a" >> /workspace/.cubiclm-open-urls ;;\n'''
+        '''  esac\n'''
+        '''done\nexit 0\n''';
+    for (final name in ['xdg-open', 'open']) {
+      try {
+        final f = File('$root/ubuntu/usr/local/bin/$name');
+        if (await f.exists()) continue;
+        await f.parent.create(recursive: true);
+        await f.writeAsString(script);
+        await Process.run('chmod', ['+x', f.path]);
+      } catch (_) {}
+    }
+  }
+
+  void _startOpenUrlPoll(String workDir, {String? historyPath}) {
+    _stopOpenUrlPoll();
+    // Set AFTER stop: _stopOpenUrlPoll clears the history path.
+    if (historyPath != null) _bashHistoryPath = historyPath;
+    _openUrlPollPath = '$workDir/.cubiclm-open-urls';
+    _pollTicks = 0;
+    unawaited(_syncBashHistory());
+    _openUrlPoll = Timer.periodic(const Duration(milliseconds: 1500), (_) async {
+      final path = _openUrlPollPath;
+      if (path != null) {
+        try {
+          final f = File(path);
+          if (await f.exists()) {
+            final content = await f.readAsString();
+            if (content.trim().isNotEmpty) {
+              await f.writeAsString('');
+              _scanForUrls(content);
+            }
+          }
+        } catch (_) {}
+      }
+      // Throttled bash-history sync (every ~6s).
+      if (++_pollTicks % 4 == 0) await _syncBashHistory();
+    });
+  }
+
+  Future<void> _syncBashHistory() async {
+    final path = _bashHistoryPath;
+    if (path == null) return;
+    try {
+      final f = File(path);
+      if (!await f.exists()) return;
+      final lines = (await f.readAsString())
+          .split('\n')
+          .map((l) => l.trim())
+          .where((l) => l.isNotEmpty && !l.startsWith('#'))
+          .toList();
+      final recent = <String>[];
+      for (final cmd in lines.reversed) {
+        if (recent.isEmpty || recent.first != cmd) recent.insert(0, cmd);
+        if (recent.length >= 30) break;
+      }
+      bashHistory.assignAll(recent.reversed);
+    } catch (_) {}
+  }
+
+  void _stopOpenUrlPoll() {
+    _openUrlPoll?.cancel();
+    _openUrlPoll = null;
+    _openUrlPollPath = null;
+    _bashHistoryPath = null;
   }
 
   void _pushHistory(String cmd) {

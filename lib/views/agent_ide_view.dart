@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -16,11 +17,17 @@ import '../services/inference_service.dart';
 import '../services/runtime/cli_manager.dart';
 import '../services/runtime/project_detector.dart';
 import 'system_logs_view.dart';
+import 'runtime/runtime_setup_view.dart';
 import '../services/app_log_service.dart';
+import '../utils/syntax_highlight.dart';
+import 'package:simple_icons/simple_icons.dart';
+import 'cubicweb/framework_icons.dart';
 import 'cubicweb/agent_preview.dart';
+import 'cubicweb/dependency_updates_view.dart';
 import 'cubicweb/chat_cards.dart';
 import 'cubicweb/file_cards.dart';
 import 'cubicweb/project_sheets.dart';
+import 'cubicweb/templates_gallery_view.dart';
 import 'cubicweb/version_timeline.dart';
 import 'cubicweb/diff_view.dart';
 import 'cubicweb/responsive_grid_view.dart';
@@ -42,11 +49,40 @@ import 'agent_ide_markdown.dart';
 
 /// CubicWeb Builder — agentic website studio (Toolkit): prompt → project
 /// → live localhost preview → console-error auto-fix loop.
+///
+/// Feature files (one per UI feature, so a bug is found in its own file):
+///  - builder_chrome.dart          pane header + tab switch
+///  - builder_composer.dart        suggestion chips + ask bar (send/queue)
+///  - builder_home_pane.dart       Home tab (templates, recents, model)
+///  - builder_chat_pane.dart       Chat transcript + message bubbles
+///  - builder_chat_activity.dart   prompt queue + in-chat terminal card
+///  - builder_live_write.dart      live code-writing card
+///  - builder_chat_actions.dart    error card, code-block actions, export
+///  - builder_preview_pane.dart    output-only preview + tools bar
+///  - builder_building_pane.dart   building overlay + mini terminal box
+///  - builder_diagnosis.dart       diagnosis strip below preview
+///  - builder_console_pane.dart    Console tab (console + terminal)
+///  - agent_ide_files.dart         Files tab + editor + connections
+///  - agent_ide_mentions.dart      @file mentions overlay
+///  - agent_ide_sheets.dart        builder sheets (settings etc.)
+///  - agent_ide_command.dart       command palette
+///  - agent_ide_dialogs.dart       dialogs
+///  - builder_chat_widgets.dart    code-block renderer, thinking dots
+part 'builder_chrome.dart';
+part 'builder_composer.dart';
+part 'builder_home_pane.dart';
+part 'builder_chat_pane.dart';
+part 'builder_chat_activity.dart';
+part 'builder_live_write.dart';
+part 'builder_chat_actions.dart';
+part 'builder_preview_pane.dart';
+part 'builder_building_pane.dart';
+part 'builder_diagnosis.dart';
+part 'builder_console_pane.dart';
+part 'builder_chat_widgets.dart';
 part 'agent_ide_mentions.dart';
 part 'agent_ide_sheets.dart';
 part 'agent_ide_command.dart';
-part 'agent_ide_panes.dart';
-part 'agent_ide_chat.dart';
 part 'agent_ide_dialogs.dart';
 part 'agent_ide_files.dart';
 class AgentIdeView extends StatefulWidget {
@@ -80,6 +116,23 @@ class _AgentIdeViewState extends State<AgentIdeView> {
   final _openTabs = <String>[].obs;
   String _tab = 'chat'; // chat (home) | preview | files | terminal
   String? _openFile;
+  // Cached editor load future. GetX Obx builders re-run on every
+  // parent rebuild (e.g. keyboard inset change) — a fresh future
+  // would flip the FutureBuilder back to its loading spinner and
+  // dispose the editor mid-typing, killing focus. Reuse until the
+  // file or revision actually changes.
+  String? _editorFutureKey;
+  Future<String?>? _editorFuture;
+  bool _previewFullscreen = false;
+  bool? _diagOpen;
+  String? _diagProjectId;
+  String? _liveCardOpenPath;
+  // "Writing code…" card: user-collapsed state (null = auto follow
+  // the run: open while busy). Reset at each run start/end.
+  bool? _liveCardCollapsed;
+  // Per-file code pane heights inside the live card (drag to resize),
+  // keyed by path; cleared with the card. Default 190.
+  final _liveFileHeights = <String, double>{};
   OverlayEntry? _mentionOverlay;
   final _askLayer = LayerLink();
   String _devTab = 'console'; // console | terminal
@@ -109,6 +162,12 @@ class _AgentIdeViewState extends State<AgentIdeView> {
       if (mounted) setState(() {});
     });
     ever(c.fixing, (_) {
+      _termWatch();
+      if (mounted) setState(() {});
+    });
+    // Stop pressed: busy drops immediately; when the cancelled flow
+    // clears `stopping`, _termWatch drains the prompt queue.
+    ever(c.stopping, (_) {
       _termWatch();
       if (mounted) setState(() {});
     });
@@ -179,12 +238,31 @@ class _AgentIdeViewState extends State<AgentIdeView> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Focus(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        // Fullscreen preview exits first.
+        if (_previewFullscreen) {
+          _togglePreviewFullscreen();
+          return;
+        }
+        // Stepwise back: any builder tab → Home first; Home → exit
+        // to Toolkit via the route pop below.
+        if (_tab != 'home') {
+          setState(() => _tab = 'home');
+        } else {
+          Navigator.of(context).pop();
+        }
+      },
+      child: Focus(
       autofocus: true,
       onKeyEvent: (node, event) {
         if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
           return KeyEventResult.ignored;
         }
+        // Stepwise back is handled by the PopScope above (system back
+        // never reaches this key handler reliably).
         final isMod = HardwareKeyboard.instance.isControlPressed ||
             HardwareKeyboard.instance.isMetaPressed;
         if (isMod && event.logicalKey == LogicalKeyboardKey.enter) {
@@ -214,7 +292,9 @@ class _AgentIdeViewState extends State<AgentIdeView> {
         return KeyEventResult.ignored;
       },
       child: Scaffold(
-        appBar: AppBar(
+        appBar: _previewFullscreen && _tab == 'preview'
+            ? null
+            : AppBar(
           // Explicit colors: theme-token resolution left this bar
           // washed-out/invisible on some devices. Rebuilds are driven
           // by setState (project changes already call it via `ever`).
@@ -473,7 +553,39 @@ class _AgentIdeViewState extends State<AgentIdeView> {
         ),
         body: Obx(() {
           final hasProject = c.project.value != null;
-          final wide = MediaQuery.of(context).size.width >= 900 && hasProject;
+          // Fullscreen preview: only the WebView, immersive system UI.
+          final fsUrl = c.previewUrl.value ?? '';
+          if (_previewFullscreen &&
+              _tab == 'preview' &&
+              hasProject &&
+              fsUrl.isNotEmpty) {
+            return Stack(children: [
+              Positioned.fill(
+                child: AgentPreview(
+                  url: fsUrl,
+                  pickMode: c.elementPickMode.value,
+                  onConsoleError: (e) => c.onConsoleError(e),
+                  onElementPicked: (info) => c.onElementPicked(info),
+                  onToggleFullscreen: _togglePreviewFullscreen,
+                  isFullscreen: true,
+                ),
+              ),
+              Positioned(
+                top: MediaQuery.paddingOf(context).top + 52,
+                right: 12,
+                child: FloatingActionButton.small(
+                  heroTag: 'exitFullscreen',
+                  tooltip: 'Exit full screen',
+                  onPressed: _togglePreviewFullscreen,
+                  backgroundColor: Colors.black.withValues(alpha: 0.55),
+                  foregroundColor: Colors.white,
+                  child: const Icon(LucideIcons.minimize2, size: 16),
+                ),
+              ),
+            ]);
+          }
+          final wide =
+              MediaQuery.sizeOf(context).width >= 900 && hasProject;
           if (wide) {
             return Row(children: [
               VersionTimeline(isDark: isDark),
@@ -532,6 +644,8 @@ class _AgentIdeViewState extends State<AgentIdeView> {
                   _errorBanner(context, isDark),
                   _bottomMeter(context, isDark),
                   // Composer lives on the Chat tab only.
+                  if (_tab == 'chat') _liveWriteCard(context, isDark),
+                  if (_tab == 'chat') _promptQueueBar(context, isDark),
                   if (_tab == 'chat') _smartSuggestions(context, isDark),
                   if (_tab == 'chat') _askBar(context, isDark),
                 ]),
@@ -560,707 +674,23 @@ class _AgentIdeViewState extends State<AgentIdeView> {
             _errorBanner(context, isDark),
             _bottomMeter(context, isDark),
             // Composer lives on the Chat tab only.
-            if (_tab == 'chat') _smartSuggestions(context, isDark),
+            if (_tab == 'chat') _liveWriteCard(context, isDark),
+                  if (_tab == 'chat') _promptQueueBar(context, isDark),
+                  if (_tab == 'chat') _smartSuggestions(context, isDark),
             if (_tab == 'chat') _askBar(context, isDark),
           ]);
         }),
       ),
+    ),
     );
   }
-
-
-  Widget _paneHeader(
-      BuildContext context, bool isDark, String label, Widget? trailing) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 0, 10, 0),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.surface : Colors.white,
-        border: Border(
-          bottom: BorderSide(
-            color: isDark ? Colors.white.withValues(alpha: 0.07) : Dt.hairline,
-          ),
-        ),
-      ),
-      child: Row(children: [
-        if (label == 'LIVE PREVIEW')
-          Obx(() => Container(
-                width: 7,
-                height: 7,
-                margin: const EdgeInsets.only(right: 8),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color:
-                      c.livePreviewReady.value ? AppColors.success : Dt.accent,
-                ),
-              )),
-        Text(label,
-            style: GoogleFonts.plusJakartaSans(
-                fontSize: 10,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1.0,
-                color: Theme.of(context).hintColor)),
-        if (label == 'CHAT') ...[
-          const Spacer(),
-          Obx(() {
-            if (c.pendingChanges.isEmpty) return const SizedBox.shrink();
-            return Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextButton(
-                  onPressed: () => c.pendingChanges.clear(),
-                  child: const Text('Discard', style: TextStyle(fontSize: 11, color: Colors.redAccent)),
-                ),
-                TextButton(
-                  onPressed: () => Get.to(() => DiffView(isDark: isDark, fullPage: true)),
-                  child: const Text('View', style: TextStyle(fontSize: 11)),
-                ),
-                const SizedBox(width: 4),
-                FilledButton(
-                  onPressed: () => c.applyPendingChanges(),
-                  style: FilledButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    backgroundColor: Dt.accent,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                  ),
-                  child: const Text('Apply Changes', style: TextStyle(fontSize: 11)),
-                ),
-              ],
-            );
-          }),
-        ],
-        if (trailing != null) ...[
-          const SizedBox(width: 12),
-          Expanded(child: trailing),
-        ],
-      ]),
-    );
-  }
-
-  Widget _tabSwitch(BuildContext context, bool isDark) {
-    return _workspaceTabs(context, isDark, fullWidth: true);
-  }
-
-  Widget _workspaceTabs(BuildContext context, bool isDark, {bool fullWidth = false}) {
-    final tabs = [
-      {'id': 'home', 'label': 'Home', 'icon': LucideIcons.home},
-      {'id': 'preview', 'label': 'Preview', 'icon': LucideIcons.eye},
-      {'id': 'files', 'label': 'Files', 'icon': LucideIcons.folderOpen},
-      {'id': 'chat', 'label': 'Chat', 'icon': LucideIcons.messageCircle},
-      {'id': 'console', 'label': 'Console', 'icon': LucideIcons.terminal},
-      {'id': 'grid', 'label': 'Grid', 'icon': LucideIcons.layoutGrid},
-      {'id': 'graph', 'label': 'Mind Map', 'icon': LucideIcons.gitBranch},
-    ];
-
-    return Container(
-      height: 44,
-      decoration: BoxDecoration(
-        color: fullWidth ? (isDark ? AppColors.surface : Colors.white) : Colors.transparent,
-        border: fullWidth ? Border(bottom: BorderSide(color: isDark ? Colors.white10 : Dt.hairline)) : null,
-      ),
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        itemCount: tabs.length,
-        itemBuilder: (context, i) {
-          final t = tabs[i];
-          final active = _tab == t['id'];
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2),
-            child: InkWell(
-              onTap: () => setState(() => _tab = t['id'] as String),
-              borderRadius: BorderRadius.circular(10),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
-                  color: active ? Dt.accent.withValues(alpha: 0.1) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Row(
-                  children: [
-                    Icon(t['icon'] as IconData, size: 14, color: active ? Dt.accent : Colors.grey),
-                    const SizedBox(width: 8),
-                    Text(
-                      t['label'] as String,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11,
-                        fontWeight: active ? FontWeight.bold : FontWeight.w700,
-                        color: active ? Dt.accent : (isDark ? Colors.white70 : Colors.black87),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _smartSuggestions(BuildContext context, bool isDark) {
-    return Obx(() {
-      if (c.suggestions.isEmpty) return const SizedBox.shrink();
-      
-      return Container(
-        height: 36,
-        margin: const EdgeInsets.only(bottom: 4),
-        child: ListView.builder(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          itemCount: c.suggestions.length,
-          itemBuilder: (context, i) {
-            final s = c.suggestions[i];
-            return Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: ActionChip(
-                // Explicit label color: the inherited chip label color
-                // rendered near-invisible on the light background.
-                label: Text(s,
-                    style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: isDark
-                            ? Colors.white
-                            : const Color(0xFF1F2430))),
-                backgroundColor: isDark
-                    ? Colors.white.withValues(alpha: 0.09)
-                    : Colors.white.withValues(alpha: 0.85),
-                elevation: 0,
-                side: BorderSide(
-                    color: isDark
-                        ? Colors.white.withValues(alpha: 0.22)
-                        : Colors.black.withValues(alpha: 0.18)),
-                onPressed: (c.generating.value || c.fixing.value)
-                    ? null
-                    : () {
-                        // Functional chips: tap = send as the prompt.
-                        _askCtrl.text = s;
-                        _sendFromAskBar();
-                      },
-              ),
-            );
-          },
-        ),
-      );
-    });
-  }
-
-  Widget _askBar(BuildContext context, bool isDark) {
-    final hasProject = c.project.value != null;
-    final busy = c.generating.value || c.fixing.value;
-    final hasContent =
-        _askCtrl.text.trim().isNotEmpty || c.attachedImage.value != null;
-    return SafeArea(
-      top: false,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-        color: Colors.transparent,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          if (c.consoleError.value != null && c.consoleError.value!.isNotEmpty)
-            Container(
-              width: double.infinity,
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: AppColors.error.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Row(children: [
-                Expanded(
-                  child: Text(c.consoleError.value!,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.plusJakartaSans(
-                          fontSize: 11.5, color: AppColors.error)),
-                ),
-                const SizedBox(width: 8),
-                TextButton(
-                  onPressed: c.fixing.value ? null : () => c.repairFromError(),
-                  child: Text(c.fixing.value ? 'Fixing…' : 'Fix'),
-                ),
-              ]),
-            ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: isDark ? AppColors.surface : Dt.card,
-              borderRadius: BorderRadius.circular(Dt.rComposer),
-              border: isDark
-                  ? Border.all(color: Colors.white.withValues(alpha: 0.08))
-                  : null,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 2),
-                )
-              ],
-            ),
-            child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 2, 8, 0),
-                    child: CompositedTransformTarget(
-                      link: _askLayer,
-                      child: TextField(
-                        controller: _askCtrl,
-                        focusNode: _askFocus,
-                        minLines: 1,
-                        maxLines: 6,
-                        style: GoogleFonts.plusJakartaSans(
-                            fontSize: 16,
-                            height: 1.35,
-                            color:
-                                isDark ? AppColors.textPrimary : Dt.textPrimary,
-                            fontWeight: FontWeight.w500),
-                        decoration: InputDecoration(
-                          hintText: hasProject
-                              ? 'Ask AI to change anything… (@ for files)'
-                              : 'Describe what to build…',
-                          hintStyle: GoogleFonts.plusJakartaSans(
-                              fontSize: 16,
-                              color: Dt.textPlaceholder,
-                              fontWeight: FontWeight.w500),
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 4, vertical: 10),
-                          isDense: true,
-                          fillColor: Colors.transparent,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Obx(() => c.attachedImage.value != null
-                      ? Container(
-                          margin: const EdgeInsets.fromLTRB(8, 4, 8, 4),
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: Dt.accent.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                                color: Dt.accent.withValues(alpha: 0.3)),
-                          ),
-                          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(6),
-                              child: Image.memory(
-                                base64Decode(c.attachedImage.value!),
-                                width: 30,
-                                height: 30,
-                                fit: BoxFit.cover,
-                                gaplessPlayback: true,
-                                errorBuilder: (_, __, ___) => const Icon(
-                                    LucideIcons.image,
-                                    size: 13,
-                                    color: Dt.accent),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Text('Screenshot attached',
-                                style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 11, color: Dt.accent)),
-                            const SizedBox(width: 6),
-                            GestureDetector(
-                              onTap: () => c.clearAttachment(),
-                              child: const Icon(LucideIcons.x,
-                                  size: 12, color: Dt.accent),
-                            ),
-                          ]),
-                        )
-                      : const SizedBox.shrink()),
-                  Obx(() => c.pickedElement.value != null
-                      ? Container(
-                          margin: const EdgeInsets.fromLTRB(8, 4, 8, 4),
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: Dt.accent.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                                color: Dt.accent.withValues(alpha: 0.3)),
-                          ),
-                          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            const Icon(LucideIcons.crosshair,
-                                size: 13, color: Dt.accent),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                _pickedLabel(c.pickedElement.value!),
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 11, color: Dt.accent),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            GestureDetector(
-                              onTap: () => c.clearPickedElement(),
-                              child: const Icon(LucideIcons.x,
-                                  size: 12, color: Dt.accent),
-                            ),
-                          ]),
-                        )
-                      : const SizedBox.shrink()),
-                  Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-                    AppCircleButton(
-                      icon: _isListening ? LucideIcons.mic : LucideIcons.micOff,
-                      tooltip: _isListening ? 'builder_voice_listening'.tr : 'builder_voice_hint'.tr,
-                      iconColor: _isListening ? AppColors.error : null,
-                      onTap: _toggleVoice,
-                    ),
-                    const SizedBox(width: 8),
-                    AppCircleButton(
-                      icon: LucideIcons.plus,
-                      tooltip: 'Builder tools',
-                      onTap: () => showBuilderToolsSheet(
-                          context, isDark, hasProject,
-                          askCtrl: _askCtrl,
-                          onInserted: () => _askFocus.requestFocus()),
-                    ),
-                    const SizedBox(width: 8),
-                    SizedBox(
-                      width: 125,
-                      child: Obx(() => AppModelPill(
-                            label: builderModelLabel(),
-                            onTap: () => showModelSwitcherSheet(context),
-                          )),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          if (!hasProject)
-                            Obx(() => GestureDetector(
-                                  onTap: () => showFrameworkSheet(context),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 9, vertical: 7),
-                                    decoration: BoxDecoration(
-                                      color:
-                                          Dt.accent.withValues(alpha: 0.12),
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(
-                                          color: Dt.accent
-                                              .withValues(alpha: 0.3)),
-                                    ),
-                                    child: Text(
-                                      '${frameworkShort(c.framework.value)} · ${c.selectedLibrary.value} · ${c.selectedDesignSystem.value}',
-                                      style: GoogleFonts.plusJakartaSans(
-                                          fontSize: 11.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: Dt.accent),
-                                    ),
-                                  ),
-                                )),
-                          if (!hasProject && c.planMode.value)
-                            const SizedBox(width: 6),
-                          if (!hasProject && c.planMode.value)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 7),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF59E0B)
-                                    .withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                    color: const Color(0xFFF59E0B)
-                                        .withValues(alpha: 0.4)),
-                              ),
-                              child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(LucideIcons.map,
-                                        size: 12, color: Color(0xFFF59E0B)),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      'Plan',
-                                      style: GoogleFonts.plusJakartaSans(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w600,
-                                          color: const Color(0xFFF59E0B)),
-                                    ),
-                                  ]),
-                            ),
-                          if (!hasProject) const SizedBox(width: 6),
-                          AppCircleButton(
-                            icon: LucideIcons.brain,
-                            tooltip: 'Extended thinking',
-                            iconColor: c.extendedThinking.value
-                                ? const Color(0xFF8B5CF6)
-                                : null,
-                            onTap: () => c.extendedThinking.value =
-                                !c.extendedThinking.value,
-                          ),
-                          const SizedBox(width: 6),
-                          AppCircleButton(
-                            icon: LucideIcons.globe,
-                            tooltip: 'Web search',
-                            iconColor: c.webSearch.value
-                                ? const Color(0xFF10B981)
-                                : null,
-                            onTap: () => c.webSearch.value = !c.webSearch.value,
-                          ),
-                          const SizedBox(width: 6),
-                          Opacity(
-                            opacity: hasProject ? 1.0 : 0.35,
-                            child: AppCircleButton(
-                              icon: LucideIcons.shieldCheck,
-                              tooltip: hasProject
-                                  ? 'Auto-test project'
-                                  : 'Auto-test (needs a project)',
-                              onTap: (!hasProject || busy)
-                                  ? null
-                                  : () => c.runAutoTest(),
-                            ),
-                          ),
-                        ]),
-                      ),
-                    ),
-                    Tooltip(
-                      message: busy
-                          ? 'Stop'
-                          : (hasProject ? 'Apply change' : 'Build project'),
-                      child: AppCtaButton(
-                        icon: busy ? LucideIcons.square : LucideIcons.arrowUp,
-                        onTap: busy
-                            ? c.cancelWork
-                            : (hasContent ? _sendFromAskBar : null),
-                      ),
-                    ),
-                  ]),
-                ]),
-          ),
-        ]),
-      ),
-    );
-  }
-
-  Widget _liveProgressPill(BuildContext context, bool isDark, String? status) {
-    return Obx(() {
-      final n = c.streamingFiles.length;
-      return Container(
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(
-          color: Dt.accent.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: Dt.accent.withValues(alpha: 0.3)),
-        ),
-        child: Row(children: [
-          const SizedBox(
-              width: 13,
-              height: 13,
-              child: CircularProgressIndicator(strokeWidth: 2)),
-          const SizedBox(width: 8),
-          const _ThinkingDots(),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-                status ??
-                    (n > 0
-                        ? 'Writing $n file${n == 1 ? '' : 's'}… preview updating live'
-                        : 'AI is writing…'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.plusJakartaSans(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: Dt.accent)),
-          ),
-        ]),
-      );
-    });
-  }
-
-  Widget _previewDiagnosisCard(BuildContext context, bool isDark) {
-    return Obx(() {
-      final steps = c.previewSteps.toList();
-      final kind = c.previewKind.value;
-      final blockers = c.previewIssues.where((i) => i.blocksPreview).toList();
-      if (kind == ProjectKind.staticSite || steps.isEmpty) {
-        return const SizedBox.shrink();
-      }
-      final decision = c.previewDecision.value;
-      return Container(
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.04)
-              : Colors.black.withValues(alpha: 0.03),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-              color: blockers.isNotEmpty
-                  ? AppColors.error.withValues(alpha: 0.35)
-                  : Dt.accent.withValues(alpha: 0.3)),
-        ),
-        child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(children: [
-                Icon(
-                    blockers.isNotEmpty
-                        ? LucideIcons.alertTriangle
-                        : LucideIcons.info,
-                    size: 14,
-                    color: blockers.isNotEmpty ? AppColors.error : Dt.accent),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text('${projectKindLabel(kind)} detected',
-                      style: GoogleFonts.plusJakartaSans(
-                          fontSize: 13, fontWeight: FontWeight.w800)),
-                ),
-                if (c.devServerStarting.value)
-                  const SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(strokeWidth: 2)),
-              ]),
-              const SizedBox(height: 8),
-              // Cap visible steps: the card lives above an Expanded preview,
-              // an unbounded step list can squeeze it into overflow.
-              for (final s in steps.take(6))
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 3),
-                  child: Row(children: [
-                    Text(
-                        s.state == 'ok'
-                            ? '✓'
-                            : s.state == 'fail'
-                                ? '✗'
-                                : '…',
-                        style: GoogleFonts.firaCode(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: s.state == 'ok'
-                                ? const Color(0xFF4ADE80)
-                                : s.state == 'fail'
-                                    ? AppColors.error
-                                    : Theme.of(context).hintColor)),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                          s.detail.isEmpty
-                              ? s.label
-                              : '${s.label} — ${s.detail}',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.plusJakartaSans(
-                              fontSize: 11.5,
-                              color: Theme.of(context).hintColor)),
-                    ),
-                  ]),
-                ),
-              if (steps.length > 6)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 3, left: 20),
-                  child: Text('+${steps.length - 6} more steps',
-                      style: GoogleFonts.plusJakartaSans(
-                          fontSize: 11,
-                          color: Theme.of(context).hintColor)),
-                ),
-              if (blockers.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                for (final b in blockers.take(3))
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 2),
-                    child: Text('• ${b.message}',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(
-                            fontSize: 11.5,
-                            color: AppColors.error,
-                            height: 1.35)),
-                  ),
-              ],
-              if (decision != null && decision.actions.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final a in decision.actions)
-                    _diagnosisAction(context, a),
-                  ActionChip(
-                    label: Text('System Logs',
-                        style: GoogleFonts.plusJakartaSans(
-                            fontSize: 11.5, fontWeight: FontWeight.w700)),
-                    avatar: const Icon(LucideIcons.activity, size: 14),
-                    onPressed: () => Get.to(() => const SystemLogsView(),
-                        transition: Transition.rightToLeft,
-                        duration: const Duration(milliseconds: 260),
-                        curve: Curves.easeOutCubic),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                ]),
-              ],
-            ]),
-      );
-    });
-  }
-
-  Widget _diagnosisAction(BuildContext context, String action) {
-    String label;
-    IconData icon;
-    VoidCallback? onTap;
-    switch (action) {
-      case 'start-dev-server':
-        label = c.devServerUrl.value != null
-            ? 'Restart dev server'
-            : 'Start dev server';
-        icon = LucideIcons.play;
-        onTap = c.devServerStarting.value
-            ? null
-            : () => c.devServerUrl.value != null
-                ? c.restartDevServer()
-                : c.startDevServer();
-      case 'validate-build':
-        label = 'Validate build';
-        icon = LucideIcons.wrench;
-        onTap = c.validatingBuild.value ? null : () => c.validateBuild();
-      case 'recheck-runtime':
-        label = 'Recheck runtime';
-        icon = LucideIcons.rotateCw;
-        onTap = () => c.recheckRuntimeAndServe();
-      case 'use-cloud':
-        label = 'Run in cloud';
-        icon = LucideIcons.cloud;
-        onTap = () => c.useCloudFallback();
-      case 'export-zip':
-        label = 'Export ZIP';
-        icon = LucideIcons.packageOpen;
-        onTap = () => c.exportZip();
-      case 'fix-issues':
-        label = 'Ask AI to Fix';
-        icon = LucideIcons.wand2;
-        onTap = () => c.fixPreviewIssues();
-      case 'open-terminal':
-        label = 'Terminal';
-        icon = LucideIcons.terminal;
-        onTap = () => setState(() => _tab = 'preview');
-      default:
-        return const SizedBox.shrink();
-    }
-    return ActionChip(
-      label: Text(label,
-          style: GoogleFonts.plusJakartaSans(
-              fontSize: 11.5, fontWeight: FontWeight.w700)),
-      avatar: Icon(icon, size: 14),
-      onPressed: onTap,
-      visualDensity: VisualDensity.compact,
-    );
-  }
-
-
-
 
 
   @override
   void dispose() {
+    if (_previewFullscreen) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    }
     AppLogService.untrackScreen('CubicWeb Builder');
     _promptCtrl.dispose();
     _askCtrl.dispose();

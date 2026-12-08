@@ -46,7 +46,7 @@ extension _AgentIdeFiles on _AgentIdeViewState {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(_iconFor(path), size: 14, color: active ? Dt.accent : Colors.grey),
+                    _fileBadge(path, size: 14),
                     const SizedBox(width: 8),
                     Text(
                       name,
@@ -110,6 +110,42 @@ extension _AgentIdeFiles on _AgentIdeViewState {
           c.streamingFiles.keys.where((k) => !c.files.contains(k)).length;
       final total = c.files.length + extra;
 
+      // Editor-first: an opened file takes the whole pane with a clear
+      // way back to the tree — manual editing must never be buried
+      // below the file list.
+      if (_openFile != null) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 8, 12, 0),
+              child: Row(children: [
+                TextButton.icon(
+                  onPressed: () => _refresh(() => _openFile = null),
+                  icon: const Icon(LucideIcons.arrowLeft, size: 16),
+                  label: const Text('All files'),
+                ),
+                const Spacer(),
+                Text(
+                  extra > 0 ? '$total files ($extra writing…)' : '$total files',
+                  style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: Theme.of(context).hintColor),
+                ),
+              ]),
+            ),
+            if (_openTabs.isNotEmpty) _tabBar(context, isDark),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                child: _fileEditor(context, isDark, _openFile!),
+              ),
+            ),
+          ],
+        );
+      }
+
       return ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
@@ -153,6 +189,12 @@ extension _AgentIdeFiles on _AgentIdeViewState {
                 onPickFile: (p) => _openFileTab(p ?? '')),
           ),
           const SizedBox(height: 12),
+          Text(
+            'Tap a file (or its ⋮ menu → Edit) to open the editor.',
+            style: GoogleFonts.plusJakartaSans(
+                fontSize: 11, color: Theme.of(context).hintColor),
+          ),
+          const SizedBox(height: 8),
           if (c.generating.value && paths.isEmpty)
             ...List.generate(5, (i) => _fileSkeleton(isDark))
           else
@@ -160,7 +202,6 @@ extension _AgentIdeFiles on _AgentIdeViewState {
           if (_openTabs.isNotEmpty) ...[
             const SizedBox(height: 16),
             _tabBar(context, isDark),
-            if (_openFile != null) _fileEditor(context, isDark, _openFile!),
           ],
         ],
       );
@@ -198,9 +239,12 @@ extension _AgentIdeFiles on _AgentIdeViewState {
   }
 
   List<Widget> _renderTree(
-      BuildContext context, bool isDark, List<FileNode> nodes, int depth) {
+      BuildContext context, bool isDark, List<FileNode> nodes, int depth,
+      [List<bool> ancestorsHasNext = const []]) {
     final items = <Widget>[];
-    for (final node in nodes) {
+    for (var idx = 0; idx < nodes.length; idx++) {
+      final node = nodes[idx];
+      final isLast = idx == nodes.length - 1;
       final isExpanded = _expandedFolders.contains(node.path);
       final isWriting = c.streamingFiles.containsKey(node.path);
 
@@ -217,28 +261,66 @@ extension _AgentIdeFiles on _AgentIdeViewState {
               _openFileTab(node.path);
             }
           },
-          child: Padding(
-            padding: EdgeInsets.only(left: depth * 16.0),
-            child: Container(
+          child: SizedBox(
               height: 38,
-              decoration: BoxDecoration(
-                border: Border(
-                    left: BorderSide(
-                        color: depth > 0
-                            ? Theme.of(context).dividerColor.withValues(alpha: 0.1)
-                            : Colors.transparent,
-                        width: 1)),
-              ),
               child: Row(
                 children: [
+                  // Box-drawing guides (├ └ │): verticals continue
+                  // past ancestors that have more siblings below.
+                  for (var d = 0; d < depth; d++)
+                    SizedBox(
+                      width: 16,
+                      height: 38,
+                      child: Stack(children: [
+                        if (d == depth - 1) ...[
+                          Positioned(
+                            left: 0,
+                            top: 18.5,
+                            child: Container(
+                              width: 16,
+                              height: 1,
+                              color: Theme.of(context)
+                                  .dividerColor
+                                  .withValues(alpha: 0.35),
+                            ),
+                          ),
+                          Positioned(
+                            left: 0,
+                            top: 0,
+                            child: Container(
+                              width: 1,
+                              height: isLast ? 19 : 38,
+                              color: Theme.of(context)
+                                  .dividerColor
+                                  .withValues(alpha: 0.35),
+                            ),
+                          ),
+                        ] else if (d < ancestorsHasNext.length &&
+                            ancestorsHasNext[d])
+                          Positioned(
+                            left: 0,
+                            top: 0,
+                            bottom: 0,
+                            child: Container(
+                              width: 1,
+                              color: Theme.of(context)
+                                  .dividerColor
+                                  .withValues(alpha: 0.35),
+                            ),
+                          ),
+                      ]),
+                    ),
                   const SizedBox(width: 8),
-                  Icon(
-                    node.isDir
-                        ? (isExpanded ? LucideIcons.chevronDown : LucideIcons.chevronRight)
-                        : _iconFor(node.path),
-                    size: node.isDir ? 14 : 16,
-                    color: node.isDir ? Theme.of(context).hintColor : Dt.accent,
-                  ),
+                  if (node.isDir)
+                    Icon(
+                      isExpanded
+                          ? LucideIcons.chevronDown
+                          : LucideIcons.chevronRight,
+                      size: 14,
+                      color: Theme.of(context).hintColor,
+                    )
+                  else
+                    _fileBadge(node.path, size: 16),
                   const SizedBox(width: 8),
                   if (node.isDir)
                     const Icon(LucideIcons.folder, size: 16, color: Color(0xFFF59E0B)),
@@ -269,7 +351,14 @@ extension _AgentIdeFiles on _AgentIdeViewState {
                     PopupMenuButton<String>(
                       icon: const Icon(LucideIcons.moreVertical, size: 14),
                       onSelected: (v) async {
-                        if (v == 'delete') {
+                        if (v == 'update-deps') {
+                          Get.to(() => const DependencyUpdatesView(),
+                              transition: Transition.rightToLeft,
+                              duration: const Duration(milliseconds: 260),
+                              curve: Curves.easeOutCubic);
+                        } else if (v == 'edit') {
+                          _openFileTab(node.path);
+                        } else if (v == 'delete') {
                           final ok = await Get.dialog<bool>(AlertDialog(
                             title: const Text('Delete file?'),
                             content: Text('"${node.path}" will be removed.'),
@@ -299,6 +388,16 @@ extension _AgentIdeFiles on _AgentIdeViewState {
                         }
                       },
                       itemBuilder: (_) => [
+                        if (node.name == 'package.json' ||
+                            node.name == 'requirements.txt')
+                          const PopupMenuItem(
+                              value: 'update-deps',
+                              child: Text('Check for updates…',
+                                  style: TextStyle(fontSize: 14))),
+                        const PopupMenuItem(
+                            value: 'edit',
+                            child: Text('Edit file',
+                                style: TextStyle(fontSize: 14))),
                         const PopupMenuItem(
                             value: 'rename',
                             child: Text('Rename', style: TextStyle(fontSize: 14))),
@@ -313,12 +412,12 @@ extension _AgentIdeFiles on _AgentIdeViewState {
                 ],
               ),
             ),
-          ),
         ),
       );
 
       if (node.isDir && isExpanded) {
-        items.addAll(_renderTree(context, isDark, node.children, depth + 1));
+        items.addAll(_renderTree(context, isDark, node.children, depth + 1,
+            [...ancestorsHasNext, !isLast]));
       }
     }
     return items;
@@ -422,6 +521,68 @@ extension _AgentIdeFiles on _AgentIdeViewState {
     return LucideIcons.file;
   }
 
+  /// Real brand icon (Simple Icons) or letter badge per language /
+  /// framework, like VS Code's file-icon themes.
+  Widget _fileBadge(String path, {double size = 16}) {
+    final p = path.toLowerCase();
+    FrameworkIcon? brand;
+    String? letters;
+    Color? badgeColor;
+    if (p.endsWith('package-lock.json') || p.endsWith('package.json')) {
+      brand = const FrameworkIcon(SimpleIcons.npm, Color(0xFFCB3837));
+    } else if (p.endsWith('.vue')) {
+      brand = frameworkIcons['Vue 3'];
+    } else if (p.endsWith('.svelte')) {
+      brand = frameworkIcons['SvelteKit'];
+    } else if (p.endsWith('.astro')) {
+      brand = frameworkIcons['Astro'];
+    } else if (p.endsWith('.php')) {
+      brand = frameworkIcons['PHP'];
+    } else if (p.endsWith('.py')) {
+      brand = frameworkIcons['Python (Flask)'];
+    } else if (p.endsWith('.jsx') || p.endsWith('.tsx')) {
+      brand = const FrameworkIcon(SimpleIcons.react, Color(0xFF61DAFB));
+    } else if (p.endsWith('.html') || p.endsWith('.htm') || p.endsWith('.xhtml')) {
+      brand = frameworkIcons['Single HTML'];
+    } else if (p.endsWith('.css') || p.endsWith('.scss')) {
+      brand = const FrameworkIcon(SimpleIcons.css, Color(0xFF1572B6));
+    } else if (p.endsWith('.js') || p.endsWith('.mjs') || p.endsWith('.cjs')) {
+      brand = frameworkIcons['HTML + CSS + JS'];
+    } else if (p.endsWith('.ts') || p.endsWith('.mts') || p.endsWith('.cts')) {
+      letters = 'TS';
+      badgeColor = const Color(0xFF3178C6);
+    } else if (p.endsWith('.json')) {
+      letters = '{}';
+      badgeColor = const Color(0xFFCB9206);
+    } else if (p.endsWith('.md') || p.endsWith('.markdown')) {
+      letters = 'M↓';
+      badgeColor = const Color(0xFF6B7280);
+    } else if (p.endsWith('.dart')) {
+      brand = const FrameworkIcon(SimpleIcons.dart, Color(0xFF0175C2));
+    }
+    if (brand != null) {
+      return Icon(brand.icon, size: size, color: brand.color);
+    }
+    if (letters != null) {
+      return Container(
+        width: size + 2,
+        height: size + 2,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: badgeColor,
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: Text(letters,
+            style: TextStyle(
+                color: Colors.white,
+                fontSize: size * 0.52,
+                fontWeight: FontWeight.w800,
+                height: 1)),
+      );
+    }
+    return Icon(_iconFor(path), size: size, color: Dt.accent);
+  }
+
   List<String> _allFilePaths() {
     final out = [...c.files];
     for (final k in c.streamingFiles.keys) {
@@ -430,13 +591,187 @@ extension _AgentIdeFiles on _AgentIdeViewState {
     return out;
   }
 
+  /// Local files referenced from [fromPath]'s content (imports,
+  /// src/href, css url()). Resolution mirrors the template audit.
+  List<String> _refsIn(String fromPath, String content, List<String> all) {
+    final refs = <String>{};
+    final dir = fromPath.contains('/')
+        ? fromPath.substring(0, fromPath.lastIndexOf('/'))
+        : '';
+    void consider(String raw) {
+      var r = raw.split('?').first.split('#').first.trim();
+      if (r.isEmpty ||
+          r.startsWith('http') ||
+          r.startsWith('data:') ||
+          r.startsWith('#')) {
+        return;
+      }
+      if (r.startsWith('/')) r = r.substring(1);
+      final parts = <String>[];
+      for (final seg in (dir.isEmpty ? r : '$dir/$r').split('/')) {
+        if (seg.isEmpty || seg == '.') continue;
+        if (seg == '..') {
+          if (parts.isNotEmpty) parts.removeLast();
+          continue;
+        }
+        parts.add(seg);
+      }
+      final base = parts.join('/');
+      const exts = ['', '.js', '.jsx', '.ts', '.tsx', '.vue', '.svelte', '.css', '.json'];
+      for (final e in exts) {
+        final cand = '$base$e';
+        if (cand != fromPath && all.contains(cand)) {
+          refs.add(cand);
+          return;
+        }
+      }
+      for (final e in exts) {
+        final cand = '$base/index$e';
+        if (all.contains(cand)) {
+          refs.add(cand);
+          return;
+        }
+      }
+    }
+
+    for (final m in RegExp(r'''(?:from\s+|import\s+|require\()['"]([^'"]+)['"]''')
+        .allMatches(content)) {
+      consider(m.group(1)!);
+    }
+    for (final m in RegExp(r'''(?:src|href)=["']([^"']+)["']''')
+        .allMatches(content)) {
+      consider(m.group(1)!);
+    }
+    for (final m in RegExp(r'''url\(([^)]+)\)''').allMatches(content)) {
+      consider(m.group(1)!.replaceAll("'", '').replaceAll('"', '').trim());
+    }
+    return refs.toList();
+  }
+
+  Future<List<String>> _incomingRefs(String target, List<String> all) async {
+    final out = <String>[];
+    var scanned = 0;
+    for (final p in all) {
+      if (p == target || scanned++ > 40) continue;
+      if (p.endsWith('package-lock.json')) continue;
+      try {
+        final content = await c.readFile(p);
+        if (content != null && _refsIn(p, content, all).contains(target)) {
+          out.add(p);
+        }
+      } catch (_) {}
+    }
+    return out;
+  }
+
+  /// "Connected files" strip under the editor: outgoing references
+  /// (accent chips) and incoming references (grey chips). Tap to open.
+  Widget _connectionsBar(
+      BuildContext context, bool isDark, String path, String content) {
+    final all = _allFilePaths();
+    final outgoing = _refsIn(path, content, all);
+    return FutureBuilder<List<String>>(
+      key: ValueKey('conn-$path-${c.revision.value}'),
+      future: _incomingRefs(path, all),
+      builder: (_, snap) {
+        final incoming = snap.data ?? const <String>[];
+        if (outgoing.isEmpty && incoming.isEmpty) {
+          return const SizedBox.shrink();
+        }
+        Widget chip(String p, bool isOut) {
+          final dir = p.contains('/')
+              ? p.substring(0, p.lastIndexOf('/'))
+              : '';
+          return InkWell(
+            onTap: () => _openFileTab(p),
+            borderRadius: BorderRadius.circular(999),
+            child: Container(
+              margin: const EdgeInsets.only(right: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: isOut
+                    ? Dt.accent.withValues(alpha: 0.12)
+                    : (isDark ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFF3F4F6)),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                    color: isOut
+                        ? Dt.accent.withValues(alpha: 0.45)
+                        : (isDark ? Colors.white10 : Dt.hairline)),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                _fileBadge(p, size: 14),
+                const SizedBox(width: 6),
+                Text(p.split('/').last,
+                    style: GoogleFonts.plusJakartaSans(
+                        fontSize: 11.5, fontWeight: FontWeight.w700)),
+                if (dir.isNotEmpty)
+                  Text(' · $dir',
+                      style: GoogleFonts.plusJakartaSans(
+                          fontSize: 10,
+                          color: Theme.of(context).hintColor)),
+              ]),
+            ),
+          );
+        }
+
+        return Container(
+          margin: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: isDark ? AppColors.surface : Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+                color: isDark ? Colors.white10 : Dt.hairline),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 5, right: 10),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(LucideIcons.link2,
+                      size: 13, color: Dt.accent.withValues(alpha: 0.8)),
+                  const SizedBox(width: 5),
+                  Text('Connected',
+                      style: GoogleFonts.plusJakartaSans(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: Theme.of(context).hintColor)),
+                ]),
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(children: [
+                    for (final p in outgoing) chip(p, true),
+                    for (final p in incoming) chip(p, false),
+                  ]),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Widget _fileEditor(BuildContext context, bool isDark, String path) {
     if (c.streamingActive.value && c.streamingFiles.containsKey(path)) {
-      return StreamingFileCard(path: path, isDark: isDark);
+      return StreamingFileCard(
+          path: path, isDark: isDark, themeId: c.codeTheme.value);
+    }
+    // Cache the load future per path+revision: Obx builders re-run on
+    // unrelated rebuilds (keyboard insets!), and a fresh future would
+    // reset this FutureBuilder to its spinner, disposing the editor
+    // (and its text focus) mid-typing.
+    final cacheKey = '$path@${c.revision.value}';
+    if (_editorFutureKey != cacheKey) {
+      _editorFutureKey = cacheKey;
+      _editorFuture = c.readFile(path);
     }
     return FutureBuilder<String?>(
       key: ValueKey('editor-$path-${c.revision.value}'),
-      future: c.readFile(path),
+      future: _editorFuture,
       builder: (_, snap) {
         if (snap.connectionState != ConnectionState.done) {
           return const Padding(
@@ -448,13 +783,24 @@ extension _AgentIdeFiles on _AgentIdeViewState {
                     child: CircularProgressIndicator(strokeWidth: 2))),
           );
         }
-        return FileEditorCard(
-          key: ValueKey('card-$path'),
-          path: path,
-          // Minified AI/template output is re-indented for readability;
-          // save writes back what the user sees.
-          initial: prettyCode(snap.data ?? '', path),
-          isDark: isDark,
+        final content = snap.data ?? '';
+        return Column(
+          children: [
+            Expanded(
+              child: FileEditorCard(
+                key: ValueKey('card-$path'),
+                path: path,
+                // Minified AI/template output is re-indented for readability;
+                // save writes back what the user sees.
+                initial: prettyCode(content, path),
+                isDark: isDark,
+                fillHeight: true,
+                wordWrap: c.wordWrap.value,
+                themeId: c.codeTheme.value,
+              ),
+            ),
+            _connectionsBar(context, isDark, path, content),
+          ],
         );
       },
     );

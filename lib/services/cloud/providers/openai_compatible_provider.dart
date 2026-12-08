@@ -574,10 +574,15 @@ abstract class OpenAICompatibleProvider extends CloudProvider {
     final List<Map<String, dynamic>> pendingToolCalls = [];
 
     // Thinking models stream chain-of-thought in reasoning deltas while
-    // content may stay empty for the whole turn. Accumulate it (never
-    // yield raw) and fall back to it at the end instead of blank.
+    // content may stay empty for the whole turn. Stream the reasoning
+    // LIVE wrapped in <think>…</think> so builder UIs can show the
+    // model's actual thinking as it happens (previously it was
+    // buffered and silently dropped whenever content arrived), and
+    // fall back to the buffered text only if nothing was streamed.
     final reasoningBuf = StringBuffer();
     var sawContent = false;
+    var reasoningOpen = false;
+    var reasoningStreamed = false;
 
     String buffer = '';
     // SSE headers can arrive quickly while the body stalls forever. Abort
@@ -601,6 +606,10 @@ abstract class OpenAICompatibleProvider extends CloudProvider {
         if (trimmed.isEmpty || !trimmed.startsWith('data: ')) continue;
         final jsonStr = trimmed.substring(6);
         if (jsonStr == '[DONE]') {
+          if (reasoningOpen) {
+            yield '</think>';
+            reasoningOpen = false;
+          }
           // Tool handling will happen after loop if needed.
           if (pendingToolCalls.isNotEmpty && mcpTools != null) {
             final finalAnswer = await _handleToolCalls(
@@ -617,7 +626,9 @@ abstract class OpenAICompatibleProvider extends CloudProvider {
             for (final word in finalAnswer.split(' ')) {
               if (word.isNotEmpty) yield '$word ';
             }
-          } else if (!sawContent && reasoningBuf.isNotEmpty) {
+          } else if (!sawContent &&
+              !reasoningStreamed &&
+              reasoningBuf.isNotEmpty) {
             yield withReasoningFallback('', reasoningBuf.toString());
           }
           return;
@@ -629,13 +640,25 @@ abstract class OpenAICompatibleProvider extends CloudProvider {
           final delta = choice?['delta'];
           if (delta == null) continue;
           final content = delta['content'];
+          final deltaReasoning =
+              pickReasoning(delta is Map ? delta : null);
+          if (deltaReasoning != null && deltaReasoning.isNotEmpty) {
+            reasoningBuf.write(deltaReasoning);
+            if (!reasoningOpen) {
+              yield '<think>';
+              reasoningOpen = true;
+            }
+            reasoningStreamed = true;
+            yield deltaReasoning;
+          }
           if (content != null) {
+            if (reasoningOpen) {
+              yield '</think>';
+              reasoningOpen = false;
+            }
             sawContent = true;
             yield content.toString();
           }
-          final deltaReasoning =
-              pickReasoning(delta is Map ? delta : null);
-          if (deltaReasoning != null) reasoningBuf.write(deltaReasoning);
 
           // Tool calls in streaming delta.
           final toolCallsDelta = delta['tool_calls'] as List?;
@@ -685,6 +708,10 @@ abstract class OpenAICompatibleProvider extends CloudProvider {
       }
     }
 
+    if (reasoningOpen) {
+      yield '</think>';
+      reasoningOpen = false;
+    }
     if (pendingToolCalls.isNotEmpty && mcpTools != null) {
       final finalAnswer = await _handleToolCalls(
           messages,
@@ -699,7 +726,7 @@ abstract class OpenAICompatibleProvider extends CloudProvider {
       for (final word in finalAnswer.split(' ')) {
         if (word.isNotEmpty) yield '$word ';
       }
-    } else if (!sawContent && reasoningBuf.isNotEmpty) {
+    } else if (!sawContent && !reasoningStreamed && reasoningBuf.isNotEmpty) {
       // Content never arrived (budget died in reasoning) — emit the
       // reasoning as thought instead of ending blank.
       yield withReasoningFallback('', reasoningBuf.toString());

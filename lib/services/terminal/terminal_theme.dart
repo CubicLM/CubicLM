@@ -198,12 +198,14 @@ class TerminalTheme {
       Color(0xFF88C0D0),
       Color(0xFFE5E9F0),
       Color(0xFF4C566A),
-      Color(0xFFBF616A),
-      Color(0xFFA3BE8C),
-      Color(0xFFEBCB8B),
-      Color(0xFF81A1C1),
-      Color(0xFFB48EAD),
-      Color(0xFF8FBCBB),
+      // Bright slots are lightened so bold ANSI output visibly pops
+      // instead of duplicating the normal slots.
+      Color(0xFFD38A93),
+      Color(0xFFB7D1A4),
+      Color(0xFFF0D9A8),
+      Color(0xFF9FC0DC),
+      Color(0xFFC9A3C4),
+      Color(0xFF9AD3E0),
       Color(0xFFECEFF4),
     ],
     foreground: Color(0xFFD8DEE9),
@@ -224,18 +226,20 @@ class TerminalTheme {
       Color(0xFFD33682),
       Color(0xFF2AA198),
       Color(0xFFEEE8D5),
-      Color(0xFF002B36),
-      Color(0xFFCB4B16),
+      // Bright slots lifted to vivid variants (stock assignment made
+      // bright-black darker than black and bright-green a grey).
       Color(0xFF586E75),
-      Color(0xFF657B83),
-      Color(0xFF839496),
-      Color(0xFF6C71C4),
-      Color(0xFF93A1A1),
+      Color(0xFFFF5F56),
+      Color(0xFFA8C656),
+      Color(0xFFFFC857),
+      Color(0xFF5DADE2),
+      Color(0xFFE879C6),
+      Color(0xFF4FD8C4),
       Color(0xFFFDF6E3),
     ],
-    foreground: Color(0xFF839496),
+    foreground: Color(0xFF93A1A1),
     background: Color(0xFF000000),
-    cursor: Color(0xFF839496),
+    cursor: Color(0xFF93A1A1),
     selection: Color(0x55073642),
   );
 
@@ -293,11 +297,72 @@ class TerminalTheme {
     selection: Color(0x5533467A),
   );
 
+  /// VS Code "Dark+" terminal ANSI palette, verbatim from VS Code's
+  /// built-in dark theme — the exact colors VS Code shows for colored
+  /// CLI output (ls, git, compilers, dev servers).
+  static const TerminalTheme vscodeDark = TerminalTheme(
+    id: 'vscode_dark',
+    name: 'VS Code Dark+',
+    colors: [
+      Color(0xFF000000), // black
+      Color(0xFFCD3131), // red
+      Color(0xFF0DBC79), // green
+      Color(0xFFE5E5E0), // yellow (VS Code ships a pale yellow)
+      Color(0xFF2472C8), // blue
+      Color(0xFFBC3FBC), // magenta
+      Color(0xFF11A8CD), // cyan
+      Color(0xFFE5E5E0), // white
+      Color(0xFF666666), // bright black
+      Color(0xFFF14C4C), // bright red
+      Color(0xFF23D18B), // bright green
+      Color(0xFFF5F543), // bright yellow
+      Color(0xFF3B8EEA), // bright blue
+      Color(0xFFD670D6), // bright magenta
+      Color(0xFF29B8DB), // bright cyan
+      Color(0xFFFFFFFF), // bright white
+    ],
+    foreground: Color(0xFFD4D4D4),
+    background: Color(0xFF000000),
+    cursor: Color(0xFFAEAFAD),
+    selection: Color(0x55264F78),
+  );
+
+  /// Catppuccin Mocha — pastel-bright ANSI slots, highly saturated on
+  /// a pure-black console so code output stays vivid.
+  static const TerminalTheme catppuccin = TerminalTheme(
+    id: 'catppuccin',
+    name: 'Catppuccin Mocha',
+    colors: [
+      Color(0xFF45475A), // black
+      Color(0xFFF38BA8), // red
+      Color(0xFFA6E3A1), // green
+      Color(0xFFF9E2AF), // yellow
+      Color(0xFF89B4FA), // blue
+      Color(0xFFF5C2E7), // magenta
+      Color(0xFF94E2D5), // cyan
+      Color(0xFFBAC2DE), // white
+      Color(0xFF6C7086), // bright black
+      Color(0xFFFFA3B8), // bright red
+      Color(0xFFB5E8B0), // bright green
+      Color(0xFFFBE9B7), // bright yellow
+      Color(0xFFA6C8FA), // bright blue
+      Color(0xFFF8D2EE), // bright magenta
+      Color(0xFFABE9DD), // bright cyan
+      Color(0xFFCDD6F4), // bright white
+    ],
+    foreground: Color(0xFFCDD6F4),
+    background: Color(0xFF000000),
+    cursor: Color(0xFFF5E0DC),
+    selection: Color(0x55585B70),
+  );
+
   static const List<TerminalTheme> all = [
     termux,
     cubicNeon,
     oneDark,
     dracula,
+    vscodeDark,
+    catppuccin,
     nord,
     solarizedDark,
     gruvbox,

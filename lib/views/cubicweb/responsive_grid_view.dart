@@ -46,9 +46,9 @@ class ResponsiveGridView extends StatelessWidget {
                 runSpacing: 24,
                 alignment: WrapAlignment.center,
                 children: [
-                  _deviceFrame('Mobile', 375, 667, LucideIcons.smartphone),
-                  _deviceFrame('Tablet', 768, 1024, LucideIcons.tablet),
-                  _deviceFrame('Desktop', 1280, 800, LucideIcons.monitor),
+                  _deviceFrame('Mobile', 375, 667, LucideIcons.smartphone, 250),
+                  _deviceFrame('Tablet', 768, 1024, LucideIcons.tablet, 340),
+                  _deviceFrame('Desktop', 1280, 800, LucideIcons.monitor, 460),
                 ],
               ),
             ),
@@ -78,7 +78,12 @@ class ResponsiveGridView extends StatelessWidget {
     );
   }
 
-  Widget _deviceFrame(String label, double w, double h, IconData icon) {
+  Widget _deviceFrame(
+      String label, double w, double h, IconData icon, double visualW) {
+    // The WebView lays out at the TRUE device size (so media queries
+    // and breakpoints respond like the real device) and is scaled
+    // down visually to fit the grid cell.
+    final scale = visualW / w;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -94,32 +99,47 @@ class ResponsiveGridView extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Container(
-          width: w * 0.6, // Scaled down for grid view
-          height: h * 0.6,
+          width: visualW,
+          height: h * scale,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: isDark ? Colors.white10 : Dt.hairline, width: 2),
             boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 10, offset: Offset(0, 4))],
           ),
           clipBehavior: Clip.antiAlias,
-          child: InAppWebView(
-            initialUrlRequest: URLRequest(url: WebUri(url)),
-            initialSettings: InAppWebViewSettings(
-              javaScriptEnabled: true,
-              supportZoom: false,
+          child: OverflowBox(
+            maxWidth: w,
+            maxHeight: h,
+            alignment: Alignment.topLeft,
+            child: Transform.scale(
+              scale: scale,
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: w,
+                height: h,
+                child: InAppWebView(
+                  // Recreate when the preview URL changes (project switch).
+                  key: ValueKey(url),
+                  initialUrlRequest: URLRequest(url: WebUri(url)),
+                  initialSettings: InAppWebViewSettings(
+                    javaScriptEnabled: true,
+                    supportZoom: false,
+                  ),
+                  // Loopback-only navigation (preview guard parity).
+                  shouldOverrideUrlLoading: (ctrl, action) async {
+                    final target = action.request.url?.toString() ?? '';
+                    if (isPreviewUrlAllowed(target)) {
+                      return NavigationActionPolicy.ALLOW;
+                    }
+                    AppSnackbar.showTop(
+                      'External link blocked',
+                      'Preview stays on localhost.',
+                    );
+                    return NavigationActionPolicy.CANCEL;
+                  },
+                ),
+              ),
             ),
-            // Loopback-only navigation (preview guard parity).
-            shouldOverrideUrlLoading: (ctrl, action) async {
-              final target = action.request.url?.toString() ?? '';
-              if (isPreviewUrlAllowed(target)) {
-                return NavigationActionPolicy.ALLOW;
-              }
-              AppSnackbar.showTop(
-                'External link blocked',
-                'Preview stays on localhost.',
-              );
-              return NavigationActionPolicy.CANCEL;
-            },
           ),
         ),
       ],

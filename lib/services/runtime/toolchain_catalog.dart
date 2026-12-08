@@ -20,6 +20,7 @@ enum ToolchainState {
   unknown,
   notInstalled,
   downloading,
+  queued,
   verifying,
   extracting,
   ready,
