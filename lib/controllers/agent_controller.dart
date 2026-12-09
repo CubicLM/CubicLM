@@ -32,6 +32,8 @@ import '../services/runtime/framework_runtime.dart';
 import '../services/runtime/proot_process_runner.dart';
 import '../services/runtime/project_validator.dart';
 import '../services/runtime/runtime_manager.dart';
+import '../services/agent/agent_runner.dart';
+import '../services/agent/agent_types.dart';
 import '../utils/app_snackbar.dart';
 import '../utils/export_file.dart';
 import '../utils/web_project.dart';
@@ -39,6 +41,7 @@ import '../utils/web_scaffold.dart';
 import '../utils/web_templates.dart';
 import '../models/preview_step.dart';
 part 'agent_controller_workspace.dart';
+part 'agent_controller_agent.dart';
 part 'agent_controller_chat.dart';
 part 'agent_controller_streaming.dart';
 part 'agent_controller_generation.dart';
@@ -100,8 +103,20 @@ class AgentController extends GetxController {
   /// Last-saved transcript signature (see _persistTranscript).
   String _persistSig = '';
 
+  /// Active chat id within the open project ('builder-chat' legacy
+  /// default; new chats get chat-<ms> ids). Multiple chats per
+  /// project persist side by side via loadChats/saveChats.
+  final activeChatId = 'builder-chat'.obs;
+
+  /// All persisted chats for the open project (newest first) —
+  /// drives the chat switcher sheet.
+  final projectChats = <AgentChat>[].obs;
+
   /// Messages sent while a run is busy — drained in order when idle.
   final promptQueue = <String>[].obs;
+
+  /// Pre-run file contents for agent-mode tool diffs (path → content).
+  final agentBeforeFiles = <String, String>{};
 
   bool get verifyRunning => _verifyRunning;
   final selectedLibrary = 'Auto'.obs; // Auto | shadcn | Tailwind | Lucide
@@ -132,6 +147,52 @@ class AgentController extends GetxController {
   /// are discarded and flags reset.
   bool _cancelled = false;
 
+  /// P0 agent mode: use the real tool-calling loop (AgentRunner) for
+  /// build/modify instead of one-shot ```files generation. Off by
+  /// default — the classic path stays the safe fallback.
+  final agentMode = false.obs;
+
+  /// True while the user paused the current run. Streaming chunks are
+  /// buffered (not processed) and agent-loop tool exec waits at the
+  /// next safe boundary; Resume continues exactly where it left off.
+  final paused = false.obs;
+  final _pauseWaiters = <Completer<void>>[];
+
+  /// Pause the current run at the next chunk/tool boundary.
+  void pauseWork() {
+    if (!(generating.value || fixing.value)) return;
+    paused.value = true;
+    try {
+      stepWorking('Paused');
+      term('❚❚ paused — tap resume to continue');
+    } catch (_) {}
+  }
+
+  /// Continue a paused run.
+  void resumeWork() {
+    if (!paused.value) return;
+    paused.value = false;
+    final waiters = List<Completer<void>>.from(_pauseWaiters);
+    _pauseWaiters.clear();
+    for (final w in waiters) {
+      if (!w.isCompleted) w.complete();
+    }
+    try {
+      step('phase', 'Resumed');
+      term('▶ resumed');
+    } catch (_) {}
+  }
+
+  /// Await while paused (agent loop between tool calls). Resolves
+  /// immediately on cancel so Stop never hangs behind a pause.
+  Future<void> _waitIfPaused() async {
+    while (paused.value && !_cancelled) {
+      final c = Completer<void>();
+      _pauseWaiters.add(c);
+      await c.future;
+    }
+  }
+
   /// True from Stop until the cancelled run's flow actually unwinds
   /// (its finally clears it). While stopping, the UI counts as busy
   /// (sends queue instead of starting a new run) — this serializes
@@ -148,6 +209,13 @@ class AgentController extends GetxController {
   void cancelWork() {
     final wasBusy = generating.value || fixing.value;
     _cancelled = true;
+    // Wake any pause waiters so the run unwinds immediately.
+    paused.value = false;
+    final waiters = List<Completer<void>>.from(_pauseWaiters);
+    _pauseWaiters.clear();
+    for (final w in waiters) {
+      if (!w.isCompleted) w.complete();
+    }
     if (!wasBusy) return;
     stopping.value = true;
     generating.value = false;
@@ -419,10 +487,13 @@ class AgentController extends GetxController {
           maxTokens:
               settings.autoTuneParams.value ? null : settings.maxTokens.value,
           imageBase64: attachedImage.value,
-          // Generation is not an agent loop: never advertise tools, or
-          // models call todo_write/MCP tools and block on approval dialogs.
+          // Classic generation never advertises tools (models that
+          // call them would block on approval dialogs). AgentMode
+          // runs take the AgentRunner path in _agentBuild instead.
           includeTools: false,
         )) {
+          if (_cancelled) break;
+          await _waitIfPaused();
           if (_cancelled) break;
           bump(chunk);
         }

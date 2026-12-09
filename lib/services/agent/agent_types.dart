@@ -158,9 +158,12 @@ class AgentEvent {
         timestampMs: DateTime.now().millisecondsSinceEpoch,
       );
 
-  factory AgentEvent.toolStarted(String toolName) => AgentEvent(
+  factory AgentEvent.toolStarted(String toolName,
+          {String argsPreview = ''}) =>
+      AgentEvent(
         kind: AgentEventKind.toolStarted,
         toolName: toolName,
+        argsPreview: argsPreview,
         timestampMs: DateTime.now().millisecondsSinceEpoch,
       );
 

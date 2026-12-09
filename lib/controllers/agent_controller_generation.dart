@@ -304,6 +304,48 @@ extension AgentControllerGeneration on AgentController {
       final pickedCtx = (picked != null && picked.trim().isNotEmpty)
           ? 'SELECTED ELEMENT (user picked this in the live preview — focus the change here):\n$picked\n\n'
           : '';
+      // AgentMode: real tool loop against this project. Falls back
+      // to the classic one-shot path when the runner is unavailable
+      // or produced nothing (missing/disallowed tools, local model).
+      if (agentMode.value) {
+        await _captureAgentBefore(p);
+        final ok = await runAgentBuild(
+          p: p,
+          prompt: 'Modify the "${p.name}" ${p.framework} project: $t\n\n'
+              '${pickedCtx}CURRENT FILES OVERVIEW:\n$projContext\n\n'
+              '${_cwDiagnosticsForAi()}'
+              'LOCAL DEV CLIs (on-device): ${_cliContextLine()}',
+          system:
+              '${webSystemPrompt(framework: p.framework, brandIdentity: brandIdentity, library: selectedLibrary.value, designSystem: selectedDesignSystem.value)}\n'
+              'Agent mode: explore with list_files/read_file/search_code, '
+              'edit with edit_file/write_file (smallest change), verify '
+              'with run_command (e.g. npm run build / node --check). '
+              'You may create new files/folders. Finish with a short '
+              'summary of what changed.',
+        );
+        if (_cancelled) {
+          try {
+            await _ws.rollbackToCheckpoint(p.id, beforeCp);
+            await refreshFiles();
+            _touch();
+          } catch (_) {}
+          term('■ modify cancelled by user — rolled back');
+          return;
+        }
+        if (ok) {
+          agentBeforeFiles.clear();
+          await _serve();
+          _touch();
+          step('done', 'Change applied — preview updated.');
+          _snapshotActivity();
+          _say('assistant',
+              'Agent finished the change. Review the files above, or tap Review Changes if anything is staged.');
+          _markLastAssistantWithBuild();
+          return;
+        }
+        agentBeforeFiles.clear();
+        step('phase', 'Agent produced no changes — falling back to classic generation');
+      }
       final raw = await _ask(
         prompt: 'Modify the "${p.name}" ${p.framework} project: $t\n\n'
             '${pickedCtx}CURRENT FILES:\n$projContext\n\n'

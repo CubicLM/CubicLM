@@ -163,7 +163,8 @@ class AgentLoop {
           yield AgentEvent.cancelled();
           return;
         }
-        yield AgentEvent.toolStarted(call.name);
+        yield AgentEvent.toolStarted(call.name,
+            argsPreview: _argsPreview(call.args));
         AgentToolOutcome outcome;
         try {
           outcome = await execTool(call.name, call.args);

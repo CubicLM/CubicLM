@@ -652,24 +652,55 @@ class _AgentIdeViewState extends State<AgentIdeView> {
               ),
             ]);
           }
+          final mqSize = MediaQuery.sizeOf(context);
+          final landscapeSplit = hasProject &&
+              mqSize.width > mqSize.height &&
+              (_tab == 'chat' || _tab == 'preview');
           return Column(children: [
             _tabSwitch(context, isDark),
             Expanded(
-              child: _tab == 'home'
-                  ? _emptyBuilderHome(context, isDark)
-                  : _tab == 'preview' && hasProject
-                  ? _splitOrPreview(context, isDark)
-                  : _tab == 'preview'
-                      ? _previewPane(context, isDark, c.revision.value)
-                      : _tab == 'files'
-                          ? _filesPane(context, isDark)
-                          : _tab == 'console'
-                              ? _consoleTabPane(context, isDark)
-                              : _tab == 'grid'
-                                  ? ResponsiveGridView(url: c.previewUrl.value ?? '', isDark: isDark)
-                                  : _tab == 'graph'
-                                      ? KnowledgeGraphView(isDark: isDark, onFileClick: (f) => _openFileTab(f))
-                                      : _chatPane(context, isDark),
+              child: landscapeSplit
+                  ? Row(children: [
+                      Expanded(
+                        flex: 2,
+                        child: Column(children: [
+                          _paneHeader(context, isDark, 'CHAT', null),
+                          Expanded(child: _chatPane(context, isDark)),
+                        ]),
+                      ),
+                      Container(
+                        width: 1,
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.07)
+                            : Dt.hairline,
+                      ),
+                      Expanded(
+                        flex: 3,
+                        child: _previewPane(
+                            context, isDark, c.revision.value),
+                      ),
+                    ])
+                  : _tab == 'home'
+                      ? _emptyBuilderHome(context, isDark)
+                      : _tab == 'preview' && hasProject
+                          ? _splitOrPreview(context, isDark)
+                          : _tab == 'preview'
+                              ? _previewPane(
+                                  context, isDark, c.revision.value)
+                              : _tab == 'files'
+                                  ? _filesPane(context, isDark)
+                                  : _tab == 'console'
+                                      ? _consoleTabPane(context, isDark)
+                                      : _tab == 'grid'
+                                          ? ResponsiveGridView(
+                                              url: c.previewUrl.value ?? '',
+                                              isDark: isDark)
+                                          : _tab == 'graph'
+                                              ? KnowledgeGraphView(
+                                                  isDark: isDark,
+                                                  onFileClick: (f) =>
+                                                      _openFileTab(f))
+                                              : _chatPane(context, isDark),
             ),
             _errorBanner(context, isDark),
             _bottomMeter(context, isDark),

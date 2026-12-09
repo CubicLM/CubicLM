@@ -223,6 +223,8 @@ class AgentRunner extends GetxService {
       memory: memory,
       isCancelled: () => _cancelled,
       llmCall: (messages, system) async {
+        final g = pauseGate;
+        if (g != null) await g();
         final withSystem = <Map<String, dynamic>>[
           if (system != null && system.trim().isNotEmpty)
             {'role': 'system', 'content': system},
@@ -284,6 +286,11 @@ class AgentRunner extends GetxService {
     return out;
   }
 
+  /// Gate callback injected by the host controller (CubicWeb pause).
+  /// Awaited before every tool execution and LLM turn so Pause holds
+  /// at the tool seam, not just between streamed events. Null = off.
+  Future<void> Function()? pauseGate;
+
   /// Execute one agent tool call. Built-ins go through [ToolRegistry]
   /// (which owns the risk-based approval gate); MCP tools get the same
   /// approval semantics before dispatch.
@@ -292,6 +299,17 @@ class AgentRunner extends GetxService {
     Map<String, dynamic> args,
     String workspacePath,
   ) async {
+    // Pause gate: hold here (before side effects) while paused.
+    final gate = pauseGate;
+    if (gate != null) {
+      try {
+        await gate();
+      } catch (_) {}
+      if (_cancelled) {
+        return const AgentToolOutcome(
+            output: 'Stopped while paused.', success: false);
+      }
+    }
     try {
       final registry = Get.find<ToolRegistry>();
       if (registry.getTool(name) != null) {
@@ -526,6 +544,8 @@ class AgentRunner extends GetxService {
       memory: memory,
       isCancelled: () => _cancelled,
       llmCall: (messages, system) async {
+        final g = pauseGate;
+        if (g != null) await g();
         final toolPrompt = schemas.isEmpty
             ? (system ?? '')
             : '${LocalToolParser.buildToolSystemPrompt(schemas)}\n\n${system ?? ''}';

@@ -375,6 +375,54 @@ extension AgentControllerStreaming on AgentController {
       step('thinking',
           'Writing the site on the scaffold — only changed/new files will be returned');
 
+      // AgentMode: tool loop builds on the scaffold file-by-file.
+      if (agentMode.value) {
+        await _captureAgentBefore(p);
+        final ok = await runAgentBuild(
+          p: p,
+          prompt: 'Build this website with $buildFramework: $t\n\n'
+              'A $buildFramework skeleton is already preloaded. Build ON it: '
+              'explore with list_files/read_file, modify/extend existing '
+              'files with edit_file/write_file, create new files/folders '
+              'only where needed. Never write node_modules/ or lockfiles. '
+              'Verify with run_command when possible, then summarize.',
+          system: webSystemPrompt(
+            framework: buildFramework,
+            brandIdentity: brandIdentity,
+            library: selectedLibrary.value,
+            designSystem: selectedDesignSystem.value,
+          ),
+        );
+        if (_cancelled) {
+          try {
+            await _ws.rollbackToCheckpoint(p.id, createdCp);
+            await refreshFiles();
+            _touch();
+          } catch (_) {}
+          term('■ build cancelled by user — rolled back');
+          return;
+        }
+        if (ok) {
+          agentBeforeFiles.clear();
+          await refreshFiles();
+          await _serve();
+          _touch();
+          step('done', 'Built with agent tools — preview live.');
+          _snapshotActivity();
+          final summary =
+              '${_doneSummary('Built', files.toList())}\nTap a file to edit, or ask for changes below.';
+          _say('assistant', summary);
+          _markLastAssistantWithBuild();
+          term('✓ build done — ${files.length} files, preview live');
+          Future.delayed(const Duration(seconds: 1),
+              () => captureCheckpointThumbnail());
+          return;
+        }
+        agentBeforeFiles.clear();
+        step('phase',
+            'Agent produced no files — falling back to classic generation');
+      }
+
       final raw = await _ask(
         prompt: 'Build this website with $buildFramework: $t\n\n'
             'A $buildFramework skeleton is already preloaded in this project '

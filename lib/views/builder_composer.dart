@@ -313,6 +313,36 @@ extension _AgentIdeComposer on _AgentIdeViewState {
                             onTap: () => c.webSearch.value = !c.webSearch.value,
                           ),
                           const SizedBox(width: 6),
+                          Obx(() => AppCircleButton(
+                                icon: LucideIcons.bot,
+                                tooltip: c.agentMode.value
+                                    ? 'Agent mode on — tools run step by step'
+                                    : 'Agent mode — AI uses tools (read/edit/run)',
+                                iconColor: c.agentMode.value
+                                    ? Dt.accent
+                                    : null,
+                                onTap: () =>
+                                    c.agentMode.value = !c.agentMode.value,
+                              )),
+                          const SizedBox(width: 6),
+                          Obx(() {
+                            final pausedNow = c.paused.value;
+                            final busyNow = c.generating.value ||
+                                c.fixing.value ||
+                                pausedNow;
+                            if (!busyNow) return const SizedBox.shrink();
+                            return AppCircleButton(
+                              icon: pausedNow
+                                  ? LucideIcons.play
+                                  : LucideIcons.pause,
+                              tooltip: pausedNow ? 'Resume' : 'Pause',
+                              iconColor: pausedNow ? Dt.accent : null,
+                              onTap: pausedNow
+                                  ? c.resumeWork
+                                  : c.pauseWork,
+                            );
+                          }),
+                          const SizedBox(width: 6),
                           Opacity(
                             opacity: hasProject ? 1.0 : 0.35,
                             child: AppCircleButton(

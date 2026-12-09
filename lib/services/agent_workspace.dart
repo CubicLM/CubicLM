@@ -757,6 +757,26 @@ if __name__ == "__main__":
     }
   }
 
+  /// Create a real directory inside the project (jailed). Returns
+  /// null on success. Empty folders are invisible to [listFiles]
+  /// (file-only), so callers drop a `.gitkeep` beside it.
+  Future<String?> createDirectory(String projectId, String path) async {
+    final clean = sanitize(path);
+    if (clean.isEmpty || clean == '.') return 'Invalid folder path.';
+    try {
+      final dir = await dirFor(projectId);
+      final target = Directory('${dir.path}/$clean');
+      // Jail: must stay inside the project dir.
+      final base = await dir.resolveSymbolicLinks();
+      final resolved = await target.resolveSymbolicLinks();
+      if (!resolved.startsWith(base)) return 'Rejected path.';
+      await target.create(recursive: true);
+      return null;
+    } catch (e) {
+      return '$e';
+    }
+  }
+
   Future<void> deleteFile(String projectId, String path) async {
     final clean = sanitize(path);
     if (clean.isEmpty) return;
@@ -806,6 +826,11 @@ if __name__ == "__main__":
             (rel.startsWith('.') || rel.contains('/.'))) {
           continue;
         }
+        // Env/secret files stay out of listings, AI context and
+        // exports — a pasted API key must never leak into a prompt.
+        final base = rel.split('/').last.toLowerCase();
+        if (base == '.env' || base.startsWith('.env.')) continue;
+        if (rel.split('/').contains('.env')) continue;
         // Installed dependencies are never project files: listing them
         // floods the Files tab (thousands of entries) and AI context.
         if (rel.split('/').contains('node_modules')) continue;

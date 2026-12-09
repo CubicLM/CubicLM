@@ -167,6 +167,64 @@ class FileEditorCardState extends State<FileEditorCard> {
   late final SyntaxHighlightingController _ctrl;
   late String _savedText;
   bool _dirty = false;
+
+  // ── Undo / redo ───────────────────────────────────────────────
+  final _undoStack = <String>[];
+  final _redoStack = <String>[];
+  bool _historyOp = false;
+  static const _maxHistory = 200;
+
+  bool get _canUndo => _undoStack.isNotEmpty;
+  bool get _canRedo => _redoStack.isNotEmpty;
+
+  String? _lastText;
+
+  /// Snapshot the PREVIOUS text before a change lands. Called from
+  /// the text listener with the new text; the previous value is the
+  /// undo target. (Pushing the new text itself made Undo a no-op.)
+  void _pushUndo(String newText) {
+    if (_historyOp) {
+      _lastText = newText;
+      return;
+    }
+    final prev = _lastText ?? _savedText;
+    if (prev == newText) {
+      _lastText = newText;
+      return;
+    }
+    _undoStack.add(prev);
+    if (_undoStack.length > _maxHistory) _undoStack.removeAt(0);
+    _redoStack.clear();
+    _lastText = newText;
+  }
+
+  void _undo() {
+    if (!_canUndo) return;
+    _historyOp = true;
+    _redoStack.add(_ctrl.text);
+    final prev = _undoStack.removeLast();
+    _ctrl.value = TextEditingValue(
+      text: prev,
+      selection: TextSelection.collapsed(offset: prev.length),
+    );
+    _lastText = prev;
+    _historyOp = false;
+    if (mounted) setState(() {});
+  }
+
+  void _redo() {
+    if (!_canRedo) return;
+    _historyOp = true;
+    _undoStack.add(_ctrl.text);
+    final next = _redoStack.removeLast();
+    _ctrl.value = TextEditingValue(
+      text: next,
+      selection: TextSelection.collapsed(offset: next.length),
+    );
+    _lastText = next;
+    _historyOp = false;
+    if (mounted) setState(() {});
+  }
   bool _viewMode = false; // false = edit, true = highlighted view
   final _aiEditCtrl = TextEditingController();
   Timer? _ghostTimer;
@@ -174,6 +232,7 @@ class FileEditorCardState extends State<FileEditorCard> {
 
   void _onTextChanged() {
     if (!mounted) return;
+    _pushUndo(_ctrl.text);
     setState(() {
       _dirty = _ctrl.text != _savedText;
     });
@@ -292,6 +351,7 @@ class FileEditorCardState extends State<FileEditorCard> {
   void initState() {
     super.initState();
     _savedText = widget.initial;
+    _lastText = widget.initial;
     _ctrl = SyntaxHighlightingController(text: widget.initial, path: widget.path);
     _ctrl.themeSpec = _spec;
     _ctrl.addListener(_onTextChanged);
@@ -564,21 +624,21 @@ class FileEditorCardState extends State<FileEditorCard> {
                       fontWeight: FontWeight.w700,
                       color: Dt.accent)),
             ),
+          _actionIcon(LucideIcons.undo2, 'Undo', _canUndo ? _undo : () {},
+              color: _canUndo ? null : Colors.grey.withValues(alpha: 0.4)),
+          _actionIcon(LucideIcons.redo2, 'Redo', _canRedo ? _redo : () {},
+              color: _canRedo ? null : Colors.grey.withValues(alpha: 0.4)),
           _actionIcon(LucideIcons.copy, 'Copy', () {
             Clipboard.setData(ClipboardData(text: _ctrl.text));
             AppSnackbar.showTop('Copied', 'Code copied to clipboard', logHistory: false);
           }),
           _actionIcon(LucideIcons.sparkles, 'AI Edit', _showAiEditDialog, color: Dt.accent),
-          TextButton.icon(
-            onPressed: () => setState(() => _viewMode = !_viewMode),
-            icon: Icon(_viewMode ? LucideIcons.pencil : LucideIcons.eye,
-                size: 14),
-            label: Text(_viewMode ? 'Edit' : 'Preview'),
-            style: TextButton.styleFrom(
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-            ),
-          ),
+          // Icon-only view toggle: labeled button + Save overflowed
+          // the toolbar by 36px once Undo/Redo joined the row.
+          _actionIcon(
+              _viewMode ? LucideIcons.pencil : LucideIcons.eye,
+              _viewMode ? 'Edit' : 'Preview',
+              () => setState(() => _viewMode = !_viewMode)),
           FilledButton.icon(
             onPressed: _dirty ? _save : null,
             icon: const Icon(LucideIcons.check, size: 14),

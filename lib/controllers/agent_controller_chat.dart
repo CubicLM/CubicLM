@@ -190,11 +190,11 @@ extension AgentControllerChat on AgentController {
         if (st is List) stepsTotal += st.length;
       }
       final sig =
-          '${p.id}|${events.length}|$stepsTotal|${events.isEmpty ? '' : events.last['text']}';
+          '${p.id}|${activeChatId.value}|${events.length}|$stepsTotal|${events.isEmpty ? '' : events.last['text']}';
       if (sig == _persistSig) return;
       _persistSig = sig;
       final chat = AgentChat(
-        id: 'builder-chat',
+        id: activeChatId.value,
         title: AgentChat.autoTitle(firstUser ?? p.name),
         prompt: firstUser ?? '',
         answer: '',
@@ -202,7 +202,14 @@ extension AgentControllerChat on AgentController {
         events: events,
         history: cappedHistory,
       );
-      unawaited(_ws.saveChats(p.id, [chat]));
+      // Merge with other chats of this project (never clobber).
+      unawaited(_ws.loadChats(p.id).then((existing) {
+        final others = [
+          for (final c in existing)
+            if (c.id != chat.id) c,
+        ];
+        return _ws.saveChats(p.id, [chat, ...others]);
+      }));
     } catch (_) {}
   }
 
@@ -212,13 +219,26 @@ extension AgentControllerChat on AgentController {
   Future<void> _loadTranscriptFor(String projectId) async {
     try {
       final chats = await _ws.loadChats(projectId);
+      projectChats.assignAll(chats);
       AgentChat? found;
       for (final ch in chats) {
-        if (ch.id == 'builder-chat') {
+        if (ch.id == activeChatId.value) {
           found = ch;
           break;
         }
       }
+      // Legacy single-chat projects: adopt 'builder-chat' as active.
+      if (found == null) {
+        for (final ch in chats) {
+          if (ch.id == 'builder-chat') {
+            found = ch;
+            activeChatId.value = 'builder-chat';
+            break;
+          }
+        }
+      }
+      found ??= chats.isNotEmpty ? chats.first : null;
+      if (found != null) activeChatId.value = found.id;
       final restored = <Map<String, dynamic>>[];
       if (found != null) {
         for (final e in found.events) {
@@ -257,6 +277,45 @@ extension AgentControllerChat on AgentController {
     } catch (_) {}
   }
 
+  /// Start a fresh chat in the current project (previous chat stays
+  /// saved and switchable). Clears the transcript; files untouched.
+  Future<void> newChat() async {
+    final p = project.value;
+    if (p == null) return;
+    _persistTranscript();
+    activeChatId.value =
+        'chat-${DateTime.now().millisecondsSinceEpoch}';
+    transcript.clear();
+    buildSteps.clear();
+    _persistSig = '';
+    try {
+      projectChats.assignAll(await _ws.loadChats(p.id));
+    } catch (_) {}
+  }
+
+  /// Switch to a saved chat of the current project.
+  Future<void> switchChat(String chatId) async {
+    final p = project.value;
+    if (p == null || chatId == activeChatId.value) return;
+    _persistTranscript();
+    activeChatId.value = chatId;
+    await _loadTranscriptFor(p.id);
+  }
+
+  /// Delete a saved chat (not the active one).
+  Future<void> deleteChat(String chatId) async {
+    final p = project.value;
+    if (p == null || chatId == activeChatId.value) return;
+    try {
+      final remaining = [
+        for (final ch in await _ws.loadChats(p.id))
+          if (ch.id != chatId) ch,
+      ];
+      await _ws.saveChats(p.id, remaining);
+      projectChats.assignAll(remaining);
+    } catch (_) {}
+  }
+
   void _snapshotActivity() {
     try {
       final idx = transcript.lastIndexWhere((m) => m['role'] == 'activity');
@@ -291,7 +350,7 @@ extension AgentControllerChat on AgentController {
   /// [path] links a file step to its file (tap in Chat opens Files).
   /// [diff] carries a bounded +/- diff body shown framed under it.
   void step(String kind, String text,
-      {String? path, String? diff, String? ins, String? del}) {
+      {String? path, String? diff, String? ins, String? del, String? detail}) {
     try {
       // Dynamic thinking messages for a more "lovable" experience
       String message = text;
@@ -312,7 +371,10 @@ extension AgentControllerChat on AgentController {
         'text': message.length > 140 ? '${message.substring(0, 140)}…' : message,
         // Full untruncated text for long steps (model thinking, error
         // dumps) — the activity card expands it on tap.
-        if (message.length > 140) 'detail': message,
+        if (detail != null && detail.isNotEmpty)
+          'detail': detail.length > 12000 ? detail.substring(0, 12000) : detail
+        else if (message.length > 140)
+          'detail': message,
         if (path != null && path.isNotEmpty) 'path': path,
         if (diff != null && diff.isNotEmpty)
           'diff': diff.length > 6000 ? diff.substring(0, 6000) : diff,

@@ -8,7 +8,13 @@ extension _AgentIdeChatActivity on _AgentIdeViewState {
   /// Sends the next queued message when the builder goes idle.
   void _drainPromptQueue() {
     if (!mounted || c.promptQueue.isEmpty) return;
-    if (c.generating.value || c.fixing.value || c.verifyRunning) return;
+    if (c.generating.value ||
+        c.fixing.value ||
+        c.stopping.value ||
+        c.paused.value ||
+        c.verifyRunning) {
+      return;
+    }
     final next = c.promptQueue.removeAt(0);
     c.topic.value = next;
     if (c.project.value != null) {

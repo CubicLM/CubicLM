@@ -149,30 +149,59 @@ extension _AgentIdeFiles on _AgentIdeViewState {
       return ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
+          // Header: count + icon actions only — the labeled buttons
+          // overflowed by 39px with the New file/folder actions in.
           Row(children: [
             Expanded(
               child: Text(
                   extra > 0 ? '$total files ($extra writing…)' : '$total files',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.plusJakartaSans(
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
                       color: Theme.of(context).hintColor)),
             ),
-            TextButton.icon(
+            IconButton(
+              tooltip: 'Search Content',
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+              padding: EdgeInsets.zero,
+              icon: const Icon(LucideIcons.search, size: 17),
               onPressed: () => _showGlobalSearch(context, isDark),
-              icon: const Icon(LucideIcons.search, size: 15),
-              label: const Text('Search Content'),
             ),
-            TextButton.icon(
+            IconButton(
+              tooltip: 'Gen Asset',
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+              padding: EdgeInsets.zero,
+              icon: const Icon(LucideIcons.sparkles, size: 17),
               onPressed: () => _showAssetGenDialog(context, isDark),
-              icon: const Icon(LucideIcons.sparkles, size: 15),
-              label: const Text('Gen Asset'),
             ),
-            TextButton.icon(
+            IconButton(
+              tooltip: 'Add',
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+              padding: EdgeInsets.zero,
+              icon: const Icon(LucideIcons.plus, size: 17),
               onPressed: () => showAddDialog(context, isDark,
                   onPickFile: (p) => _openFileTab(p ?? '')),
-              icon: const Icon(LucideIcons.plus, size: 15),
-              label: const Text('Add'),
+            ),
+            IconButton(
+              tooltip: 'New file',
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+              padding: EdgeInsets.zero,
+              icon: const Icon(LucideIcons.filePlus2, size: 17),
+              onPressed: () => _showCreateFileDialog(context, isDark),
+            ),
+            IconButton(
+              tooltip: 'New folder',
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+              padding: EdgeInsets.zero,
+              icon: const Icon(LucideIcons.folderPlus, size: 17),
+              onPressed: () => _showCreateFolderDialog(context, isDark),
             ),
           ]),
           TextField(
@@ -206,6 +235,85 @@ extension _AgentIdeFiles on _AgentIdeViewState {
         ],
       );
     });
+  }
+
+  Future<void> _showCreateFileDialog(BuildContext context, bool isDark) async {
+    final p = c.project.value;
+    if (p == null) return;
+    final ctrl = TextEditingController();
+    final name = await Get.dialog<String>(
+      AlertDialog(
+        title: const Text('New file'),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          decoration: const InputDecoration(
+            hintText: 'e.g. pages/about.html',
+            border: OutlineInputBorder(),
+          ),
+          onSubmitted: (_) => Get.back(result: ctrl.text.trim()),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Get.back(), child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Get.back(result: ctrl.text.trim()),
+              child: const Text('Create')),
+        ],
+      ),
+    );
+    // Dispose AFTER the pop animation settles — disposing while the
+    // dialog's TextField is still attached trips framework asserts.
+    Future.delayed(const Duration(milliseconds: 400), ctrl.dispose);
+    if (name == null || name.isEmpty) return;
+    final ws = Get.find<AgentWorkspaceService>();
+    final err = await ws.writeFile(p.id, name, '');
+    if (err != null) {
+      AppSnackbar.showTop('Could not create file', err);
+      return;
+    }
+    await c.notifyFilesChanged();
+    _openFileTab(name);
+  }
+
+  Future<void> _showCreateFolderDialog(
+      BuildContext context, bool isDark) async {
+    final p = c.project.value;
+    if (p == null) return;
+    final ctrl = TextEditingController();
+    final name = await Get.dialog<String>(
+      AlertDialog(
+        title: const Text('New folder'),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          decoration: const InputDecoration(
+            hintText: 'e.g. components/cards',
+            border: OutlineInputBorder(),
+          ),
+          onSubmitted: (_) => Get.back(result: ctrl.text.trim()),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Get.back(), child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Get.back(result: ctrl.text.trim()),
+              child: const Text('Create')),
+        ],
+      ),
+    );
+    Future.delayed(const Duration(milliseconds: 400), ctrl.dispose);
+    if (name == null || name.isEmpty) return;
+    final ws = Get.find<AgentWorkspaceService>();
+    final err = await ws.createDirectory(p.id, name);
+    if (err != null) {
+      AppSnackbar.showTop('Could not create folder', err);
+      return;
+    }
+    // Empty dirs are invisible to the file list — keep folder alive.
+    await ws.writeFile(p.id, '$name/.gitkeep', '');
+    await c.notifyFilesChanged();
+    AppSnackbar.showTop('Folder created', name, logHistory: false);
   }
 
   FileNode _buildFileTree(List<String> paths) {
