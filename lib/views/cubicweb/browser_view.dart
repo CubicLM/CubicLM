@@ -53,7 +53,9 @@ part 'browser_sheets_engine.dart';
 part 'browser_home.dart';
 
 class BrowserView extends StatefulWidget {
-  const BrowserView({super.key});
+  /// Optional start URL (research source tap opens it directly).
+  final String? initialUrl;
+  const BrowserView({super.key, this.initialUrl});
 
   static bool looksLikeSearch(String s) {
     if (s.contains(' ')) return true;
@@ -149,6 +151,14 @@ class _BrowserViewState extends State<BrowserView> {
     // message, so its context follows whichever tab is currently active.
     CubicAiHelperController.bind(_currentPageSnapshot);
     _syncUrl();
+    // Deep-link start URL (e.g. Builder research source tap).
+    final start = widget.initialUrl;
+    if (start != null && start.trim().isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _go(start.trim());
+      });
+    }
     _checkClipboard();
     Get.find<NewsService>().fetchNews();
 

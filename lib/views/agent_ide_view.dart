@@ -24,9 +24,15 @@ import 'package:simple_icons/simple_icons.dart';
 import 'cubicweb/framework_icons.dart';
 import 'cubicweb/agent_preview.dart';
 import 'cubicweb/dependency_updates_view.dart';
-import 'cubicweb/chat_cards.dart';
-import 'cubicweb/file_cards.dart';
+import 'cubicweb/chat_activity_card.dart';
+import 'cubicweb/chat_export.dart';
+import 'cubicweb/chat_plan_diff.dart';
+import 'cubicweb/file_editor_card.dart';
+import 'cubicweb/streaming_file_card.dart';
+import 'cubicweb/file_card_models.dart';
 import 'cubicweb/project_sheets.dart';
+import 'cubicweb/project_setup_sheets.dart';
+import 'cubicweb/project_tools_sheets.dart';
 import 'cubicweb/templates_gallery_view.dart';
 import 'cubicweb/version_timeline.dart';
 import 'cubicweb/diff_view.dart';
@@ -51,27 +57,33 @@ import 'agent_ide_markdown.dart';
 /// → live localhost preview → console-error auto-fix loop.
 ///
 /// Feature files (one per UI feature, so a bug is found in its own file):
-///  - builder_chrome.dart          pane header + tab switch
-///  - builder_composer.dart        suggestion chips + ask bar (send/queue)
-///  - builder_home_pane.dart       Home tab (templates, recents, model)
-///  - builder_chat_pane.dart       Chat transcript + message bubbles
-///  - builder_chat_activity.dart   prompt queue + in-chat terminal card
-///  - builder_live_write.dart      live code-writing card
-///  - builder_chat_actions.dart    error card, code-block actions, export
-///  - builder_preview_pane.dart    output-only preview + tools bar
-///  - builder_building_pane.dart   building overlay + mini terminal box
-///  - builder_diagnosis.dart       diagnosis strip below preview
-///  - builder_console_pane.dart    Console tab (console + terminal)
-///  - agent_ide_files.dart         Files tab + editor + connections
-///  - agent_ide_mentions.dart      @file mentions overlay
-///  - agent_ide_sheets.dart        builder sheets (settings etc.)
-///  - agent_ide_command.dart       command palette
-///  - agent_ide_dialogs.dart       dialogs
-///  - builder_chat_widgets.dart    code-block renderer, thinking dots
+///  - builder_chrome.dart            pane header + tab switch
+///  - builder_composer.dart          suggestion chips + ask bar (send/queue/pause/agent)
+///  - builder_home_pane.dart         Home tab (templates, recents, model)
+///  - builder_chat_pane.dart         Chat transcript + message bubbles
+///  - builder_chat_switcher.dart     chat switcher + find-in-chat
+///  - builder_chat_activity.dart     prompt queue + in-chat terminal card
+///  - builder_live_write.dart        live code-writing card
+///  - builder_chat_actions.dart      error card, code-block actions, export
+///  - builder_preview_pane.dart      output-only preview + tools bar
+///  - builder_building_pane.dart     building overlay + mini terminal box
+///  - builder_diagnosis.dart         diagnosis strip below preview
+///  - builder_console_pane.dart      Console tab (console + terminal)
+///  - builder_files_pane.dart        Files tab shell + new file/folder
+///  - builder_file_tree.dart         file tree rendering + badges
+///  - builder_file_connections.dart  Connected-files bar + refs
+///  - builder_file_editor.dart       editor host (load future/cache)
+///  - builder_files_console.dart     console log list
+///  - agent_ide_mentions.dart        @file mentions overlay
+///  - agent_ide_sheets.dart          builder sheets (settings etc.)
+///  - agent_ide_command.dart         command palette + send logic
+///  - agent_ide_dialogs.dart         dialogs
+///  - builder_chat_widgets.dart      code-block renderer, thinking dots
 part 'builder_chrome.dart';
 part 'builder_composer.dart';
 part 'builder_home_pane.dart';
 part 'builder_chat_pane.dart';
+part 'builder_chat_switcher.dart';
 part 'builder_chat_activity.dart';
 part 'builder_live_write.dart';
 part 'builder_chat_actions.dart';
@@ -79,12 +91,16 @@ part 'builder_preview_pane.dart';
 part 'builder_building_pane.dart';
 part 'builder_diagnosis.dart';
 part 'builder_console_pane.dart';
+part 'builder_files_pane.dart';
+part 'builder_file_tree.dart';
+part 'builder_file_connections.dart';
+part 'builder_file_editor.dart';
+part 'builder_files_console.dart';
 part 'builder_chat_widgets.dart';
 part 'agent_ide_mentions.dart';
 part 'agent_ide_sheets.dart';
 part 'agent_ide_command.dart';
 part 'agent_ide_dialogs.dart';
-part 'agent_ide_files.dart';
 class AgentIdeView extends StatefulWidget {
   const AgentIdeView({super.key});
 
@@ -529,7 +545,7 @@ class _AgentIdeViewState extends State<AgentIdeView> {
                   PopupMenuItem(
                     value: 'share',
                     enabled: hasP,
-                    child: const Text('Share project link',
+                    child: const Text('Share project ZIP',
                         style: TextStyle(fontSize: 14)),
                   ),
                   PopupMenuItem(

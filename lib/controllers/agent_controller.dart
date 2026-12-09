@@ -31,9 +31,12 @@ import '../services/runtime/project_detector.dart';
 import '../services/runtime/framework_runtime.dart';
 import '../services/runtime/proot_process_runner.dart';
 import '../services/runtime/project_validator.dart';
+import '../services/runtime/browser_actions.dart';
 import '../services/runtime/runtime_manager.dart';
 import '../services/agent/agent_runner.dart';
 import '../services/agent/agent_types.dart';
+import '../services/tools/tool_interface.dart';
+import '../services/tools/web_tools.dart';
 import '../utils/app_snackbar.dart';
 import '../utils/export_file.dart';
 import '../utils/web_project.dart';
@@ -41,11 +44,18 @@ import '../utils/web_scaffold.dart';
 import '../utils/web_templates.dart';
 import '../models/preview_step.dart';
 part 'agent_controller_workspace.dart';
+part 'agent_controller_deps.dart';
 part 'agent_controller_agent.dart';
+part 'agent_controller_research.dart';
 part 'agent_controller_chat.dart';
 part 'agent_controller_streaming.dart';
-part 'agent_controller_generation.dart';
+part 'agent_controller_project_files.dart';
+part 'agent_controller_suggestions.dart';
+part 'agent_controller_builds.dart';
+part 'agent_controller_repair.dart';
+part 'agent_controller_verify.dart';
 part 'agent_controller_runtime.dart';
+part 'agent_controller_terminal.dart';
 
 /// Agent-IDE orchestrator (MVP): prompt → files → local preview →
 /// console-error repair loop (changed files only, max rounds).
@@ -108,6 +118,12 @@ class AgentController extends GetxController {
   /// project persist side by side via loadChats/saveChats.
   final activeChatId = 'builder-chat'.obs;
 
+  /// Last Browser Automation review verdict (issues + planned
+  /// interaction actions) — set by _reviewScreenshot, consumed by
+  /// verifyPreviewWithAi in the same round.
+  ({List<String> issues, List<BrowserAction> actions}) lastReview =
+      (issues: const [], actions: const []);
+
   /// All persisted chats for the open project (newest first) —
   /// drives the chat switcher sheet.
   final projectChats = <AgentChat>[].obs;
@@ -157,6 +173,12 @@ class AgentController extends GetxController {
   /// next safe boundary; Resume continues exactly where it left off.
   final paused = false.obs;
   final _pauseWaiters = <Completer<void>>[];
+
+  /// Live web research before a classic (one-shot) build: when on,
+  /// the builder searches the web + reads 1–2 top pages first, shows
+  /// framed research steps in Chat, and grounds the prompt in real
+  /// sources. No database/API key needed (DuckDuckGo HTML + fetch).
+  final webResearch = true.obs;
 
   /// Pause the current run at the next chunk/tool boundary.
   void pauseWork() {
@@ -328,23 +350,40 @@ class AgentController extends GetxController {
     await _ws.deleteProject(id);
   }
 
+  /// Build the project ZIP bytes (shared by Export + Share).
+  /// Returns (bytes, suggested filename) or null when no project.
+  Future<({Uint8List bytes, String fileName})?> buildProjectZip() async {
+    final p = project.value;
+    if (p == null) return null;
+    final dir = await _ws.dirFor(p.id);
+    final archive = Archive();
+    for (final path in await _ws.listFiles(p.id)) {
+      // Secrets never ship: .env* excluded by listFiles already, but
+      // belt-and-braces for nested paths.
+      final base = path.split('/').last.toLowerCase();
+      if (base == '.env' || base.startsWith('.env.')) continue;
+      final bytes = await File('${dir.path}/$path').readAsBytes();
+      archive.addFile(ArchiveFile(path, bytes.length, bytes));
+    }
+    final out = ZipEncoder().encode(archive);
+    if (out.isEmpty) throw Exception('ZIP encoder returned nothing.');
+    final safeName =
+        p.name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-');
+    return (
+      bytes: Uint8List.fromList(out),
+      fileName: '${safeName.isEmpty ? 'project' : safeName}.zip',
+    );
+  }
+
   Future<void> exportZip() async {
     final p = project.value;
     if (p == null) return;
     try {
-      final dir = await _ws.dirFor(p.id);
-      final archive = Archive();
-      for (final path in await _ws.listFiles(p.id)) {
-        final bytes = await File('${dir.path}/$path').readAsBytes();
-        archive.addFile(ArchiveFile(path, bytes.length, bytes));
-      }
-      final out = ZipEncoder().encode(archive);
-      if (out.isEmpty) throw Exception('ZIP encoder returned nothing.');
-      final stamp = DateTime.now().millisecondsSinceEpoch;
-      final name = 'cubicagent_$stamp.zip';
+      final built = await buildProjectZip();
+      if (built == null) return;
       await ExportFile.quickExport(
-        bytes: Uint8List.fromList(out),
-        fileName: name,
+        bytes: built.bytes,
+        fileName: built.fileName,
         mimeType: 'application/zip',
         category: 'agent',
       );

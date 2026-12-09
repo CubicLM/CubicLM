@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:cubiclm/views/cubicweb/chat_cards.dart';
+import 'package:cubiclm/views/cubicweb/chat_export.dart';
 
 void main() {
   group('transcriptToMarkdown', () {

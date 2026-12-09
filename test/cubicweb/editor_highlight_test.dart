@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:cubiclm/views/cubicweb/file_cards.dart';
+import 'package:cubiclm/views/cubicweb/file_card_models.dart';
 import 'package:cubiclm/utils/syntax_highlight.dart';
 
 void main() {

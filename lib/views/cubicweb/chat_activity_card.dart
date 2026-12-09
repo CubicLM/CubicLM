@@ -5,9 +5,11 @@ import 'package:lucide_icons/lucide_icons.dart';
 import '../../controllers/agent_controller.dart';
 import '../../core/colors.dart';
 import '../../theme/design_tokens.dart';
+import 'browser_view.dart';
 
 /// Live build activity timeline card (v0-style).
-/// Extracted from views/agent_ide_view.dart.
+/// Extracted from chat_cards.dart — activity/step formatting
+/// and the framed per-step detail live here.
 IconData stepIcon(String? kind) {
   switch (kind) {
     case 'thinking':
@@ -99,6 +101,16 @@ Widget _stepDiffBody(String diff) {
     ));
   }
   return RichText(text: TextSpan(children: spans));
+}
+
+/// First http(s) URL in a step's text/detail (research source tap).
+/// Pure — unit-tested.
+String? firstUrlInStep(Map<String, String> s) {
+  for (final v in [(s['text'] ?? ''), (s['detail'] ?? '')]) {
+    final m = RegExp(r'https?://[^\s)]+').firstMatch(v);
+    if (m != null) return m.group(0);
+  }
+  return null;
 }
 
 /// Live build activity timeline (v0-style): thinking → files → fixes.
@@ -396,6 +408,26 @@ Widget activityCard(BuildContext context, bool isDark,
                                   fontSize: 11.5,
                                   height: 1.55,
                                   color: Colors.white.withValues(alpha: 0.9))),
+                        if (firstUrlInStep(shown[si]) != null)
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              style: TextButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                  foregroundColor: Dt.accent,
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 6)),
+                              icon: const Icon(LucideIcons.externalLink,
+                                  size: 12),
+                              onPressed: () => Get.to(() => BrowserView(
+                                  initialUrl: firstUrlInStep(shown[si]))),
+                              label: Text('Open source',
+                                  style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: Dt.accent)),
+                            ),
+                          ),
                         if ((shown[si]['diff'] ?? '').isNotEmpty) ...[
                           if ((shown[si]['detail'] ?? '').isNotEmpty)
                             const SizedBox(height: 8),
@@ -422,208 +454,4 @@ Widget activityCard(BuildContext context, bool isDark,
     ),
   );
   });
-}
-
-/// Serializes the builder transcript to Markdown (chat export). Pure —
-/// unit-tested. Activity entries become a compact step list.
-String transcriptToMarkdown(List<Map<String, dynamic>> transcript) {
-  final buf = StringBuffer('# CubicWeb Builder conversation\n');
-  for (final m in transcript) {
-    final role = (m['role'] ?? '').toString();
-    final text = (m['text'] ?? '').toString().trim();
-    if (role == 'activity') {
-      buf.writeln('\n## Activity\n');
-      final steps = m['steps'];
-      if (steps is List) {
-        for (final s in steps.whereType<Map>()) {
-          buf.writeln('- ${s['text'] ?? ''}');
-        }
-      }
-      continue;
-    }
-    if (role == 'screenshot') {
-      buf.writeln('\n## 🤖 Assistant\n');
-      buf.writeln('![Preview screenshot](browser-automation-screenshot)');
-      continue;
-    }
-    if (text.isEmpty) continue;
-    buf.writeln(role == 'user' ? '\n## 🧑 You\n' : '\n## 🤖 Assistant\n');
-    buf.writeln(text);
-  }
-  return buf.toString();
-}
-
-Widget planCard(BuildContext context, bool isDark) {
-  final c = Get.find<AgentController>();
-  return Container(
-    margin: const EdgeInsets.only(bottom: 10),
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: const Color(0xFFF59E0B).withValues(alpha: 0.08),
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.3)),
-    ),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
-        const Icon(LucideIcons.map, size: 15, color: Color(0xFFF59E0B)),
-        const SizedBox(width: 7),
-        Expanded(
-          child: Text('Plan Ready',
-              style: GoogleFonts.plusJakartaSans(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  color: const Color(0xFFF59E0B))),
-        ),
-      ]),
-      const SizedBox(height: 10),
-      // Plan content — scrollable, max height
-      Container(
-        constraints: const BoxConstraints(maxHeight: 260),
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: SingleChildScrollView(
-          child: Text(
-            c.pendingPlan.value ?? '',
-            style: GoogleFonts.firaCode(fontSize: 11.5, height: 1.5),
-          ),
-        ),
-      ),
-      const SizedBox(height: 12),
-      Row(children: [
-        Expanded(
-          child: FilledButton.icon(
-            onPressed: () => c.buildFromPlan(),
-            icon: const Icon(LucideIcons.hammer, size: 15),
-            label: Text('Build',
-                style:
-                    GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
-            style: FilledButton.styleFrom(backgroundColor: Dt.accent),
-          ),
-        ),
-        const SizedBox(width: 8),
-        OutlinedButton(
-          onPressed: () => c.pendingPlan.value = null,
-          child: Text('Dismiss',
-              style: GoogleFonts.plusJakartaSans(fontSize: 12.5)),
-        ),
-      ]),
-    ]),
-  );
-}
-
-/// Diff card — shows file-by-file changes (added/removed lines).
-Widget diffCard(BuildContext context, bool isDark) {
-  final c = Get.find<AgentController>();
-  final diffs = c.lastDiffs;
-  return Container(
-    margin: const EdgeInsets.only(bottom: 10),
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: isDark
-          ? Colors.white.withValues(alpha: 0.04)
-          : const Color(0xFFF8F9FA),
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(
-          color: isDark ? Colors.white.withValues(alpha: 0.07) : Dt.hairline),
-    ),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
-        Icon(LucideIcons.gitCompare,
-            size: 15, color: Theme.of(context).hintColor),
-        const SizedBox(width: 7),
-        Expanded(
-          child: Text(
-              '${diffs.length} file${diffs.length == 1 ? '' : 's'} changed',
-              style: GoogleFonts.plusJakartaSans(
-                  fontSize: 13, fontWeight: FontWeight.w800)),
-        ),
-        GestureDetector(
-          onTap: () => c.lastDiffs.clear(),
-          child:
-              Icon(LucideIcons.x, size: 14, color: Theme.of(context).hintColor),
-        ),
-      ]),
-      const SizedBox(height: 8),
-      for (final entry in diffs.entries) ...[
-        Row(children: [
-          Expanded(
-            child: Text(entry.key,
-                style: GoogleFonts.firaCode(
-                    fontSize: 11, fontWeight: FontWeight.w700, color: Dt.accent)),
-          ),
-          TextButton.icon(
-            style: TextButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(horizontal: 4)),
-            icon: const Icon(LucideIcons.undo2, size: 11, color: AppColors.error),
-            label: Text('Revert',
-                style: GoogleFonts.plusJakartaSans(
-                    fontSize: 11,
-                    color: AppColors.error,
-                    fontWeight: FontWeight.w700)),
-            onPressed: () => c.revertSingleFile(entry.key),
-          ),
-        ]),
-        const SizedBox(height: 4),
-        Container(
-          constraints: const BoxConstraints(maxHeight: 160),
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: const Color(0xFF1E1E2E),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: SingleChildScrollView(
-            child:
-                diffLines(entry.value['old'] ?? '', entry.value['new'] ?? ''),
-          ),
-        ),
-        const SizedBox(height: 8),
-      ],
-    ]),
-  );
-}
-
-/// Build colored diff lines (green = added, red = removed).
-Widget diffLines(String oldText, String newText) {
-  final oldLines = oldText.split('\n');
-  final newLines = newText.split('\n');
-  final spans = <TextSpan>[];
-
-  // Simple line-by-line diff ( LCS would be better but this is fast).
-  final oldSet = oldLines.toSet();
-  final newSet = newLines.toSet();
-  final removed = oldLines.where((l) => !newSet.contains(l)).toList();
-  final added = newLines.where((l) => !oldSet.contains(l)).toList();
-
-  for (final line in removed.take(30)) {
-    spans.add(TextSpan(
-      text: '- $line\n',
-      style: const TextStyle(
-          color: Color(0xFFF48771),
-          fontFamily: 'FiraCode',
-          fontSize: 11,
-          height: 1.5),
-    ));
-  }
-  for (final line in added.take(30)) {
-    spans.add(TextSpan(
-      text: '+ $line\n',
-      style: const TextStyle(
-          color: Color(0xFFA6E3A1),
-          fontFamily: 'FiraCode',
-          fontSize: 11,
-          height: 1.5),
-    ));
-  }
-  if (spans.isEmpty) {
-    spans.add(const TextSpan(
-      text: '(no line changes)',
-      style: TextStyle(
-          color: Color(0xFF6C7086), fontFamily: 'FiraCode', fontSize: 11),
-    ));
-  }
-  return RichText(text: TextSpan(children: spans));
 }

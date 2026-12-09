@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:cubiclm/utils/syntax_highlight.dart';
-import 'package:cubiclm/views/cubicweb/file_cards.dart';
+import 'package:cubiclm/views/cubicweb/file_card_models.dart';
 
 void main() {
   test('editor theme presets resolve and are distinct', () {

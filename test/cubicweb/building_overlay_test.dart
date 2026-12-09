@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:cubiclm/views/agent_ide_view.dart';
-import 'package:cubiclm/views/cubicweb/chat_cards.dart';
+import 'package:cubiclm/views/cubicweb/chat_activity_card.dart';
 
 void main() {
   group('buildingPercent', () {
