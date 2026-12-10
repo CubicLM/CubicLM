@@ -16,6 +16,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../controllers/file_manager_controller.dart';
+import '../../services/file_manager/ai_file_helper.dart';
 import '../../services/file_manager/fs_entry.dart';
 import '../../services/file_manager/media_helpers.dart';
 import '../../services/file_manager/media_probe_service.dart';
@@ -27,6 +28,7 @@ import 'fm_thumb.dart';
 import 'image_gallery_viewer.dart';
 import 'music_player_view.dart';
 import 'pdf_file_viewer.dart';
+import 'ai_file_result_view.dart';
 import 'apk_manager_view.dart';
 import 'storage_analyzer_view.dart';
 import 'text_file_viewer.dart';
@@ -1115,6 +1117,18 @@ class _FileManagerViewState extends State<FileManagerView> {
                   ? 'Open with…'
                   : 'Open with external app…')),
         const PopupMenuItem(value: 'share', child: Text('Share')),
+        if (AiFileHelper.supports(e))
+          const PopupMenuItem(
+              value: 'ai_summarize', child: Text('Summarize with CubicLM')),
+        if (AiFileHelper.supports(e))
+          const PopupMenuItem(
+              value: 'ai_translate', child: Text('Translate to English')),
+        if (AiFileHelper.supportsAction(e, FileAiAction.explainCode))
+          const PopupMenuItem(
+              value: 'ai_explain', child: Text('Explain code with CubicLM')),
+        if (e.kind == FsKind.image)
+          const PopupMenuItem(
+              value: 'ai_ocr', child: Text('Extract text (OCR)')),
         const PopupMenuItem(value: 'rename', child: Text('Rename')),
         const PopupMenuItem(value: 'copypath', child: Text('Copy path')),
         const PopupMenuItem(value: 'properties', child: Text('Properties')),
@@ -1147,6 +1161,19 @@ class _FileManagerViewState extends State<FileManagerView> {
         } catch (_) {
           _toast('Path copied to clipboard', e.path);
         }
+        break;
+      case 'ai_summarize':
+      case 'ai_translate':
+      case 'ai_explain':
+        final action = switch (action) {
+          'ai_translate' => FileAiAction.translate,
+          'ai_explain' => FileAiAction.explainCode,
+          _ => FileAiAction.summarize,
+        };
+        await Get.to(() => AiFileResultView(entry: e, action: action));
+        break;
+      case 'ai_ocr':
+        await Get.to(() => AiFileResultView(entry: e, imageOcr: true));
         break;
       case 'rename':
         await _renameDialog(e);

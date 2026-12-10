@@ -425,6 +425,9 @@ class FileManagerController extends GetxController {
     unawaited(refreshStorage());
   }
 
+  /// Opens the same folder in another controller, useful for tabs and panes.
+  Future<void> restorePath(String path) => openPath(path);
+
   Future<void> openPath(String path, {bool push = true}) async {
     if (path.isEmpty) return openHome();
     loading.value = true;
@@ -796,6 +799,27 @@ class FileManagerController extends GetxController {
   List<FsEntry> get selectedEntries =>
       entries.where((e) => selected.contains(e.path)).toList();
 
+  /// Public transfer API shared by the clipboard and dual-pane drag/drop.
+  Future<String?> transferPaths(
+    List<String> paths,
+    String destination, {
+    bool move = false,
+  }) async {
+    if (paths.isEmpty) return 'Nothing selected';
+    if (destination.isEmpty || !await Directory(destination).exists()) {
+      return 'Destination folder not found';
+    }
+    clipboard.assignAll(paths);
+    clipboardMove.value = move;
+    final previousPath = currentPath.value;
+    currentPath.value = destination;
+    try {
+      return await pasteClipboard();
+    } finally {
+      currentPath.value = previousPath;
+    }
+  }
+
   bool get _inFolderMode => !isCategoryMode && currentPath.value.isNotEmpty;
 
   // ── Operations ─────────────────────────────────────────────────────
@@ -1061,6 +1085,61 @@ class FileManagerController extends GetxController {
     }
   }
 
+  bool _zipNeedsPassword(List<int> bytes) {
+    // End of central directory gives us the local file header offset without
+    // parsing or decompressing the archive.
+    for (var i = bytes.length - 22; i >= 0 && i >= bytes.length - 65557; i--) {
+      if (i + 20 > bytes.length ||
+          bytes[i] != 0x50 ||
+          bytes[i + 1] != 0x4b ||
+          bytes[i + 2] != 0x05 ||
+          bytes[i + 3] != 0x06) continue;
+      final offset = bytes[i + 16] |
+          (bytes[i + 17] << 8) |
+          (bytes[i + 18] << 16) |
+          (bytes[i + 19] << 24);
+      return offset + 7 < bytes.length && (bytes[offset + 6] & 1) != 0;
+    }
+    return false;
+  }
+
+  /// Extracts a password-protected ZIP after user confirmation.
+  Future<String?> extractProtectedZip(FsEntry entry, String password) async {
+    _beginOperation('Extracting ${entry.name}');
+    try {
+      final bytes = await File(entry.path).readAsBytes();
+      final archive = ZipDecoder().decodeBytes(bytes, password: password);
+      final parent = Directory(entry.path).parent.path;
+      final stem = entry.name.replaceAll(RegExp(r'\.zip$'), '');
+      final existing = await _namesIn(parent);
+      final dest = Directory('$parent/${uniqueNameFor(stem, existing)}');
+      await dest.create(recursive: true);
+      var done = 0;
+      for (final file in archive.files) {
+        if (_opCancelled) {
+          await dest.delete(recursive: true);
+          return 'Extraction cancelled';
+        }
+        final safe = safeArchiveName(file.name);
+        if (safe.isEmpty) continue;
+        if (file.isFile) {
+          final out = File('${dest.path}/$safe');
+          await out.parent.create(recursive: true);
+          await out.writeAsBytes(file.content as List<int>, flush: true);
+        }
+        done++;
+        reportOperationFraction(
+            archive.files.isEmpty ? 1 : done / archive.files.length);
+      }
+      await refresh();
+      return null;
+    } catch (_) {
+      return 'Wrong password or unsupported ZIP encryption';
+    } finally {
+      _endOperation();
+    }
+  }
+
   /// Extract ZIP/TAR/TGZ/GZ/BZ2/XZ next to the archive. RAR/7Z report an
   /// error (external app needed) instead of silently doing nothing.
   Future<String?> extractZip(FsEntry entry) async {
@@ -1069,6 +1148,12 @@ class FileManagerController extends GetxController {
       return ext == 'rar' || ext == '7z'
           ? 'RAR/7Z extraction needs an external app — use Open with…'
           : 'Unsupported archive type';
+    }
+    if (ext == 'zip') {
+      final encrypted = await File(entry.path).readAsBytes();
+      if (_zipNeedsPassword(encrypted)) {
+        return 'PASSWORD_REQUIRED';
+      }
     }
     _beginOperation('Extracting ${entry.name}');
     try {

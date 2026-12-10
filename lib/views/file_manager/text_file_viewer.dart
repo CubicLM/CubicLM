@@ -209,12 +209,10 @@ class _TextFileViewerState extends State<TextFileViewer> {
               PopupMenuItem(
                   value: 'wrap',
                   child: Text(_wrap ? 'Wrap lines: on' : 'Wrap lines: off')),
-              const PopupMenuItem(value: 'bigger', child: Text('Font bigger')),
-              const PopupMenuItem(
-                  value: 'smaller', child: Text('Font smaller')),
+              const PopupMenuItem(value: 'bigger', child: Text('Font bigger (+)')),
+              const PopupMenuItem(value: 'smaller', child: Text('Font smaller (-)')),
               const PopupMenuItem(value: 'reload', child: Text('Reload file')),
-              const PopupMenuItem(
-                  value: 'external', child: Text('Open in external app')),
+              const PopupMenuItem(value: 'external', child: Text('Open in external app')),
             ],
           ),
         ],
