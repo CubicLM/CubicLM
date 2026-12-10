@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:path_provider/path_provider.dart';
 import '../controllers/model_controller.dart';
+import 'app_storage.dart';
 
 import 'download_native.dart' if (dart.library.html) 'download_web.dart'
     as platform_dl;
@@ -50,9 +51,20 @@ class DownloadService extends GetxService with WidgetsBindingObserver {
     if (kIsWeb) return;
     if (_pausedStorePath != null) return;
     try {
-      final dir = await getApplicationDocumentsDirectory();
-      _pausedStorePath = '${dir.path}/paused_downloads.json';
-      final f = File(_pausedStorePath!);
+      // Unified layout: CubicLM/Models/paused_downloads.json.
+      // First launch after the move: copy the legacy file over
+      // (legacy kept until the first save to the new path).
+      await AppStorage.ensureMigrated();
+      final modelsDir = await AppStorage.models();
+      _pausedStorePath = '${modelsDir.path}/paused_downloads.json';
+      var f = File(_pausedStorePath!);
+      if (!await f.exists()) {
+        try {
+          final legacy = File(
+              '${(await getApplicationDocumentsDirectory()).path}/paused_downloads.json');
+          if (await legacy.exists()) await legacy.copy(f.path);
+        } catch (_) {}
+      }
       if (await f.exists()) {
         final decoded = jsonDecode(await f.readAsString());
         if (decoded is Map) {

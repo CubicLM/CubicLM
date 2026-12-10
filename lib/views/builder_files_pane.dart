@@ -2,6 +2,12 @@
 part of 'agent_ide_view.dart';
 
 extension _AgentIdeFilesPane on _AgentIdeViewState {
+  /// Tap the on-device path chip: copy it + offer File Manager.
+  void _openStorageLocation(BuildContext context, String path) {
+    Clipboard.setData(ClipboardData(text: path));
+    AppSnackbar.showTop('Copied path', path, logHistory: false);
+  }
+
   Widget _tabBar(BuildContext context, bool isDark) {
     return Obx(() {
       if (_openTabs.isEmpty) return const SizedBox.shrink();
@@ -145,6 +151,59 @@ extension _AgentIdeFilesPane on _AgentIdeViewState {
       return ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
+          // Where these files live on device (unified CubicLM root).
+          FutureBuilder<Directory?>(
+            future: c.projectPathDir(),
+            builder: (context, snap) {
+              final path = snap.data?.path;
+              if (path == null || path.isEmpty) {
+                return const SizedBox.shrink();
+              }
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => _openStorageLocation(context, path),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 10, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: Dt.accent.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                          color: Dt.accent.withValues(alpha: 0.25)),
+                    ),
+                    child: Row(children: [
+                      const Icon(LucideIcons.folderOpen,
+                          size: 15, color: Dt.accent),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Stored on this device',
+                                style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    color: Dt.accent)),
+                            Text(path,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.firaCode(
+                                    fontSize: 10,
+                                    color:
+                                        Theme.of(context).hintColor)),
+                          ],
+                        ),
+                      ),
+                      const Icon(LucideIcons.externalLink,
+                          size: 13, color: Dt.accent),
+                    ]),
+                  ),
+                ),
+              );
+            },
+          ),
           // Header: count + icon actions only — the labeled buttons
           // overflowed by 39px with the New file/folder actions in.
           Row(children: [

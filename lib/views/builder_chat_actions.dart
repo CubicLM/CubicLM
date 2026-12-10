@@ -38,9 +38,30 @@ extension _AgentIdeChatActions on _AgentIdeViewState {
               Text('+${blockers.length - 1} more',
                   style: GoogleFonts.plusJakartaSans(
                       fontSize: 11, color: Theme.of(context).hintColor)),
+            IconButton(
+              tooltip: 'Copy error',
+              visualDensity: VisualDensity.compact,
+              icon: Icon(LucideIcons.copy,
+                  size: 13, color: Theme.of(context).hintColor),
+              onPressed: () {
+                Clipboard.setData(ClipboardData(text: message));
+                AppSnackbar.showTop('Copied', 'Error copied to clipboard.',
+                    logHistory: false);
+              },
+            ),
+            IconButton(
+              tooltip: 'Dismiss',
+              visualDensity: VisualDensity.compact,
+              icon: Icon(LucideIcons.x,
+                  size: 14, color: Theme.of(context).hintColor),
+              onPressed: () {
+                c.consoleError.value = null;
+                c.previewIssues.removeWhere((i) => i.blocksPreview);
+              },
+            ),
           ]),
           const SizedBox(height: 6),
-          Text(message,
+          SelectableText(message,
               style: GoogleFonts.plusJakartaSans(
                   fontSize: 12.5,
                   height: 1.4,
@@ -84,14 +105,42 @@ extension _AgentIdeChatActions on _AgentIdeViewState {
         logHistory: false);
   }
 
-  /// Runs a shell-ish code block in the builder terminal.
-  void _runCode(String code) {
+  /// Runs a shell-ish code block in the builder terminal (confirms multi-line scripts).
+  Future<void> _runCode(String code) async {
     final lines = code
         .split('\n')
         .map((l) => l.trim())
         .where((l) => l.isNotEmpty && !l.startsWith('#'))
         .toList();
     if (lines.isEmpty) return;
+    if (lines.length > 1) {
+      final ok = await Get.dialog<bool>(
+        AlertDialog(
+          title: const Text('Run commands in terminal?'),
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 220),
+            child: SingleChildScrollView(
+              child: Text(
+                lines.join('\n'),
+                style: GoogleFonts.firaCode(fontSize: 11.5, height: 1.45),
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Get.back(result: false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: Dt.accent),
+              onPressed: () => Get.back(result: true),
+              child: Text('Run ${lines.length} lines'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true) return;
+    }
     for (final line in lines) {
       c.sendStdin(line);
     }
@@ -198,31 +247,42 @@ extension _AgentIdeChatActions on _AgentIdeViewState {
             '<title>CubicWeb Builder chat</title>'
             '<style>body{font-family:system-ui,sans-serif;max-width:820px;margin:24px auto;padding:0 16px;line-height:1.55}pre{background:#111827;color:#e5e7eb;padding:12px;border-radius:8px;overflow-x:auto}code{font-family:ui-monospace,monospace}</style>'
             '</head><body>$htmlBody</body></html>';
-        await ExportFile.quickExport(
+        final saved = await ExportFile.quickExport(
           text: html,
           fileName:
               'cubicweb_chat_${DateTime.now().millisecondsSinceEpoch}.html',
           mimeType: 'text/html',
+          category: 'web',
         );
+        if (saved != null) {
+          AppSnackbar.showTop('Chat exported', saved, logHistory: false);
+        }
       } else if (format == 'pdf') {
         final bytes = await PromptExport.buildPdfBytes(mdText);
-        await ExportFile.quickExport(
+        final saved = await ExportFile.quickExport(
           bytes: bytes,
           shareText: mdText,
           shareSubject: 'CubicWeb Builder conversation',
           fileName:
               'cubicweb_chat_${DateTime.now().millisecondsSinceEpoch}.pdf',
           mimeType: 'application/pdf',
+          category: 'web',
         );
+        if (saved != null) {
+          AppSnackbar.showTop('Chat exported', saved, logHistory: false);
+        }
       } else {
-        await ExportFile.quickExport(
+        final saved = await ExportFile.quickExport(
           text: mdText,
           fileName:
               'cubicweb_chat_${DateTime.now().millisecondsSinceEpoch}.md',
           mimeType: 'text/markdown',
+          category: 'web',
         );
+        if (saved != null) {
+          AppSnackbar.showTop('Chat exported', saved, logHistory: false);
+        }
       }
-      AppSnackbar.showTop('Chat exported', 'Saved to your exports.', logHistory: false);
     } catch (e) {
       AppSnackbar.showTop('Export failed', '$e', type: 'error');
     }

@@ -133,6 +133,9 @@ extension _AgentIdeDialogs on _AgentIdeViewState {
     if (!_openTabs.contains(path)) {
       _openTabs.add(path);
     }
-    _refresh(() => _openFile = path);
+    _refresh(() {
+      _openFile = path;
+      _tab = 'files';
+    });
   }
 }

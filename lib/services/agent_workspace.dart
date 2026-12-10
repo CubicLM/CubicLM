@@ -2,8 +2,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:get/get.dart';
-import 'package:path_provider/path_provider.dart';
 
+import 'app_storage.dart';
 import 'hive_service.dart';
 
 /// Agent-IDE project workspace (MVP: local-first).
@@ -297,12 +297,20 @@ class AgentWorkspaceService extends GetxService {
   final projects = <AgentProject>[].obs;
 
   Future<Directory> get _root async {
-    final docs = await getApplicationDocumentsDirectory();
-    final root = Directory('${docs.path}/agent_projects');
+    // Unified layout: <docs>/CubicLM/CubicWeb Builder/agent_projects
+    await AppStorage.ensureMigrated();
+    final base = await AppStorage.cubicWebProjects();
+    final root = Directory('${base.path}${Platform.pathSeparator}agent_projects');
     if (!await root.exists()) {
       await root.create(recursive: true);
     }
     return root;
+  }
+
+  /// Absolute location of this project's files (for UI path labels).
+  Future<String> projectPathLabel(String projectId) async {
+    final dir = await dirFor(projectId);
+    return dir.path;
   }
 
   Future<AgentWorkspaceService> init() async {

@@ -10,9 +10,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:get/get.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../utils/slide_deck.dart';
+import 'app_storage.dart';
 
 /// A saved deck's metadata + full content.
 class SavedSlideDeck {
@@ -46,9 +46,14 @@ class SlideDeckStore extends GetxService {
   Future<SlideDeckStore> init() async => this;
 
   Future<Directory> _root() async {
-    final dir = rootOverride ??
-        Directory(
-            '${(await getApplicationDocumentsDirectory()).path}/slide_decks');
+    Directory base;
+    if (rootOverride != null) {
+      base = rootOverride!;
+    } else {
+      await AppStorage.ensureMigrated();
+      base = await AppStorage.slideDecks();
+    }
+    final dir = base;
     if (!await dir.exists()) await dir.create(recursive: true);
     return dir;
   }

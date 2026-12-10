@@ -130,6 +130,48 @@ class AgentController extends GetxController {
 
   /// Messages sent while a run is busy — drained in order when idle.
   final promptQueue = <String>[].obs;
+  final promptQueueImages = <String?>[].obs;
+
+  void queuePrompt(String text, {String? imageBase64}) {
+    promptQueue.add(text);
+    promptQueueImages.add(imageBase64);
+  }
+
+  void removeQueuedPrompt(int index) {
+    if (index >= 0 && index < promptQueue.length) {
+      promptQueue.removeAt(index);
+    }
+    if (index >= 0 && index < promptQueueImages.length) {
+      promptQueueImages.removeAt(index);
+    }
+  }
+
+  ({String text, String? imageBase64})? dequeuePrompt() {
+    if (promptQueue.isEmpty) return null;
+    final text = promptQueue.removeAt(0);
+    final img = promptQueueImages.isNotEmpty
+        ? promptQueueImages.removeAt(0)
+        : null;
+    return (text: text, imageBase64: img);
+  }
+
+  String currentModelDisplayName() {
+    try {
+      final s = Get.find<SettingsController>();
+      if (s.inferenceMode.value == 'cloud') {
+        final m = s.selectedCloudModelName;
+        if (m.isEmpty) return 'Cloud';
+        return m.contains('/') ? m.split('/').last : m;
+      }
+      final inf = Get.find<InferenceService>();
+      if (inf.isModelLoaded.value && inf.loadedModelName.value.isNotEmpty) {
+        return inf.loadedModelName.value.replaceAll(
+            RegExp(r'\.(gguf|litertlm|safetensors)$', caseSensitive: false),
+            '');
+      }
+    } catch (_) {}
+    return '';
+  }
 
   /// Pre-run file contents for agent-mode tool diffs (path → content).
   final agentBeforeFiles = <String, String>{};
@@ -375,18 +417,32 @@ class AgentController extends GetxController {
     );
   }
 
+  /// Absolute on-device folder for the open project (Files tab label).
+  Future<Directory?> projectPathDir() async {
+    final p = project.value;
+    if (p == null) return null;
+    try {
+      return await _ws.dirFor(p.id);
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> exportZip() async {
     final p = project.value;
     if (p == null) return;
     try {
       final built = await buildProjectZip();
       if (built == null) return;
-      await ExportFile.quickExport(
+      final saved = await ExportFile.quickExport(
         bytes: built.bytes,
         fileName: built.fileName,
         mimeType: 'application/zip',
         category: 'agent',
       );
+      if (saved != null) {
+        AppSnackbar.showTop('ZIP saved', saved, logHistory: false);
+      }
     } catch (e) {
       AppSnackbar.showTop('prompt_export_failed'.tr, '$e');
     }

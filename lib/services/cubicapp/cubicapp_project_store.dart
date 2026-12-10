@@ -10,7 +10,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:get/get.dart';
-import 'package:path_provider/path_provider.dart';
+
+import '../app_storage.dart';
 
 /// One saved Android project (identity + every source file).
 class CubicAppProject {
@@ -81,9 +82,14 @@ class CubicAppProjectStore extends GetxService {
   Future<CubicAppProjectStore> init() async => this;
 
   Future<Directory> _root() async {
-    final dir = rootOverride ??
-        Directory(
-            '${(await getApplicationDocumentsDirectory()).path}/cubicapp_projects');
+    Directory base;
+    if (rootOverride != null) {
+      base = rootOverride!;
+    } else {
+      await AppStorage.ensureMigrated();
+      base = await AppStorage.cubicAppProjects();
+    }
+    final dir = base;
     if (!await dir.exists()) await dir.create(recursive: true);
     return dir;
   }

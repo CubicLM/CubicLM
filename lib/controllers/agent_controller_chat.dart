@@ -30,6 +30,34 @@ String progressLine({String? phase, required int elapsedSec}) {
   return '$clean · ${elapsedSec}s';
 }
 
+/// Expands built-in `/` quick commands into clear instructions while
+/// preserving any trailing user text. Pure — safe to unit-test.
+String expandBuilderSlashCommand(String input) {
+  final trimmed = input.trim();
+  if (!trimmed.startsWith('/')) return input;
+  final spaceIdx = trimmed.indexOf(RegExp(r'\s'));
+  final cmd = (spaceIdx < 0 ? trimmed.substring(1) : trimmed.substring(1, spaceIdx))
+      .toLowerCase();
+  final rest = spaceIdx < 0 ? '' : trimmed.substring(spaceIdx + 1).trim();
+  const expansions = <String, String>{
+    'darkmode':
+        'Add a dark/light mode toggle with persisted localStorage preference and cohesive CSS custom properties across all sections.',
+    'responsive':
+        'Audit and update layout, typography, spacing, and navigation so the site is fully responsive across mobile (375px), tablet (768px), and desktop (1280px+) with zero horizontal overflow.',
+    'refactor':
+        'Refactor the codebase to be cleaner and more modular: extract reusable components/functions, remove duplication, and preserve all existing behavior.',
+    'fix-errors':
+        'Audit all HTML, CSS, JS/TS files for syntax, runtime, broken asset/link, or console errors and fix them cleanly.',
+    'animations':
+        'Add tasteful, smooth CSS/JS transitions, scroll-reveal animations, and micro-interactions while respecting prefers-reduced-motion.',
+    'seo':
+        'Improve SEO and accessibility: add semantic landmarks, descriptive title/meta/OpenGraph tags, alt attributes, and proper ARIA labels and contrast.',
+  };
+  final body = expansions[cmd];
+  if (body == null) return input;
+  return rest.isEmpty ? body : '$body\n\nAdditional details: $rest';
+}
+
 extension AgentControllerChat on AgentController {
   /// Formats a rich, structured markdown task completion summary
   /// explaining what was modified/created, key highlights, and preview guide.
@@ -112,12 +140,18 @@ extension AgentControllerChat on AgentController {
     }
   }
 
-  void _say(String role, String text, {List<Map<String, String>>? activity}) {
+  void _say(String role, String text,
+      {List<Map<String, String>>? activity,
+      String? checkpointId,
+      String? model}) {
     try {
       transcript.add({
         'role': role,
         'text': text,
+        'ts': DateTime.now().millisecondsSinceEpoch,
         if (activity != null) 'activity': activity,
+        if (checkpointId != null && checkpointId.isNotEmpty) 'cp': checkpointId,
+        if (model != null && model.isNotEmpty) 'model': model,
       });
       while (transcript.length > 100) {
         transcript.removeAt(0);
@@ -127,6 +161,42 @@ extension AgentControllerChat on AgentController {
     // mid-run, the prompt + progress so far survive in storage and
     // the project/chat reappear on reopen instead of vanishing.
     _persistTranscript();
+  }
+
+  /// Attaches a checkpoint id to the latest user turn so Branch / Retry
+  /// can optionally restore workspace files to before that turn.
+  void setLastUserCheckpoint(String checkpointId) {
+    if (checkpointId.isEmpty) return;
+    try {
+      final idx = transcript.lastIndexWhere((m) => m['role'] == 'user');
+      if (idx != -1) {
+        transcript[idx] = {
+          ...transcript[idx],
+          'cp': checkpointId,
+        };
+        _persistSig = '';
+        _persistTranscript();
+      }
+    } catch (_) {}
+  }
+
+  /// Restores project files to [checkpointId] when branching/retrying a turn.
+  Future<bool> rollbackToTurnCheckpoint(String checkpointId) async {
+    final p = project.value;
+    if (p == null || checkpointId.isEmpty) return false;
+    try {
+      await _ws.rollbackToCheckpoint(p.id, checkpointId);
+      pendingChanges.clear();
+      lastDiffs.clear();
+      await refreshFiles();
+      await _serve();
+      _touch();
+      term('↺ restored checkpoint before branched/retried turn');
+      return true;
+    } catch (e) {
+      lastError.value = 'Rollback failed: $e';
+      return false;
+    }
   }
 
   /// Save the CubicWeb transcript into the project's chat storage
@@ -172,6 +242,9 @@ extension AgentControllerChat on AgentController {
         events.add({
           'role': role,
           'text': text.length > 20000 ? text.substring(0, 20000) : text,
+          if (m['ts'] is int) 'ts': m['ts'],
+          if ((m['cp'] ?? '').toString().isNotEmpty) 'cp': m['cp'],
+          if ((m['model'] ?? '').toString().isNotEmpty) 'model': m['model'],
           if (steps.isNotEmpty) 'steps': steps,
           if (m['has_build'] == true) 'has_build': true,
         });
@@ -193,9 +266,20 @@ extension AgentControllerChat on AgentController {
           '${p.id}|${activeChatId.value}|${events.length}|$stepsTotal|${events.isEmpty ? '' : events.last['text']}';
       if (sig == _persistSig) return;
       _persistSig = sig;
+      final existingTitle = projectChats
+          .firstWhereOrNull((c) => c.id == activeChatId.value)
+          ?.title
+          .trim();
+      final autoTitle = AgentChat.autoTitle(firstUser ?? p.name);
+      final title = (existingTitle != null &&
+              existingTitle.isNotEmpty &&
+              existingTitle != 'New chat' &&
+              existingTitle != p.name)
+          ? existingTitle
+          : autoTitle;
       final chat = AgentChat(
         id: activeChatId.value,
-        title: AgentChat.autoTitle(firstUser ?? p.name),
+        title: title,
         prompt: firstUser ?? '',
         answer: '',
         updatedMs: DateTime.now().millisecondsSinceEpoch,
@@ -247,6 +331,11 @@ extension AgentControllerChat on AgentController {
           restored.add({
             'role': role,
             'text': (e['text'] ?? '').toString(),
+            if (e['ts'] is int) 'ts': e['ts'],
+            if ((e['cp'] ?? '').toString().isNotEmpty)
+              'cp': (e['cp'] ?? '').toString(),
+            if ((e['model'] ?? '').toString().isNotEmpty)
+              'model': (e['model'] ?? '').toString(),
             if (e['steps'] is List)
               'steps': [
                 for (final s in (e['steps'] as List).whereType<Map>())
@@ -302,6 +391,54 @@ extension AgentControllerChat on AgentController {
     await _loadTranscriptFor(p.id);
   }
 
+  /// Truncate transcript from [index] onward (inclusive) and persist
+  /// immediately so Branch / Retry never lose state on exit.
+  void truncateTranscriptFrom(int index) {
+    if (index < 0 || index >= transcript.length) return;
+    transcript.removeRange(index, transcript.length);
+    _persistSig = '';
+    _persistTranscript();
+  }
+
+  /// Rename a saved chat of the current project.
+  Future<void> renameChat(String chatId, String newTitle) async {
+    final p = project.value;
+    final clean = newTitle.trim();
+    if (p == null || clean.isEmpty) return;
+    try {
+      final chats = await _ws.loadChats(p.id);
+      var updated = false;
+      for (final ch in chats) {
+        if (ch.id == chatId) {
+          ch.title = clean;
+          updated = true;
+          break;
+        }
+      }
+      if (!updated && chatId == activeChatId.value) {
+        _persistTranscript();
+        final reloaded = await _ws.loadChats(p.id);
+        for (final ch in reloaded) {
+          if (ch.id == chatId) {
+            ch.title = clean;
+            updated = true;
+            break;
+          }
+        }
+        if (updated) {
+          await _ws.saveChats(p.id, reloaded);
+          projectChats.assignAll(reloaded);
+        }
+        return;
+      }
+      if (updated) {
+        await _ws.saveChats(p.id, chats);
+        projectChats.assignAll(chats);
+        _persistSig = '';
+      }
+    } catch (_) {}
+  }
+
   /// Delete a saved chat (not the active one).
   Future<void> deleteChat(String chatId) async {
     final p = project.value;
@@ -333,10 +470,15 @@ extension AgentControllerChat on AgentController {
     try {
       final idx = transcript.lastIndexWhere((m) => m['role'] == 'assistant');
       if (idx != -1) {
+        final model = currentModelDisplayName();
         transcript[idx] = {
           ...transcript[idx],
           'has_build': true,
+          if (model.isNotEmpty && (transcript[idx]['model'] ?? '').toString().isEmpty)
+            'model': model,
         };
+        _persistSig = '';
+        _persistTranscript();
       }
     } catch (_) {}
   }
@@ -352,19 +494,9 @@ extension AgentControllerChat on AgentController {
   void step(String kind, String text,
       {String? path, String? diff, String? ins, String? del, String? detail}) {
     try {
-      // Dynamic thinking messages for a more "lovable" experience
-      String message = text;
-      if (kind == 'thinking') {
-        final messages = [
-          'Analyzing requirements...',
-          'Restyling components...',
-          'Ensuring mobile responsiveness...',
-          'Validating accessibility rules...',
-        ];
-        // Cycle through or pick based on context if we had more info
-        if (text.toLowerCase().contains('planning')) message = messages[0];
-        if (text.toLowerCase().contains('designing')) message = messages[1];
-      }
+      final message = text.trim().isEmpty && kind == 'thinking'
+          ? 'Analyzing requirements...'
+          : text;
 
       buildSteps.add({
         'kind': kind,

@@ -15,8 +15,12 @@ extension _AgentIdeChatActivity on _AgentIdeViewState {
         c.verifyRunning) {
       return;
     }
-    final next = c.promptQueue.removeAt(0);
-    c.topic.value = next;
+    final next = c.dequeuePrompt();
+    if (next == null) return;
+    c.topic.value = next.text;
+    if (next.imageBase64 != null) {
+      c.attachedImage.value = next.imageBase64;
+    }
     if (c.project.value != null) {
       c.modifyProject();
     } else {
@@ -52,6 +56,12 @@ extension _AgentIdeChatActivity on _AgentIdeViewState {
                           color: isDark ? Colors.white10 : Dt.hairline),
                     ),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      if (i < c.promptQueueImages.length &&
+                          c.promptQueueImages[i] != null) ...[
+                        const Icon(LucideIcons.image,
+                            size: 11, color: Dt.accent),
+                        const SizedBox(width: 5),
+                      ],
                       Text(
                         c.promptQueue[i].length > 34
                             ? '${c.promptQueue[i].substring(0, 34)}…'
@@ -60,7 +70,7 @@ extension _AgentIdeChatActivity on _AgentIdeViewState {
                       ),
                       const SizedBox(width: 6),
                       GestureDetector(
-                        onTap: () => c.promptQueue.removeAt(i),
+                        onTap: () => c.removeQueuedPrompt(i),
                         child: Icon(LucideIcons.x,
                             size: 12, color: Theme.of(context).hintColor),
                       ),

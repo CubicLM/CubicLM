@@ -102,83 +102,122 @@ extension _AgentIdeCommand on _AgentIdeViewState {
 
   void _showCommandPalette(BuildContext context, bool isDark) {
     final commands = [
-            {'icon': LucideIcons.plus, 'name': 'New Project', 'action': () => _newProjectReset()},
-            {'icon': LucideIcons.search, 'name': 'Global Search', 'action': () => _showGlobalSearch(context, isDark)},
-            {'icon': LucideIcons.image, 'name': 'Asset Browser', 'action': () => _showAssetBrowser(context, isDark)},
-            {'icon': LucideIcons.gitCompare, 'name': 'Review Changes', 'action': () => c.reviewingChanges.value = true},
-            {'icon': LucideIcons.history, 'name': 'Project History', 'action': () => showHistorySheet(context)},
-            {'icon': LucideIcons.eye, 'name': 'Switch to Preview', 'action': () => _refresh(() => _tab = 'preview')},
-            {'icon': LucideIcons.fileCode, 'name': 'Switch to Code', 'action': () => _refresh(() => _tab = 'files')},
-            {'icon': LucideIcons.terminal, 'name': 'Switch to Console', 'action': () => _refresh(() => _tab = 'console')},
-            {'icon': LucideIcons.layoutGrid, 'name': 'Switch to Grid', 'action': () => _refresh(() => _tab = 'grid')},
-            {'icon': LucideIcons.gitBranch, 'name': 'Switch to Mind Map', 'action': () => _refresh(() => _tab = 'graph')},
-          ];
+      {'icon': LucideIcons.plus, 'name': 'New Project', 'action': () => _newProjectReset()},
+      {'icon': LucideIcons.messageSquarePlus, 'name': 'New Chat', 'action': () => c.newChat()},
+      {'icon': LucideIcons.search, 'name': 'Find in Chat', 'action': () => _refresh(() => _chatSearchOn = true)},
+      {'icon': LucideIcons.search, 'name': 'Global Search', 'action': () => _showGlobalSearch(context, isDark)},
+      {'icon': LucideIcons.image, 'name': 'Asset Browser', 'action': () => _showAssetBrowser(context, isDark)},
+      {'icon': LucideIcons.gitCompare, 'name': 'Review Changes', 'action': () => c.reviewingChanges.value = true},
+      {'icon': LucideIcons.history, 'name': 'Project History', 'action': () => showHistorySheet(context)},
+      {'icon': LucideIcons.eye, 'name': 'Switch to Preview', 'action': () => _refresh(() => _tab = 'preview')},
+      {'icon': LucideIcons.fileCode, 'name': 'Switch to Code', 'action': () => _refresh(() => _tab = 'files')},
+      {'icon': LucideIcons.terminal, 'name': 'Switch to Console', 'action': () => _refresh(() => _tab = 'console')},
+      {'icon': LucideIcons.layoutGrid, 'name': 'Switch to Grid', 'action': () => _refresh(() => _tab = 'grid')},
+      {'icon': LucideIcons.gitBranch, 'name': 'Switch to Mind Map', 'action': () => _refresh(() => _tab = 'graph')},
+    ];
+    final filterCtrl = TextEditingController();
+    var query = '';
 
-    Get.dialog(
-      Material(
-        color: Colors.transparent,
-        child: Center(
-          child: Container(
-            width: 400,
-            decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1E1E2E) : Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 20)],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Padding(
-                  padding: EdgeInsets.all(16.0),
-                  child: TextField(
-                    autofocus: true,
-                    decoration: InputDecoration(
-                      hintText: 'Type a command...',
-                      prefixIcon: Icon(LucideIcons.terminal, size: 18),
-                      border: InputBorder.none,
-                    ),
-                  ),
+    Get.dialog<void>(
+      StatefulBuilder(
+        builder: (dlgCtx, setDlgState) {
+          final filtered = query.isEmpty
+              ? commands
+              : commands
+                  .where((cmd) => (cmd['name'] as String)
+                      .toLowerCase()
+                      .contains(query.toLowerCase()))
+                  .toList();
+          return Material(
+            color: Colors.transparent,
+            child: Center(
+              child: Container(
+                width: (MediaQuery.sizeOf(dlgCtx).width - 32).clamp(280.0, 420.0),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF1E1E2E) : Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 20)],
                 ),
-                const Divider(height: 1),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 300),
-                  child: ListView.builder(
-                    shrinkWrap: true,
-                    itemCount: commands.length,
-                    itemBuilder: (context, i) {
-                      final cmd = commands[i] as Map<String, dynamic>;
-                      return ListTile(
-                        dense: true,
-                        leading: Icon(cmd['icon'] as IconData, size: 16),
-                        title: Text(cmd['name'] as String, style: const TextStyle(fontWeight: FontWeight.w600)),
-                        onTap: () {
-                          Get.back();
-                          (cmd['action'] as VoidCallback)();
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: TextField(
+                        controller: filterCtrl,
+                        autofocus: true,
+                        onChanged: (v) => setDlgState(() => query = v.trim()),
+                        onSubmitted: (_) {
+                          if (filtered.isNotEmpty) {
+                            Get.back();
+                            (filtered.first['action'] as VoidCallback)();
+                          }
                         },
-                      );
-                    },
-                  ),
+                        decoration: const InputDecoration(
+                          hintText: 'Type a command...',
+                          prefixIcon: Icon(LucideIcons.terminal, size: 18),
+                          border: InputBorder.none,
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 300),
+                      child: filtered.isEmpty
+                          ? Padding(
+                              padding: const EdgeInsets.all(20),
+                              child: Text('No commands match "$query"',
+                                  style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 12.5,
+                                      color: Theme.of(dlgCtx).hintColor)),
+                            )
+                          : ListView.builder(
+                              shrinkWrap: true,
+                              itemCount: filtered.length,
+                              itemBuilder: (context, i) {
+                                final cmd = filtered[i];
+                                return ListTile(
+                                  dense: true,
+                                  leading: Icon(cmd['icon'] as IconData, size: 16),
+                                  title: Text(cmd['name'] as String,
+                                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                                  onTap: () {
+                                    Get.back();
+                                    (cmd['action'] as VoidCallback)();
+                                  },
+                                );
+                              },
+                            ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
-    );
+    ).whenComplete(filterCtrl.dispose);
   }
 
   void _sendFromAskBar() {
+    _hideMentionOverlay();
+    _chatFollow = true;
+    _chatAtBottom = true;
     if (c.generating.value || c.fixing.value || c.stopping.value) {
       final queuedText = _askCtrl.text.trim();
-      if (queuedText.isEmpty && c.attachedImage.value == null) {
+      final queuedImg = c.attachedImage.value;
+      if (queuedText.isEmpty && queuedImg == null) {
         if (!c.stopping.value) c.cancelWork();
         return;
       }
-      // Busy: queue instead of interrupting (other AI tools keep the
-      // message and send it when the current task finishes).
-      c.promptQueue.add(
-          queuedText.isEmpty ? 'Build from this screenshot' : queuedText);
+      // Busy: queue prompt + its attached screenshot together.
+      c.queuePrompt(
+        queuedText.isEmpty ? 'Build from this screenshot' : queuedText,
+        imageBase64: queuedImg,
+      );
       _askCtrl.clear();
+      if (queuedImg != null) c.clearAttachment();
       AppSnackbar.showTop('Queued',
           'Will send after the current task finishes.',
           logHistory: false);
@@ -192,7 +231,11 @@ extension _AgentIdeCommand on _AgentIdeViewState {
     // Keep the typed prompt in the field when no model is connected, so the
     // user can add a key and retry without retyping the idea.
     if (!c.isModelReady) {
-      c.newProject();
+      if (c.project.value != null) {
+        c.modifyProject();
+      } else {
+        c.newProject();
+      }
       return;
     }
     _askCtrl.clear();

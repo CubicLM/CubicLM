@@ -68,8 +68,9 @@ extension AgentControllerBuilds on AgentController {
   /// changed/new files, merged over the workspace.
   Future<void> modifyProject() async {
     final p = project.value;
-    final t = topic.value.trim();
-    if (p == null || t.isEmpty || generating.value || fixing.value || stopping.value) return;
+    final rawTopic = topic.value.trim();
+    if (p == null || rawTopic.isEmpty || generating.value || fixing.value || stopping.value) return;
+    final t = expandBuilderSlashCommand(rawTopic);
     if (!_hasUsableModel()) {
       lastError.value = _noModelMessage;
       AppSnackbar.showTop('Model needed', _noModelMessage, logHistory: false);
@@ -79,7 +80,7 @@ extension AgentControllerBuilds on AgentController {
     _cancelled = false; stopping.value = false;
     lastError.value = null;
     currentTraceId = newTraceId();
-    _say('user', t);
+    _say('user', rawTopic);
     _say('activity', '');
     buildStatus.value = 'Applying change…';
     _beginSteps();
@@ -87,6 +88,7 @@ extension AgentControllerBuilds on AgentController {
     String? beforeCp;
     try {
       beforeCp = await _ws.saveCheckpoint(p.id, label: 'Before modify');
+      setLastUserCheckpoint(beforeCp);
       // Snapshot pre-modify contents for the diff view. Live partial
       // writes land on disk mid-stream, so "old" must come from BEFORE
       // generation — never from post-stream disk reads.
@@ -221,12 +223,12 @@ extension AgentControllerBuilds on AgentController {
       
       _snapshotActivity();
       final summary = buildTaskCompletionSummary(
-        userPrompt: t,
+        userPrompt: rawTopic,
         files: parsed,
         diffs: pendingChanges,
         thinkingText: _thinkingFull,
       );
-      _say('assistant', summary);
+      _say('assistant', summary, model: currentModelDisplayName());
       _markLastAssistantWithBuild();
 
     } catch (e) {

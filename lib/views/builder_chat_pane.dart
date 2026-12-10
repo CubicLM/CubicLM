@@ -37,7 +37,20 @@ extension _AgentIdeChatPane on _AgentIdeViewState {
         final q = _chatQuery.toLowerCase();
         for (var i = 0; i < c.transcript.length; i++) {
           final m = c.transcript[i];
-          if (m['role'] == 'activity' || m['role'] == 'screenshot') continue;
+          if (m['role'] == 'screenshot') continue;
+          if (m['role'] == 'activity') {
+            final steps = m['steps'];
+            if (steps is List) {
+              final hit = steps.any((s) {
+                if (s is! Map) return false;
+                return (s['text'] ?? '').toString().toLowerCase().contains(q) ||
+                    (s['path'] ?? '').toString().toLowerCase().contains(q) ||
+                    (s['detail'] ?? '').toString().toLowerCase().contains(q);
+              });
+              if (hit) visible.add(i);
+            }
+            continue;
+          }
           if (((m['text'] ?? '') as String).toLowerCase().contains(q)) {
             visible.add(i);
           }
@@ -54,19 +67,41 @@ extension _AgentIdeChatPane on _AgentIdeViewState {
       if (itemCount == 0 && !searching) {
         final hasProject = c.project.value != null;
         if (!hasProject) {
-          // Home content (templates/recents/scratch) lives on the Home
-          // tab — Chat just explains how to start.
+          const starters = [
+            'Build a modern SaaS landing page with pricing & FAQ',
+            'Create a clean developer portfolio with dark mode',
+            'Design an analytics dashboard with charts & tables',
+          ];
           return Center(
-            child: Padding(
+            child: SingleChildScrollView(
               padding: const EdgeInsets.all(24),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Text(
-                  'No conversation yet.\nDescribe your website below to start from scratch — or pick a template from Home.',
+                  'No conversation yet.\nDescribe your website below to start from scratch — or pick a starter.',
                   textAlign: TextAlign.center,
                   style: GoogleFonts.plusJakartaSans(
                       fontSize: 13,
                       height: 1.5,
                       color: Theme.of(context).hintColor),
+                ),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    for (final s in starters)
+                      ActionChip(
+                        label: Text(s,
+                            style: GoogleFonts.plusJakartaSans(fontSize: 11.5)),
+                        onPressed: () {
+                          _askCtrl.text = s;
+                          _askCtrl.selection =
+                              TextSelection.collapsed(offset: s.length);
+                          _askFocus.requestFocus();
+                        },
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 14),
                 OutlinedButton.icon(
@@ -78,32 +113,122 @@ extension _AgentIdeChatPane on _AgentIdeViewState {
             ),
           );
         }
-        return Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text(
-              'No conversation yet.\nDescribe the project above or ask for changes below — every exchange lands here.',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
-                  fontSize: 13,
-                  height: 1.5,
-                  color: Theme.of(context).hintColor),
+        const projectStarters = [
+          'Add dark mode toggle',
+          'Make layout responsive',
+          'Audit & fix console errors',
+          'Polish animations & spacing',
+        ];
+        return Column(children: [
+          _chatSwitcherBar(context, isDark),
+          _chatSearchBar(context, isDark, searching, visible.length),
+          Expanded(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text(
+                    'No conversation yet.\nAsk for changes below — every exchange lands here.',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.plusJakartaSans(
+                        fontSize: 13,
+                        height: 1.5,
+                        color: Theme.of(context).hintColor),
+                  ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.center,
+                    children: [
+                      for (final s in projectStarters)
+                        ActionChip(
+                          label: Text(s,
+                              style: GoogleFonts.plusJakartaSans(fontSize: 11.5)),
+                          onPressed: () {
+                            _askCtrl.text = s;
+                            _askCtrl.selection =
+                                TextSelection.collapsed(offset: s.length);
+                            _askFocus.requestFocus();
+                          },
+                        ),
+                    ],
+                  ),
+                ]),
+              ),
             ),
           ),
-        );
+        ]);
       }
       return Column(children: [
         _chatSwitcherBar(context, isDark),
         _chatSearchBar(context, isDark, searching, visible.length),
         Expanded(
-          child: searching && visible.isEmpty
+          child: Stack(children: [
+          searching && visible.isEmpty
               ? Center(
                   child: Text('No messages match “$_chatQuery”',
                       style: GoogleFonts.plusJakartaSans(
                           fontSize: 13,
                           color: Theme.of(context).hintColor)),
                 )
-              : ListView.builder(
+              : NotificationListener<ScrollNotification>(
+                  onNotification: (n) {
+                    // Only THIS list (depth 0) counts — nested
+                    // scrollers (code panes, terminal) must not
+                    // toggle chat follow.
+                    if (n.depth != 0) return false;
+                    // User-gesture signal (Flutter source):
+                    // UserScrollNotification.direction == forward
+                    // means scrolling in the NEGATIVE offset
+                    // direction = toward offset 0 = reading older
+                    // history. reverse = toward the newest/bottom.
+                    // Programmatic animateTo emits NO UserScroll-
+                    // Notification, so jump/auto-scroll can never
+                    // flip follow off or freeze mid-animation.
+                    if (n is UserScrollNotification) {
+                      // Metrics distance-to-bottom is the source of
+                      // truth. Direction from the platform is
+                      // unreliable here (observed inverted on
+                      // device), so derive follow purely from
+                      // distance: far = reading history (pause),
+                      // near/at bottom = following (resume).
+                      // Mid-jump, never touch follow.
+                      if (!_chatJumping) {
+                        final p0 = n.metrics;
+                        _chatFollow =
+                            p0.pixels >= p0.maxScrollExtent - 160;
+                      }
+                      return false;
+                    }
+                    if (n is ScrollUpdateNotification ||
+                        n is ScrollMetricsNotification) {
+                      final p = n.metrics;
+                      final atBottom = p.maxScrollExtent <= 0 ||
+                          p.pixels >= p.maxScrollExtent - 160;
+                      if (atBottom != _chatAtBottom) {
+                        _chatAtBottom = atBottom;
+                        // Reaching bottom always re-engages follow,
+                        // even mid-jump (the jump IS heading there).
+                        if (atBottom) _chatFollow = true;
+                      }
+                      // Real drag moving AWAY from bottom (pixels
+                      // decreasing) pauses follow immediately, so
+                      // the pill appears during the gesture instead
+                      // of only after release. Programmatic scrolls
+                      // have dragDetails == null and never pause.
+                      if (n is ScrollUpdateNotification &&
+                          n.dragDetails != null &&
+                          n.scrollDelta != null &&
+                          n.scrollDelta! < 0 &&
+                          p.pixels < p.maxScrollExtent - 160 &&
+                          !_chatJumping) {
+                        _chatFollow = false;
+                      }
+                    }
+                    return false;
+                  },
+                  child: ListView.builder(
         controller: _chatScroll,
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
         itemCount: itemCount,
@@ -127,7 +252,17 @@ extension _AgentIdeChatPane on _AgentIdeViewState {
           if (!searching &&
               planPending &&
               idx == c.transcript.length + termOff) {
-            return planCard(context, isDark);
+            return planCard(
+              context,
+              isDark,
+              onRevise: () {
+                const seed = 'Revise the plan: ';
+                _askCtrl.text = seed;
+                _askCtrl.selection =
+                    const TextSelection.collapsed(offset: seed.length);
+                _askFocus.requestFocus();
+              },
+            );
           }
           if (!searching && hasTerm && idx == termInsertIdx) {
             return _terminalSessionCard(context, isDark, termLines,
@@ -153,12 +288,10 @@ extension _AgentIdeChatPane on _AgentIdeViewState {
             }
             final liveAct = busyNow && tIdx == lastActivityIdx;
             return activityCard(context, isDark,
+                key: ValueKey('act-$tIdx'),
                 steps: steps,
                 liveOverride: liveAct,
-                onOpenFile: (p) {
-                  _openFileTab(p);
-                  _refresh(() => _tab = 'files');
-                });
+                onOpenFile: (p) => _openFileTab(p));
           }
           final user = role == 'user';
           return Align(
@@ -195,6 +328,13 @@ extension _AgentIdeChatPane on _AgentIdeViewState {
                   MarkdownBody(
                     data: m['text'] ?? '',
                     selectable: true,
+                    onTapLink: (_, href, __) {
+                      if (href != null &&
+                          (href.startsWith('http://') ||
+                              href.startsWith('https://'))) {
+                        Get.to(() => BrowserView(initialUrl: href));
+                      }
+                    },
                     extensionSet: md.ExtensionSet(
                       [const ComponentSyntax(), const ArchitectureSyntax(), ...md.ExtensionSet.gitHubFlavored.blockSyntaxes],
                       [...md.ExtensionSet.gitHubFlavored.inlineSyntaxes],
@@ -222,7 +362,12 @@ extension _AgentIdeChatPane on _AgentIdeViewState {
                               : (isDark ? AppColors.textPrimary : Dt.textPrimary)),
                       code: GoogleFonts.firaCode(
                           fontSize: 12,
-                          backgroundColor: isDark ? Colors.black26 : Colors.black.withValues(alpha: 0.05)),
+                          color: user ? Colors.white : null,
+                          backgroundColor: user
+                              ? Colors.white.withValues(alpha: 0.18)
+                              : (isDark
+                                  ? Colors.black26
+                                  : Colors.black.withValues(alpha: 0.05))),
                       codeblockDecoration: BoxDecoration(
                         color: isDark ? Colors.black38 : Colors.black.withValues(alpha: 0.04),
                         borderRadius: BorderRadius.circular(8),
@@ -232,61 +377,97 @@ extension _AgentIdeChatPane on _AgentIdeViewState {
                   ),
                   if (user) ...[
                     const SizedBox(height: 4),
-                    Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                      TextButton.icon(
-                        style: TextButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                            foregroundColor: Colors.white70),
-                        icon: const Icon(LucideIcons.gitBranch, size: 13),
-                        label: const Text('Branch'),
-                        onPressed: () {
-                          final text = (m['text'] ?? '').toString();
-                          if (tIdx + 1 < c.transcript.length) {
-                            c.transcript.removeRange(
-                                tIdx + 1, c.transcript.length);
-                          }
-                          _askCtrl.text = text;
-                          _askFocus.requestFocus();
-                          _refresh(() {});
-                        },
-                      ),
-                      TextButton.icon(
-                        style: TextButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                            foregroundColor: Colors.white70),
-                        icon: const Icon(LucideIcons.refreshCw, size: 13),
-                        label: const Text('Retry'),
-                        onPressed: (c.generating.value || c.fixing.value)
-                            ? null
-                            : () {
-                                final text = (m['text'] ?? '').toString();
-                                c.transcript
-                                    .removeRange(tIdx, c.transcript.length);
-                                _askCtrl.text = text;
-                                _sendFromAskBar();
-                              },
-                      ),
-                    ]),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        if (_msgTimeLabel(m).isNotEmpty) ...[
+                          Text(
+                            _msgTimeLabel(m),
+                            style: GoogleFonts.plusJakartaSans(
+                                fontSize: 10, color: Colors.white60),
+                          ),
+                          const Spacer(),
+                        ],
+                        TextButton.icon(
+                          style: TextButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              foregroundColor: Colors.white70),
+                          icon: const Icon(LucideIcons.gitBranch, size: 13),
+                          label: const Text('Branch'),
+                          onPressed: busyNow
+                              ? null
+                              : () => _confirmRewindTurn(
+                                  context, tIdx, m,
+                                  retryAfter: false),
+                        ),
+                        TextButton.icon(
+                          style: TextButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              foregroundColor: Colors.white70),
+                          icon: const Icon(LucideIcons.refreshCw, size: 13),
+                          label: const Text('Retry'),
+                          onPressed: busyNow
+                              ? null
+                              : () => _confirmRewindTurn(
+                                  context, tIdx, m,
+                                  retryAfter: true),
+                        ),
+                      ],
+                    ),
                   ],
-                  if (!user && m['has_build'] == true) ...[
-                    const SizedBox(height: 12),
+                  if (!user) ...[
+                    const SizedBox(height: 6),
                     Row(
                       children: [
                         _actionButton(
                           context,
                           isDark,
-                          LucideIcons.eye,
-                          'Preview',
-                          () => _refresh(() => _tab = 'preview'),
+                          LucideIcons.copy,
+                          'Copy',
+                          () {
+                            Clipboard.setData(
+                                ClipboardData(text: (m['text'] ?? '').toString()));
+                            AppSnackbar.showTop('Copied',
+                                'Message copied to clipboard',
+                                logHistory: false);
+                          },
                         ),
-                        const SizedBox(width: 8),
-                        _actionButton(
-                          context,
-                          isDark,
-                          LucideIcons.fileCode,
-                          'Code',
-                          () => _refresh(() => _tab = 'files'),
-                        ),
+                        if (m['has_build'] == true) ...[
+                          const SizedBox(width: 8),
+                          _actionButton(
+                            context,
+                            isDark,
+                            LucideIcons.eye,
+                            'Preview',
+                            () => _refresh(() => _tab = 'preview'),
+                          ),
+                          const SizedBox(width: 8),
+                          _actionButton(
+                            context,
+                            isDark,
+                            LucideIcons.fileCode,
+                            'Code',
+                            () => _refresh(() => _tab = 'files'),
+                          ),
+                        ],
+                        const Spacer(),
+                        if ((m['model'] ?? '').toString().isNotEmpty ||
+                            _msgTimeLabel(m).isNotEmpty)
+                          Flexible(
+                            child: Text(
+                              [
+                                if ((m['model'] ?? '').toString().isNotEmpty)
+                                  (m['model'] ?? '').toString(),
+                                if (_msgTimeLabel(m).isNotEmpty)
+                                  _msgTimeLabel(m),
+                              ].join(' · '),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 10,
+                                  color: Theme.of(context).hintColor),
+                            ),
+                          ),
                       ],
                     ),
                   ],
@@ -296,9 +477,133 @@ extension _AgentIdeChatPane on _AgentIdeViewState {
           );
         },
               ),
+                ),
+          // Jump-to-latest pill: appears when the user scrolled up
+          // (auto-follow paused) so new steps never yank the view.
+          Obx(() {
+            if (searching || _chatAtBottomRx.value) {
+              return const SizedBox.shrink();
+            }
+            return Positioned(
+              right: 14,
+              bottom: 10,
+              child: Material(
+                color: Dt.accent,
+                borderRadius: BorderRadius.circular(999),
+                elevation: 4,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(999),
+                  onTap: _jumpToLatest,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 8),
+                    child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(LucideIcons.arrowDownToLine,
+                              size: 14, color: Colors.white),
+                          const SizedBox(width: 6),
+                          Text('Jump to latest',
+                              style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white)),
+                        ]),
+                  ),
+                ),
+              ),
+            );
+          }),
+          ]),
         ),
       ]);
     });
+  }
+
+  String _msgTimeLabel(Map<String, dynamic> m) {
+    final ts = m['ts'];
+    if (ts is! int || ts <= 0) return '';
+    final d = DateTime.fromMillisecondsSinceEpoch(ts);
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${two(d.hour)}:${two(d.minute)}';
+  }
+
+  Future<void> _confirmRewindTurn(
+    BuildContext context,
+    int tIdx,
+    Map<String, dynamic> m, {
+    required bool retryAfter,
+  }) async {
+    final cp = (m['cp'] ?? '').toString();
+    final hasTrailing = tIdx < c.transcript.length - 1;
+    var restoreFiles = cp.isNotEmpty;
+    if (hasTrailing || cp.isNotEmpty) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (dctx) => StatefulBuilder(
+          builder: (dctx, setDlg) => AlertDialog(
+            title: Text(retryAfter ? 'Retry from this prompt?' : 'Branch from this prompt?'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (hasTrailing)
+                  Text(
+                    'Messages after this turn will be removed from the current chat.',
+                    style: GoogleFonts.plusJakartaSans(fontSize: 13),
+                  ),
+                if (cp.isNotEmpty) ...[
+                  if (hasTrailing) const SizedBox(height: 10),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    value: restoreFiles,
+                    onChanged: (v) => setDlg(() => restoreFiles = v ?? false),
+                    title: Text(
+                      'Also restore project files to before this prompt',
+                      style: GoogleFonts.plusJakartaSans(fontSize: 12.5),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(dctx, false),
+                  child: const Text('Cancel')),
+              FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: Dt.accent),
+                onPressed: () => Navigator.pop(dctx, true),
+                child: Text(retryAfter ? 'Retry' : 'Branch'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+
+    final text = (m['text'] ?? '').toString();
+    if (restoreFiles && cp.isNotEmpty) {
+      await c.rollbackToTurnCheckpoint(cp);
+    }
+    c.truncateTranscriptFrom(tIdx);
+    if (_chatSearchOn) {
+      _chatSearchOn = false;
+      _chatQuery = '';
+      _chatSearchCtrl.clear();
+    }
+    if (retryAfter) {
+      _askCtrl.text = text;
+      _sendFromAskBar();
+    } else {
+      _askCtrl.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+      _askFocus.requestFocus();
+      _refresh(() {});
+    }
   }
 
   /// Find-in-chat: the search icon itself expands into a medium search

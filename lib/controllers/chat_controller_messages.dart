@@ -697,8 +697,12 @@ extension ChatControllerMessages on ChatController {
   Future<String?> _persistImageFile(String sourcePath, String messageId) async {
     if (kIsWeb) return sourcePath;
     try {
-      final dir = await getApplicationDocumentsDirectory();
-      final chatDir = Directory('${dir.path}/chat_images');
+      // Unified layout: CubicLM/Chat/chat_images (legacy
+      // <docs>/chat_images is copy-migrated by AppStorage; old
+      // messages keep their absolute legacy paths).
+      await AppStorage.ensureMigrated();
+      final chatRoot = await AppStorage.chats();
+      final chatDir = Directory('${chatRoot.path}/chat_images');
       if (!await chatDir.exists()) await chatDir.create(recursive: true);
       final ext = sourcePath.split('.').last.toLowerCase();
       final validExt =
@@ -716,8 +720,9 @@ extension ChatControllerMessages on ChatController {
   Future<String?> _persistImageBytes(Uint8List bytes, String messageId) async {
     if (kIsWeb) return null;
     try {
-      final dir = await getApplicationDocumentsDirectory();
-      final chatDir = Directory('${dir.path}/chat_images');
+      await AppStorage.ensureMigrated();
+      final chatRoot = await AppStorage.chats();
+      final chatDir = Directory('${chatRoot.path}/chat_images');
       if (!await chatDir.exists()) await chatDir.create(recursive: true);
       final dest = File('${chatDir.path}/$messageId.png');
       await dest.writeAsBytes(bytes);

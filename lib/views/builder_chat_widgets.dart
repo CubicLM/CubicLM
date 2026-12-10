@@ -30,8 +30,27 @@ class _CodeBlockBuilder extends MarkdownElementBuilder {
         break;
       }
     }
-    const runnableLangs = {'shell', 'bash', 'sh', 'zsh', 'terminal', 'console'};
-    final runnable = lang == null || runnableLangs.contains(lang);
+    const runnableLangs = {
+      'shell',
+      'bash',
+      'sh',
+      'zsh',
+      'terminal',
+      'console',
+      'powershell',
+      'pwsh',
+      'cmd',
+      'bat',
+    };
+    final runnable =
+        lang != null && runnableLangs.contains(lang.toLowerCase());
+    final extHint = (lang != null && lang.isNotEmpty) ? 'snippet.$lang' : 'snippet.txt';
+    final tokens = highlight(
+      code,
+      extHint,
+      isDark: true,
+      palette: const SyntaxPalette(true),
+    );
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 6),
       decoration: BoxDecoration(
@@ -50,21 +69,34 @@ class _CodeBlockBuilder extends MarkdownElementBuilder {
                   style: GoogleFonts.firaCode(
                       fontSize: 10, color: Colors.white54)),
             ),
-            const Spacer(),
-            _btn(LucideIcons.copy, 'Copy', () => onCopy(code)),
-            _btn(LucideIcons.filePlus, 'Insert to file', () => onInsert(code)),
-            if (runnable)
-              _btn(LucideIcons.terminal, 'Run', () => onRun(code)),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    _btn(LucideIcons.copy, 'Copy', () => onCopy(code)),
+                    _btn(LucideIcons.filePlus, 'Insert', () => onInsert(code)),
+                    if (runnable)
+                      _btn(LucideIcons.terminal, 'Run', () => onRun(code)),
+                  ]),
+                ),
+              ),
+            ),
           ]),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 2, 12, 12),
-              child: Text(code,
-                  style: GoogleFonts.firaCode(
-                      fontSize: 12,
-                      height: 1.45,
-                      color: const Color(0xFFE2E8F0))),
+              child: SelectableText.rich(
+                buildHighlightedSpan(tokens, fontSize: 12),
+                style: GoogleFonts.firaCode(
+                  fontSize: 12,
+                  height: 1.45,
+                  color: const Color(0xFFE2E8F0),
+                ),
+              ),
             ),
           ),
         ],

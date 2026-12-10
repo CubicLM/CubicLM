@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Directory;
 import 'dart:ui' show ImageFilter;
 
+import 'package:desktop_drop/desktop_drop.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -23,6 +26,7 @@ import '../utils/syntax_highlight.dart';
 import 'package:simple_icons/simple_icons.dart';
 import 'cubicweb/framework_icons.dart';
 import 'cubicweb/agent_preview.dart';
+import 'cubicweb/browser_view.dart';
 import 'cubicweb/dependency_updates_view.dart';
 import 'cubicweb/chat_activity_card.dart';
 import 'cubicweb/chat_export.dart';
@@ -111,7 +115,33 @@ class AgentIdeView extends StatefulWidget {
 class _AgentIdeViewState extends State<AgentIdeView> {
   /// setState bridge for `part` extensions (extensions cannot call the
   /// protected [State.setState] directly).
-  void _refresh(VoidCallback fn) => setState(fn);
+  ///
+  /// Mounted-guarded: async workers (generating/fixing/stopping,
+  /// voice, timers) can fire after the Builder is popped — without
+  /// this guard they crash with "setState() called after dispose()".
+  void _refresh(VoidCallback fn) {
+    if (!mounted) return;
+    setState(fn);
+  }
+
+  /// GetX workers registered in initState — disposed so stale
+  /// callbacks never reach a dead State after navigation.
+  final _workers = <Worker>[];
+
+  /// True while the user scrolled up reading history: auto-scroll
+  /// pauses and a "Jump to latest" pill appears. Declared here (not
+  /// in a part extension) so the pane can read it in build.
+  bool _chatFollow = true;
+  final _chatAtBottomRx = true.obs;
+  bool get _chatAtBottom => _chatAtBottomRx.value;
+  set _chatAtBottom(bool v) => _chatAtBottomRx.value = v;
+  // True while a Jump-to-latest animateTo is in flight: auto-scroll
+  // workers must not start competing animations that cancel it.
+  bool _chatJumping = false;
+  // Monotonic jump token: every pill tap bumps it; a stale jump's
+  // post-frame correction must not yank the list if the user has
+  // since scrolled up again to read.
+  int _chatJumpSeq = 0;
 
   late final AgentController c;
   final _promptCtrl = TextEditingController();
@@ -150,10 +180,17 @@ class _AgentIdeViewState extends State<AgentIdeView> {
   // keyed by path; cleared with the card. Default 190.
   final _liveFileHeights = <String, double>{};
   OverlayEntry? _mentionOverlay;
+  int _mentionSeq = 0;
+  int _mentionHighlight = 0;
+  List<VoidCallback> _mentionSelectActions = <VoidCallback>[];
+  Timer? _mentionDebounce;
+  String? _symbolCacheKey;
+  List<Map<String, dynamic>> _symbolCache = const [];
   final _askLayer = LayerLink();
   String _devTab = 'console'; // console | terminal
   final _speech = stt.SpeechToText();
   bool _isListening = false;
+  String _voiceBaseText = '';
 
   @override
   void initState() {
@@ -168,76 +205,85 @@ class _AgentIdeViewState extends State<AgentIdeView> {
 
     _askCtrl.addListener(() {
       if (mounted) {
-        setState(() {});
         _checkMentions();
       }
     });
 
-    ever(c.generating, (_) {
+    _workers.add(ever(c.generating, (_) {
       _termWatch();
       if (mounted) setState(() {});
-    });
-    ever(c.fixing, (_) {
+    }));
+    _workers.add(ever(c.fixing, (_) {
       _termWatch();
       if (mounted) setState(() {});
-    });
+    }));
     // Stop pressed: busy drops immediately; when the cancelled flow
     // clears `stopping`, _termWatch drains the prompt queue.
-    ever(c.stopping, (_) {
+    _workers.add(ever(c.stopping, (_) {
       _termWatch();
       if (mounted) setState(() {});
-    });
-    ever(c.project, (_) {
+    }));
+    _workers.add(ever(c.project, (_) {
+      _chatFollow = true;
+      _chatAtBottom = true;
       if (mounted) setState(() {});
-    });
+    }));
 
-    ever(c.transcript, (_) {
+    _workers.add(ever(c.transcript, (_) {
       if (!mounted) return;
       _scrollToBottom();
-    });
-    ever(c.buildSteps, (_) {
+    }));
+    _workers.add(ever(c.buildSteps, (_) {
       if (!mounted) return;
       _scrollToBottom();
-    });
+    }));
 
-    ever(c.streamingFiles, (_) {
+    _workers.add(ever(c.streamingFiles, (_) {
       if (!mounted) return;
       if (_openFile == null && c.streamingFiles.isNotEmpty && _tab == 'files') {
         final path = c.streamingFiles.keys.first;
         if (!_openTabs.contains(path)) _openTabs.add(path);
         setState(() => _openFile = path);
       }
-    });
+    }));
 
     _termCtrl.addListener(() {
       if (mounted) setState(() {});
     });
 
-    ever(c.requestAskFocus, (_) {
+    _workers.add(ever(c.requestAskFocus, (_) {
       if (!mounted) return;
-      // Composer is Chat-tab-only: bring the user to it, then focus.
-      if (_tab != 'chat') setState(() => _tab = 'chat');
+      final isWideNow =
+          MediaQuery.sizeOf(context).width >= 900 && c.project.value != null;
+      // Composer is always visible on wide screens; switch tab only on narrow.
+      if (!isWideNow && _tab != 'chat') setState(() => _tab = 'chat');
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _askFocus.requestFocus();
       });
-    });
+    }));
 
     // Never let a generation failure disappear into a tiny inline caption.
-    ever(c.lastError, (err) {
+    _workers.add(ever(c.lastError, (err) {
       if (!mounted || err == null || err.trim().isEmpty) return;
       AppSnackbar.showTop('Builder error', _friendlyError(err));
-    });
+    }));
 
-    // Success celebration
-    ever(c.generating, (busy) {
-      if (!busy && c.lastError.value == null && c.project.value != null) {
-        AppSnackbar.showTop('Project Live', 'Your changes have been deployed successfully! ✨', logHistory: false);
+    // Build complete notification (skip cancelled/error/empty runs)
+    _workers.add(ever(c.generating, (busy) {
+      if (!busy &&
+          !c.stopping.value &&
+          c.lastError.value == null &&
+          c.project.value != null &&
+          c.transcript.isNotEmpty) {
+        AppSnackbar.showTop(
+            'Preview Updated', 'Your project preview is ready.',
+            logHistory: false);
       }
-    });
+    }));
 
     unawaited(c.ensureTerminalWelcome());
 
-    ever(c.detectedCliId, (_) {
+    _workers.add(ever(c.detectedCliId, (_) {
       if (!mounted) return;
       final id = c.detectedCliId.value;
       if (id == null || id.isEmpty) return;
@@ -247,7 +293,7 @@ class _AgentIdeViewState extends State<AgentIdeView> {
         if (m == null) return;
         showCliDetectedDialog(m, c.detectedCliVersion.value ?? '');
       } catch (_) {}
-    });
+    }));
   }
 
 
@@ -319,8 +365,9 @@ class _AgentIdeViewState extends State<AgentIdeView> {
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           scrolledUnderElevation: 0,
-          title: Builder(builder: (context) {
+          title: Obx(() {
             final p = c.project.value;
+            final fileCount = c.files.length;
             final titleColor = isDark ? Colors.white : Dt.textPrimary;
             final subColor = isDark ? Colors.white60 : Dt.textSecondary;
             if (p == null) {
@@ -348,7 +395,7 @@ class _AgentIdeViewState extends State<AgentIdeView> {
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.plusJakartaSans(
                         fontWeight: FontWeight.w800, color: titleColor)),
-                Text('${p.framework} · ${c.files.length} files',
+                Text('${p.framework} · $fileCount files',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.plusJakartaSans(
@@ -603,6 +650,7 @@ class _AgentIdeViewState extends State<AgentIdeView> {
           final wide =
               MediaQuery.sizeOf(context).width >= 900 && hasProject;
           if (wide) {
+            final rightTab = _tab == 'chat' ? 'preview' : _tab;
             return Row(children: [
               VersionTimeline(isDark: isDark),
               Expanded(
@@ -614,6 +662,10 @@ class _AgentIdeViewState extends State<AgentIdeView> {
                         child: Column(children: [
                           _paneHeader(context, isDark, 'CHAT', null),
                           Expanded(child: _chatPane(context, isDark)),
+                          _liveWriteCard(context, isDark),
+                          _promptQueueBar(context, isDark),
+                          _smartSuggestions(context, isDark),
+                          _askBar(context, isDark),
                         ]),
                       ),
                       Container(
@@ -628,28 +680,29 @@ class _AgentIdeViewState extends State<AgentIdeView> {
                           _paneHeader(
                               context,
                               isDark,
-                              _tab == 'home'
+                              rightTab == 'home'
                                   ? 'HOME'
-                                  : _tab == 'files'
+                                  : rightTab == 'files'
                                       ? 'FILES'
-                                      : _tab == 'console'
+                                      : rightTab == 'console'
                                           ? 'CONSOLE'
-                                          : _tab == 'grid'
+                                          : rightTab == 'grid'
                                               ? 'GRID'
-                                              : _tab == 'graph'
+                                              : rightTab == 'graph'
                                                   ? 'MIND MAP'
                                                   : 'LIVE PREVIEW',
-                              _workspaceTabs(context, isDark)),
+                              _workspaceTabs(context, isDark,
+                                  includeChat: false)),
                           Expanded(
-                            child: _tab == 'home'
+                            child: rightTab == 'home'
                                 ? _emptyBuilderHome(context, isDark)
-                                : _tab == 'files'
+                                : rightTab == 'files'
                                 ? _filesPane(context, isDark)
-                                : _tab == 'console'
+                                : rightTab == 'console'
                                     ? _consoleTabPane(context, isDark)
-                                    : _tab == 'grid'
+                                    : rightTab == 'grid'
                                         ? ResponsiveGridView(url: c.previewUrl.value ?? '', isDark: isDark)
-                                        : _tab == 'graph'
+                                        : rightTab == 'graph'
                                             ? KnowledgeGraphView(isDark: isDark, onFileClick: (f) => _openFileTab(f))
                                             : _previewPane(context, isDark, c.revision.value),
                           ),
@@ -659,11 +712,6 @@ class _AgentIdeViewState extends State<AgentIdeView> {
                   ),
                   _errorBanner(context, isDark),
                   _bottomMeter(context, isDark),
-                  // Composer lives on the Chat tab only.
-                  if (_tab == 'chat') _liveWriteCard(context, isDark),
-                  if (_tab == 'chat') _promptQueueBar(context, isDark),
-                  if (_tab == 'chat') _smartSuggestions(context, isDark),
-                  if (_tab == 'chat') _askBar(context, isDark),
                 ]),
               ),
             ]);
@@ -682,6 +730,10 @@ class _AgentIdeViewState extends State<AgentIdeView> {
                         child: Column(children: [
                           _paneHeader(context, isDark, 'CHAT', null),
                           Expanded(child: _chatPane(context, isDark)),
+                          _liveWriteCard(context, isDark),
+                          _promptQueueBar(context, isDark),
+                          _smartSuggestions(context, isDark),
+                          _askBar(context, isDark),
                         ]),
                       ),
                       Container(
@@ -720,11 +772,14 @@ class _AgentIdeViewState extends State<AgentIdeView> {
             ),
             _errorBanner(context, isDark),
             _bottomMeter(context, isDark),
-            // Composer lives on the Chat tab only.
-            if (_tab == 'chat') _liveWriteCard(context, isDark),
-                  if (_tab == 'chat') _promptQueueBar(context, isDark),
-                  if (_tab == 'chat') _smartSuggestions(context, isDark),
-            if (_tab == 'chat') _askBar(context, isDark),
+            // Composer lives on the Chat tab only (when not already docked in landscapeSplit).
+            if (!landscapeSplit && _tab == 'chat')
+              _liveWriteCard(context, isDark),
+            if (!landscapeSplit && _tab == 'chat')
+              _promptQueueBar(context, isDark),
+            if (!landscapeSplit && _tab == 'chat')
+              _smartSuggestions(context, isDark),
+            if (!landscapeSplit && _tab == 'chat') _askBar(context, isDark),
           ]);
         }),
       ),
@@ -735,6 +790,17 @@ class _AgentIdeViewState extends State<AgentIdeView> {
 
   @override
   void dispose() {
+    // Kill GetX workers first: a generating/fixing edge after pop
+    // would otherwise call _termWatch/_refresh on a dead State.
+    for (final w in _workers) {
+      w.dispose();
+    }
+    _workers.clear();
+    _mentionDebounce?.cancel();
+    _hideMentionOverlay();
+    if (_isListening) {
+      unawaited(_speech.stop());
+    }
     if (_previewFullscreen) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     }

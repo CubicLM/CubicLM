@@ -75,12 +75,15 @@ extension _AgentIdeChrome on _AgentIdeViewState {
     return _workspaceTabs(context, isDark, fullWidth: true);
   }
 
-  Widget _workspaceTabs(BuildContext context, bool isDark, {bool fullWidth = false}) {
+  Widget _workspaceTabs(BuildContext context, bool isDark,
+      {bool fullWidth = false, bool includeChat = true}) {
+    final effectiveTab = (!includeChat && _tab == 'chat') ? 'preview' : _tab;
     final tabs = [
       {'id': 'home', 'label': 'Home', 'icon': LucideIcons.home},
       {'id': 'preview', 'label': 'Preview', 'icon': LucideIcons.eye},
       {'id': 'files', 'label': 'Files', 'icon': LucideIcons.folderOpen},
-      {'id': 'chat', 'label': 'Chat', 'icon': LucideIcons.messageCircle},
+      if (includeChat)
+        {'id': 'chat', 'label': 'Chat', 'icon': LucideIcons.messageCircle},
       {'id': 'console', 'label': 'Console', 'icon': LucideIcons.terminal},
       {'id': 'grid', 'label': 'Grid', 'icon': LucideIcons.layoutGrid},
       {'id': 'graph', 'label': 'Mind Map', 'icon': LucideIcons.gitBranch},
@@ -98,7 +101,7 @@ extension _AgentIdeChrome on _AgentIdeViewState {
         itemCount: tabs.length,
         itemBuilder: (context, i) {
           final t = tabs[i];
-          final active = _tab == t['id'];
+          final active = effectiveTab == t['id'];
           return Padding(
             padding: const EdgeInsets.symmetric(horizontal: 2),
             child: InkWell(
@@ -115,7 +118,7 @@ extension _AgentIdeChrome on _AgentIdeViewState {
                   SystemChrome.setEnabledSystemUIMode(
                       SystemUiMode.edgeToEdge);
                 }
-                setState(() => _tab = t['id'] as String);
+                _refresh(() => _tab = t['id'] as String);
               },
               borderRadius: BorderRadius.circular(10),
               child: Container(

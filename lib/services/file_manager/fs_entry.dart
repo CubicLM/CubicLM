@@ -17,6 +17,100 @@ enum FsKind {
   other,
 }
 
+/// File extensions per [FsKind] — single source for the kind switch,
+/// category scans and playlist building.
+const Set<String> imageExtensions = {
+  'png',
+  'jpg',
+  'jpeg',
+  'webp',
+  'gif',
+  'bmp',
+  'heic',
+  'svg',
+};
+const Set<String> videoExtensions = {
+  'mp4',
+  'mkv',
+  'avi',
+  'mov',
+  'webm',
+  '3gp',
+  'm4v',
+  'ts',
+};
+const Set<String> audioExtensions = {
+  'mp3',
+  'm4a',
+  'wav',
+  'aac',
+  'ogg',
+  'flac',
+  'opus',
+  'wma',
+  'aiff',
+};
+const Set<String> archiveExtensions = {
+  'zip',
+  'rar',
+  '7z',
+  'tar',
+  'gz',
+  'bz2',
+  'xz',
+  'tgz',
+};
+const Set<String> apkExtensions = {'apk', 'aab', 'xapk'};
+const Set<String> documentExtensions = {
+  'pdf',
+  'doc',
+  'docx',
+  'xls',
+  'xlsx',
+  'ppt',
+  'pptx',
+  'txt',
+  'md',
+  'csv',
+  'json',
+  'xml',
+  'rtf',
+  'odt',
+};
+const Set<String> codeExtensions = {
+  'dart',
+  'js',
+  'ts',
+  'py',
+  'java',
+  'kt',
+  'c',
+  'cpp',
+  'h',
+  'cs',
+  'go',
+  'rs',
+  'rb',
+  'php',
+  'html',
+  'css',
+  'sh',
+  'yaml',
+  'yml',
+};
+
+/// Extensions belonging to [kind] (folder/other → empty).
+Set<String> extensionsForKind(FsKind kind) => switch (kind) {
+      FsKind.image => imageExtensions,
+      FsKind.video => videoExtensions,
+      FsKind.audio => audioExtensions,
+      FsKind.document => documentExtensions,
+      FsKind.archive => archiveExtensions,
+      FsKind.apk => apkExtensions,
+      FsKind.code => codeExtensions,
+      FsKind.folder || FsKind.other => const <String>{},
+    };
+
 /// One file or directory on disk.
 class FsEntry {
   final String name;
@@ -24,6 +118,8 @@ class FsEntry {
   final bool isDir;
   final int sizeBytes;
   final DateTime modified;
+  final DateTime? created;
+  final DateTime? accessed;
 
   const FsEntry({
     required this.name,
@@ -31,7 +127,12 @@ class FsEntry {
     required this.isDir,
     required this.sizeBytes,
     required this.modified,
+    this.created,
+    this.accessed,
   });
+
+  bool get isMedia =>
+      kind == FsKind.image || kind == FsKind.video || kind == FsKind.audio;
 
   String get extension {
     if (isDir) return '';
@@ -41,82 +142,27 @@ class FsEntry {
 
   FsKind get kind {
     if (isDir) return FsKind.folder;
-    switch (extension) {
-      case 'png':
-      case 'jpg':
-      case 'jpeg':
-      case 'webp':
-      case 'gif':
-      case 'bmp':
-      case 'heic':
-      case 'svg':
-        return FsKind.image;
-      case 'mp4':
-      case 'mkv':
-      case 'avi':
-      case 'mov':
-      case 'webm':
-      case '3gp':
-        return FsKind.video;
-      case 'mp3':
-      case 'm4a':
-      case 'wav':
-      case 'aac':
-      case 'ogg':
-      case 'flac':
-        return FsKind.audio;
-      case 'zip':
-      case 'rar':
-      case '7z':
-      case 'tar':
-      case 'gz':
-      case 'bz2':
-        return FsKind.archive;
-      case 'apk':
-      case 'aab':
-      case 'xapk':
-        return FsKind.apk;
-      case 'pdf':
-      case 'doc':
-      case 'docx':
-      case 'xls':
-      case 'xlsx':
-      case 'ppt':
-      case 'pptx':
-      case 'txt':
-      case 'md':
-      case 'csv':
-      case 'json':
-      case 'xml':
-      case 'rtf':
-      case 'odt':
-        return FsKind.document;
-      case 'dart':
-      case 'js':
-      case 'ts':
-      case 'py':
-      case 'java':
-      case 'kt':
-      case 'c':
-      case 'cpp':
-      case 'h':
-      case 'cs':
-      case 'go':
-      case 'rs':
-      case 'rb':
-      case 'php':
-      case 'html':
-      case 'css':
-      case 'sh':
-      case 'yaml':
-      case 'yml':
-        return FsKind.code;
-      default:
-        return FsKind.other;
-    }
+    final ext = extension;
+    if (imageExtensions.contains(ext)) return FsKind.image;
+    if (videoExtensions.contains(ext)) return FsKind.video;
+    if (audioExtensions.contains(ext)) return FsKind.audio;
+    if (archiveExtensions.contains(ext)) return FsKind.archive;
+    if (apkExtensions.contains(ext)) return FsKind.apk;
+    if (documentExtensions.contains(ext)) return FsKind.document;
+    if (codeExtensions.contains(ext)) return FsKind.code;
+    return FsKind.other;
   }
 
   bool get isHidden => name.startsWith('.');
+}
+
+/// Last path segment, tolerant of both `/` and `\` separators. Windows
+/// accepts mixed separators (and SAF/external callers produce `/` ones),
+/// so splitting on [Platform.pathSeparator] alone is not reliable.
+String fmBasename(String path) {
+  final parts =
+      path.replaceAll('\\', '/').split('/').where((p) => p.isNotEmpty).toList();
+  return parts.isEmpty ? path : parts.last;
 }
 
 enum FsSortField { name, modified, size, type }

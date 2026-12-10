@@ -2,8 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:cubiclm/services/file_manager/fs_entry.dart';
 
-FsEntry dir(String name) =>
-    FsEntry(name: name, path: '/x/$name', isDir: true, sizeBytes: 0, modified: DateTime(2026, 1, 1));
+FsEntry dir(String name) => FsEntry(
+    name: name,
+    path: '/x/$name',
+    isDir: true,
+    sizeBytes: 0,
+    modified: DateTime(2026, 1, 1));
 
 FsEntry file(String name, {int size = 0, DateTime? modified}) => FsEntry(
       name: name,

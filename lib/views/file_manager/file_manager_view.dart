@@ -7,6 +7,7 @@
 library;
 
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -16,8 +17,21 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../controllers/file_manager_controller.dart';
 import '../../services/file_manager/fs_entry.dart';
+import '../../services/file_manager/media_helpers.dart';
+import '../../services/file_manager/media_probe_service.dart';
+import '../../services/file_manager/music_player_service.dart';
 import '../../theme/design_tokens.dart';
 import '../../utils/app_snackbar.dart';
+import 'fm_operation_bar.dart';
+import 'fm_thumb.dart';
+import 'image_gallery_viewer.dart';
+import 'music_player_view.dart';
+import 'pdf_file_viewer.dart';
+import 'apk_manager_view.dart';
+import 'storage_analyzer_view.dart';
+import 'text_file_viewer.dart';
+import 'trash_view.dart';
+import 'video_player_view.dart';
 
 class FileManagerView extends StatefulWidget {
   const FileManagerView({super.key});
@@ -113,11 +127,206 @@ class _FileManagerViewState extends State<FileManagerView> {
       AppSnackbar.showTop(title, message ?? '', logHistory: false);
 
   Future<void> _openEntry(FsEntry entry) async {
+    if (entry.isDir) {
+      await c.openPath(entry.path);
+      return;
+    }
+    await c.recordRecent(entry.path);
+    if (c.shouldOpenInternally(entry)) {
+      try {
+        if (await _openInternal(entry)) return;
+      } catch (_) {
+        _toast('Built-in viewer failed — opening externally', entry.name);
+      }
+    }
     try {
-      await c.openEntry(entry);
+      await c.openExternal(entry.path);
     } catch (_) {
       _toast('No app can open this file', entry.name);
     }
+  }
+
+  /// Same-kind siblings from the current listing (folder playlist).
+  List<FsEntry> _playlistFor(FsEntry entry) {
+    final list = c.visibleEntries
+        .where((e) => !e.isDir && e.kind == entry.kind)
+        .toList();
+    if (list.any((e) => e.path == entry.path)) return list;
+    return [entry, ...list.where((e) => e.path != entry.path)];
+  }
+
+  /// Open [entry] in the matching built-in viewer regardless of the
+  /// per-type preference. Returns true when a viewer was opened.
+  Future<bool> _openInternal(FsEntry entry) async {
+    switch (entry.kind) {
+      case FsKind.image:
+        final list = _playlistFor(entry);
+        final index = list.indexWhere((e) => e.path == entry.path);
+        await Get.to(() => ImageGalleryViewer(
+              images: list,
+              initialIndex: index < 0 ? 0 : index,
+              onDeleted: (p) async => c.deletePaths([p]),
+              onExternal: (p) async => c.openExternal(p),
+              onSaved: () async => c.refresh(),
+            ));
+        return true;
+      case FsKind.video:
+        final list = _playlistFor(entry);
+        final index = list.indexWhere((e) => e.path == entry.path);
+        await Get.to(() => VideoPlayerView(
+              videos: list,
+              initialIndex: index < 0 ? 0 : index,
+              onExternal: (p) async => c.openExternal(p),
+            ));
+        return true;
+      case FsKind.audio:
+        final list = _playlistFor(entry);
+        final index = list.indexWhere((e) => e.path == entry.path);
+        final music = MusicPlayerService.ensureRegistered();
+        await music.playFiles(list, index < 0 ? 0 : index);
+        await Get.to(() => const MusicPlayerView());
+        return true;
+      case FsKind.document:
+        if (entry.extension == 'pdf') {
+          await Get.to(() => PdfFileViewer(entry: entry));
+          return true;
+        }
+        if (isTextExtension(entry.extension)) {
+          await Get.to(() => TextFileViewer(
+                entry: entry,
+                onSaved: () async => c.refresh(),
+              ));
+          return true;
+        }
+        return false;
+      case FsKind.code:
+        await Get.to(() => TextFileViewer(
+              entry: entry,
+              onSaved: () async => c.refresh(),
+            ));
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  Future<void> _showOpenWith(FsEntry entry) async {
+    final internal = internalViewerSupported(entry);
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              dense: true,
+              title: Text(entry.name,
+                  maxLines: 1, overflow: TextOverflow.ellipsis),
+              subtitle: Text(
+                  '${kindLabel(entry.kind)} · ${formatBytes(entry.sizeBytes)}'),
+            ),
+            if (internal)
+              ListTile(
+                leading: const Icon(Icons.open_in_full_rounded),
+                title: Text('Open in ${internalViewerName(entry)}'),
+                subtitle: const Text('Built-in viewer'),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  try {
+                    if (!await _openInternal(entry)) {
+                      await c.openExternal(entry.path);
+                    }
+                  } catch (_) {
+                    _toast('Built-in viewer failed', entry.name);
+                  }
+                },
+              ),
+            ListTile(
+              leading: const Icon(Icons.open_in_new_rounded),
+              title: const Text('Open in external app'),
+              subtitle: const Text('Let the system choose the app'),
+              onTap: () async {
+                Navigator.pop(ctx);
+                try {
+                  await c.openExternal(entry.path);
+                } catch (_) {
+                  _toast('No app can open this file', entry.name);
+                }
+              },
+            ),
+            ListTile(
+              leading: const Icon(LucideIcons.share2, size: 20),
+              title: const Text('Share'),
+              onTap: () async {
+                Navigator.pop(ctx);
+                try {
+                  await c.sharePaths([entry.path]);
+                } catch (_) {
+                  _toast('Path copied to clipboard', entry.path);
+                }
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _viewerSettingsDialog() async {
+    Widget row(String title, String subtitle, RxBool pref,
+        Future<void> Function(bool) apply) {
+      return Obx(() => SwitchListTile(
+            dense: true,
+            title: Text(title),
+            subtitle: Text(subtitle),
+            value: pref.value,
+            onChanged: (v) async => apply(v),
+          ));
+    }
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Built-in viewers'),
+        content: SizedBox(
+          width: 380,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Tap a file to open it here instead of jumping to another app. '
+                  '“Open with…” in a file menu can still override per file.',
+                ),
+                row(
+                    'Images',
+                    'Gallery viewer with swipe + zoom',
+                    c.openImagesInternally,
+                    (v) => c.setOpenInternally(FsKind.image, v)),
+                row(
+                    'Videos',
+                    'Player with playlist, speed, subtitles',
+                    c.openVideosInternally,
+                    (v) => c.setOpenInternally(FsKind.video, v)),
+                row(
+                    'Audio',
+                    'Music player with queue and lyrics',
+                    c.openAudioInternally,
+                    (v) => c.setOpenInternally(FsKind.audio, v)),
+                row('PDFs', 'Page viewer rendered inside CubicFiles',
+                    c.openPdfsInternally, c.setOpenPdfInternally),
+                row('Text & code', 'Reader with edit + save',
+                    c.openTextInternally, c.setOpenTextInternally),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Done')),
+        ],
+      ),
+    );
   }
 
   // ── Build ─────────────────────────────────────────────────────────
@@ -165,7 +374,9 @@ class _FileManagerViewState extends State<FileManagerView> {
               ),
               _sortMenu(),
               IconButton(
-                tooltip: c.showHidden.value ? 'Hide hidden files' : 'Show hidden files',
+                tooltip: c.showHidden.value
+                    ? 'Hide hidden files'
+                    : 'Show hidden files',
                 icon: Icon(
                   c.showHidden.value
                       ? Icons.visibility_rounded
@@ -200,6 +411,11 @@ class _FileManagerViewState extends State<FileManagerView> {
               icon: const Icon(LucideIcons.refreshCw, size: 19),
               onPressed: atHome ? c.refreshStorage : c.refresh,
             ),
+            IconButton(
+              tooltip: 'Built-in viewers',
+              icon: const Icon(Icons.settings_rounded, size: 20),
+              onPressed: _viewerSettingsDialog,
+            ),
           ],
           bottom: atHome || !_searchOpen
               ? null
@@ -219,7 +435,9 @@ class _FileManagerViewState extends State<FileManagerView> {
                               prefixIcon: Icon(LucideIcons.search, size: 16),
                             ),
                             onChanged: (v) {
-                              if (c.recursiveSearch.value) {
+                              if (c.contentSearch.value) {
+                                c.runContentSearch(v);
+                              } else if (c.recursiveSearch.value) {
                                 c.runRecursiveSearch(v);
                               } else {
                                 c.searchQuery.value = v;
@@ -229,13 +447,28 @@ class _FileManagerViewState extends State<FileManagerView> {
                         ),
                         const SizedBox(width: 8),
                         FilterChip(
-                          label: const Text('All subfolders'),
+                          label: const Text('Subfolders'),
                           selected: c.recursiveSearch.value,
                           onSelected: (v) {
                             c.recursiveSearch.value = v;
+                            c.contentSearch.value = false;
                             if (v) {
                               c.runRecursiveSearch(_searchCtrl.text);
                             } else {
+                              c.refresh();
+                            }
+                          },
+                        ),
+                        const SizedBox(width: 6),
+                        FilterChip(
+                          label: const Text('In files'),
+                          selected: c.contentSearch.value,
+                          onSelected: (v) {
+                            c.contentSearch.value = v;
+                            c.recursiveSearch.value = false;
+                            if (v && _searchCtrl.text.trim().isNotEmpty) {
+                              c.runContentSearch(_searchCtrl.text);
+                            } else if (!v) {
                               c.refresh();
                             }
                           },
@@ -246,7 +479,14 @@ class _FileManagerViewState extends State<FileManagerView> {
                 ),
         ),
         body: atHome ? _home() : _browser(),
-        bottomNavigationBar: atHome ? null : _bottomBar(selecting),
+        bottomNavigationBar: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const FmMiniPlayer(),
+            FmOperationBar(controller: c),
+            if (!atHome) _bottomBar(selecting),
+          ],
+        ),
       );
     });
   }
@@ -305,6 +545,7 @@ class _FileManagerViewState extends State<FileManagerView> {
           children: [
             if (c.storageLabel.value.isNotEmpty)
               Card(
+                margin: const EdgeInsets.only(bottom: 8),
                 child: Padding(
                   padding: const EdgeInsets.all(14),
                   child: Row(
@@ -323,11 +564,161 @@ class _FileManagerViewState extends State<FileManagerView> {
                   ),
                 ),
               ),
-            const SizedBox(height: 8),
+            // ── CubicLM home (pinned #1) ─────────────────────────
+            // One root for everything CubicLM owns. It sits above
+            // every device root because nothing else in this list
+            // belongs to the app — projects, models, decks, logs,
+            // cache and trash all live inside it, feature by
+            // feature, so they are always findable in one place.
+            if (roots.isNotEmpty && roots.first.isCubicHome)
+              Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                color: Dt.accent.withValues(alpha: 0.08),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  side: BorderSide(color: Dt.accent.withValues(alpha: 0.35)),
+                ),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => c.openPath(roots.first.path),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: Dt.accent,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Icon(LucideIcons.folderGit2,
+                                color: Colors.white, size: 20),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(children: [
+                                  Text('CubicLM',
+                                      style: GoogleFonts.plusJakartaSans(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w900)),
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 7, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: Dt.accent,
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text('APP HOME · PINNED',
+                                        style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 9,
+                                            fontWeight: FontWeight.w900,
+                                            color: Colors.white)),
+                                  ),
+                                ]),
+                                Text(roots.first.path,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.firaCode(fontSize: 10)),
+                              ],
+                            ),
+                          ),
+                          const Icon(Icons.chevron_right_rounded,
+                              color: Dt.accent),
+                        ]),
+                        const SizedBox(height: 10),
+                        Text(
+                          'Every file CubicLM creates lives here — '
+                          'CubicWeb Builder projects, CubicApp projects, '
+                          'Slide Maker decks, downloaded Models, Chat, '
+                          'CubicData, Runtime toolchains, Logs, Cache '
+                          'and Trash, each in its own feature folder. '
+                          'Open it to see or manage anything the app '
+                          'stored, in one place.',
+                          style: GoogleFonts.plusJakartaSans(
+                              fontSize: 12,
+                              height: 1.45,
+                              color: Theme.of(context).hintColor),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                dense: true,
+                leading: const Icon(LucideIcons.database, color: Dt.accent),
+                title: Text('Storage Analyzer',
+                    style: GoogleFonts.plusJakartaSans(
+                        fontWeight: FontWeight.w700, fontSize: 13)),
+                subtitle:
+                    const Text('Usage by type · largest files · duplicates'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Get.to(() => StorageAnalyzerView(
+                      onOpenEntry: _openEntry,
+                      onTrashPaths: (paths) async => c.deletePaths(paths),
+                    )),
+              ),
+            ),
+            Obx(() {
+              final trash = c.trashService;
+              final count = trash.items.length;
+              return Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                child: ListTile(
+                  dense: true,
+                  leading: const Icon(LucideIcons.trash2, color: Dt.accent),
+                  title: Text('Trash',
+                      style: GoogleFonts.plusJakartaSans(
+                          fontWeight: FontWeight.w700, fontSize: 13)),
+                  subtitle: Text(count == 0
+                      ? 'Recycle bin is empty'
+                      : '$count item(s) · ${formatBytes(trash.totalBytes)}'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Get.to(() => const TrashView()),
+                ),
+              );
+            }),
+            Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                dense: true,
+                leading:
+                    const Icon(LucideIcons.package, color: Color(0xFF10B981)),
+                title: Text('APK Files',
+                    style: GoogleFonts.plusJakartaSans(
+                        fontWeight: FontWeight.w700, fontSize: 13)),
+                subtitle: const Text(
+                    'Install, share or remove packages on this device'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Get.to(() => ApkManagerView(
+                      onTrashPaths: (paths) async => c.deletePaths(paths),
+                    )),
+              ),
+            ),
+            const SizedBox(height: 12),
             _sectionTitle('Categories'),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+            Text(
+              'Whole-device media scan — tap to browse matching files',
+              style: GoogleFonts.plusJakartaSans(
+                  fontSize: 11.5, color: Theme.of(context).hintColor),
+            ),
+            const SizedBox(height: 10),
+            GridView.count(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              crossAxisCount: MediaQuery.of(context).size.width > 600 ? 3 : 2,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 2.1,
               children: [
                 for (final kind in const [
                   FsKind.image,
@@ -337,18 +728,58 @@ class _FileManagerViewState extends State<FileManagerView> {
                   FsKind.archive,
                   FsKind.apk,
                 ])
-                  ActionChip(
-                    avatar: Icon(
-                      _iconFor(_sampleForKind(kind)),
-                      size: 14,
-                      color: _colorFor(_sampleForKind(kind)),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => _openCategory(kind),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: _colorFor(_sampleForKind(kind)).withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: _colorFor(_sampleForKind(kind)).withValues(alpha: 0.25),
+                        ),
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: _colorFor(_sampleForKind(kind)).withValues(alpha: 0.2),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(_iconFor(_sampleForKind(kind)),
+                                size: 18, color: _colorFor(_sampleForKind(kind))),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  kindLabel(kind),
+                                  style: GoogleFonts.plusJakartaSans(
+                                      fontWeight: FontWeight.w700, fontSize: 13),
+                                ),
+                                Text(
+                                  c.categoryCounts.containsKey(kind)
+                                      ? '${c.categoryCounts[kind]} files'
+                                      : 'Browse',
+                                  style: GoogleFonts.firaCode(
+                                      fontSize: 10,
+                                      color: Theme.of(context).hintColor),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    label: Text(kindLabel(kind)),
-                    onPressed: () => _openCategory(kind),
                   ),
               ],
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             _sectionTitle('Storage'),
             if (snap.connectionState != ConnectionState.done)
               const Padding(
@@ -358,10 +789,10 @@ class _FileManagerViewState extends State<FileManagerView> {
             else
               for (final root in roots)
                 Card(
+                  margin: const EdgeInsets.only(bottom: 8),
                   child: ListTile(
                     dense: true,
-                    leading:
-                        const Icon(Icons.folder_rounded, color: Dt.accent),
+                    leading: const Icon(Icons.folder_rounded, color: Dt.accent),
                     title: Text(root.label,
                         style: GoogleFonts.plusJakartaSans(
                             fontWeight: FontWeight.w700, fontSize: 13)),
@@ -374,12 +805,12 @@ class _FileManagerViewState extends State<FileManagerView> {
                   ),
                 ),
             if (c.permissionNeeded.value) ...[
-              const SizedBox(height: 8),
               Card(
+                margin: const EdgeInsets.only(bottom: 8),
                 color: Colors.orange.withValues(alpha: 0.12),
                 child: ListTile(
-                  leading: const Icon(Icons.lock_open_rounded,
-                      color: Colors.orange),
+                  leading:
+                      const Icon(Icons.lock_open_rounded, color: Colors.orange),
                   title: const Text('All files access required'),
                   subtitle: const Text(
                       'Android 11+ needs this to browse shared storage.'),
@@ -395,6 +826,7 @@ class _FileManagerViewState extends State<FileManagerView> {
               _sectionTitle('Bookmarks'),
               for (final path in c.bookmarks)
                 Card(
+                  margin: const EdgeInsets.only(bottom: 8),
                   child: ListTile(
                     dense: true,
                     leading: const Icon(Icons.bookmark_rounded,
@@ -412,12 +844,31 @@ class _FileManagerViewState extends State<FileManagerView> {
             ],
             if (c.recents.isNotEmpty) ...[
               const SizedBox(height: 14),
-              _sectionTitle('Recent files'),
+              Row(
+                children: [
+                  Expanded(child: _sectionTitle('Recent files')),
+                  TextButton.icon(
+                    onPressed: c.clearRecents,
+                    icon: const Icon(LucideIcons.trash2, size: 14),
+                    label: const Text('Clear'),
+                  ),
+                ],
+              ),
               for (final path in c.recents.take(8))
                 Card(
+                  margin: const EdgeInsets.only(bottom: 8),
                   child: ListTile(
                     dense: true,
-                    leading: const Icon(LucideIcons.history, size: 18),
+                    leading: FsThumb(
+                      entry: FsEntry(
+                        name: _basename(path),
+                        path: path,
+                        isDir: false,
+                        sizeBytes: 0,
+                        modified: DateTime.now(),
+                      ),
+                      size: 40,
+                    ),
                     title: Text(_basename(path),
                         maxLines: 1, overflow: TextOverflow.ellipsis),
                     subtitle: Text(path,
@@ -446,34 +897,11 @@ class _FileManagerViewState extends State<FileManagerView> {
       );
 
   Future<void> _openCategory(FsKind kind) async {
-    // Categories open their conventional folder with a type filter on.
-    String? path;
-    if (Platform.isAndroid) {
-      path = switch (kind) {
-        FsKind.image => '/storage/emulated/0/Pictures',
-        FsKind.video => '/storage/emulated/0/Movies',
-        FsKind.audio => '/storage/emulated/0/Music',
-        FsKind.document => '/storage/emulated/0/Documents',
-        _ => '/storage/emulated/0/Download',
-      };
-    } else {
-      final home =
-          Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'];
-      if (home != null) {
-        path = switch (kind) {
-          FsKind.image => '$home/Pictures',
-          FsKind.video => '$home/Videos',
-          FsKind.audio => '$home/Music',
-          _ => '$home/Downloads',
-        };
-      }
-    }
-    c.kindFilter.value = kind;
-    if (path != null && Directory(path).existsSync()) {
-      await c.openPath(path);
-    } else {
-      final roots = await c.roots();
-      if (roots.isNotEmpty) await c.openPath(roots.first.path);
+    // Whole-device scan (isolate) instead of one conventional folder.
+    await c.openCategory(kind);
+    if (c.error.value != null && c.entries.isEmpty && mounted) {
+      // Controller shows the message inline in the browser; keep the
+      // category page open so the user sees why it is empty.
     }
   }
 
@@ -509,6 +937,24 @@ class _FileManagerViewState extends State<FileManagerView> {
   }
 
   Widget _breadcrumb() {
+    if (c.isCategoryMode) {
+      final kind = c.categoryMode.value!;
+      return SizedBox(
+        height: 38,
+        child: Row(
+          children: [
+            TextButton.icon(
+              onPressed: c.openHome,
+              icon: const Icon(Icons.home_outlined, size: 16),
+              label: const Text('All files'),
+            ),
+            Text('› ${kindLabel(kind)} · ${c.entries.length} file(s)',
+                style: GoogleFonts.firaCode(
+                    fontSize: 11, color: Theme.of(context).hintColor)),
+          ],
+        ),
+      );
+    }
     final path = c.currentPath.value.replaceAll('\\', '/');
     final parts = path.split('/')..removeWhere((p) => p.isEmpty);
     return SizedBox(
@@ -557,11 +1003,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                   value: selected,
                   onChanged: (_) => c.toggleSelect(e.path),
                 )
-              : CircleAvatar(
-                  radius: 16,
-                  backgroundColor: _colorFor(e).withValues(alpha: 0.12),
-                  child: Icon(_iconFor(e), size: 17, color: _colorFor(e)),
-                ),
+              : FsThumb(entry: e, size: 42),
           title: Text(e.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -616,32 +1058,41 @@ class _FileManagerViewState extends State<FileManagerView> {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: selected ? Dt.accent : Colors.grey.withValues(alpha: 0.2),
+                color:
+                    selected ? Dt.accent : Colors.grey.withValues(alpha: 0.2),
               ),
               color: selected ? Dt.accent.withValues(alpha: 0.08) : null,
             ),
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(8),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Expanded(child: FsThumb(entry: e, expand: true)),
+                const SizedBox(height: 6),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(_iconFor(e), size: 30, color: _colorFor(e)),
-                    const Spacer(),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(e.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 11.5, fontWeight: FontWeight.w600)),
+                          const SizedBox(height: 2),
+                          Text(
+                            e.isDir ? 'Folder' : formatBytes(e.sizeBytes),
+                            style: GoogleFonts.firaCode(
+                                fontSize: 9.5,
+                                color: Theme.of(context).hintColor),
+                          ),
+                        ],
+                      ),
+                    ),
                     _entryMenu(e),
                   ],
-                ),
-                const Spacer(),
-                Text(e.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11.5, fontWeight: FontWeight.w600)),
-                const SizedBox(height: 2),
-                Text(
-                  e.isDir ? 'Folder' : formatBytes(e.sizeBytes),
-                  style: GoogleFonts.firaCode(
-                      fontSize: 9.5, color: Theme.of(context).hintColor),
                 ),
               ],
             ),
@@ -657,16 +1108,27 @@ class _FileManagerViewState extends State<FileManagerView> {
       onSelected: (action) => _entryAction(action, e),
       itemBuilder: (_) => [
         const PopupMenuItem(value: 'open', child: Text('Open')),
+        if (!e.isDir)
+          PopupMenuItem(
+              value: 'openwith',
+              child: Text(internalViewerSupported(e)
+                  ? 'Open with…'
+                  : 'Open with external app…')),
         const PopupMenuItem(value: 'share', child: Text('Share')),
         const PopupMenuItem(value: 'rename', child: Text('Rename')),
         const PopupMenuItem(value: 'copypath', child: Text('Copy path')),
         const PopupMenuItem(value: 'properties', child: Text('Properties')),
-        if (!e.isDir && e.extension == 'zip')
+        if (!e.isDir && isExtractable(e.extension))
           const PopupMenuItem(value: 'extract', child: Text('Extract here')),
+        if (!e.isDir && (e.extension == 'rar' || e.extension == '7z'))
+          const PopupMenuItem(
+              value: 'extract_anyway',
+              child: Text('Extract (needs external app)')),
         const PopupMenuItem(value: 'bookmark', child: Text('Toggle bookmark')),
         const PopupMenuItem(
             value: 'delete',
-            child: Text('Delete', style: TextStyle(color: Colors.redAccent))),
+            child: Text('Move to Trash',
+                style: TextStyle(color: Colors.redAccent))),
       ],
     );
   }
@@ -675,6 +1137,9 @@ class _FileManagerViewState extends State<FileManagerView> {
     switch (action) {
       case 'open':
         await _openEntry(e);
+        break;
+      case 'openwith':
+        await _showOpenWith(e);
         break;
       case 'share':
         try {
@@ -697,6 +1162,13 @@ class _FileManagerViewState extends State<FileManagerView> {
         final err = await c.extractZip(e);
         _toast(err == null ? 'Extracted' : 'Extract failed', err ?? e.name);
         break;
+      case 'extract_anyway':
+        try {
+          await c.openExternal(e.path);
+        } catch (_) {
+          _toast('No app can open this archive', e.name);
+        }
+        break;
       case 'bookmark':
         await c.toggleBookmark(e.path);
         break;
@@ -714,7 +1186,8 @@ class _FileManagerViewState extends State<FileManagerView> {
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
         decoration: BoxDecoration(
           color: Theme.of(context).cardColor,
-          border: Border(top: BorderSide(color: Colors.grey.withValues(alpha: 0.2))),
+          border: Border(
+              top: BorderSide(color: Colors.grey.withValues(alpha: 0.2))),
         ),
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -736,27 +1209,30 @@ class _FileManagerViewState extends State<FileManagerView> {
                       }
                     }),
                     _barButton('Zip', LucideIcons.folderArchive, _zipDialog),
-                    _barButton('Delete', LucideIcons.trash2,
+                    _barButton('Trash', LucideIcons.trash2,
                         () => _deleteDialog(c.selected.toList())),
                     _barButton('Select all', Icons.select_all_rounded,
                         c.selectAllVisible),
                     _barButton('Clear', Icons.close_rounded, c.selected.clear),
                   ]
                 : [
-                    _barButton('New folder', Icons.create_new_folder_rounded,
+                    _barButton(
+                        'New folder',
+                        Icons.create_new_folder_rounded,
                         () => _nameDialog('New folder', 'Folder name',
                             (name) => c.createFolder(name))),
-                    _barButton('New file', LucideIcons.filePlus2,
+                    _barButton(
+                        'New file',
+                        LucideIcons.filePlus2,
                         () => _nameDialog('New file', 'notes.txt',
                             (name) => c.createFile(name, ''))),
                     if (c.clipboard.isNotEmpty)
                       _barButton(
-                          'Paste (${c.clipboard.length})',
-                          Icons.paste_rounded,
+                          'Paste (${c.clipboard.length})', Icons.paste_rounded,
                           () async {
-                            final err = await c.pasteClipboard();
-                            if (err != null) _toast('Paste', err);
-                          }),
+                        final err = await c.pasteClipboard();
+                        if (err != null) _toast('Paste', err);
+                      }),
                     _barButton('Select all', Icons.select_all_rounded,
                         c.selectAllVisible),
                     _barButton('Up', Icons.arrow_upward_rounded, c.goUp),
@@ -838,9 +1314,11 @@ class _FileManagerViewState extends State<FileManagerView> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(paths.length == 1
-            ? 'Delete this item?'
-            : 'Delete ${paths.length} items?'),
-        content: const Text('This permanently removes them from the device.'),
+            ? 'Move to Trash?'
+            : 'Move ${paths.length} items to Trash?'),
+        content: const Text(
+            'Items move to the CubicFiles trash and can be restored. '
+            'Empty the trash to permanently erase them.'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -848,14 +1326,14 @@ class _FileManagerViewState extends State<FileManagerView> {
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
+            child: const Text('Move to Trash'),
           ),
         ],
       ),
     );
     if (ok != true) return;
     final deleted = await c.deletePaths(paths);
-    _toast('Deleted', '$deleted item(s)');
+    _toast('Moved to Trash', '$deleted item(s) — restore anytime from Trash');
   }
 
   Future<void> _zipDialog() async {
@@ -866,27 +1344,100 @@ class _FileManagerViewState extends State<FileManagerView> {
     );
   }
 
+  String _fmtTime(DateTime t) => t.toString().substring(0, 19);
+
+  Future<String> _imageDimensions(FsEntry e) async {
+    if (e.sizeBytes > 50 * 1024 * 1024) return 'too large to probe';
+    final bytes = await File(e.path).readAsBytes();
+    final codec = await ui.instantiateImageCodec(bytes);
+    try {
+      final frame = await codec.getNextFrame();
+      final image = frame.image;
+      final label = '${image.width} × ${image.height}';
+      image.dispose();
+      return label;
+    } finally {
+      codec.dispose();
+    }
+  }
+
+  Widget _propFutureRow(String label, Future<String> future) {
+    return FutureBuilder<String>(
+      future: future,
+      builder: (ctx, snap) => _propRow(
+        label,
+        snap.hasData
+            ? snap.data!
+            : snap.hasError
+                ? 'unavailable'
+                : 'computing…',
+      ),
+    );
+  }
+
   Future<void> _propertiesDialog(FsEntry e) async {
     final stats = await c.statsFor(e);
     if (!mounted) return;
+    final isImage = !e.isDir && e.kind == FsKind.image;
+    final hashFuture = !e.isDir ? c.hashEntry(e) : null;
+    final shaFuture = !e.isDir ? c.hashEntry(e, sha256: true) : null;
+    final dimsFuture = isImage ? _imageDimensions(e) : null;
+    final probeFuture =
+        (!e.isDir && e.isMedia) ? MediaProbeService.instance.probe(e) : null;
     await showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(e.name,
-            maxLines: 1, overflow: TextOverflow.ellipsis),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _propRow('Type', e.isDir ? 'Folder' : kindLabel(e.kind)),
-            _propRow('Path', e.path),
-            _propRow('Size', formatBytes(stats['bytes'] ?? 0)),
-            if (e.isDir) ...[
-              _propRow('Files', '${stats['files']}'),
-              _propRow('Subfolders', '${stats['dirs']}'),
-            ],
-            _propRow('Modified', e.modified.toString().substring(0, 19)),
-          ],
+        title: Text(e.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+        content: SizedBox(
+          width: 380,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _propRow('Type', e.isDir ? 'Folder' : kindLabel(e.kind)),
+                if (!e.isDir) _propRow('MIME', mimeForExtension(e.extension)),
+                _propRow('Path', e.path),
+                _propRow('Size', formatBytes(stats['bytes'] ?? 0)),
+                if (e.isDir) ...[
+                  _propRow('Files', '${stats['files']}'),
+                  _propRow('Subfolders', '${stats['dirs']}'),
+                ],
+                if (e.created != null)
+                  _propRow('Created', _fmtTime(e.created!)),
+                _propRow('Modified', _fmtTime(e.modified)),
+                if (e.accessed != null)
+                  _propRow('Accessed', _fmtTime(e.accessed!)),
+                if (dimsFuture != null)
+                  _propFutureRow('Dimensions', dimsFuture),
+                if (probeFuture != null) ...[
+                  _propFutureRow(
+                      'Duration',
+                      probeFuture.then((p) => p == null
+                          ? 'unavailable'
+                          : formatDuration(p.duration))),
+                  _propFutureRow(
+                      'Resolution',
+                      probeFuture.then((p) => (p != null && p.hasVideo)
+                          ? '${p.width} × ${p.height}'
+                          : '—')),
+                  _propFutureRow('Audio', probeFuture.then((p) {
+                    if (p == null) return 'unavailable';
+                    final parts = <String>[
+                      if (p.audioBitrateKbps != null)
+                        '${p.audioBitrateKbps!.toStringAsFixed(0)} kbps',
+                      if (p.audioSampleRate != null)
+                        '${(p.audioSampleRate! / 1000).toStringAsFixed(1)} kHz',
+                      if (p.audioChannels != null) '${p.audioChannels} ch',
+                    ];
+                    return parts.isEmpty ? '—' : parts.join(' · ');
+                  })),
+                ],
+                if (hashFuture != null) _propFutureRow('MD5', hashFuture),
+                if (shaFuture != null) _propFutureRow('SHA-256', shaFuture),
+              ],
+            ),
+          ),
         ),
         actions: [
           TextButton(

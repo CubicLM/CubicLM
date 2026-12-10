@@ -24,6 +24,7 @@ import '../models/chat_session.dart';
 import '../models/project_model.dart';
 import '../models/folder_model.dart';
 import '../ffi/sd_ffi_bindings.dart';
+import '../services/app_storage.dart';
 import '../services/hive_service.dart';
 import '../services/chat_backup.dart';
 import '../services/web_fetch_service.dart';

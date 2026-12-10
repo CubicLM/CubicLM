@@ -86,8 +86,9 @@ extension AgentControllerProjectFiles on AgentController {
   }
 
   Future<void> newProject() async {
-    final t = topic.value.trim();
-    if (t.isEmpty || generating.value) return;
+    final rawTopic = topic.value.trim();
+    if (rawTopic.isEmpty || generating.value) return;
+    final t = expandBuilderSlashCommand(rawTopic);
     if (!_hasUsableModel()) {
       lastError.value = _noModelMessage;
       AppSnackbar.showTop('Model needed', _noModelMessage, logHistory: false);
@@ -140,7 +141,7 @@ extension AgentControllerProjectFiles on AgentController {
     _autoRounds = 0;
     currentTraceId = newTraceId();
     transcript.clear();
-    _say('user', t);
+    _say('user', rawTopic);
     _say('activity', '');
     buildStatus.value = 'Designing project…';
     term(
@@ -203,7 +204,7 @@ extension AgentControllerProjectFiles on AgentController {
           _snapshotActivity();
           final summary =
               '${_doneSummary('Built', files.toList())}\nTap a file to edit, or ask for changes below.';
-          _say('assistant', summary);
+          _say('assistant', summary, model: currentModelDisplayName());
           _markLastAssistantWithBuild();
           term('✓ build done — ${files.length} files, preview live');
           Future.delayed(const Duration(seconds: 1),

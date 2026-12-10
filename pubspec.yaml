@@ -96,6 +96,11 @@ dependencies:
   google_mlkit_text_recognition: ^1.0.3
   simple_icons: ^16.23.0
   pdf: ^3.12.0
+  media_kit: ^1.2.6
+  media_kit_video: ^2.0.1
+  media_kit_libs_video: ^1.0.7
+  just_audio: ^0.10.6
+  just_audio_background: ^0.0.1-beta.17
 dev_dependencies:
   flutter_test:
     sdk: flutter

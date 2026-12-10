@@ -1,17 +1,17 @@
 import 'dart:io';
 import 'package:dio/dio.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:flutter/services.dart';
+
+import 'app_storage.dart';
 
 final Dio _dio = Dio();
 final Map<String, CancelToken> _cancelTokens = {};
 const _channel = MethodChannel('com.cubiclm.app/model_import');
 
 Future<String> getModelsDir() async {
-  final dir = await getApplicationDocumentsDirectory();
-  final modelsPath = '${dir.path}/models';
-  await Directory(modelsPath).create(recursive: true);
-  return modelsPath;
+  await AppStorage.ensureMigrated();
+  final dir = await AppStorage.models();
+  return dir.path;
 }
 
 Future<bool> isModelDownloaded(String path) async {
