@@ -48,6 +48,9 @@ class FileManagerController extends GetxController {
   static const _kBookmarks = 'fm_bookmarks';
   static const _kRecents = 'fm_recents';
   static const _kViewMode = 'fm_view_mode';
+  static const _kSortField = 'fm_sort_field';
+  static const _kSortDesc = 'fm_sort_desc';
+  static const _kShowHidden = 'fm_show_hidden';
   static const _kPrefPrefix = 'fm_open_internal_';
 
   final currentPath = ''.obs; // '' = home, '__fm_category_x' = category scan
@@ -116,6 +119,12 @@ class FileManagerController extends GetxController {
             .map((e) => e.toString()),
       );
       viewMode.value = _hive?.getSetting<String>(_kViewMode) ?? 'list';
+      try {
+        sortField.value = FsSortField.values
+            .byName(_hive?.getSetting<String>(_kSortField) ?? 'name');
+      } catch (_) {}
+      sortDesc.value = _hive?.getSetting<bool>(_kSortDesc) ?? false;
+      showHidden.value = _hive?.getSetting<bool>(_kShowHidden) ?? false;
       openImagesInternally.value =
           _hive?.getSetting<bool>('$_kPrefPrefix${FsKind.image.name}') ?? true;
       openVideosInternally.value =
@@ -131,6 +140,28 @@ class FileManagerController extends GetxController {
   }
 
   // ── Preferences ────────────────────────────────────────────────────
+
+  /// Persist a preference without blocking the UI action.
+  void _savePref(String key, Object? value) {
+    unawaited(_hive?.setSetting(key, value) ?? Future<void>.value());
+  }
+
+  /// Sort + visibility preferences (persisted across restarts,
+  /// unlike the in-memory defaults above).
+  void setSortField(FsSortField field) {
+    sortField.value = field;
+    _savePref(_kSortField, field.name);
+  }
+
+  void toggleSortDesc() {
+    sortDesc.value = !sortDesc.value;
+    _savePref(_kSortDesc, sortDesc.value);
+  }
+
+  void setShowHidden(bool value) {
+    showHidden.value = value;
+    _savePref(_kShowHidden, value);
+  }
 
   Future<void> setOpenInternally(FsKind kind, bool value) async {
     switch (kind) {

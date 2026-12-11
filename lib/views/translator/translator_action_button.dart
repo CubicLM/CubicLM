@@ -21,7 +21,7 @@ class TranslatorActionButton extends StatelessWidget {
         return OutlinedButton.icon(
           onPressed: c.stop,
           icon: const Icon(LucideIcons.square, size: 16),
-          label: Text('Stop',
+          label: Text('translator_stop'.tr,
               style: GoogleFonts.plusJakartaSans(
                   fontSize: 14, fontWeight: FontWeight.w700)),
           style: OutlinedButton.styleFrom(
@@ -40,7 +40,7 @@ class TranslatorActionButton extends StatelessWidget {
           FilledButton.icon(
             onPressed: ready ? c.translate : null,
             icon: const Icon(LucideIcons.languages, size: 18),
-            label: Text('Translate',
+            label: Text('translator_translate'.tr,
                 style: GoogleFonts.plusJakartaSans(
                     fontSize: 14, fontWeight: FontWeight.w700)),
             style: FilledButton.styleFrom(

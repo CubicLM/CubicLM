@@ -4,6 +4,7 @@ library;
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
@@ -38,7 +39,9 @@ class _FileManagerBrowserPaneState extends State<FileManagerBrowserPane> {
       return;
     }
     if (c.currentPath.value.isEmpty) return;
-    c.clipboard.assignAll([source]);
+    c.clipboard
+      ..clear()
+      ..add(source);
     c.clipboardMove.value = true;
     await c.pasteClipboard();
   }

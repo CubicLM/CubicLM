@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:cubiclm/services/runtime/runtime_installer.dart';
@@ -5,14 +7,41 @@ import 'package:cubiclm/services/runtime/toolchain_catalog.dart';
 
 void main() {
   group('ToolchainCatalog', () {
-    test('stacks list core first with six stacks', () {
+    test('stacks list core first; go/rust/bun published', () {
       final stacks = ToolchainCatalog.stacks();
-      expect(stacks.length, 6);
+      expect(stacks.length, 12);
       expect(stacks.first.id, ToolchainId.core);
       expect(stacks.first.needsCore, isFalse);
       for (final s in stacks.skip(1)) {
         expect(s.needsCore, isTrue);
+        if (s.available) {
+          expect(s.bundles, isNotEmpty);
+        } else {
+          expect(s.bundles, isEmpty);
+        }
+      }
+      for (final id in [
+        ToolchainId.go,
+        ToolchainId.rust,
+        ToolchainId.bun,
+        ToolchainId.ruby,
+        ToolchainId.sqlite,
+        ToolchainId.ffmpeg,
+      ]) {
+        final s = ToolchainCatalog.stackOf(id);
+        expect(s.available, isTrue, reason: '$id bundle is published');
         expect(s.bundles, isNotEmpty);
+        expect(s.bundles.first.sha256.length, 64);
+      }
+      // Every stack carries detail-page copy + official credit.
+      for (final s in stacks) {
+        final d = ToolchainCatalog.detailOf(s.id);
+        expect(d.description, isNotEmpty, reason: '${s.id} description');
+        expect(d.history, isNotEmpty, reason: '${s.id} history');
+        expect(d.websiteUrl, startsWith('https://'));
+        expect(d.creator, isNotEmpty, reason: '${s.id} creator');
+        expect(d.license, isNotEmpty, reason: '${s.id} license');
+        expect(d.iconAsset, isNotNull, reason: '${s.id} icon');
       }
     });
 
@@ -193,6 +222,66 @@ void main() {
       // …but in-root dotdots are fine (lexical containment is enough).
       expect(ToolchainCatalog.unsafeMemberReason('/r', 'ubuntu/a/../../evil'),
           isNull);
+    });
+  });
+
+  group('repairAndroidTools', () {
+    List<int> elf(int machine) {
+      final b = List<int>.filled(20, 0);
+      b[0] = 0x7f;
+      b[1] = 0x45;
+      b[2] = 0x4c;
+      b[3] = 0x46;
+      b[18] = machine & 0xff;
+      b[19] = (machine >> 8) & 0xff;
+      return b;
+    }
+
+    test('patches x86_64 binaries with arm64 and seeds metadata',
+        () async {
+      final tmp = await Directory.systemTemp.createTemp('rt_repair');
+      addTearDown(() => tmp.delete(recursive: true));
+      final bt = Directory('${tmp.path}/ubuntu/opt/android/build-tools');
+      for (final rev in ['34.0.0', '34.0.3']) {
+        await Directory('${bt.path}/$rev').create(recursive: true);
+      }
+      for (final name in [
+        'aapt',
+        'aapt2',
+        'aidl',
+        'dexdump',
+        'split-select',
+        'zipalign',
+      ]) {
+        await File('${bt.path}/34.0.0/$name').writeAsBytes(elf(62));
+        await File('${bt.path}/34.0.3/$name').writeAsBytes(elf(183));
+      }
+      await File('${bt.path}/34.0.0/source.properties')
+          .writeAsString('Pkg.Revision=34.0.0\n');
+      await File('${bt.path}/34.0.0/package.xml').writeAsString(
+          '<x><revision><major>34</major><minor>0</minor>'
+          '<micro>0</micro></revision></x>');
+
+      final installer = RuntimeInstaller();
+      final msg =
+          await installer.repairAndroidTools(rootOverride: tmp.path);
+      expect(msg, contains('Patched 6 binaries'));
+
+      final patched = await File('${bt.path}/34.0.0/aapt2').readAsBytes();
+      expect(patched[18] + patched[19] * 256, 183);
+      expect(
+        await File('${bt.path}/34.0.3/source.properties').readAsString(),
+        contains('Pkg.Revision=34.0.3'),
+      );
+      expect(
+        await File('${bt.path}/34.0.3/package.xml').readAsString(),
+        contains('<micro>3</micro>'),
+      );
+
+      // Idempotent second run reports already-patched.
+      final msg2 =
+          await installer.repairAndroidTools(rootOverride: tmp.path);
+      expect(msg2, contains('already patched'));
     });
   });
 }

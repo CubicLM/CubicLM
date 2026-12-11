@@ -104,7 +104,7 @@ class _AiFileResultViewState extends State<AiFileResultView> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(LucideIcons.circleAlert, size: 44),
+                    const Icon(LucideIcons.alertCircle, size: 44),
                     const SizedBox(height: 14),
                     Text(_error!, textAlign: TextAlign.center),
                     const SizedBox(height: 16),

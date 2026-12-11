@@ -208,6 +208,10 @@ String detectLangFromPath(String path) {
     return 'js';
   }
   if (p.endsWith('.dart')) return 'dart';
+  // Kotlin shares most of the Dart-ish token shapes (fun/val/var,
+  // strings, comments) — highlight it with the code tokenizer
+  // instead of plain text (CubicApp Builder parity).
+  if (p.endsWith('.kt') || p.endsWith('.kts')) return 'dart';
   if (p.endsWith('.py')) return 'python';
   if (p.endsWith('.json')) return 'json';
   if (p.endsWith('.xml') || p.endsWith('.svg')) return 'xml';

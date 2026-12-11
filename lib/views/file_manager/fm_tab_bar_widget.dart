@@ -62,7 +62,7 @@ class FmTabBarWidget extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                     border: isActive
                         ? Border.all(
-                            color: theme.primaryColor.withOpacity(0.3), width: 1)
+                            color: theme.primaryColor.withValues(alpha: 0.3), width: 1)
                         : null,
                   ),
                   child: InkWell(

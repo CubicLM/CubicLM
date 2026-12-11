@@ -77,12 +77,14 @@ void showTranslatorModelNotice(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             bullet(
-                'CubicTranslator works 100% offline on your loaded local AI model — nothing leaves the phone.'),
+                'In LOCAL mode CubicTranslator works 100% offline on your loaded local AI model — nothing leaves the phone.'),
+            bullet(
+                'In CLOUD mode (same switch as chat, tap the model name above) your text is sent to the configured cloud provider — better quality, but it needs internet and an API key.'),
             bullet(
                 'But not every model can translate every language. Tiny or specialist models (code-only, English-only) will give wrong output.',
                 strong: true),
             bullet(
-                'Use an all-language model: import any GGUF from Explore → Downloaded models (import / Add URL), or download one from the Explore → Local marketplace:'),
+                'Use an all-language model: import any GGUF from Explore → Downloaded models (import / Add URL), download one from the Explore → Local marketplace, or switch to a cloud model in Switch model:'),
             modelRow('Qwen2.5 1.5B Instruct (Q4_K_M)', '~1 GB'),
             modelRow('Gemma 2 2B Instruct (Q4_K_M)', '~1.7 GB'),
           ],

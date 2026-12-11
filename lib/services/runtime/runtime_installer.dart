@@ -31,6 +31,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../hive_service.dart';
 import '../app_log_service.dart';
+import '../screen_capture_service.dart';
 import '../sandbox/sandbox_manager.dart';
 import 'guest_rootfs.dart';
 import 'toolchain_catalog.dart';
@@ -148,6 +149,43 @@ class RuntimeInstaller extends GetxService {
       _hive?.getSetting<String>(_kBaseUrlKey) ??
       ToolchainCatalog.defaultBaseUrl;
 
+  /// Runtime tree root (`.../runtime`), empty until first probe.
+  String get rootPath => _root;
+
+  /// Total on-disk size of the runtime tree in bytes (0 absent).
+  /// Manual stack walk: one unreadable subdir (gradle locks,
+  /// sockets) must not abort the whole measurement.
+  Future<int> runtimeSizeBytes() async {
+    try {
+      final root = await _runtimeRoot;
+      final start = Directory(root);
+      if (!await start.exists()) return 0;
+      var total = 0;
+      final stack = <Directory>[start];
+      while (stack.isNotEmpty) {
+        final dir = stack.removeLast();
+        List<FileSystemEntity> entries;
+        try {
+          entries = await dir.list(followLinks: false).toList();
+        } catch (_) {
+          continue;
+        }
+        for (final e in entries) {
+          if (e is File) {
+            try {
+              total += await e.length();
+            } catch (_) {}
+          } else if (e is Directory) {
+            stack.add(e);
+          }
+        }
+      }
+      return total;
+    } catch (_) {
+      return 0;
+    }
+  }
+
   Future<void> setBaseUrl(String url) async {
     try {
       await _hive?.setSetting(_kBaseUrlKey, url.trim());
@@ -177,6 +215,12 @@ class RuntimeInstaller extends GetxService {
           line: host != null ? 'Host toolchain: $host' : cur.line,
           error: null,
         );
+      }
+      // Self-heal known Android build-tools breakage on existing
+      // installs (x86_64 binaries in 34.0.0 + unseeded 34.0.3
+      // metadata) without forcing a 370MB reinstall.
+      if (!kIsWeb && await _isStackReady(ToolchainId.android)) {
+        await repairAndroidTools();
       }
     } catch (_) {}
   }
@@ -260,12 +304,21 @@ class RuntimeInstaller extends GetxService {
         ToolchainId.core => const [],
         ToolchainId.node => const ['usr/local/bin/node'],
         ToolchainId.python => const [
-            'usr/bin/python3',
-            'usr/lib/aarch64-linux-gnu/libexpat.so.1',
+            'usr/local/bin/python3.12',
+            'usr/local/lib/python3.12/site-packages/pip/__init__.py',
           ],
         ToolchainId.android => const ['usr/lib/jvm/temurin-17/bin/java'],
         ToolchainId.cpp => const ['usr/bin/gcc'],
-        ToolchainId.php => const ['usr/bin/php7.4'],
+        ToolchainId.php => const ['usr/local/bin/php'],
+        ToolchainId.go => const ['usr/local/go/bin/go'],
+        ToolchainId.rust => const [
+            'usr/local/bin/cargo',
+            'usr/local/bin/rustc',
+          ],
+        ToolchainId.bun => const ['usr/local/bin/bun'],
+        ToolchainId.ruby => const ['usr/bin/ruby'],
+        ToolchainId.sqlite => const ['usr/bin/sqlite3'],
+        ToolchainId.ffmpeg => const ['usr/local/bin/ffmpeg'],
       };
 
   /// True when the isolated Ubuntu runtime can execute commands.
@@ -308,6 +361,26 @@ class RuntimeInstaller extends GetxService {
     if (stack.needsCore && !await isCoreReady) {
       warnings.add('Install the Core Ubuntu runtime first.');
     }
+    // Free-space guard: bundles extract to several times their
+    // download size; a full disk mid-extract corrupts the stack.
+    try {
+      final info = await ScreenCaptureService.deviceInfo();
+      final free = (info['freeStorageBytes'] as num?)?.toDouble() ?? 0;
+      final needMb = switch (id) {
+        ToolchainId.core => 1200,
+        ToolchainId.android => 1800,
+        ToolchainId.node => 500,
+        ToolchainId.python => 400,
+        ToolchainId.cpp => 600,
+        ToolchainId.php => 300,
+        _ => 500,
+      };
+      if (free > 0 && free < needMb * 1024 * 1024 * 1.2) {
+        warnings.add(
+            'Low storage: ${ToolchainCatalog.formatBytes(free)} free, '
+            'this install needs ~${needMb}MB. Free space, then retry.');
+      }
+    } catch (_) {}
     return warnings;
   }
 
@@ -318,6 +391,12 @@ class RuntimeInstaller extends GetxService {
         ToolchainId.android => 'a JDK (javac)',
         ToolchainId.cpp => 'GCC/Clang',
         ToolchainId.php => 'PHP',
+        ToolchainId.go => 'Go',
+        ToolchainId.rust => 'Rust (cargo)',
+        ToolchainId.bun => 'Bun',
+        ToolchainId.ruby => 'Ruby',
+        ToolchainId.sqlite => 'SQLite',
+        ToolchainId.ffmpeg => 'FFmpeg',
       };
 
   Future<String> _androidAbi() async {
@@ -423,6 +502,7 @@ class RuntimeInstaller extends GetxService {
         }
       }
       await _writeMarker(id, stack.bundles.map((b) => b.version).join(','));
+      if (id == ToolchainId.android) await repairAndroidTools();
       await _persistInstalled();
       _set(id, state: ToolchainState.ready, fraction: 1, line: 'Ready.');
       AppLogService.trailAction('runtime install ${id.name} ready');
@@ -467,6 +547,100 @@ class RuntimeInstaller extends GetxService {
       await _refreshSandbox();
       AppLogService.trailAction('runtime ${id.name} removed');
     } catch (_) {}
+  }
+
+  /// ELF e_machine (18) of [f], or -1 when unreadable. 183 =
+  /// AArch64, 62 = x86-64.
+  Future<int> _elfMachine(File f) async {
+    try {
+      final raf = await f.open();
+      try {
+        await raf.setPosition(18);
+        final b = await raf.read(2);
+        return b.length == 2 ? b[0] + b[1] * 256 : -1;
+      } finally {
+        await raf.close();
+      }
+    } catch (_) {
+      return -1;
+    }
+  }
+
+  /// Repairs the Android stack's build-tools in place (host-side
+  /// file ops, no guest shell): copies the arm64 binaries from
+  /// 34.0.3 over the x86_64 ones shipped in 34.0.0, and seeds
+  /// 34.0.3's source.properties/package.xml metadata so AGP can
+  /// discover that revision. Idempotent; also runs automatically
+  /// from [refresh] and after fresh installs. Returns a human
+  /// summary, or an error string. [rootOverride] is for tests.
+  Future<String?> repairAndroidTools({String? rootOverride}) async {
+    if (kIsWeb) return 'Not available on web.';
+    try {
+      final root = rootOverride ?? await _runtimeRoot;
+      final bt = Directory('$root/ubuntu/opt/android/build-tools');
+      if (!await bt.exists()) {
+        return 'Android build-tools not found — install the '
+            'Android stack first.';
+      }
+      final patched = <String>[];
+      for (final name in [
+        'aapt',
+        'aapt2',
+        'aidl',
+        'dexdump',
+        'split-select',
+        'zipalign',
+      ]) {
+        final src = File('${bt.path}/34.0.3/$name');
+        final dst = File('${bt.path}/34.0.0/$name');
+        if (!await src.exists() || !await dst.exists()) continue;
+        if (await _elfMachine(dst) == 183) continue;
+        await dst.writeAsBytes(await src.readAsBytes(), flush: true);
+        patched.add(name);
+      }
+      var seeded = false;
+      final sp300 = File('${bt.path}/34.0.3/source.properties');
+      final sp200 = File('${bt.path}/34.0.0/source.properties');
+      if (!await sp300.exists() && await sp200.exists()) {
+        final txt = (await sp200.readAsString()).replaceAll(
+          RegExp(r'^Pkg\.Revision=.*$', multiLine: true),
+          'Pkg.Revision=34.0.3',
+        );
+        await sp300.writeAsString(txt, flush: true);
+        seeded = true;
+      }
+      final px300 = File('${bt.path}/34.0.3/package.xml');
+      final px200 = File('${bt.path}/34.0.0/package.xml');
+      if (!await px300.exists() && await px200.exists()) {
+        final txt = (await px200.readAsString())
+            .replaceFirst('<micro>0</micro>', '<micro>3</micro>');
+        await px300.writeAsString(txt, flush: true);
+        seeded = true;
+      }
+      if (patched.isEmpty && !seeded) {
+        return 'Android build-tools already patched (arm64).';
+      }
+      return 'Patched ${patched.length} binaries'
+          '${seeded ? ' + seeded 34.0.3 metadata' : ''}.';
+    } catch (e) {
+      return 'Repair failed: $e';
+    }
+  }
+
+  /// Runs the patched aapt2 inside the guest and returns its
+  /// version line, or null when it cannot execute.
+  Future<String?> probeAndroidAapt2() async {
+    try {
+      if (!Get.isRegistered<SandboxManager>()) return null;
+      final r = await Get.find<SandboxManager>().run(
+        '/opt/android/build-tools/34.0.0/aapt2 version',
+        timeout: const Duration(seconds: 30),
+      );
+      final out = '${r.stdout}\n${r.stderr}'.trim();
+      return out.isEmpty ? null : out.split('\n').first.trim();
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> _refreshSandbox() async {

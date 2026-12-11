@@ -43,6 +43,9 @@ class MainActivity : FlutterFragmentActivity() {
     private val processExitChannelName = "com.cubiclm.app/process_exit"
     private val importRequestCode = 4207
     private val exportFolderRequestCode = 4208
+    private val captureRequestCode = 4209
+    private var pendingCaptureResult: MethodChannel.Result? = null
+    private var pendingCapturePackage: String? = null
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private var importChannel: MethodChannel? = null
@@ -2471,6 +2474,90 @@ class MainActivity : FlutterFragmentActivity() {
             }
         }
 
+        // Screen capture + device info + app launch for the
+        // CubicApp on-device preview (Dart: ScreenCaptureService).
+        // Channel "com.cubiclm.app/screen_capture":
+        // getDeviceInfo -> map, launchApp {packageId} -> bool,
+        // captureApp {packageId} -> {ok, started|error} (consent
+        // dialog first; ScreenCaptureService does the capture).
+        val captureChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.cubiclm.app/screen_capture",
+        )
+        captureChannel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "getDeviceInfo" -> {
+                    try {
+                        val am = getSystemService(ACTIVITY_SERVICE) as ActivityManager
+                        val mi = ActivityManager.MemoryInfo()
+                        am.getMemoryInfo(mi)
+                        val stat = StatFs(cacheDir.path)
+                        result.success(
+                            mapOf(
+                                "model" to (Build.BRAND + " " + Build.MODEL).trim(),
+                                "androidVersion" to
+                                    "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+                                "totalRamBytes" to mi.totalMem.toDouble(),
+                                "availRamBytes" to mi.availMem.toDouble(),
+                                "freeStorageBytes" to stat.availableBytes.toDouble(),
+                                "totalStorageBytes" to stat.totalBytes.toDouble(),
+                            ),
+                        )
+                    } catch (e: Exception) {
+                        result.success(emptyMap<String, Any>())
+                    }
+                }
+                "launchApp" -> {
+                    val pkg = call.argument<String>("packageId") ?: ""
+                    if (pkg.isBlank()) {
+                        result.success(false)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        val launch = packageManager.getLaunchIntentForPackage(pkg)
+                        if (launch == null) {
+                            result.success(false)
+                        } else {
+                            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            startActivity(launch)
+                            result.success(true)
+                        }
+                    } catch (e: Exception) {
+                        result.success(false)
+                    }
+                }
+                "captureApp" -> {
+                    val pkg = call.argument<String>("packageId") ?: ""
+                    if (pendingCaptureResult != null) {
+                        result.success(
+                            mapOf("ok" to false, "error" to "Capture already in progress."),
+                        )
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        val mpm = getSystemService(MEDIA_PROJECTION_SERVICE)
+                            as android.media.projection.MediaProjectionManager
+                        pendingCaptureResult = result
+                        pendingCapturePackage = pkg
+                        startActivityForResult(
+                            mpm.createScreenCaptureIntent(),
+                            captureRequestCode,
+                        )
+                    } catch (e: Exception) {
+                        pendingCaptureResult = null
+                        pendingCapturePackage = null
+                        result.success(
+                            mapOf(
+                                "ok" to false,
+                                "error" to (e.message ?: e.toString()),
+                            ),
+                        )
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
+
         // Runtime toolchain keep-alive + progress (Dart: RuntimeInstaller).
         // Channel "com.cubiclm.app/runtime": setKeepAlive {active},
         // updateProgress {title, fraction, line}, setRuntimeRoot {path}.
@@ -4245,6 +4332,38 @@ class MainActivity : FlutterFragmentActivity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == captureRequestCode) {
+            val pending = pendingCaptureResult
+            val pkg = pendingCapturePackage ?: ""
+            pendingCaptureResult = null
+            pendingCapturePackage = null
+            if (pending == null) return
+            if (resultCode != RESULT_OK || data == null) {
+                pending.success(
+                    mapOf(
+                        "ok" to false,
+                        "error" to "Screen capture permission denied.",
+                    ),
+                )
+                return
+            }
+            try {
+                val svc = Intent(this, ScreenCaptureService::class.java)
+                svc.putExtra(ScreenCaptureService.EXTRA_RESULT_CODE, resultCode)
+                svc.putExtra(ScreenCaptureService.EXTRA_DATA, data)
+                svc.putExtra(ScreenCaptureService.EXTRA_PACKAGE, pkg)
+                androidx.core.content.ContextCompat.startForegroundService(this, svc)
+                pending.success(mapOf("ok" to true, "started" to true))
+            } catch (e: Exception) {
+                pending.success(
+                    mapOf(
+                        "ok" to false,
+                        "error" to (e.message ?: e.toString()),
+                    ),
+                )
+            }
+            return
+        }
         if (requestCode == exportFolderRequestCode) {
             val pending = pendingExportFolderResult
             val readOnly = pendingExportReadOnly

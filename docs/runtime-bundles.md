@@ -20,15 +20,27 @@ app's `ToolchainCatalog.unsafeMemberReason` traversal guard, 0 blocked).
 `cubiclm-node-arm64.tar.gz` extracts to `<runtime>/ubuntu/`:
 - `usr/local/{bin,lib,include,share}/**` — Node.js (on PATH already)
 
+`cubiclm-go-arm64.tar.gz` extracts to `<runtime>/ubuntu/`:
+- `usr/local/go/**` — Go 1.27.5 toolchain (`usr/local/go/bin/go`); add
+  `usr/local/go/bin` to PATH for `go` by name (anchor-verified path)
+
+`cubiclm-rust-arm64.tar.gz` extracts to `<runtime>/ubuntu/`:
+- `usr/local/{bin,lib}/**` — rustc 1.100.1 + cargo + rust-std merged
+  distro-style (rustc finds its sysroot relative to the exe; cargo
+  finds rustc in the same `bin/` — no rustup proxies/env needed)
+
+`cubiclm-bun-arm64.tar.gz` extracts to `<runtime>/ubuntu/`:
+- `usr/local/bin/bun` — Bun 1.4.5 binary (on PATH already)
+
 `cubiclm-cpp-arm64.tar.gz` extracts to `<runtime>/ubuntu/` (139 debs):
 - `usr/bin/{gcc,g++-9,clang-10,make,cmake,gdb,…}`, `usr/lib/llvm-10/**`,
   `usr/include/**` — GCC 9.3.0 + Clang 10.0.0 + Make 4.2.1 + CMake 3.16.3
   + GDB 9.1 + pkg-config; dev headers via libc6-dev/linux-libc-dev
 
-`cubiclm-php-arm64.tar.gz` extracts to `<runtime>/ubuntu/` (41 debs + phar):
-- `usr/bin/php7.4` + `usr/bin/php → php7.4` (alternatives symlink added
-  manually — postinst never runs), `usr/local/bin/composer` (Composer 2.2
-  LTS phar, 0755)
+`cubiclm-php-arm64.tar.gz` extracts to `<runtime>/ubuntu/`:
+- `usr/local/bin/php` — static PHP 8.5.8 CLI (full static build, no
+  glibc coupling), `usr/local/bin/composer` (Composer phar, 0755).
+  Replaced the focal PHP 7.4 debs (EOL; Laravel 11+ needs PHP 8.2+).
 
 `cubiclm-android-arm64.tar.gz` extracts to `<runtime>/ubuntu/`:
 - `usr/lib/jvm/temurin-17/**` — Temurin JDK 17.0.21.1+2 (aarch64, glibc)
@@ -73,10 +85,16 @@ and chmods `bin/proot` — see `RuntimeInstaller._finalizeCore`.
 | PRoot 5.1.107.92 + loader (aarch64 Android) | Termux `proot` .deb, unmodified (`packages.termux.dev`) | GPLv2 — sources: `github.com/termux/proot`, upstream `github.com/proot-me/proot` |
 | libtalloc.so.2 2.4.3 | Termux `libtalloc` .deb, unmodified | LGPLv3/GPLv3 — source: `samba.org` (talloc) |
 | libandroid-shmem.so 0.7 | Termux `libandroid-shmem` .deb, unmodified | MIT-style — source: `github.com/termux/libandroid-shmem` |
-| Python 3.8 overlay | Ubuntu focal ARM64 debs (python3.8-minimal, libpython3.8-minimal/stdlib, python3-pip/venv/setuptools/wheel, libssl1.1, libexpat1, libsqlite3-0, libreadline8, libmpdec2, libdb5.3), `usr/bin`+`usr/lib`+`lib/` kept, absolute links relativized, hardlinks materialized | Same Ubuntu/GPL terms as the base |
+| Python 3.12 overlay | astral-sh python-build-standalone `cpython-3.12.16+20261210-aarch64-unknown-linux-gnu-install_only.tar.gz`, repacked under `usr/local/` (pip in site-packages, `python3`/`python` symlinks added) — replaces the focal 3.8 debs (EOL; modern Flask/Django/FastAPI need ≥3.10) | PSF (Python) |
 | C/C++ suite overlay (2026-11) | Ubuntu focal ARM64 debs, dependency closure resolved from `dists/focal/{main,universe}/binary-arm64/Packages.gz` (139 debs: gcc-9 9.3.0, g++-9, cpp-9, clang-10 10.0.0, llvm-10, make, cmake 3.16.3, cmake-data, gdb 9.1, pkg-config, binutils, libc6-dev, linux-libc-dev, libgcc-9-dev, libstdc++-9-dev, libisl23, libmpc3, libmpfr6, libz3-4, …) | Same Ubuntu/GPL terms as the base |
-| PHP overlay (2026-11) | Ubuntu focal ARM64 debs closure (41 debs: php7.4-cli 7.4.3, php7.4-common, php7.4-opcache, php7.4-readline, libedit2, libargon2-1, libsodium23, libxml2, libssl1.1, tzdata, ucf, …) + `composer.phar` latest-2.2.x from `getcomposer.org` | Same Ubuntu/GPL terms; Composer MIT |
+| PHP overlay | static-php-cli bulk build `php-8.5.8-cli-linux-aarch64.tar.gz` (`dl.static-php.dev`), binary at `usr/local/bin/php` + `composer.phar` latest-stable from `getcomposer.org` — replaces the focal 7.4 debs | PHP License; Composer MIT |
+| Ruby overlay | Ubuntu focal ARM64 debs closure (ruby 2.7 + libruby2.7 + rubygems deps), `usr/bin/ruby` alternatives symlink added manually | Same Ubuntu/GPL terms as the base |
+| SQLite overlay | Ubuntu focal ARM64 debs closure (sqlite3 3.31.1 + libsqlite3-0 + readline/ncurses deps) | Same Ubuntu/GPL terms; SQLite public domain |
+| FFmpeg overlay | BtbN FFmpeg-Builds `ffmpeg-n8.1-latest-linuxarm64-gpl-8.1.tar.xz`, repacked under `usr/local/` (bin/ffmpeg, bin/ffprobe, bin/ffplay) | GPLv3 (FFmpeg) |
 | Android & JVM overlay (2026-11) | Temurin JDK 17.0.21.1+2 linux aarch64 (`api.adoptium.net/v3/binary/latest/17/ga/linux/aarch64/jdk/…`, redirect to `github.com/adoptium/temurin17-binaries`); Gradle 8.7 (`services.gradle.org/distributions/gradle-8.7-bin.zip`); `android.jar` API 34 (`github.com/Sable/android-platforms`, android-34); static aarch64 `aapt2/aapt/zipalign/aidl/dexdump/split-select` built from AOSP source (`github.com/lzhiyong/android-sdk-tools` tag 34.0.3, asset `android-sdk-tools-static-aarch64.zip`); `d8.jar`/`apksigner.jar` from `dl.google.com/android/repository/build-tools_r34-linux.zip` (jars only, arch-free); SDK license hashes in `opt/android/licenses/android-sdk-license` | Temurin GPLv2+CPE; Gradle Apache-2.0; android.jar Android SDK terms (unmodified redistribution, same as every SDK mirror); AOSP tools Apache-2.0 (source: AOSP, built by lzhiyong); d8/apksigner Apache-2.0 |
+| Go overlay | Go 1.27.5 linux-arm64 (`go.dev/dl/go1.27.5.linux-arm64.tar.gz`), repacked under `usr/local/go/` | BSD-3-Clause (Go) |
+| Rust overlay | rustc + cargo + rust-std 1.100.1 aarch64-unknown-linux-gnu components (`static.rust-lang.org/dist/`), merged distro-style under `usr/local/` | MIT/Apache-2.0 (Rust) |
+| Bun overlay | Bun 1.4.5 linux-aarch64 binary (`github.com/oven-sh/bun` release `bun-v1.4.5`, asset `bun-linux-aarch64.zip`) at `usr/local/bin/bun` | MIT (Bun) |
 
 > Bionic (Termux) Pythons canNOT run in the guest (wrong loader) —
 > distro glibc debs are the only correct source. Dependency closure is

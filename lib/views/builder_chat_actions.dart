@@ -352,6 +352,9 @@ extension _AgentIdeChatActions on _AgentIdeViewState {
     if (line.startsWith('[') && line.contains('> ')) {
       return const Color(0xFF89DCEB);
     }
-    return const Color(0xFFCDD6F4);
+    // Real command output: errors/failures red, warnings amber,
+    // success green (shared with every other log surface) instead
+    // of one pale default for everything.
+    return logLineColor(line, base: const Color(0xFFCDD6F4));
   }
 }

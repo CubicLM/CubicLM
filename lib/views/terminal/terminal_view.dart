@@ -19,6 +19,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../services/agent_workspace.dart';
 import '../../services/hive_service.dart';
 import '../../services/security/sandbox_service.dart';
+import '../../services/terminal/ansi_parser.dart';
 import '../../services/terminal/terminal_emulator.dart';
 import '../../services/terminal/terminal_service.dart';
 import '../../services/terminal/terminal_theme.dart';
@@ -1068,18 +1069,35 @@ class _TerminalViewState extends State<TerminalView>
           itemCount: term.lines.length,
           itemBuilder: (context, i) {
             final line = term.lines[i];
-            return SelectableText(
-              line.text.isEmpty ? ' ' : line.text,
-              style: GoogleFonts.firaCode(
-                fontSize: _fontSize,
-                height: 1.45,
-                fontWeight:
-                    line.isCommand ? FontWeight.bold : FontWeight.normal,
-                color: line.isCommand
-                    ? theme.colors[2]
-                    : line.isError
-                        ? theme.colors[1]
-                        : theme.foreground,
+            final text = line.text.isEmpty ? ' ' : line.text;
+            // Legacy/session lines arrive as plain text (ANSI was
+            // stripped at append), so color by meaning — errors red,
+            // warnings amber, success green, task lines dimmed — the
+            // way a real terminal renders them, not one flat color.
+            final List<TextSpan> spans;
+            if (line.isCommand) {
+              spans = [
+                TextSpan(
+                    text: text,
+                    style: TextStyle(
+                        color: theme.colors[2],
+                        fontWeight: FontWeight.bold))
+              ];
+            } else if (line.isError) {
+              spans = [
+                TextSpan(
+                    text: text,
+                    style: TextStyle(
+                        color: theme.colors[1],
+                        fontWeight: FontWeight.bold))
+              ];
+            } else {
+              spans = styledLogSpans(text, base: theme.foreground);
+            }
+            return SelectableText.rich(
+              TextSpan(
+                style: GoogleFonts.firaCode(fontSize: _fontSize, height: 1.45),
+                children: spans,
               ),
             );
           },

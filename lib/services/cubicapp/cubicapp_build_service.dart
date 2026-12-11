@@ -7,7 +7,10 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+
+import 'package:archive/archive.dart';
 
 import 'package:get/get.dart';
 import 'package:path_provider/path_provider.dart';
@@ -74,6 +77,72 @@ class CubicAppBuildService extends GetxService {
       await file.writeAsString(entry.value);
     }
 
+    // Normalize legacy toolchain issues in staged app builds:
+    // bogus id("kotlin-android") (Gradle cannot resolve it; settings
+    // pin the real id's version) and minSdk < 23 (current AndroidX
+    // manifest-merge minimum).
+    final appBuildFile = File('${dir.path}/app/build.gradle.kts');
+    if (await appBuildFile.exists()) {
+      var text = await appBuildFile.readAsString();
+      final original = text;
+      if (text.contains('id("kotlin-android")')) {
+        if (text.contains('id("org.jetbrains.kotlin.android")')) {
+          text = text.replaceAll(
+            RegExp(r'^[ \t]*id\("kotlin-android"\)[ \t]*\n',
+                multiLine: true),
+            '',
+          );
+        } else {
+          text = text.replaceAll(
+            'id("kotlin-android")',
+            'id("org.jetbrains.kotlin.android")',
+          );
+        }
+      }
+      // Current AndroidX requires minSdk 23+ (appcompat 1.8);
+      // older templates/AI output pin 21 and fail manifest merge.
+      text = text.replaceAllMapped(
+        RegExp(r'minSdk\s*=\s*(\d+)'),
+        (m) {
+          final v = int.tryParse(m.group(1) ?? '') ?? 23;
+          return 'minSdk = ${v < 23 ? 23 : v}';
+        },
+      );
+      // Compose Compiler 1.5.11 is the known-good pair for the
+      // pinned Kotlin 1.9.23 (canonical settings); AI output often
+      // pins a different extension version and compileDebugKotlin
+      // then fails its compatibility check ("This version (x) of
+      // the Compose Compiler requires Kotlin version ...").
+      text = text.replaceAllMapped(
+        RegExp(r'kotlinCompilerExtensionVersion\s*=\s*"[^"]*"'),
+        (_) => 'kotlinCompilerExtensionVersion = "1.5.11"',
+      );
+      // Manifest themes (Theme.Material3.*, Theme.AppCompat.*) and
+      // AppCompatActivity need appcompat + Google Material on the
+      // compile classpath. Older templates/AI output omit them and
+      // resource linking fails with "style/... not found".
+      // Inject any missing one into the staged copy only.
+      final missingDeps = <String>[
+        if (!text.contains('androidx.appcompat:appcompat'))
+          '    implementation("androidx.appcompat:appcompat:1.6.1")\n',
+        if (!text.contains('com.google.android.material:material'))
+          '    implementation("com.google.android.material:material:1.11.0")\n',
+      ];
+      if (missingDeps.isNotEmpty) {
+        final depIdx = text.indexOf('dependencies');
+        if (depIdx >= 0) {
+          final braceIdx = text.indexOf('{', depIdx);
+          if (braceIdx >= 0) {
+            text = text.replaceRange(
+                braceIdx + 1, braceIdx + 1, '\n${missingDeps.join()}');
+          }
+        }
+      }
+      // (Build-tools arch repair happens in the pre-build cleanup
+      // in buildOnDevice — the staged project needs no pin.)
+      if (text != original) await appBuildFile.writeAsString(text);
+    }
+
     // Toolchain-critical files are always canonical, even if the model
     // rewrote them: this is what makes the on-device build reproducible.
     final appName = files['README.md']?.split('\n').first.replaceAll('# ', '') ??
@@ -86,7 +155,18 @@ class CubicAppBuildService extends GetxService {
         'android.useAndroidX=true\n'
         'kotlin.code.style=official\n'
         'android.nonTransitiveRClass=true\n'
+        // 1GB heap + serialized workers: larger heaps and parallel
+        // transforms starve PRoot daemon forks (AAPT2 daemon
+        // startup failures device-verified under load; the binary
+        // itself starts fine standalone). Serial tasks keep a
+        // single aapt2 daemon alive and reused.
         'org.gradle.jvmargs=-Xmx1024m -Dfile.encoding=UTF-8\n'
+        'org.gradle.workers.max=1\n'
+        'org.gradle.parallel=false\n'
+        // Maven aapt2 is x86_64-only and cannot exec in the arm64
+        // PRoot runtime ("Daemon startup failed"); the SDK-local
+        // build-tools aapt2 (arm64) works.
+        'android.aapt2FromMaven=false\n'
         'org.gradle.daemon=false\n');
     await File('${dir.path}/local.properties')
         .writeAsString('sdk.dir=/opt/android\n');
@@ -112,7 +192,139 @@ class CubicAppBuildService extends GetxService {
       return CubicAppBuildResult(
           success: false, log: 'Could not stage project: $e');
     }
-    return buildStaged(dir);
+    await _wrapMavenAapt2();
+    // Clear stale AAPT2 daemons/sockets left by earlier killed
+    // builds — a leftover daemon/lock makes new startups fail.
+    // (Transforms cache intentionally kept: cached transforms
+    // avoid daemon startups entirely on rebuilds.)
+    try {
+      await Get.find<SandboxManager>().run(
+        'pkill -9 -f aapt2 2>/dev/null; '
+        'rm -rf /tmp/aapt2* /tmp/.aapt2* 2>/dev/null; '
+        // The runtime's build-tools 34.0.0 binaries are x86_64 and
+        // cannot exec on arm64 PRoot ("AAPT2 daemon startup
+        // failed"); 34.0.3 ships the arm64 builds. Patch them in
+        // place (34.0.3 lacks package metadata, so pinning to it
+        // fails discovery instead). Explicit cps, no shell loop —
+        // the sandbox runner mangles loop quoting.
+        'cp /opt/android/build-tools/34.0.3/aapt2 '
+        '/opt/android/build-tools/34.0.0/aapt2 2>/dev/null; '
+        'cp /opt/android/build-tools/34.0.3/zipalign '
+        '/opt/android/build-tools/34.0.0/zipalign 2>/dev/null; '
+        'cp /opt/android/build-tools/34.0.3/aapt '
+        '/opt/android/build-tools/34.0.0/aapt 2>/dev/null; '
+        'cp /opt/android/build-tools/34.0.3/aidl '
+        '/opt/android/build-tools/34.0.0/aidl 2>/dev/null; '
+        'cp /opt/android/build-tools/34.0.3/dexdump '
+        '/opt/android/build-tools/34.0.0/dexdump 2>/dev/null; '
+        'cp /opt/android/build-tools/34.0.3/split-select '
+        '/opt/android/build-tools/34.0.0/split-select 2>/dev/null; '
+        'true',
+        workDir: dir.path,
+        timeout: const Duration(seconds: 60),
+      );
+    } catch (_) {}
+    var result = await buildStaged(dir);
+    // AAPT2 daemon startup is flaky inside PRoot (device-verified):
+    // retries on the warm cache clear it within a couple of tries.
+    // Re-wrap before each retry: on a cold cache the Maven aapt2
+    // jar is only downloaded during the first (failing) attempt,
+    // so the wrapper installed above had nothing to patch yet.
+    var attempts = 0;
+    while (!result.success &&
+        (result.log.contains('Daemon startup failed') ||
+            result.log.contains('[timeout]')) &&
+        attempts < 2) {
+      attempts++;
+      await _wrapMavenAapt2();
+      result = await buildStaged(dir);
+    }
+    return result;
+  }
+
+  /// AGP 8.x always downloads the x86_64 Maven aapt2 artifact
+  /// (android.aapt2FromMaven is ignored since AGP 8.0), which
+  /// cannot exec on arm64 PRoot ("Daemon startup failed",
+  /// error=2). Replace that binary inside the cached artifact jar
+  /// with a wrapper that execs the SDK arm64 aapt2. Host-side,
+  /// idempotent; stale extracted transforms are dropped so the
+  /// wrapped jar is re-extracted this build.
+  Future<void> _wrapMavenAapt2() async {
+    try {
+      final support = await getApplicationSupportDirectory();
+      final runtime = Directory('${support.path}/runtime/ubuntu');
+      if (!await runtime.exists()) return;
+      final wrapper = utf8.encode(
+          '#!/bin/sh\nexec /opt/android/build-tools/34.0.3/aapt2 "\$@"\n');
+      for (final guhRel in ['tmp/guh', 'root/.gradle']) {
+        final base = Directory(
+            '${runtime.path}/$guhRel/caches/modules-2/files-2.1/'
+            'com.android.tools.build/aapt2');
+        if (!await base.exists()) continue;
+        await for (final e
+            in base.list(recursive: true, followLinks: false)) {
+          if (e is! File || !e.path.endsWith('-linux.jar')) continue;
+          try {
+            final archive = ZipDecoder().decodeBytes(await e.readAsBytes());
+            ArchiveFile? target;
+            for (final f in archive.files) {
+              if (f.name == 'aapt2') {
+                target = f;
+                break;
+              }
+            }
+            if (target == null) continue;
+            final cur = target.content;
+            if (cur.length >= 2 && cur[0] == 0x23 && cur[1] == 0x21) {
+              continue; // already a wrapper script
+            }
+            final out = Archive();
+            for (final f in archive.files) {
+              if (f.name == 'aapt2') {
+                final nf = ArchiveFile(f.name, wrapper.length, wrapper);
+                nf.mode = 493; // 0o755
+                out.addFile(nf);
+              } else {
+                final nf = ArchiveFile(f.name, f.size, f.content);
+                nf.mode = f.mode;
+                out.addFile(nf);
+              }
+            }
+            final encoded = ZipEncoder().encode(out);
+            if (encoded.isNotEmpty) {
+              await e.writeAsBytes(encoded, flush: true);
+            }
+            await _deleteAapt2TransformDirs(runtime, guhRel);
+          } catch (_) {}
+        }
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _deleteAapt2TransformDirs(
+      Directory runtime, String guhRel) async {
+    try {
+      final t4 = Directory(
+          '${runtime.path}/$guhRel/caches/transforms-4');
+      if (!await t4.exists()) return;
+      await for (final hashDir in t4.list(followLinks: false)) {
+        if (hashDir is! Directory) continue;
+        final transformed = Directory('${hashDir.path}/transformed');
+        var hit = false;
+        try {
+          await for (final e in transformed.list(followLinks: false)) {
+            if (e.path.split('/').last.startsWith('aapt2')) hit = true;
+          }
+        } catch (_) {
+          continue;
+        }
+        if (hit) {
+          try {
+            await hashDir.delete(recursive: true);
+          } catch (_) {}
+        }
+      }
+    } catch (_) {}
   }
 
   /// Build an already-staged project directory.
@@ -125,12 +337,24 @@ class CubicAppBuildService extends GetxService {
       );
     }
     const command =
-        'gradle :app:assembleDebug --no-daemon --console=plain --stacktrace';
+        // Short guest paths for TMPDIR + GRADLE_USER_HOME: the
+        // inherited host paths make AAPT2 daemon socket paths
+        // exceed the 108-char unix socket limit after PRoot
+        // translation ("Daemon startup failed" on every resource
+        // transform). /tmp/guh cache persists in the rootfs.
+        'TMPDIR=/tmp GRADLE_USER_HOME=/tmp/guh gradle '
+        ':app:assembleDebug --no-daemon --console=plain '
+        '--stacktrace';
     try {
       final result = await Get.find<SandboxManager>().run(
         command,
         workDir: dir.path,
-        timeout: const Duration(seconds: 300),
+        // First build downloads AGP/AndroidX and compiles in PRoot —
+        // device-verified: the first Kotlin/Compose compile alone
+        // exceeded 15 minutes (timeout race: the orphaned Gradle
+        // finished and wrote the APK seconds after the check).
+        // 30 minutes leaves real headroom on slow devices.
+        timeout: const Duration(seconds: 1800),
       );
       final log = [
         if (result.stdout.trim().isNotEmpty) result.stdout.trim(),
@@ -139,7 +363,17 @@ class CubicAppBuildService extends GetxService {
       ].join('\n');
       final apk = File('${dir.path}/$apkRelativePath');
       final parsedErrors = parseBuildErrors(log);
-      if (await apk.exists()) {
+      // Grace poll: on sandbox timeout the shell is killed but the
+      // PRoot Gradle child can outlive it briefly and still write
+      // the APK — a fresh APK from this run is a real success.
+      var apkReady = await apk.exists();
+      if (!apkReady) {
+        for (var i = 0; i < 9 && !apkReady; i++) {
+          await Future<void>.delayed(const Duration(seconds: 5));
+          apkReady = await apk.exists();
+        }
+      }
+      if (apkReady) {
         _log('CubicApp build succeeded: ${apk.path}');
         return CubicAppBuildResult(
           success: true,
@@ -176,12 +410,16 @@ class CubicAppBuildService extends GetxService {
       );
     }
     const command =
-        'gradle :app:bundleDebug --no-daemon --console=plain --stacktrace';
+        'TMPDIR=/tmp GRADLE_USER_HOME=/tmp/guh gradle '
+        ':app:bundleDebug --no-daemon --console=plain '
+        '--stacktrace';
     try {
       final result = await Get.find<SandboxManager>().run(
         command,
         workDir: dir.path,
-        timeout: const Duration(seconds: 300),
+        // Same PRoot compile budget as assembleDebug (device-verified
+        // first Kotlin compile exceeds 15 minutes).
+        timeout: const Duration(seconds: 1800),
       );
       final log = [
         if (result.stdout.trim().isNotEmpty) result.stdout.trim(),
@@ -189,7 +427,14 @@ class CubicAppBuildService extends GetxService {
       ].join('\n');
       final aab = File('${dir.path}/app/build/outputs/bundle/debug/app-debug.aab');
       final errors = parseBuildErrors(log);
-      if (await aab.exists()) {
+      var aabReady = await aab.exists();
+      if (!aabReady) {
+        for (var i = 0; i < 9 && !aabReady; i++) {
+          await Future<void>.delayed(const Duration(seconds: 5));
+          aabReady = await aab.exists();
+        }
+      }
+      if (aabReady) {
         return CubicAppBuildResult(
             success: true, aabPath: aab.path, log: log, errors: errors);
       }

@@ -1,7 +1,6 @@
 /// CubicFiles — pattern-based batch rename dialog.
 library;
 
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -104,7 +103,7 @@ class _BatchRenameDialogState extends State<BatchRenameDialog> {
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Row(children: [
-        Icon(LucideIcons.pencilLine, color: theme.primaryColor, size: 22),
+        Icon(LucideIcons.pencil, color: theme.primaryColor, size: 22),
         const SizedBox(width: 10),
         Expanded(
           child: Text('Batch Rename (${widget.paths.length} items)',

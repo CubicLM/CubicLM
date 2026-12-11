@@ -3,6 +3,7 @@ library;
 
 import 'dart:io';
 import 'package:archive/archive_io.dart';
+
 import 'fs_entry.dart';
 
 class ArchiveService {
@@ -34,7 +35,11 @@ class ArchiveService {
       int processed = 0;
 
       for (final f in archive) {
-        final filename = '$targetDir${Platform.pathSeparator}${f.name}';
+        // Zip-Slip guard: entry names must never escape targetDir
+        // (same sanitizer the controller extraction path uses).
+        final safeName = safeArchiveName(f.name);
+        if (safeName.isEmpty) continue;
+        final filename = '$targetDir${Platform.pathSeparator}$safeName';
         if (f.isFile) {
           final outFile = File(filename);
           await outFile.create(recursive: true);

@@ -13,6 +13,9 @@ extension InferenceServiceGeneration on InferenceService {
     String? imagePath,
     String? audioPath,
     void Function(String token)? onToken,
+    double? temperatureOverride,
+    int? maxTokensOverride,
+    double? topPOverride,
   }) async {
     // Windows sidecar counts as a loaded local engine (_engine stays
     // null there by design).
@@ -55,20 +58,26 @@ extension InferenceServiceGeneration on InferenceService {
     }
 
     try {
-      final temperature = _hive.getSetting<double>(
+      // Per-call overrides win over global chat settings (translator pins
+      // a near-deterministic temperature + input-sized token budget; chat
+      // callers pass nothing and keep the settings-backed values).
+      final temperature = temperatureOverride ??
+          _hive.getSetting<double>(
             AppConstants.keyTemperature,
             defaultValue: AppConstants.defaultTemperature,
           ) ??
           AppConstants.defaultTemperature;
 
-      final maxTokens = _hive.getSetting<int>(
+      final maxTokens = maxTokensOverride ??
+          _hive.getSetting<int>(
             AppConstants.keyMaxTokens,
             defaultValue: AppConstants.defaultMaxTokens,
           ) ??
           AppConstants.defaultMaxTokens;
 
       // Local sampling params (GGUF + LiteRT; cloud uses provider defaults).
-      final topP = _hive.getSetting<double>(
+      final topP = topPOverride ??
+          _hive.getSetting<double>(
             AppConstants.keyTopP,
             defaultValue: AppConstants.defaultTopP,
           ) ??

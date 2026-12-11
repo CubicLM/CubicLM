@@ -9,7 +9,6 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../services/file_manager/fs_entry.dart';
 import '../../services/file_manager/media_helpers.dart';
-import 'fm_thumb.dart';
 
 class QuickLookSheet extends StatefulWidget {
   final FsEntry entry;
@@ -90,7 +89,7 @@ class _QuickLookSheetState extends State<QuickLookSheet> {
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.2),
+            color: Colors.black.withValues(alpha: 0.2),
             blurRadius: 16,
             spreadRadius: 2,
           )
@@ -122,7 +121,7 @@ class _QuickLookSheetState extends State<QuickLookSheet> {
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: theme.primaryColor.withOpacity(0.12),
+                    color: theme.primaryColor.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Center(
@@ -271,7 +270,7 @@ class _QuickLookSheetState extends State<QuickLookSheet> {
         decoration: BoxDecoration(
           color: theme.colorScheme.surface,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: theme.dividerColor.withOpacity(0.5)),
+          border: Border.all(color: theme.dividerColor.withValues(alpha: 0.5)),
         ),
         child: Text(
           _textPreview!,

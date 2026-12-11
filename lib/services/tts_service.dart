@@ -53,10 +53,16 @@ class TtsService extends GetxService {
   /// Speak [rawText]. If already speaking the same text, toggles stop.
   /// Shows top snackbar on start/stop. Web uses the browser speech engine
   /// via the flutter_tts web backend.
-  Future<void> speak(String rawText) async {
+  ///
+  /// [languageCode] (e.g. 'bn') overrides the app-locale voice — the
+  /// translator passes its target language so a Bengali translation is
+  /// read with a Bengali voice even when the app UI is English.
+  /// [force] skips the read-aloud toggle (explicit tap on Listen).
+  Future<void> speak(String rawText,
+      {String? languageCode, bool force = false}) async {
 
-    // Respect user toggle.
-    if (Get.isRegistered<SettingsController>()) {
+    // Respect user toggle (unless this is an explicit Listen tap).
+    if (!force && Get.isRegistered<SettingsController>()) {
       final sc = Get.find<SettingsController>();
       if (!sc.readAloudEnabled.value) {
         AppSnackbar.showTop(
@@ -111,7 +117,7 @@ class TtsService extends GetxService {
     }
 
     _currentText = text;
-    await _applyLocaleLanguage();
+    await _applyLocaleLanguage(languageCode);
     try {
       await _flutterTts!.setSpeechRate(0.5);
     } catch (_) {}
@@ -171,16 +177,18 @@ class TtsService extends GetxService {
     }
   }
 
-  Future<void> _applyLocaleLanguage() async {
+  Future<void> _applyLocaleLanguage([String? codeOverride]) async {
     if (_flutterTts == null) return;
-    String code = 'en';
-    try {
-      if (Get.isRegistered<SettingsController>()) {
-        code = Get.find<SettingsController>().locale.value.code;
-      } else if (Get.locale != null) {
-        code = Get.locale!.languageCode;
-      }
-    } catch (_) {}
+    String code = codeOverride ?? 'en';
+    if (codeOverride == null) {
+      try {
+        if (Get.isRegistered<SettingsController>()) {
+          code = Get.find<SettingsController>().locale.value.code;
+        } else if (Get.locale != null) {
+          code = Get.locale!.languageCode;
+        }
+      } catch (_) {}
+    }
     final ttsLocale = _ttsLanguageForCode(code);
     try {
       await _flutterTts!.setLanguage(ttsLocale);
@@ -217,6 +225,14 @@ class TtsService extends GetxService {
         return 'ru-RU';
       case 'ur':
         return 'ur-PK';
+      case 'vi':
+        return 'vi-VN';
+      case 'it':
+        return 'it-IT';
+      case 'nl':
+        return 'nl-NL';
+      case 'ms':
+        return 'ms-MY';
       case 'en':
       default:
         return 'en-US';

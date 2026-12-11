@@ -52,9 +52,13 @@ class _FmDualPaneViewState extends State<FmDualPaneView> {
       await Future.wait([_left.refresh(), _right.refresh()]);
     } catch (e) {
       // Cross-volume moves use the existing chunked/cancellable controller.
-      sourceController.clipboard.assignAll([source]);
+      sourceController.clipboard
+        ..clear()
+        ..add(source);
       sourceController.clipboardMove.value = true;
-      targetController.clipboard.assignAll([source]);
+      targetController.clipboard
+        ..clear()
+        ..add(source);
       targetController.clipboardMove.value = true;
       final error = await targetController.pasteClipboard();
       if (error != null) {

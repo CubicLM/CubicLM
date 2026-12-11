@@ -10,6 +10,9 @@ that the app's RuntimeInstaller downloads:
   cubiclm-android-arm64.tar.gz  Temurin JDK 17 + Gradle 8.7 + android.jar +
                                 static ARM64 aapt2/aapt/zipalign/aidl +
                                 d8/apksigner jars + license stubs
+  cubiclm-go-arm64.tar.gz       Go toolchain (usr/local/go)
+  cubiclm-rust-arm64.tar.gz     rustc + cargo + rust-std (usr/local)
+  cubiclm-bun-arm64.tar.gz      Bun runtime (usr/local/bin/bun)
 
 Every overlay lands inside the core rootfs at <runtime>/ubuntu/ and follows
 the device-enforced repack rules from docs/runtime-bundles.md:
@@ -71,6 +74,40 @@ SDK_TOOLS_URL = ("https://github.com/lzhiyong/android-sdk-tools/releases/downloa
 BUILD_TOOLS_URL = "https://dl.google.com/android/repository/build-tools_r34-linux.zip"  # jars only (d8, apksigner)
 BUILD_TOOLS_VERSION = "34.0.3"
 COMPOSER_URL = "https://getcomposer.org/download/latest-2.2.x/composer.phar"
+
+GO_VERSION = "1.27.5"
+GO_URL = "https://go.dev/dl/go%s.linux-arm64.tar.gz" % GO_VERSION
+BUN_VERSION = "1.4.5"
+BUN_URL = ("https://github.com/oven-sh/bun/releases/download/"
+           "bun-v%s/bun-linux-aarch64.zip" % BUN_VERSION)
+RUST_VERSION = "1.100.1"
+RUST_TARGET = "aarch64-unknown-linux-gnu"
+
+# Python: astral-sh python-build-standalone (install_only layout).
+PYTHON312_VERSION = "3.12.16"
+PYTHON312_RELEASE = "20261210"
+PYTHON312_URL = (
+    "https://github.com/astral-sh/python-build-standalone/releases/"
+    "download/%s/cpython-%s+%s-aarch64-unknown-linux-gnu-install_only.tar.gz"
+    % (PYTHON312_RELEASE, PYTHON312_VERSION, PYTHON312_RELEASE))
+
+# PHP: static-php-cli bulk build (fully static, glibc-free).
+PHP_VERSION = "8.5.8"
+PHP_URL = ("https://dl.static-php.dev/static-php-cli/bulk/"
+           "php-%s-cli-linux-aarch64.tar.gz" % PHP_VERSION)
+COMPOSER_URL = "https://getcomposer.org/download/latest-stable/composer.phar"
+
+RUBY_ROOTS = ["ruby"]
+SQLITE_ROOTS = ["sqlite3"]
+
+FFMPEG_URL = ("https://github.com/BtbN/FFmpeg-Builds/releases/download/"
+              "latest/ffmpeg-n8.1-latest-linuxarm64-gpl-8.1.tar.xz")
+FFMPEG_VERSION = "8.1"
+
+
+def _rust_url(comp):
+    return ("https://static.rust-lang.org/dist/%s-%s-%s.tar.gz"
+            % (comp, RUST_VERSION, RUST_TARGET))
 
 JDK_PREFIX = "usr/lib/jvm/temurin-17"
 BT_PREFIX = "opt/android/build-tools/" + BUILD_TOOLS_VERSION
@@ -367,15 +404,123 @@ def build_cpp(pkgs, work, out):
 
 
 def build_php(pkgs, work, out):
-    print("== php stack ==")
-    b, closure = build_deb_stack(pkgs, work, out, "php", PHP_ROOTS)
+    # PHP 7.4 focal debs are EOL (Laravel 11+ needs 8.2+); the stack
+    # now ships static-php-cli's fully-static 8.x CLI binary instead
+    # (no glibc-version coupling to the 20.04 rootfs).
+    print("== php stack (static 8.x) ==")
+    b = TarBuilder()
+    tar = fetch(PHP_URL, os.path.join(work, "php-static.tar.gz"))
+    with tarfile.open(tar, "r:gz") as tf:
+        for m in tf.getmembers():
+            if m.isfile() and posixpath.basename(m.name) == "php":
+                b.add_file("ubuntu/usr/local/bin/php",
+                           tf.extractfile(m).read(),
+                           mode=0o755, mtime=m.mtime)
+                break
     phar = fetch(COMPOSER_URL, os.path.join(work, "composer.phar"))
-    b.add_file("ubuntu/usr/local/bin/composer", open(phar, "rb").read(), mode=0o755, mtime=0)
-    # `php` itself is alternatives-managed (postinst creates it, which never
-    # runs here) — add the symlink the way update-alternatives would.
-    b.add_symlink("ubuntu/usr/bin/php", "php7.4")
+    b.add_file("ubuntu/usr/local/bin/composer", open(phar, "rb").read(),
+               mode=0o755, mtime=0)
     path = b.write(os.path.join(out, "cubiclm-php-arm64.tar.gz"))
+    return path, {"(php-static)": None}
+
+
+def build_python(work, out):
+    # Python 3.8 (focal debs) is EOL and blocks modern Flask/Django/
+    # FastAPI. Ship astral-sh's python-build-standalone 3.12 instead:
+    # distro-style usr/local layout (distro libpython + site-packages
+    # pip included), shadows the rootfs python3 via PATH order.
+    print("== python stack (standalone 3.12) ==")
+    b = TarBuilder()
+    tar = fetch(PYTHON312_URL, os.path.join(work, "python312.tar.gz"))
+    with tarfile.open(tar, "r:gz") as tf:
+        absorb_tar(tf, b, "ubuntu/usr/local/", strip_levels=1)
+    b.add_symlink("ubuntu/usr/local/bin/python3", "python3.12")
+    b.add_symlink("ubuntu/usr/local/bin/python", "python3.12")
+    path = b.write(os.path.join(out, "cubiclm-python-arm64.tar.gz"))
+    return path, {"(python312)": None}
+
+
+def build_ruby(pkgs, work, out):
+    print("== ruby stack ==")
+    b, closure = build_deb_stack(pkgs, work, out, "ruby", RUBY_ROOTS)
+    # `ruby` is alternatives-managed in the deb; add the link the
+    # way update-alternatives would (focal ships ruby2.7).
+    if "ubuntu/usr/bin/ruby" not in b.paths:
+        b.add_symlink("ubuntu/usr/bin/ruby", "ruby2.7")
+    path = b.write(os.path.join(out, "cubiclm-ruby-arm64.tar.gz"))
     return path, closure
+
+
+def build_sqlite(pkgs, work, out):
+    print("== sqlite stack ==")
+    b, closure = build_deb_stack(pkgs, work, out, "sqlite", SQLITE_ROOTS)
+    path = b.write(os.path.join(out, "cubiclm-sqlite-arm64.tar.gz"))
+    return path, closure
+
+
+def build_ffmpeg(work, out):
+    print("== ffmpeg stack ==")
+    b = TarBuilder()
+    tar = fetch(FFMPEG_URL, os.path.join(work, "ffmpeg.tar.xz"))
+    with tarfile.open(tar, "r:xz") as tf:
+        absorb_tar(tf, b, "ubuntu/usr/local/", strip_levels=1)
+    path = b.write(os.path.join(out, "cubiclm-ffmpeg-arm64.tar.gz"))
+    return path, {"(ffmpeg)": None}
+
+
+def absorb_tar(tf, b, dst_prefix, strip_levels=1):
+    """Copy an upstream tarball's payload under dst_prefix applying
+    the v2 repack rules (relativized symlinks, materialized
+    hardlinks, specials skipped). dst_prefix ends with '/'."""
+    def rel_of(name):
+        parts = name.split("/")
+        if strip_levels:
+            if len(parts) <= strip_levels:
+                return None
+            parts = parts[strip_levels:]
+        rel = "/".join(parts)
+        return rel or None
+
+    files = {}
+    for m in tf.getmembers():
+        rel = rel_of(m.name)
+        if rel:
+            files[rel] = m
+    count = 0
+    for m in tf.getmembers():
+        rel = rel_of(m.name)
+        if not rel:
+            continue
+        dst = dst_prefix + rel
+        if m.isdir():
+            b.add_dir(dst, mode=m.mode, mtime=m.mtime)
+            count += 1
+        elif m.issym():
+            target = relativize(rel, m.linkname)
+            if target is None:
+                print("    [skip] symlink %s -> %s" % (rel, m.linkname))
+                continue
+            b.add_symlink(dst, target, mtime=m.mtime)
+            count += 1
+        elif m.islnk():
+            ln = rel_of(m.linkname)
+            if ln is None:
+                ln = normalize_linkname(m.linkname).split("/", 1)[-1]
+            real = files.get(ln)
+            if real is None or not real.isfile():
+                print("    [skip] dangling hardlink %s -> %s"
+                      % (rel, m.linkname))
+                continue
+            b.add_file(dst, tf.extractfile(real).read(),
+                       mode=m.mode, mtime=m.mtime)
+            count += 1
+        elif m.isfile():
+            b.add_file(dst, tf.extractfile(m).read(),
+                       mode=m.mode, mtime=m.mtime)
+            count += 1
+        else:
+            print("    [skip] special member %s" % rel)
+    print("    absorbed %d members -> %s" % (count, dst_prefix))
 
 
 def strip_top_dir_members(tf):
@@ -466,6 +611,46 @@ def build_android(pkgs, work, out):
                   "(build-tools)": seen_bin}
 
 
+def build_go(work, out):
+    print("== go stack ==")
+    b = TarBuilder()
+    tar = fetch(GO_URL, os.path.join(work, "go.tar.gz"))
+    with tarfile.open(tar, "r:gz") as tf:
+        absorb_tar(tf, b, "ubuntu/usr/local/go/", strip_levels=1)
+    path = b.write(os.path.join(out, "cubiclm-go-arm64.tar.gz"))
+    return path, {"(go)": None}
+
+
+def build_bun(work, out):
+    print("== bun stack ==")
+    b = TarBuilder()
+    zpath = fetch(BUN_URL, os.path.join(work, "bun.zip"))
+    import zipfile
+    with zipfile.ZipFile(zpath) as zf:
+        for name in zf.namelist():
+            if name.endswith("/") or posixpath.basename(name) != "bun":
+                continue
+            b.add_file("ubuntu/usr/local/bin/bun", zf.read(name), mode=0o755)
+            break
+    path = b.write(os.path.join(out, "cubiclm-bun-arm64.tar.gz"))
+    return path, {"(bun)": None}
+
+
+def build_rust(work, out):
+    print("== rust stack ==")
+    # Distro-style layout (no rustup proxies): rustc finds its sysroot
+    # relative to the exe, cargo finds rustc next to itself — merging
+    # the three components under usr/local/ works without env setup.
+    b = TarBuilder()
+    for comp in ("rustc", "rust-std", "cargo"):
+        tar = fetch(_rust_url(comp),
+                    os.path.join(work, "%s.tar.gz" % comp))
+        with tarfile.open(tar, "r:gz") as tf:
+            absorb_tar(tf, b, "ubuntu/usr/local/", strip_levels=2)
+    path = b.write(os.path.join(out, "cubiclm-rust-arm64.tar.gz"))
+    return path, {"(rust)": None}
+
+
 # ── Driver ───────────────────────────────────────────────────────────────────
 
 
@@ -481,7 +666,7 @@ def main():
     os.makedirs(args.out, exist_ok=True)
 
     which = [s.strip() for s in args.only.split(",") if s.strip()]
-    need_index = any(s in ("cpp", "php") for s in which)
+    need_index = any(s in ("cpp", "php", "ruby", "sqlite") for s in which)
     pkgs = load_index(args.work) if need_index else {}
 
     if args.plan:
@@ -499,6 +684,20 @@ def main():
         results["php"] = build_php(pkgs, args.work, args.out)
     if "android" in which:
         results["android"] = build_android(pkgs, args.work, args.out)
+    if "go" in which:
+        results["go"] = build_go(args.work, args.out)
+    if "rust" in which:
+        results["rust"] = build_rust(args.work, args.out)
+    if "bun" in which:
+        results["bun"] = build_bun(args.work, args.out)
+    if "python" in which:
+        results["python"] = build_python(args.work, args.out)
+    if "ruby" in which:
+        results["ruby"] = build_ruby(pkgs, args.work, args.out)
+    if "sqlite" in which:
+        results["sqlite"] = build_sqlite(pkgs, args.work, args.out)
+    if "ffmpeg" in which:
+        results["ffmpeg"] = build_ffmpeg(args.work, args.out)
 
     print("\n== outputs ==")
     for name, (path, _) in results.items():

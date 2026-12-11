@@ -21,6 +21,7 @@ import 'package:path_provider/path_provider.dart';
 ///     Skills/             downloaded skills
 ///     Images/             local image assets
 ///     Support/            support-dir payloads (skills/server)
+///     Vault/              encrypted Safe Vault files (.cvlt)
 ///
 /// Public exports stay where users expect them (Download/CubicLM/
 /// <Feature>/ via ExportFile) — only app-private working data moves
@@ -162,6 +163,7 @@ class AppStorage {
       await move('models', 'Models');
       await move('.cubic_trash', 'Trash');
       await move('chat_images', 'Chat', targetRel: 'chat_images', copyOnly: true);
+      await move('.cubicvault', 'Vault');
       // Support-dir payloads live under getApplicationSupportDirectory;
       // migrate the known subtrees if present.
       try {

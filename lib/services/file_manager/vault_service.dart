@@ -1,8 +1,10 @@
 /// CubicFiles — private Safe Vault.
 ///
-/// Encrypts file bytes with AES-256-CBC and stores a salted, password-hardened
-/// key. The encryption key is persisted only through FlutterSecureStorage;
-/// the PIN is never saved. A PIN alone is insufficient on another device.
+/// Encrypts file bytes with AES-256-CBC; each file gets its own
+/// random salt + IV and the key is derived from the user PIN with
+/// PBKDF2 (20k iterations). The PIN itself is never stored and
+/// there is no recovery: a forgotten PIN loses the vault files.
+/// Vault files live under the unified CubicLM/Vault folder.
 library;
 
 import 'dart:convert';
@@ -10,29 +12,26 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:pointycastle/export.dart';
 
+import '../app_storage.dart';
 import 'fs_entry.dart';
 
 class VaultService {
-  static const _secretKey = 'cubic_files_vault_key_v1';
   static const _version = 1;
   static const _saltLength = 16;
   static const _ivLength = 16;
   static const _iterations = 20000;
-  static final _secure = const FlutterSecureStorage(
-    aOptions: AndroidOptions(encryptedSharedPreferences: true),
-  );
 
   String? _vaultDir;
 
   Future<String> _getVaultDir() async {
     if (_vaultDir != null) return _vaultDir!;
-    final appDoc = await getApplicationDocumentsDirectory();
-    final dir = Directory('${appDoc.path}${Platform.pathSeparator}.cubicvault');
-    if (!await dir.exists()) await dir.create(recursive: true);
+    // Unified layout: CubicLM/Vault (legacy <docs>/.cubicvault is
+    // migrated by AppStorage; entries are re-listed from disk, so
+    // the move cannot break stored references).
+    await AppStorage.ensureMigrated();
+    final dir = await AppStorage.feature('Vault');
     _vaultDir = dir.path;
     return _vaultDir!;
   }
@@ -42,14 +41,6 @@ class VaultService {
     final generator = PBKDF2KeyDerivator(HMac(SHA256Digest(), 64))
       ..init(params);
     return generator.process(Uint8List.fromList(utf8.encode(pin)));
-  }
-
-  Future<Uint8List> _masterKey() async {
-    final encoded = await _secure.read(key: _secretKey);
-    if (encoded != null) return base64Decode(encoded);
-    final key = _randomBytes(32);
-    await _secure.write(key: _secretKey, value: base64Encode(key));
-    return key;
   }
 
   Uint8List _randomBytes(int length) {

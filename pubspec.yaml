@@ -60,6 +60,7 @@ dependencies:
   intl: ^0.20.0
   crypto: ^3.0.0
   pointycastle: ^4.0.0
+  mime: ^2.0.0
 
   # Background / Boot Persistence
   flutter_background_service: ^5.0.5

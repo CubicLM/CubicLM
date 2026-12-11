@@ -19,6 +19,7 @@ import '../services/cubicweb/cubicweb_logger.dart';
 import '../services/inference_service.dart';
 import '../services/runtime/cli_manager.dart';
 import '../services/runtime/project_detector.dart';
+import '../services/terminal/ansi_parser.dart';
 import 'system_logs_view.dart';
 import 'runtime/runtime_setup_view.dart';
 import '../services/app_log_service.dart';

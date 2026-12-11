@@ -10,7 +10,6 @@ import 'dart:io';
 import 'package:get/get.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 
-import '../../controllers/cubic_ai_helper_controller.dart';
 import '../../controllers/settings_controller.dart';
 import '../../services/cloud_service.dart';
 import '../../services/document_extractor_service.dart';

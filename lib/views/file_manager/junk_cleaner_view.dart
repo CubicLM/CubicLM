@@ -141,13 +141,13 @@ class _JunkCleanerViewState extends State<JunkCleanerView> {
       margin: const EdgeInsets.all(16),
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: theme.primaryColor.withOpacity(0.1),
+        color: theme.primaryColor.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: theme.primaryColor.withOpacity(0.3)),
+        border: Border.all(color: theme.primaryColor.withValues(alpha: 0.3)),
       ),
       child: Column(
         children: [
-          Icon(LucideIcons.broom, size: 48, color: theme.primaryColor),
+          Icon(LucideIcons.sparkles, size: 48, color: theme.primaryColor),
           const SizedBox(height: 12),
           Text(
             formatBytes(_totalJunkBytes),

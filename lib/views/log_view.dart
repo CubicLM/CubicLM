@@ -22,7 +22,14 @@ part 'log_view_actions.dart';
 
 
 class LogView extends StatefulWidget {
-  const LogView({super.key});
+  /// Tab index of the Saved Files page (Live Logs is 0).
+  static const savedFilesTab = 1;
+
+  /// Tab shown first — e.g. [savedFilesTab] when arriving from
+  /// CubicFiles Manager's Saved Files shortcut.
+  final int initialTab;
+
+  const LogView({super.key, this.initialTab = 0});
 
   @override
   State<LogView> createState() => _LogViewState();
@@ -302,6 +309,7 @@ class _LogViewState extends State<LogView> {
       ),
       body: DefaultTabController(
         length: 2,
+        initialIndex: widget.initialTab.clamp(0, 1),
         child: Column(
           children: [
             Container(

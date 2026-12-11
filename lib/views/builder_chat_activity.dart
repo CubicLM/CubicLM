@@ -224,7 +224,7 @@ extension _AgentIdeChatActivity on _AgentIdeViewState {
                   style: GoogleFonts.firaCode(
                       fontSize: 10.5,
                       height: 1.45,
-                      color: Colors.white70)),
+                      color: _termColor(shown[i]))),
             ),
           ),
         ],

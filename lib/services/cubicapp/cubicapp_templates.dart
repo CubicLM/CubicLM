@@ -93,14 +93,13 @@ jobs:
 String _buildGradleKts({
   required String appId,
   required String appName,
-  int minSdk = 21,
+  int minSdk = 23,
   int compileSdk = 34,
   int targetSdk = 34,
 }) =>
     '''
 plugins {
     id("com.android.application")
-    id("kotlin-android")
     id("org.jetbrains.kotlin.android")
 }
 
@@ -176,7 +175,7 @@ String _settingsGradle(String appName) =>
 pluginManagement {
     plugins {
         id("com.android.application") version "8.3.2"
-        id("org.jetbrains.kotlin.android") version "1.9.24"
+        id("org.jetbrains.kotlin.android") version "1.9.23"
     }
     repositories {
         google()
@@ -201,6 +200,8 @@ android.useAndroidX=true
 kotlin.code.style=official
 android.nonTransitiveRClass=true
 org.gradle.jvmargs=-Xmx1024m -Dfile.encoding=UTF-8
+org.gradle.workers.max=2
+android.aapt2FromMaven=false
 ''';
 
 String _proguardRules() =>
@@ -918,7 +919,7 @@ Map<String, String> buildCubicAppProject({
   files['app/build.gradle.kts'] = _buildGradleKts(
     appId: appId,
     appName: appName,
-    minSdk: 21,
+    minSdk: 23,
     compileSdk: 34,
     targetSdk: 34,
   );

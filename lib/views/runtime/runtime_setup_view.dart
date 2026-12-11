@@ -17,10 +17,12 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../services/runtime/runtime_installer.dart';
+import '../../services/screen_capture_service.dart';
 import '../../services/runtime/toolchain_catalog.dart';
 import '../../core/colors.dart';
 import '../../theme/design_tokens.dart';
 import '../../utils/app_snackbar.dart';
+import 'toolchain_detail_view.dart';
 import '../agent/agent_workspace_view.dart';
 import '../terminal/terminal_view.dart';
 
@@ -174,6 +176,72 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
 
   // ── Step 1: readiness ──────────────────────────────────────────────
 
+  Future<Map<String, dynamic>>? _storageFuture;
+
+  Future<Map<String, dynamic>> _loadStorageInfo() async {
+    final info = await ScreenCaptureService.deviceInfo();
+    final size = await _installer.runtimeSizeBytes();
+    return {...info, 'runtimeBytes': size};
+  }
+
+  Widget _storageRow(BuildContext context) {
+    return FutureBuilder<Map<String, dynamic>>(
+      future: _storageFuture ??= _loadStorageInfo(),
+      builder: (context, snap) {
+        final info = snap.data;
+        final free = (info?['freeStorageBytes'] as num?)?.toDouble() ?? 0;
+        final total = (info?['totalStorageBytes'] as num?)?.toDouble() ?? 0;
+        final runtime = (info?['runtimeBytes'] as num?)?.toInt() ?? 0;
+        final enough = free >= 1024 * 1024 * 1024;
+        final detail = snap.connectionState == ConnectionState.waiting
+            ? 'Measuring…'
+            : 'Storage ${ToolchainCatalog.formatBytes(free)} free of '
+                '${ToolchainCatalog.formatBytes(total)} · Runtime uses '
+                '${ToolchainCatalog.formatBytes(runtime)}';
+        return Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+                color: Theme.of(context)
+                    .hintColor
+                    .withValues(alpha: 0.25)),
+          ),
+          child: Row(children: [
+            const Icon(Icons.storage_rounded, size: 18, color: Dt.accent),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Storage',
+                      style: GoogleFonts.plusJakartaSans(
+                          fontSize: 13, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 2),
+                  Text(detail,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 11.5,
+                        height: 1.4,
+                        color: Theme.of(context).hintColor,
+                      )),
+                ],
+              ),
+            ),
+            Icon(
+                enough
+                    ? Icons.check_circle_rounded
+                    : Icons.circle_outlined,
+                size: 18,
+                color: enough
+                    ? Colors.green
+                    : Theme.of(context).hintColor),
+          ]),
+        );
+      },
+    );
+  }
+
   Widget _readinessPane(BuildContext context, bool isDark) {
     return Obx(() {
       final core = _installer.statuses[ToolchainId.core] ??
@@ -221,7 +289,7 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
             detail: hostCount == 0
                 ? 'None detected yet — tap Rescan after installing Node, '
                     'Python, a JDK, GCC or PHP'
-                : '$hostCount of 6 stacks ready from your system '
+                : '$hostCount toolchain(s) ready from your system '
                     '(no downloads)',
             ok: hostCount > 0,
           ),
@@ -239,6 +307,7 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
             ),
           ),
           const SizedBox(height: 12),
+          _storageRow(context),
           for (final r in rows)
             Container(
               margin: const EdgeInsets.only(bottom: 8),
@@ -350,17 +419,17 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
         ToolchainId.android => 'a JDK (javac)',
         ToolchainId.cpp => 'GCC/Clang',
         ToolchainId.php => 'PHP',
+        ToolchainId.go => 'Go',
+        ToolchainId.rust => 'Rust (cargo)',
+        ToolchainId.bun => 'Bun',
+        ToolchainId.ruby => 'Ruby',
+        ToolchainId.sqlite => 'SQLite',
+        ToolchainId.ffmpeg => 'FFmpeg',
       };
 
-  /// Bundled brand icon per toolchain stack (assets/toolchain/*.png).
-  static String? _toolchainIcon(ToolchainId id) => switch (id) {
-        ToolchainId.core => 'assets/toolchain/obuntu.png',
-        ToolchainId.node => 'assets/toolchain/nodejs.png',
-        ToolchainId.python => 'assets/toolchain/python.png',
-        ToolchainId.android => 'assets/toolchain/android_jvm.png',
-        ToolchainId.cpp => 'assets/toolchain/C.png',
-        ToolchainId.php => 'assets/toolchain/php.png',
-      };
+  /// Bundled brand icon per toolchain stack (catalog detail data).
+  static String? _toolchainIcon(ToolchainId id) =>
+      ToolchainCatalog.detailOf(id).iconAsset;
 
   /// Brand tile for a toolchain stack: the real logo image when
   /// bundled, monogram on brand color as fallback.
@@ -388,6 +457,12 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
       ToolchainId.android => ('A', const Color(0xFF3DDC84), const Color(0xFF14532D)),
       ToolchainId.cpp => ('C++', const Color(0xFF00599C), Colors.white),
       ToolchainId.php => ('php', const Color(0xFF777BB4), Colors.white),
+      ToolchainId.go => ('Go', const Color(0xFF00ADD8), Colors.white),
+      ToolchainId.rust => ('Rs', const Color(0xFFDEA584), Colors.white),
+      ToolchainId.bun => ('Bun', const Color(0xFF1A1A1A), Colors.white),
+      ToolchainId.ruby => ('Rb', const Color(0xFFCC342D), Colors.white),
+      ToolchainId.sqlite => ('SQ', const Color(0xFF003B57), Colors.white),
+      ToolchainId.ffmpeg => ('FF', const Color(0xFF007808), Colors.white),
     };
     return Container(
       width: 40,
@@ -416,7 +491,10 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
         st.state == ToolchainState.verifying ||
         st.state == ToolchainState.extracting;
     final queued = st.state == ToolchainState.queued;
-    return Container(
+    return GestureDetector(
+      onTap: () => Get.to(() => ToolchainDetailView(stack: s)),
+      behavior: HitTestBehavior.opaque,
+      child: Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -556,14 +634,23 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
             ),
           Row(
             children: [
-              if (st.state == ToolchainState.ready)
+              if (st.state == ToolchainState.ready) ...[
                 OutlinedButton.icon(
                   icon: const Icon(Icons.delete_outline_rounded, size: 14),
                   label: const Text('Remove'),
                   onPressed: inFlight
                       ? null
                       : () => _installer.remove(s.id),
-                )
+                ),
+                if (s.id == ToolchainId.android) ...[
+                  const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    icon: const Icon(LucideIcons.wrench, size: 14),
+                    label: const Text('Repair tools'),
+                    onPressed: inFlight ? null : _repairAndroid,
+                  ),
+                ],
+              ]
               else if (queued)
                 OutlinedButton.icon(
                   icon: const Icon(Icons.close_rounded, size: 14),
@@ -607,6 +694,7 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
           ),
         ],
       ),
+      ),
     );
   }
 
@@ -644,6 +732,21 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
         ToolchainState.queued => 'Queued — waiting for current download…',
         _ => '',
       };
+
+  Future<void> _repairAndroid() async {
+    final msg = await _installer.repairAndroidTools();
+    if (!mounted) return;
+    final probe = await _installer.probeAndroidAapt2();
+    if (!mounted) return;
+    AppSnackbar.showTop(
+      'Android tools repair',
+      [
+        if (msg != null) msg,
+        if (probe != null) 'aapt2: $probe',
+      ].join('\n'),
+      logHistory: false,
+    );
+  }
 
   Future<void> _installStack(ToolchainId id) async {
     final title = ToolchainCatalog.stackOf(id).title;

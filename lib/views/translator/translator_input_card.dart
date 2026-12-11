@@ -1,85 +1,171 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../controllers/translator_controller.dart';
+import '../../theme/design_tokens.dart';
+import '../../widgets/app_ui.dart';
 import 'translator_script_font.dart';
 
-/// Source text input + counter + paste/clear.
+/// Source text input + counter + voice / image / document / paste /
+/// clear actions and the auto-translate toggle.
 class TranslatorInputCard extends StatelessWidget {
   final TranslatorController c;
   const TranslatorInputCard({super.key, required this.c});
+
+  void _showImageSourceSheet(BuildContext context) {
+    showAppBottomSheet<void>(
+      context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(LucideIcons.camera),
+              title: Text('Scan with camera',
+                  style: GoogleFonts.plusJakartaSans(
+                      fontSize: 14, fontWeight: FontWeight.w600)),
+              subtitle: Text('Recognize text in a photo, then translate it',
+                  style: GoogleFonts.plusJakartaSans(fontSize: 12)),
+              onTap: () {
+                Navigator.pop(ctx);
+                c.pickImageAndOcr(ImageSource.camera);
+              },
+            ),
+            ListTile(
+              leading: const Icon(LucideIcons.imagePlus),
+              title: Text('Pick an image',
+                  style: GoogleFonts.plusJakartaSans(
+                      fontSize: 14, fontWeight: FontWeight.w600)),
+              subtitle: Text('Recognize text in a saved image',
+                  style: GoogleFonts.plusJakartaSans(fontSize: 12)),
+              onTap: () {
+                Navigator.pop(ctx);
+                c.pickImageAndOcr(ImageSource.gallery);
+              },
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final hint = Theme.of(context).hintColor;
     return Obx(() {
       final len = c.inputText.value.length;
+      final listening = c.isListening.value;
+      final auto = c.autoTranslate.value;
+      final effSource = c.effectiveSourceId;
       return Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: Theme.of(context).cardColor,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-              color: Theme.of(context)
-                  .dividerColor
-                  .withValues(alpha: 0.6)),
+              color: Theme.of(context).dividerColor.withValues(alpha: 0.6)),
         ),
         child: Column(
           children: [
-            TextField(
-              controller: c.inputCtrl,
-              minLines: 3,
-              maxLines: 6,
-              maxLength: TranslatorController.maxInputChars,
-              buildCounter: (_, {required currentLength, required isFocused, maxLength}) =>
-                  const SizedBox.shrink(),
-              // Same script-aware font so Bengali (etc.) input
-              // renders instead of tofu while typing.
-              style: translatorTextStyle(
-                context,
-                langId: c.sourceId.value,
-                text: c.inputText.value,
-                fontSize: 14,
-                height: 1.5,
-              ),
-              // All borders pinned to none: the app theme's accent
-              // focusedBorder would otherwise draw a ring on tap
-              // (InputDecoration.collapsed leaves focusedBorder null,
-              // which falls back to the theme).
-              decoration: InputDecoration(
-                hintText: 'Enter text to translate…',
-                hintStyle: GoogleFonts.plusJakartaSans(
-                    fontSize: 14, color: hint),
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                disabledBorder: InputBorder.none,
-                errorBorder: InputBorder.none,
-                focusedErrorBorder: InputBorder.none,
-                contentPadding: EdgeInsets.zero,
-                isDense: true,
+            Directionality(
+              textDirection:
+                  translatorIsRtl(effSource) ? TextDirection.rtl : TextDirection.ltr,
+              child: TextField(
+                controller: c.inputCtrl,
+                minLines: 3,
+                maxLines: 6,
+                maxLength: TranslatorController.maxInputChars,
+                buildCounter: (_, {required currentLength, required isFocused, maxLength}) =>
+                    const SizedBox.shrink(),
+                // Same script-aware font so Bengali (etc.) input
+                // renders instead of tofu while typing.
+                style: translatorTextStyle(
+                  context,
+                  langId: effSource,
+                  text: c.inputText.value,
+                  fontSize: 14,
+                  height: 1.5,
+                ),
+                decoration: InputDecoration(
+                  hintText: 'translator_enter_hint'.tr,
+                  hintStyle: GoogleFonts.plusJakartaSans(
+                      fontSize: 14, color: hint),
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  disabledBorder: InputBorder.none,
+                  errorBorder: InputBorder.none,
+                  focusedErrorBorder: InputBorder.none,
+                  contentPadding: EdgeInsets.zero,
+                  isDense: true,
+                ),
               ),
             ),
             const SizedBox(height: 8),
             Row(
               children: [
                 Text('$len / ${TranslatorController.maxInputChars}',
-                    style: GoogleFonts.firaCode(
-                        fontSize: 10.5, color: hint)),
+                    style: GoogleFonts.firaCode(fontSize: 10.5, color: hint)),
+                const SizedBox(width: 8),
+                InkWell(
+                  onTap: () => c.setAutoTranslate(!auto),
+                  borderRadius: BorderRadius.circular(20),
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: auto
+                          ? Dt.accent.withValues(alpha: 0.14)
+                          : Theme.of(context)
+                              .dividerColor
+                              .withValues(alpha: 0.25),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(LucideIcons.zap,
+                            size: 11, color: auto ? Dt.accent : hint),
+                        const SizedBox(width: 3),
+                        Text('Auto',
+                            style: GoogleFonts.plusJakartaSans(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: auto ? Dt.accent : hint)),
+                      ],
+                    ),
+                  ),
+                ),
                 const Spacer(),
+                IconButton(
+                  tooltip: listening ? 'Stop listening' : 'Voice input',
+                  onPressed: c.toggleListening,
+                  icon: Icon(listening ? LucideIcons.micOff : LucideIcons.mic,
+                      size: 17, color: listening ? Dt.accent : hint),
+                ),
+                IconButton(
+                  tooltip: 'Scan text from image',
+                  onPressed: () => _showImageSourceSheet(context),
+                  icon: Icon(LucideIcons.scanLine, size: 17, color: hint),
+                ),
+                IconButton(
+                  tooltip: 'Translate a document file',
+                  onPressed: c.pickDocumentAndTranslate,
+                  icon: Icon(LucideIcons.fileText, size: 17, color: hint),
+                ),
                 IconButton(
                   tooltip: 'Paste',
                   onPressed: c.paste,
-                  icon: Icon(LucideIcons.clipboardPaste,
-                      size: 17, color: hint),
+                  icon: Icon(LucideIcons.clipboardPaste, size: 17, color: hint),
                 ),
                 IconButton(
                   tooltip: 'Clear',
                   onPressed: len == 0 ? null : c.clearAll,
-                  icon: Icon(LucideIcons.x,
-                      size: 17, color: hint),
+                  icon: Icon(LucideIcons.x, size: 17, color: hint),
                 ),
               ],
             ),

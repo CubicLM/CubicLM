@@ -10,7 +10,9 @@ void main() {
       expect(settings, contains('com.android.application') );
       expect(settings, contains('8.3.2'));
       expect(settings, contains('org.jetbrains.kotlin.android'));
-      expect(settings, contains('1.9.24'));
+      // 1.9.23 is the known-good pair for Compose Compiler 1.5.11
+      // (device-verified compileDebugKotlin compatibility check).
+      expect(settings, contains('1.9.23'));
       expect(settings, contains('rootProject.name = "Demo"'));
     });
 

@@ -3,22 +3,42 @@ import 'package:get/get.dart';
 class AppTranslations extends Translations {
   @override
   Map<String, Map<String, String>> get keys => {
-        'en': _english,
-        'bn': _bangla,
-        'hi': _hindi,
-        'ar': _arabic,
-        'zh': _chinese,
-        'es': _spanish,
-        'fr': _french,
-        'ja': _japanese,
-        'ko': _korean,
-        'pt': _portuguese,
-        'de': _german,
-        'tr': _turkish,
-        'id': _indonesian,
-        'ru': _russian,
-        'ur': _urdu,
+        'en': {..._english, ..._translatorEn},
+        'bn': {..._bangla, ..._translatorBn},
+        'hi': {..._hindi, ..._translatorEn},
+        'ar': {..._arabic, ..._translatorEn},
+        'zh': {..._chinese, ..._translatorEn},
+        'es': {..._spanish, ..._translatorEn},
+        'fr': {..._french, ..._translatorEn},
+        'ja': {..._japanese, ..._translatorEn},
+        'ko': {..._korean, ..._translatorEn},
+        'pt': {..._portuguese, ..._translatorEn},
+        'de': {..._german, ..._translatorEn},
+        'tr': {..._turkish, ..._translatorEn},
+        'id': {..._indonesian, ..._translatorEn},
+        'ru': {..._russian, ..._translatorEn},
+        'ur': {..._urdu, ..._translatorEn},
       };
+
+  // CubicTranslator strings. English + Bangla translated; other locales
+  // reuse the English map (parity-safe, falls back gracefully).
+  static const _translatorEn = {
+    'translator_title': 'CubicTranslator',
+    'translator_enter_hint': 'Enter text to translate…',
+    'translator_translate': 'Translate',
+    'translator_stop': 'Stop',
+    'translator_translating': 'Translating…',
+    'translator_output_hint': 'Translation will appear here.',
+  };
+
+  static const _translatorBn = {
+    'translator_title': 'CubicTranslator',
+    'translator_enter_hint': 'অনুবাদ করতে টেক্সট লিখুন…',
+    'translator_translate': 'অনুবাদ করুন',
+    'translator_stop': 'থামান',
+    'translator_translating': 'অনুবাদ হচ্ছে…',
+    'translator_output_hint': 'অনুবাদ এখানে দেখা যাবে।',
+  };
 
   // ── English ──
   static const _english = {

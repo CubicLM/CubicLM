@@ -14,6 +14,9 @@ library;
 
 import 'dart:ui' show Color;
 
+import 'package:flutter/painting.dart'
+    show FontStyle, FontWeight, TextDecoration, TextSpan, TextStyle;
+
 /// One styled run of text within a terminal line.
 class AnsiSpan {
   final String text;
@@ -290,6 +293,88 @@ Color _color256(int n) {
   }
   final v = 8 + (n - 232) * 10;
   return Color.fromARGB(255, v, v, v);
+}
+
+/// Semantic color for one plain log line: failures/errors red,
+/// warnings amber, success green, Gradle task lines dimmed,
+/// otherwise [base]. Shared by every plain-text log/console view
+/// so error output never renders in the default foreground.
+Color logLineColor(String line, {required Color base}) {
+  const errColor = Color(0xFFF87171);
+  const warnColor = Color(0xFFFBBF24);
+  const okColor = Color(0xFF34D399);
+  const dimColor = Color(0xFF94A3B8);
+  final lower = line.toLowerCase();
+  final trimmed = line.trimLeft();
+  if (lower.contains('build successful') ||
+      lower.contains('build succeeded') ||
+      line.contains('✓')) {
+    return okColor;
+  }
+  if (line.contains('✗') ||
+      lower.contains('daemon startup failed') ||
+      lower.contains('failed') ||
+      lower.contains('error:') ||
+      lower.contains('err!') ||
+      lower.contains('fatal:') ||
+      lower.contains('exception') ||
+      lower.contains('command not found') ||
+      lower.contains('permission denied') ||
+      lower.contains('traceback') ||
+      trimmed.startsWith('e: ')) {
+    return errColor;
+  }
+  if (lower.contains('warning:') || lower.contains('warn')) {
+    return warnColor;
+  }
+  if (trimmed.startsWith('> Task') || trimmed.startsWith('>')) {
+    return dimColor;
+  }
+  return base;
+}
+
+/// Semantic coloring for plain-text logs (Gradle --console=plain
+/// emits no ANSI): error/failed lines red, warnings amber, success
+/// green, task lines dimmed. Lines that DO contain ANSI are parsed
+/// into real spans instead. Pure (spans only, no painting).
+List<TextSpan> styledLogSpans(String text, {required Color base}) {
+  final spans = <TextSpan>[];
+  final lines = text.split('\n');
+  for (var i = 0; i < lines.length; i++) {
+    final line = lines[i];
+    if (line.contains('\x1b')) {
+      for (final s in parseAnsiSpans(line)) {
+        spans.add(TextSpan(
+          text: s.text,
+          style: TextStyle(
+            color: s.style.fg ?? base,
+            backgroundColor: s.style.bg,
+            fontWeight: s.style.bold ? FontWeight.w700 : FontWeight.normal,
+            fontStyle:
+                s.style.italic ? FontStyle.italic : FontStyle.normal,
+            decoration: s.style.underline
+                ? TextDecoration.underline
+                : TextDecoration.none,
+          ),
+        ));
+      }
+    } else {
+      final lower = line.toLowerCase();
+      final color = logLineColor(line, base: base);
+      final weight =
+          (lower.contains('failed') ||
+                  lower.contains('build successful') ||
+                  lower.contains('build succeeded'))
+              ? FontWeight.w700
+              : FontWeight.normal;
+      spans.add(TextSpan(
+          text: line, style: TextStyle(color: color, fontWeight: weight)));
+    }
+    if (i < lines.length - 1) {
+      spans.add(const TextSpan(text: '\n'));
+    }
+  }
+  return spans;
 }
 
 /// Strip all ANSI escape sequences (kept for one-shot compatibility).

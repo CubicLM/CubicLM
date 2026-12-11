@@ -22,6 +22,21 @@ TextStyle translatorTextStyle(
     height: height,
     fontWeight: weight,
     color: color,
+    // Offline safety net: if a Noto family has not downloaded yet (first
+    // use of a script, no internet), Android's bundled system Noto fonts
+    // render the glyphs instead of tofu boxes. (fontFamilyFallback is a
+    // TextStyle property, not a GoogleFonts parameter — pass it through
+    // the merged textStyle.)
+    textStyle: const TextStyle(fontFamilyFallback: [
+      'Noto Sans Bengali',
+      'Noto Sans Devanagari',
+      'Noto Sans Arabic',
+      'Noto Sans SC',
+      'Noto Sans JP',
+      'Noto Sans KR',
+      'Noto Sans Thai',
+      'Roboto',
+    ]),
   );
   switch (langId) {
     case 'bn':
@@ -60,7 +75,7 @@ TextStyle translatorTextStyle(
   if (has(RegExp(r'[\u0E00-\u0E7F]'))) {
     return GoogleFonts.notoSansThai(textStyle: base);
   }
-  if (has(RegExp(r'[Ⰰ-鿿]'))) {
+  if (has(RegExp(r'[\u3400-\u9FFF\uF900-\uFAFF]'))) {
     return GoogleFonts.notoSansSc(textStyle: base);
   }
   return base;

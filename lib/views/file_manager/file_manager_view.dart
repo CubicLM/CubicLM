@@ -23,17 +23,33 @@ import '../../services/file_manager/media_probe_service.dart';
 import '../../services/file_manager/music_player_service.dart';
 import '../../theme/design_tokens.dart';
 import '../../utils/app_snackbar.dart';
+import '../../services/hive_service.dart';
+import '../log_view.dart';
 import 'fm_operation_bar.dart';
+import 'fm_tab_bar_widget.dart';
 import 'fm_thumb.dart';
 import 'image_gallery_viewer.dart';
 import 'music_player_view.dart';
 import 'pdf_file_viewer.dart';
 import 'ai_file_result_view.dart';
 import 'apk_manager_view.dart';
+import 'batch_rename_dialog.dart';
+import 'fm_dual_pane_view.dart';
+import 'junk_cleaner_view.dart';
+import 'quick_look_sheet.dart';
 import 'storage_analyzer_view.dart';
 import 'text_file_viewer.dart';
 import 'trash_view.dart';
+import 'vault_view.dart';
 import 'video_player_view.dart';
+import 'wifi_transfer_view.dart';
+
+/// Live [FileManagerView] instances on the navigation stack.
+/// Lets cross-feature navigation (e.g. System Logs Saved Files)
+/// pop back to the existing manager instead of stacking a second
+/// instance whose tab state would fight the first one's.
+int _fmViewInstanceCount = 0;
+bool get isFileManagerInStack => _fmViewInstanceCount > 0;
 
 class FileManagerView extends StatefulWidget {
   const FileManagerView({super.key});
@@ -42,15 +58,144 @@ class FileManagerView extends StatefulWidget {
   State<FileManagerView> createState() => _FileManagerViewState();
 }
 
-class _FileManagerViewState extends State<FileManagerView> {
+class _FileManagerViewState extends State<FileManagerView>
+    with WidgetsBindingObserver {
   late final FileManagerController c = Get.isRegistered<FileManagerController>()
       ? Get.find<FileManagerController>()
       : Get.put(FileManagerController());
   final _searchCtrl = TextEditingController();
   bool _searchOpen = false;
 
+  // ── Browser tabs ────────────────────────────────────────────────
+  final List<FmTabItem> _tabs = [];
+  String? _activeTabId;
+  Worker? _tabSyncWorker;
+
+  FmTabItem? get _activeTab {
+    for (final t in _tabs) {
+      if (t.id == _activeTabId) return t;
+    }
+    return null;
+  }
+
+  String _newTabId() =>
+      'tab${DateTime.now().microsecondsSinceEpoch}${_tabs.length}';
+
+  static const _kTabs = 'fm_browser_tabs';
+  static const _kActiveTab = 'fm_browser_active_tab';
+
+  /// Persists tab paths + active index so an app restart reopens
+  /// the same folders (category pseudo-paths are never synced in).
+  void _saveTabs() {
+    try {
+      if (!Get.isRegistered<HiveService>()) return;
+      final hive = Get.find<HiveService>();
+      hive.setSetting(_kTabs, _tabs.map((t) => t.path).toList());
+      hive.setSetting(
+          _kActiveTab, _tabs.indexWhere((t) => t.id == _activeTabId));
+    } catch (_) {}
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _fmViewInstanceCount++;
+    WidgetsBinding.instance.addObserver(this);
+    // Restore last session's tabs when present.
+    var restored = <String>[];
+    var restoredActive = 0;
+    try {
+      if (Get.isRegistered<HiveService>()) {
+        final hive = Get.find<HiveService>();
+        restored = (hive.getSetting<List>(_kTabs) ?? const [])
+            .map((e) => e.toString())
+            .where((p) => !p.startsWith('__fm_'))
+            .toList();
+        restoredActive = hive.getSetting<int>(_kActiveTab) ?? 0;
+      }
+    } catch (_) {}
+    if (restored.isEmpty) {
+      final home = FmTabItem(id: _newTabId(), path: '', title: 'Home');
+      _tabs.add(home);
+      _activeTabId = home.id;
+    } else {
+      for (final p in restored) {
+        _tabs.add(FmTabItem(id: _newTabId(), path: p, title: ''));
+      }
+      _activeTabId =
+          _tabs[restoredActive.clamp(0, _tabs.length - 1)].id;
+    }
+    // Keep the active tab pointed at wherever the user navigated,
+    // so switching away and back restores the right folder.
+    _tabSyncWorker = ever<String>(c.currentPath, (path) {
+      if (!mounted || path.startsWith('__fm_')) return;
+      final tab = _activeTab;
+      if (tab == null || tab.path == path) return;
+      setState(() => tab.path = path);
+      // No _saveTabs here: a second (covered) FM instance would
+      // also sync and overwrite the foreground one's tab list.
+      // Explicit tab operations persist instead.
+    });
+    final activePath = _activeTab?.path ?? '';
+    if (activePath.isNotEmpty) c.openPath(activePath);
+  }
+
+  void _openInNewTab(String path) {
+    final tab = FmTabItem(id: _newTabId(), path: path, title: '');
+    setState(() {
+      _tabs.add(tab);
+      _activeTabId = tab.id;
+    });
+    _saveTabs();
+    if (path.isEmpty) {
+      c.openHome();
+    } else {
+      c.openPath(path);
+    }
+  }
+
+  void _selectTab(String id) {
+    FmTabItem? tab;
+    for (final t in _tabs) {
+      if (t.id == id) tab = t;
+    }
+    if (tab == null) return;
+    setState(() => _activeTabId = id);
+    _saveTabs();
+    if (tab.path.isEmpty) {
+      c.openHome();
+    } else {
+      c.openPath(tab.path);
+    }
+  }
+
+  void _closeTab(String id) {
+    if (_tabs.length <= 1) return;
+    final wasActive = id == _activeTabId;
+    setState(() {
+      _tabs.removeWhere((t) => t.id == id);
+      if (wasActive) _activeTabId = _tabs.last.id;
+    });
+    _saveTabs();
+    if (wasActive) _selectTab(_activeTabId!);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Returning from system settings (e.g. after granting All
+    // Files Access) or from another app: refresh so the grant and
+    // any external changes show immediately.
+    if (state == AppLifecycleState.resumed && mounted) {
+      c.refreshStorage();
+      if (c.currentPath.value.isNotEmpty) c.refresh();
+    }
+  }
+
   @override
   void dispose() {
+    _fmViewInstanceCount--;
+    WidgetsBinding.instance.removeObserver(this);
+    _tabSyncWorker?.dispose();
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -385,7 +530,8 @@ class _FileManagerViewState extends State<FileManagerView> {
                       : Icons.visibility_off_rounded,
                   size: 20,
                 ),
-                onPressed: () => c.showHidden.value = !c.showHidden.value,
+                onPressed: () =>
+                    c.setShowHidden(!c.showHidden.value),
               ),
               IconButton(
                 tooltip: c.bookmarks.contains(c.currentPath.value)
@@ -505,11 +651,11 @@ class _FileManagerViewState extends State<FileManagerView> {
       icon: const Icon(Icons.sort_rounded, size: 20),
       onSelected: (value) {
         if (value == 'toggle_dir') {
-          c.sortDesc.value = !c.sortDesc.value;
+          c.toggleSortDesc();
           return;
         }
-        c.sortField.value =
-            FsSortField.values.firstWhere((f) => f.name == value);
+        c.setSortField(
+            FsSortField.values.firstWhere((f) => f.name == value));
       },
       itemBuilder: (_) => [
         for (final field in FsSortField.values)
@@ -704,6 +850,82 @@ class _FileManagerViewState extends State<FileManagerView> {
                 onTap: () => Get.to(() => ApkManagerView(
                       onTrashPaths: (paths) async => c.deletePaths(paths),
                     )),
+              ),
+            ),
+            Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                dense: true,
+                leading:
+                    const Icon(LucideIcons.folderLock, color: Color(0xFF8B5CF6)),
+                title: Text('Vault',
+                    style: GoogleFonts.plusJakartaSans(
+                        fontWeight: FontWeight.w700, fontSize: 13)),
+                subtitle: const Text(
+                    'Password-protected encrypted folder for private files'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Get.to(() => const VaultView()),
+              ),
+            ),
+            Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                dense: true,
+                leading:
+                    const Icon(LucideIcons.sparkles, color: Color(0xFFEC4899)),
+                title: Text('Junk Cleaner',
+                    style: GoogleFonts.plusJakartaSans(
+                        fontWeight: FontWeight.w700, fontSize: 13)),
+                subtitle: const Text(
+                    'Find cache, junk and leftover files taking space'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Get.to(() => const JunkCleanerView()),
+              ),
+            ),
+            Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                dense: true,
+                leading:
+                    const Icon(LucideIcons.wifi, color: Color(0xFF0EA5E9)),
+                title: Text('Wi-Fi Transfer',
+                    style: GoogleFonts.plusJakartaSans(
+                        fontWeight: FontWeight.w700, fontSize: 13)),
+                subtitle: const Text(
+                    'Send and receive files over your local Wi-Fi'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Get.to(() => const WifiTransferView()),
+              ),
+            ),
+            Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                dense: true,
+                leading:
+                    const Icon(LucideIcons.layoutGrid, color: Color(0xFF14B8A6)),
+                title: Text('Dual Pane',
+                    style: GoogleFonts.plusJakartaSans(
+                        fontWeight: FontWeight.w700, fontSize: 13)),
+                subtitle: const Text(
+                    'Two folders side by side — drag between panes to move'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Get.to(() => const FmDualPaneView()),
+              ),
+            ),
+            Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                dense: true,
+                leading: const Icon(LucideIcons.folderArchive,
+                    color: Color(0xFFF59E0B)),
+                title: Text('Saved Files',
+                    style: GoogleFonts.plusJakartaSans(
+                        fontWeight: FontWeight.w700, fontSize: 13)),
+                subtitle: const Text(
+                    'System Logs · every export & download with its folder path'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Get.to(
+                    () => const LogView(initialTab: LogView.savedFilesTab)),
               ),
             ),
             const SizedBox(height: 12),
@@ -913,26 +1135,55 @@ class _FileManagerViewState extends State<FileManagerView> {
     final items = c.visibleEntries;
     return Column(
       children: [
+        if (_tabs.length > 1)
+          FmTabBarWidget(
+            tabs: _tabs,
+            activeTabId: _activeTabId ?? '',
+            onSelectTab: _selectTab,
+            onCloseTab: _closeTab,
+            onNewTab: () => _openInNewTab(''),
+          ),
         _breadcrumb(),
         if (c.error.value != null)
           Padding(
             padding: const EdgeInsets.all(12),
-            child: Text(c.error.value!,
-                style: const TextStyle(color: Colors.redAccent)),
+            child: Row(children: [
+              Expanded(
+                child: Text(c.error.value!,
+                    style: const TextStyle(color: Colors.redAccent)),
+              ),
+              if (c.permissionNeeded.value)
+                TextButton(
+                  onPressed: c.openSystemPermissionSettings,
+                  child: const Text('Grant access'),
+                ),
+            ]),
           ),
         if (c.loading.value) const LinearProgressIndicator(minHeight: 2),
         Expanded(
-          child: items.isEmpty
-              ? Center(
-                  child: Text(
-                    c.loading.value ? 'Loading…' : 'Empty folder',
-                    style: GoogleFonts.plusJakartaSans(
-                        color: Theme.of(context).hintColor),
-                  ),
-                )
-              : c.viewMode.value == 'grid'
-                  ? _grid(items)
-                  : _list(items),
+          child: RefreshIndicator(
+            color: Dt.accent,
+            onRefresh: c.refresh,
+            child: items.isEmpty
+                ? ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      SizedBox(
+                        height: MediaQuery.sizeOf(context).height * 0.45,
+                        child: Center(
+                          child: Text(
+                            c.loading.value ? 'Loading…' : 'Empty folder',
+                            style: GoogleFonts.plusJakartaSans(
+                                color: Theme.of(context).hintColor),
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                : c.viewMode.value == 'grid'
+                    ? _grid(items)
+                    : _list(items),
+          ),
         ),
       ],
     );
@@ -1110,6 +1361,10 @@ class _FileManagerViewState extends State<FileManagerView> {
       onSelected: (action) => _entryAction(action, e),
       itemBuilder: (_) => [
         const PopupMenuItem(value: 'open', child: Text('Open')),
+        const PopupMenuItem(value: 'quicklook', child: Text('Quick look')),
+        if (e.isDir)
+          const PopupMenuItem(
+              value: 'newtab', child: Text('Open in new tab')),
         if (!e.isDir)
           PopupMenuItem(
               value: 'openwith',
@@ -1152,6 +1407,12 @@ class _FileManagerViewState extends State<FileManagerView> {
       case 'open':
         await _openEntry(e);
         break;
+      case 'quicklook':
+        await QuickLookSheet.show(context, e);
+        break;
+      case 'newtab':
+        _openInNewTab(e.path);
+        break;
       case 'openwith':
         await _showOpenWith(e);
         break;
@@ -1165,12 +1426,12 @@ class _FileManagerViewState extends State<FileManagerView> {
       case 'ai_summarize':
       case 'ai_translate':
       case 'ai_explain':
-        final action = switch (action) {
+        final aiAction = switch (action) {
           'ai_translate' => FileAiAction.translate,
           'ai_explain' => FileAiAction.explainCode,
           _ => FileAiAction.summarize,
         };
-        await Get.to(() => AiFileResultView(entry: e, action: action));
+        await Get.to(() => AiFileResultView(entry: e, action: aiAction));
         break;
       case 'ai_ocr':
         await Get.to(() => AiFileResultView(entry: e, imageOcr: true));
@@ -1236,6 +1497,13 @@ class _FileManagerViewState extends State<FileManagerView> {
                       }
                     }),
                     _barButton('Zip', LucideIcons.folderArchive, _zipDialog),
+                    _barButton('Rename', LucideIcons.pencil, () {
+                      BatchRenameDialog.show(
+                        context,
+                        paths: c.selected.toList(),
+                        onRenamed: () => c.refresh(),
+                      );
+                    }),
                     _barButton('Trash', LucideIcons.trash2,
                         () => _deleteDialog(c.selected.toList())),
                     _barButton('Select all', Icons.select_all_rounded,
