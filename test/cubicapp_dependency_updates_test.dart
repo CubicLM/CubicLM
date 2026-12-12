@@ -79,6 +79,59 @@ dependencies {
     });
   });
 
+  group('version catalogs', () {
+    const toml = '''
+[versions]
+coreKtx = "1.12.0"
+lifecycle = "2.7.0"
+
+[libraries]
+androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+androidx-lifecycle = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "lifecycle" }
+gson = { group = "com.google.code.gson", name = "gson", version = "2.10.1" }
+okhttp = "com.squareup.okhttp3:okhttp:4.12.0"
+''';
+
+    test('parses inline, ref, module and shorthand entries', () {
+      final deps = parseCatalogDependencies(toml, 'gradle/libs.versions.toml');
+      expect(deps.map((d) => d.coordinate), [
+        'androidx.core:core-ktx',
+        'androidx.lifecycle:lifecycle-runtime-ktx',
+        'com.google.code.gson:gson',
+        'com.squareup.okhttp3:okhttp',
+      ]);
+      expect(deps.first.currentVersion, '1.12.0'); // via version.ref
+      expect(deps.first.catalogAlias, 'androidx-core-ktx');
+      expect(deps.first.versionRef, 'coreKtx');
+      expect(deps[2].versionRef, isNull);
+      expect(deps[2].currentVersion, '2.10.1');
+      expect(deps[3].currentVersion, '4.12.0');
+    });
+
+    test('applyCatalogUpdate rewrites version.ref in [versions]', () {
+      final dep = parseCatalogDependencies(toml, 'gradle/libs.versions.toml')
+          .first;
+      final updated = applyCatalogUpdate(toml, dep, '1.15.0');
+      expect(updated, contains('coreKtx = "1.15.0"'));
+      expect(updated, isNot(contains('coreKtx = "1.12.0"')));
+      // Round-trip: re-parsing sees the new version.
+      final again =
+          parseCatalogDependencies(updated, 'gradle/libs.versions.toml');
+      expect(again.first.currentVersion, '1.15.0');
+    });
+
+    test('applyCatalogUpdate rewrites inline and shorthand versions', () {
+      final deps = parseCatalogDependencies(toml, 'gradle/libs.versions.toml');
+      final gson = deps.firstWhere((d) => d.artifact == 'gson');
+      final u1 = applyCatalogUpdate(toml, gson, '2.11.0');
+      expect(u1, contains('version = "2.11.0"'));
+      final okhttp = deps.firstWhere((d) => d.artifact == 'okhttp');
+      final u2 = applyCatalogUpdate(toml, okhttp, '4.12.1');
+      expect(u2, contains('okhttp:4.12.1'));
+      expect(u2, isNot(contains('okhttp:4.12.0')));
+    });
+  });
+
   group('metadataUri', () {
     test('androidx resolves on Google Maven, others on Central', () {
       expect(

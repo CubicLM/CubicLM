@@ -16,11 +16,20 @@ class GradleDep {
   /// Mutable so the UI can reflect an applied update in place.
   String currentVersion;
 
+  /// Version-catalog alias when this dep comes from
+  /// `gradle/libs.versions.toml` (null for inline Gradle deps).
+  final String? catalogAlias;
+
+  /// `[versions]` key when the catalog entry uses `version.ref`.
+  final String? versionRef;
+
   GradleDep({
     required this.filePath,
     required this.group,
     required this.artifact,
     required this.currentVersion,
+    this.catalogAlias,
+    this.versionRef,
   });
 
   String get coordinate => '$group:$artifact';
@@ -107,6 +116,164 @@ int _compareVersions(String a, String b) {
     if (c != 0) return c;
   }
   return 0;
+}
+
+/// One parsed `[libraries]` entry from a version catalog.
+typedef CatalogLibrary = ({
+  String group,
+  String artifact,
+  String? version,
+  String? versionRef,
+});
+
+/// `[versions]` name → version from a version catalog (TOML).
+Map<String, String> parseCatalogVersions(String content) {
+  final out = <String, String>{};
+  var inVersions = false;
+  for (final line in content.split('\n')) {
+    final t = line.trim();
+    if (t.startsWith('[')) {
+      inVersions = t == '[versions]';
+      continue;
+    }
+    if (!inVersions) continue;
+    final m =
+        RegExp(r'^([A-Za-z0-9_.\-]+)\s*=\s*"([^"]*)"').firstMatch(t);
+    if (m != null) out[m.group(1)!] = m.group(2)!;
+  }
+  return out;
+}
+
+/// `[libraries]` alias → coordinates from a version catalog (TOML).
+/// Supports inline tables (`{ group, name, version }`,
+/// `{ module, version.ref }`) and the `"g:a:v"` shorthand.
+Map<String, CatalogLibrary> parseCatalogLibraries(String content) {
+  final out = <String, CatalogLibrary>{};
+  var inLibs = false;
+  for (final line in content.split('\n')) {
+    final t = line.trim();
+    if (t.startsWith('[')) {
+      inLibs = t == '[libraries]';
+      continue;
+    }
+    if (!inLibs || t.isEmpty || t.startsWith('#')) continue;
+    final eq = t.indexOf('=');
+    if (eq < 0) continue;
+    final alias = t.substring(0, eq).trim();
+    final rest = t.substring(eq + 1).trim();
+    if (alias.isEmpty) continue;
+    final sm =
+        RegExp(r'^"([\w.\-]+):([\w.\-]+):([\w.\-+]+)"').firstMatch(rest);
+    if (sm != null) {
+      out[alias] = (
+        group: sm.group(1)!,
+        artifact: sm.group(2)!,
+        version: sm.group(3)!,
+        versionRef: null,
+      );
+      continue;
+    }
+    if (!rest.startsWith('{')) continue;
+    String? val(String key) {
+      final m = RegExp(RegExp.escape(key) + r'\s*=\s*"([^"]*)"')
+          .firstMatch(rest);
+      return m?.group(1);
+    }
+
+    var group = val('group');
+    var artifact = val('name');
+    final module = val('module');
+    if (module != null) {
+      final parts = module.split(':');
+      if (parts.length >= 2) {
+        group = parts[0];
+        artifact = parts.sublist(1).join(':');
+      }
+    }
+    if (group == null || artifact == null) continue;
+    out[alias] = (
+      group: group,
+      artifact: artifact,
+      version: val('version'),
+      versionRef: val('version.ref'),
+    );
+  }
+  return out;
+}
+
+/// Dependencies declared in a version catalog, versions resolved
+/// through `[versions]` refs where needed.
+List<GradleDep> parseCatalogDependencies(String content, String filePath) {
+  final versions = parseCatalogVersions(content);
+  final libs = parseCatalogLibraries(content);
+  final out = <GradleDep>[];
+  final seen = <String>{};
+  libs.forEach((alias, lib) {
+    final version =
+        lib.version ?? (lib.versionRef != null ? versions[lib.versionRef] : null);
+    if (version == null || !_isVersionLike(version)) return;
+    final key = '${lib.group}:${lib.artifact}';
+    if (!seen.add(key)) return;
+    out.add(GradleDep(
+      filePath: filePath,
+      group: lib.group,
+      artifact: lib.artifact,
+      currentVersion: version,
+      catalogAlias: alias,
+      versionRef: lib.versionRef,
+    ));
+  });
+  return out;
+}
+
+/// Returns catalog [content] with [dep]'s version replaced —
+/// in the `[versions]` entry for `version.ref` deps, else inline
+/// on the alias line (coordinate shorthand or version key).
+String applyCatalogUpdate(
+    String content, GradleDep dep, String newVersion) {
+  final alias = dep.catalogAlias;
+  if (alias == null) return applyDependencyUpdate(content, dep, newVersion);
+  final lines = content.split('\n');
+  if (dep.versionRef != null) {
+    var inVersions = false;
+    final refRe = RegExp(
+        r'^(\s*' + RegExp.escape(dep.versionRef!) + r'\s*=\s*")[^"]*(")');
+    for (var i = 0; i < lines.length; i++) {
+      final t = lines[i].trim();
+      if (t.startsWith('[')) {
+        inVersions = t == '[versions]';
+        continue;
+      }
+      if (!inVersions) continue;
+      if (refRe.hasMatch(lines[i])) {
+        lines[i] = lines[i]
+            .replaceFirstMapped(refRe, (m) => '${m.group(1)}$newVersion${m.group(2)}');
+        break;
+      }
+    }
+    return lines.join('\n');
+  }
+  var inLibs = false;
+  final aliasRe = RegExp(r'^\s*' + RegExp.escape(alias) + r'\s*=');
+  for (var i = 0; i < lines.length; i++) {
+    final t = lines[i].trim();
+    if (t.startsWith('[')) {
+      inLibs = t == '[libraries]';
+      continue;
+    }
+    if (!inLibs || !aliasRe.hasMatch(lines[i])) continue;
+    final coord = '${dep.coordinate}:${dep.currentVersion}';
+    if (lines[i].contains(coord)) {
+      lines[i] =
+          lines[i].replaceFirst(coord, '${dep.coordinate}:$newVersion');
+    } else {
+      lines[i] = lines[i].replaceFirstMapped(
+          RegExp(r'(version\s*=\s*")[^"]*(")'),
+          (m) => '${m.group(1)}$newVersion${m.group(2)}');
+    }
+    break;
+  }
+  return lines.join('\n');
 }
 
 bool _isGoogleMaven(String group) =>

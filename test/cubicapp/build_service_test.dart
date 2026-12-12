@@ -45,4 +45,50 @@ void main() {
           'app/build/outputs/apk/debug/app-debug.apk');
     });
   });
+
+  group('parseBuildErrors', () {
+    final service = CubicAppBuildService();
+
+    test('parses modern Kotlin error format (file://, line:col)', () {
+      const log = '''
+> Task :app:compileDebugKotlin
+e: file:///workspace/cubicapp_build/project/app/src/main/java/com/example/MainActivity.kt:32:1: Expecting a declaration
+e: file:///workspace/cubicapp_build/project/app/src/main/java/com/example/MainActivity.kt:33:9: Unresolved reference: foo
+''';
+      final errors = service.parseBuildErrors(log);
+      expect(errors, hasLength(2));
+      expect(errors.first.file, 'MainActivity.kt');
+      expect(errors.first.line, 32);
+      expect(errors.first.message, contains('Expecting a declaration'));
+      expect(errors.last.line, 33);
+    });
+
+    test('parses device format without colon before message', () {
+      const log = '''
+e: file:///workspace/app/src/main/java/com/example/MainActivity.kt:54:6 Expecting a top level declaration
+e: file:///workspace/app/src/main/java/com/cubiclm/calm_kalam/MainActivity.kt:9:24 Unresolved reference: R
+''';
+      final errors = service.parseBuildErrors(log);
+      expect(errors, hasLength(2));
+      expect(errors.first.file, 'MainActivity.kt');
+      expect(errors.first.line, 54);
+      expect(errors.first.message, contains('Expecting a top level'));
+      expect(errors.last.message, contains('Unresolved reference'));
+    });
+
+    test('still parses legacy parenthesized format', () {
+      const log =
+          'e: /path/MainActivity.kt: (12, 34): unresolved reference: foo';
+      final errors = service.parseBuildErrors(log);
+      expect(errors, hasLength(1));
+      expect(errors.first.line, 12);
+    });
+
+    test('falls back to generic e: lines when nothing else matches', () {
+      const log = 'e: Compilation failed unexpectedly\nsome other line';
+      final errors = service.parseBuildErrors(log);
+      expect(errors, hasLength(1));
+      expect(errors.first.message, contains('Compilation failed'));
+    });
+  });
 }

@@ -105,6 +105,12 @@ class _CubicAppBuilderViewState extends State<CubicAppBuilderView> {
   final _paused = false.obs;
   bool _pendingBuildRetry = false;
   final _lastBuildError = RxnString();
+
+  /// Parsed errors from the last failed build (diagnosis strip).
+  final _lastBuildErrors = <CubicAppBuildError>[];
+
+  /// Automatic AI fix rounds used for the current failure (max 3).
+  int _buildFixRounds = 0;
   bool _viewerWrap = true;
   String? _installedFor;
   bool _launched = false;
@@ -241,6 +247,8 @@ class _CubicAppBuilderViewState extends State<CubicAppBuilderView> {
     _buildStatus = 'idle';
     _lastBuildError.value = null;
     _installedFor = null;
+    _buildFixRounds = 0;
+    _lastBuildErrors.clear();
     _launched = false;
     _previewShotPath = null;
     _lastError.value = null;
@@ -290,6 +298,8 @@ class _CubicAppBuilderViewState extends State<CubicAppBuilderView> {
     _buildStatus = 'idle';
     _lastBuildError.value = null;
     _installedFor = null;
+    _buildFixRounds = 0;
+    _lastBuildErrors.clear();
     _launched = false;
     _previewShotPath = null;
     _lastError.value = null;
@@ -308,6 +318,8 @@ class _CubicAppBuilderViewState extends State<CubicAppBuilderView> {
     _buildStatus = 'idle';
     _lastBuildError.value = null;
     _installedFor = null;
+    _buildFixRounds = 0;
+    _lastBuildErrors.clear();
     _launched = false;
     _previewShotPath = null;
     _lastError.value = null;
@@ -564,7 +576,7 @@ class _CubicAppBuilderViewState extends State<CubicAppBuilderView> {
       _tab.value = 'preview';
       if (_pendingBuildRetry) {
         _pendingBuildRetry = false;
-        await _buildOnDevice();
+        await _buildOnDevice(manual: false);
       }
       return true;
     } catch (e) {
@@ -772,21 +784,37 @@ Output ONLY the JSON block. No explanation needed.''';
     return joined.isEmpty ? 'Build failed — see Console tab.' : joined;
   }
 
-  /// Sends the build failure to the AI and rebuilds once the fix
-  /// lands (one automatic retry, mirroring CubicWeb's auto-fix).
-  void _fixBuildWithAi() {
-    final err = _lastBuildError.value;
+  /// Sends the build failure to the AI and rebuilds when the fix
+  /// lands. Automatic fixing iterates up to 3 rounds (reset by a
+  /// manual build or a success) so multi-error failures converge
+  /// without the user re-tapping each time. [onlyErrors] limits the
+  /// fix prompt to one diagnosed category.
+  void _fixBuildWithAi({List<CubicAppBuildError>? onlyErrors}) {
+    final err = (onlyErrors != null && onlyErrors.isNotEmpty)
+        ? onlyErrors.map((e) => e.toString()).join('\n')
+        : _lastBuildError.value;
     if (err == null || err.isEmpty) return;
+    if (_buildFixRounds >= 3) {
+      AppSnackbar.showTop(
+        'Auto-fix paused',
+        'Stopped after 3 automatic fix rounds. Review the Console '
+        'log, fix manually, or describe the change you want.',
+        type: 'error',
+      );
+      return;
+    }
+    _buildFixRounds++;
     _pendingBuildRetry = true;
     _promptCtrl.text =
-        'The last Gradle build failed. Fix the project files so the build '
+        'The last Gradle build failed (auto-fix round '
+        '$_buildFixRounds of 3). Fix the project files so the build '
         'succeeds. Return only the corrected files.\n\nBuild error:\n```\n'
         '${err.length > 2800 ? err.substring(0, 2800) : err}\n```';
     _tab.value = 'chat';
     _generate();
   }
 
-  Future<void> _buildOnDevice() async {
+  Future<void> _buildOnDevice({bool manual = true}) async {
     if (_generatedFiles.isEmpty || _building) return;
     if (!_runtimeReady()) {
       _tab.value = 'console';
@@ -798,6 +826,8 @@ Output ONLY the JSON block. No explanation needed.''';
       _buildLog = '';
       _builtApk = null;
       _lastBuildError.value = null;
+      _lastBuildErrors.clear();
+      if (manual) _buildFixRounds = 0;
     });
     _tab.value = 'console';
     _showBuildSheet();
@@ -811,6 +841,10 @@ Output ONLY the JSON block. No explanation needed.''';
       _builtApk = result.apkPath;
       _lastBuildError.value =
           result.success ? null : _summarizeBuildError(result);
+      _lastBuildErrors
+        ..clear()
+        ..addAll(result.errors);
+      if (result.success) _buildFixRounds = 0;
     });
     _buildSheetRefresh?.call();
     AppSnackbar.showTop(
@@ -835,6 +869,8 @@ Output ONLY the JSON block. No explanation needed.''';
       _buildStatus = 'building';
       _buildLog = 'Running gradle :app:bundleDebug…';
       _lastBuildError.value = null;
+      _lastBuildErrors.clear();
+      _buildFixRounds = 0;
     });
     _tab.value = 'console';
     final result = await _buildService
@@ -847,6 +883,10 @@ Output ONLY the JSON block. No explanation needed.''';
       _builtAab = result.aabPath;
       _lastBuildError.value =
           result.success ? null : _summarizeBuildError(result);
+      _lastBuildErrors
+        ..clear()
+        ..addAll(result.errors);
+      if (result.success) _buildFixRounds = 0;
     });
     AppSnackbar.showTop(
       result.success ? 'AAB ready' : 'Bundle build failed',
@@ -1190,6 +1230,10 @@ Output ONLY the JSON block. No explanation needed.''';
     final path = _builtApk;
     if (path == null) return;
     final error = await _apkInstaller.installApkFile(path);
+    if (error == null && mounted) {
+      // Keep preview-card state in sync (Capture/Open enablement).
+      setState(() => _installedFor = path);
+    }
     AppSnackbar.showTop(
       error == null ? 'Installer opened' : 'Install failed',
       error ??
@@ -1658,6 +1702,99 @@ Output ONLY the JSON block. No explanation needed.''';
 
   // ─── Console pane (Gradle output + APK actions) ───────────────────────
 
+  String _errorCategory(CubicAppBuildError e) {
+    final f = e.file.toLowerCase();
+    final m = e.message.toLowerCase();
+    if (m.contains('could not resolve') ||
+        m.contains('failed to transform') ||
+        m.contains('no cached version') ||
+        m.contains('dependenc')) {
+      return 'Dependencies';
+    }
+    if (f.endsWith('.kt') ||
+        f.endsWith('.kts') ||
+        m.contains('unresolved reference') ||
+        m.contains('type mismatch') ||
+        m.contains('cannot access')) {
+      return 'Kotlin';
+    }
+    if (m.contains('resource') ||
+        (m.contains('not found') &&
+            (f.contains('manifest') || f.endsWith('.xml')))) {
+      return 'Resources';
+    }
+    if (m.contains('duplicate class') || m.contains('manifest merger')) {
+      return 'Manifest / Dex';
+    }
+    return 'Build';
+  }
+
+  /// Categorized diagnosis of the last failed build: tap a group to
+  /// send only those errors to the AI fix loop.
+  Widget _buildDiagnosisStrip(BuildContext context) {
+    if (_building || _lastBuildErrors.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final byCat = <String, List<CubicAppBuildError>>{};
+    for (final e in _lastBuildErrors) {
+      byCat.putIfAbsent(_errorCategory(e), () => []).add(e);
+    }
+    final cats = byCat.keys.toList()
+      ..sort((a, b) => byCat[b]!.length.compareTo(byCat[a]!.length));
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Colors.red.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.red.withValues(alpha: 0.25)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.bug_report_rounded,
+                  size: 15, color: Colors.red),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Diagnosed ${_lastBuildErrors.length} error(s) — tap a group to fix only those:',
+                  style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.red.shade800),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final cat in cats) ...[
+                  ActionChip(
+                    avatar: const Icon(Icons.bug_report_rounded,
+                        size: 13, color: Colors.red),
+                    label: Text('$cat · ${byCat[cat]!.length}'),
+                    onPressed: () =>
+                        _fixBuildWithAi(onlyErrors: byCat[cat]),
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                TextButton(
+                  onPressed: () => _fixBuildWithAi(),
+                  child: const Text('Fix all with AI'),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _consolePane(BuildContext context, bool isDark) {
     final running = _buildStatus == 'building';
     return Column(
@@ -1694,6 +1831,7 @@ Output ONLY the JSON block. No explanation needed.''';
             ],
           ),
         ),
+        _buildDiagnosisStrip(context),
         Expanded(
           child: Container(
             width: double.infinity,
@@ -1989,6 +2127,16 @@ Output ONLY the JSON block. No explanation needed.''';
               label: const Text('Open app'),
             ),
           ]),
+          if (installed && !_capturing && !hasShot)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                "When Android asks to record the screen, choose "
+                "\"Entire screen\" so the launched app is captured.",
+                style: GoogleFonts.plusJakartaSans(
+                    fontSize: 10.5, color: Theme.of(context).hintColor),
+              ),
+            ),
         ],
       ),
     );

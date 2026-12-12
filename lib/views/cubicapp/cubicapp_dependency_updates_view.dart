@@ -56,6 +56,12 @@ class _CubicAppDependencyUpdatesViewState
     _rows.clear();
     for (final e in widget.files.entries) {
       final p = e.key.toLowerCase();
+      if (p.endsWith('.toml')) {
+        for (final dep in parseCatalogDependencies(e.value, e.key)) {
+          _rows.add(_Row(dep));
+        }
+        continue;
+      }
       if (!p.endsWith('.gradle.kts') && !p.endsWith('.gradle')) continue;
       for (final dep in parseGradleDependencies(e.value, e.key)) {
         _rows.add(_Row(dep));
@@ -79,12 +85,17 @@ class _CubicAppDependencyUpdatesViewState
       .where((r) => isOutdated(r.dep.currentVersion, r.latest))
       .length;
 
+  String _applyToContent(String content, GradleDep dep, String version) =>
+      dep.catalogAlias != null
+          ? applyCatalogUpdate(content, dep, version)
+          : applyDependencyUpdate(content, dep, version);
+
   void _applyUpdate(_Row row) {
     final latest = row.latest;
     if (latest == null) return;
     final content = widget.files[row.dep.filePath];
     if (content == null) return;
-    final updated = applyDependencyUpdate(content, row.dep, latest);
+    final updated = _applyToContent(content, row.dep, latest);
     if (updated == content) return;
     widget.files[row.dep.filePath] = updated;
     widget.onFileUpdated(row.dep.filePath, updated);
@@ -103,8 +114,7 @@ class _CubicAppDependencyUpdatesViewState
       if (!isOutdated(row.dep.currentVersion, row.latest)) continue;
       final content = widget.files[row.dep.filePath];
       if (content == null) continue;
-      final updated =
-          applyDependencyUpdate(content, row.dep, row.latest!);
+      final updated = _applyToContent(content, row.dep, row.latest!);
       if (updated != content) {
         widget.files[row.dep.filePath] = updated;
         widget.onFileUpdated(row.dep.filePath, updated);
@@ -285,6 +295,12 @@ class _CubicAppDependencyUpdatesViewState
   /// Current pinned version in the live file content (after updates).
   String? currentVersionIn(String? content, GradleDep dep) {
     if (content == null) return null;
+    if (dep.catalogAlias != null) {
+      for (final d in parseCatalogDependencies(content, dep.filePath)) {
+        if (d.coordinate == dep.coordinate) return d.currentVersion;
+      }
+      return null;
+    }
     for (final d in parseGradleDependencies(content, dep.filePath)) {
       if (d.coordinate == dep.coordinate) return d.currentVersion;
     }

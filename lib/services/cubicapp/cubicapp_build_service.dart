@@ -67,6 +67,13 @@ class CubicAppBuildService extends GetxService {
   Future<Directory> stageProject(Map<String, String> files) async {
     final docs = await getApplicationDocumentsDirectory();
     final dir = Directory('${docs.path}/cubicapp_build/project');
+    // Clean slate: the staging dir is shared across projects and
+    // build entry points (CubicApp Builder + agent build_apk), so
+    // stale sources from an earlier project would otherwise leak
+    // into compilation as ghost errors (device-verified).
+    if (await dir.exists()) {
+      await dir.delete(recursive: true);
+    }
     await dir.create(recursive: true);
 
     for (final entry in files.entries) {
@@ -447,19 +454,60 @@ class CubicAppBuildService extends GetxService {
   /// Parse Kotlin syntax errors and AAPT2 XML resource errors from Gradle output log.
   List<CubicAppBuildError> parseBuildErrors(String log) {
     final errors = <CubicAppBuildError>[];
+    final seen = <String>{};
 
-    // Kotlin errors: e: /path/file.kt: (12, 34): unresolved reference: foo
-    final ktRegex = RegExp(r'e:\s+([^\n:]+):\s+\((\d+),\s+\d+\):\s+(.+)');
-    for (final match in ktRegex.allMatches(log)) {
-      final file = match.group(1)?.split('/').last ?? 'Unknown.kt';
-      final line = int.tryParse(match.group(2) ?? '');
-      final msg = match.group(3) ?? '';
+    void addError(String file, int? line, String msg, String raw) {
+      final key = '$file|$line|$msg';
+      if (!seen.add(key)) return;
       errors.add(CubicAppBuildError(
         file: file,
         line: line,
         message: msg,
-        raw: match.group(0) ?? '',
+        raw: raw,
       ));
+    }
+
+    String baseOf(String p) {
+      final clean = p.startsWith('file://') ? p.substring(7) : p;
+      return clean.split('/').last;
+    }
+
+    // Modern Kotlin errors (1.9.x plain console):
+    // e: file:///path/MainActivity.kt:32:1: Expecting a declaration
+    // (message is space-separated, no colon before it — device log
+    // verified.)
+    final ktModern =
+        RegExp(r'e:\s+([^\n]*?\.kts?):(\d+):\d+:?\s+(.+)');
+    for (final match in ktModern.allMatches(log)) {
+      addError(
+        baseOf(match.group(1) ?? ''),
+        int.tryParse(match.group(2) ?? ''),
+        match.group(3) ?? '',
+        match.group(0) ?? '',
+      );
+    }
+
+    // Legacy Kotlin errors: e: /path/file.kt: (12, 34): unresolved reference: foo
+    final ktRegex = RegExp(r'e:\s+([^\n:]+):\s+\((\d+),\s+\d+\):\s+(.+)');
+    for (final match in ktRegex.allMatches(log)) {
+      addError(
+        baseOf(match.group(1) ?? ''),
+        int.tryParse(match.group(2) ?? ''),
+        match.group(3) ?? '',
+        match.group(0) ?? '',
+      );
+    }
+
+    // Any other `e:` compiler lines (no file/line parsed): keep the
+    // message so diagnosis/auto-fix still see the failure.
+    if (errors.isEmpty) {
+      for (final line in log.split('\n')) {
+        final t = line.trim();
+        if (t.startsWith('e: ') && t.length > 3) {
+          addError('Kotlin', null, t.substring(3), t);
+          if (errors.length >= 10) break;
+        }
+      }
     }
 
     // AAPT2 errors: error: resource ... not found
