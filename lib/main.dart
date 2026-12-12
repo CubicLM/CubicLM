@@ -48,6 +48,8 @@ import 'services/sandbox/sandbox_manager.dart';
 import 'services/security/api_key_vault.dart';
 import 'services/terminal/terminal_service.dart';
 import 'controllers/file_watcher_controller.dart';
+import 'services/tools/build_tools.dart';
+import 'services/tools/document_tools.dart';
 import 'services/tools/file_tools.dart';
 import 'services/tools/git_tools.dart';
 import 'services/tools/shell_tools.dart';
@@ -486,6 +488,8 @@ Future<void> _initDeferredServices(AppLogService appLog,
       registry.registerAll(webTools());
       registry.registerAll(gitTools());
       registry.registerAll(todoTools());
+      registry.registerAll(buildTools());
+      registry.registerAll(documentTools());
       Get.put(registry, permanent: true);
       unawaited(registry.init());
     }

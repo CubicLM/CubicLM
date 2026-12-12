@@ -22,6 +22,7 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:open_file/open_file.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../controllers/agent_runner_controller.dart';
@@ -29,8 +30,10 @@ import '../../controllers/file_watcher_controller.dart';
 import '../../controllers/settings_controller.dart';
 import '../../core/colors.dart';
 import '../../services/agent/agent_types.dart';
+import '../../services/agent/workspace_capabilities.dart';
 import '../../services/agent_workspace.dart';
 import '../../services/diff/lcs_diff.dart';
+import '../../services/file_manager/fs_entry.dart';
 import '../../services/inference_service.dart';
 import '../../services/preview_server.dart';
 import '../../services/sandbox/sandbox_manager.dart';
@@ -38,12 +41,14 @@ import '../../services/tools/todo_tools.dart';
 import '../../services/workspace/file_watcher.dart';
 import '../../theme/design_tokens.dart';
 import '../../utils/app_snackbar.dart';
+import '../../utils/export_file.dart';
 import '../../utils/preview_guard.dart';
 import '../../utils/syntax_highlight.dart';
 import '../../widgets/app_ui.dart';
 import '../../widgets/attachment_preview.dart';
 import '../../widgets/model_switcher_sheet.dart';
 import '../chat/template_sheets.dart' show showAddToChatSheet;
+import '../file_manager/pdf_file_viewer.dart';
 import 'agent_terminal_pane.dart';
 import 'diff_viewer.dart';
 
@@ -245,7 +250,7 @@ class _AgentWorkspaceViewState extends State<AgentWorkspaceView>
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Agent Workspace',
+              Text('CubicAgent Workspace',
                   style: GoogleFonts.plusJakartaSans(
                       fontWeight: FontWeight.w800)),
               Text(name,
@@ -804,6 +809,11 @@ class _AgentWorkspaceViewState extends State<AgentWorkspaceView>
                         value: 'Python', child: Text('Python script sandbox')),
                     DropdownMenuItem(
                         value: 'Node', child: Text('Node.js script sandbox')),
+                    DropdownMenuItem(
+                        value: 'Android App',
+                        child: Text('Android App (buildable APK)')),
+                    DropdownMenuItem(
+                        value: 'Blank', child: Text('Blank workspace')),
                   ],
                   onChanged: (v) {
                     if (v != null) setDialogState(() => template = v);

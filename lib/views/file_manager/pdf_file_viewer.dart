@@ -1,20 +1,23 @@
-/// CubicFiles — internal PDF viewer.
+/// CubicFiles - internal PDF viewer.
 ///
-/// Pages are rasterised on demand (one `Printing.raster` call per page,
-/// cached) so even large documents don't load fully into memory. Page
-/// count, bookmark outline and find-in-PDF text search come from the
-/// already-bundled SyncFusion PDF parser. Platforms without raster
-/// support fall back to an external app.
+/// Own in-app reader: pages are presented as paper-style cards with
+/// the page text layer extracted by the bundled SyncFusion parser
+/// (bookmark outline + find-in-PDF included). Android PDFium
+/// bitmap rendering proved unreliable for multipage files on
+/// device across pdfx/Printing paths (blank pages), while text
+/// extraction is exact — so reading stays fully in-app with no
+/// external app needed. The external-open button remains as an
+/// optional fallback for pixel-perfect original rendering.
 library;
 
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show Uint8List;
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:open_file/open_file.dart';
-import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:syncfusion_flutter_pdf/pdf.dart';
 
@@ -45,8 +48,9 @@ class _PdfFileViewerState extends State<PdfFileViewer> {
   int _pageCount = 0;
   int _currentPage = 0;
   String? _error;
-  final PageController _pageController = PageController();
-  final Map<int, Future<Uint8List>> _pageCache = {};
+  final ScrollController _scrollController = ScrollController();
+  final Map<int, GlobalKey> _pageKeys = {};
+  final Map<int, Future<String>> _pageTextCache = {};
   final TextEditingController _findCtrl = TextEditingController();
   bool _findOpen = false;
   bool _searching = false;
@@ -62,7 +66,7 @@ class _PdfFileViewerState extends State<PdfFileViewer> {
 
   @override
   void dispose() {
-    _pageController.dispose();
+    _scrollController.dispose();
     _findCtrl.dispose();
     _doc?.dispose();
     super.dispose();
@@ -127,11 +131,129 @@ class _PdfFileViewerState extends State<PdfFileViewer> {
     }
   }
 
+  GlobalKey _keyForPage(int i) =>
+      _pageKeys.putIfAbsent(i, () => GlobalKey());
+
+  /// Extract one page's text layer (Syncfusion parser).
+  Future<String> _pageText(int index) {
+    return _pageTextCache.putIfAbsent(index, () async {
+      final extractor = _extractor;
+      if (extractor == null) return '';
+      return extractor.extractText(
+          startPageIndex: index, endPageIndex: index);
+    });
+  }
+
   void _jumpToPage(int index) {
     if (_pageCount == 0) return;
     final clamped = index.clamp(0, _pageCount - 1);
-    _pageController.animateToPage(clamped,
-        duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+    final ctx = _keyForPage(clamped).currentContext;
+    if (ctx != null) {
+      Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+      return;
+    }
+    // Page not laid out yet (far jump): approximate, then refine.
+    _scrollController.jumpTo(clamped * 800.0);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c2 = _keyForPage(clamped).currentContext;
+      if (c2 != null) {
+        Scrollable.ensureVisible(
+          c2,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  void _syncCurrentPageFromScroll() {
+    if (!mounted) return;
+    final viewportTop = MediaQuery.of(context).padding.top + kToolbarHeight;
+    for (var i = 0; i < _pageCount; i++) {
+      final ctx = _pageKeys[i]?.currentContext;
+      if (ctx == null) continue;
+      final box = ctx.findRenderObject() as RenderBox?;
+      if (box == null || !box.attached) continue;
+      final top = box.localToGlobal(Offset.zero).dy;
+      if (top + box.size.height > viewportTop + 24) {
+        if (_currentPage != i) setState(() => _currentPage = i);
+        return;
+      }
+    }
+  }
+
+  /// One paper-style page card with the page's text layer.
+  Widget _pageTextWidget(int index) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      key: _keyForPage(index),
+      margin: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 16),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1B1D24) : Colors.white,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.08)
+              : Colors.black.withValues(alpha: 0.08),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: FutureBuilder<String>(
+        future: _pageText(index),
+        builder: (context, snap) {
+          final text = (snap.data ?? '').trim();
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (!snap.hasData)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 40),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (text.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24),
+                  child: Text(
+                    'No readable text on this page (scanned image?).\n'
+                    'Use the external-open button above for the original rendering.',
+                  ),
+                )
+              else
+                SelectableText(
+                  text,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13.5,
+                    height: 1.55,
+                    color: isDark
+                        ? const Color(0xFFE6E8EE)
+                        : const Color(0xFF1A1D23),
+                  ),
+                ),
+              const SizedBox(height: 14),
+              Text(
+                'Page ${index + 1} / $_pageCount',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.firaCode(
+                  fontSize: 10.5,
+                  color: Theme.of(context).hintColor,
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
   }
 
   Future<void> _runFind() async {
@@ -234,22 +356,6 @@ class _PdfFileViewerState extends State<PdfFileViewer> {
     );
   }
 
-  Future<Uint8List> _loadPage(int index) {
-    return _pageCache.putIfAbsent(index, () async {
-      final bytes = _bytes!;
-      final rasters =
-          await Printing.raster(bytes, pages: [index], dpi: 150).toList();
-      if (rasters.isEmpty) {
-        throw Exception('Page ${index + 1} could not be rendered');
-      }
-      return rasters.first.toPng();
-    });
-  }
-
-  void _retryPage(int index) {
-    setState(() => _pageCache.remove(index));
-  }
-
   Future<void> _goToPage() async {
     final ctrl = TextEditingController(text: '${_currentPage + 1}');
     final page = await showDialog<int>(
@@ -278,8 +384,7 @@ class _PdfFileViewerState extends State<PdfFileViewer> {
     ctrl.dispose();
     if (page == null || _pageCount == 0) return;
     final index = page.clamp(1, _pageCount) - 1;
-    _pageController.animateToPage(index,
-        duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+    _jumpToPage(index);
   }
 
   Future<void> _openExternal() async {
@@ -297,53 +402,6 @@ class _PdfFileViewerState extends State<PdfFileViewer> {
     try {
       await Share.shareXFiles([XFile(widget.entry.path)]);
     } catch (_) {}
-  }
-
-  Widget _pageWidget(int index) {
-    return FutureBuilder<Uint8List>(
-      future: _loadPage(index),
-      builder: (context, snap) {
-        if (snap.hasError) {
-          return Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.picture_as_pdf_rounded,
-                    size: 48, color: Colors.grey),
-                const SizedBox(height: 12),
-                const Text('This page could not be rendered here.'),
-                const SizedBox(height: 14),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: () => _retryPage(index),
-                      icon: const Icon(Icons.refresh_rounded),
-                      label: const Text('Retry'),
-                    ),
-                    FilledButton.icon(
-                      onPressed: _openExternal,
-                      icon: const Icon(Icons.open_in_new_rounded),
-                      label: const Text('Open in external app'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          );
-        }
-        if (!snap.hasData) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        return InteractiveViewer(
-          minScale: 0.5,
-          maxScale: 4,
-          child: Center(
-            child: Image.memory(snap.data!, fit: BoxFit.contain),
-          ),
-        );
-      },
-    );
   }
 
   @override
@@ -444,46 +502,6 @@ class _PdfFileViewerState extends State<PdfFileViewer> {
               ),
       ),
       body: _body(),
-      bottomNavigationBar: _pageCount <= 1
-          ? null
-          : SafeArea(
-              child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                child: Row(
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.chevron_left_rounded),
-                      onPressed: _currentPage > 0
-                          ? () => _pageController.previousPage(
-                              duration: const Duration(milliseconds: 250),
-                              curve: Curves.easeOut)
-                          : null,
-                    ),
-                    Expanded(
-                      child: Slider(
-                        value: _currentPage.toDouble(),
-                        max: (_pageCount - 1).toDouble(),
-                        divisions: _pageCount > 1 ? _pageCount - 1 : null,
-                        label: '${_currentPage + 1}',
-                        onChanged: (v) {
-                          final index = v.round();
-                          _pageController.jumpToPage(index);
-                        },
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.chevron_right_rounded),
-                      onPressed: _currentPage < _pageCount - 1
-                          ? () => _pageController.nextPage(
-                              duration: const Duration(milliseconds: 250),
-                              curve: Curves.easeOut)
-                          : null,
-                    ),
-                  ],
-                ),
-              ),
-            ),
     );
   }
 
@@ -515,15 +533,72 @@ class _PdfFileViewerState extends State<PdfFileViewer> {
     if (_bytes == null) {
       return const Center(child: CircularProgressIndicator());
     }
-    return PageView.builder(
-      controller: _pageController,
-      itemCount: _pageCount,
-      onPageChanged: (i) => setState(() {
-        _currentPage = i;
-        final matchIndex = _matches.indexOf(i);
-        if (matchIndex >= 0) _matchPos = matchIndex;
-      }),
-      itemBuilder: (_, i) => _pageWidget(i),
+    // Slider as a body overlay (not Scaffold.bottomNavigationBar):
+    // on this device the Scaffold bottom-bar/inset reservation
+    // collapsed the body viewport for multipage documents.
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: NotificationListener<ScrollNotification>(
+            onNotification: (n) {
+              if (n is ScrollUpdateNotification ||
+                  n is ScrollEndNotification) {
+                _syncCurrentPageFromScroll();
+              }
+              return false;
+            },
+            child: ListView.builder(
+              controller: _scrollController,
+              padding: const EdgeInsets.only(bottom: 72),
+              itemCount: _pageCount,
+              itemBuilder: (_, i) => _pageTextWidget(i),
+            ),
+          ),
+        ),
+        if (_pageCount > 1)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Container(
+              decoration: BoxDecoration(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                border: Border(
+                  top: BorderSide(
+                      color: Theme.of(context)
+                          .dividerColor
+                          .withValues(alpha: 0.35)),
+                ),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+              child: Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.chevron_left_rounded),
+                    onPressed: _currentPage > 0
+                        ? () => _jumpToPage(_currentPage - 1)
+                        : null,
+                  ),
+                  Expanded(
+                    child: Slider(
+                      value: _currentPage.toDouble(),
+                      max: (_pageCount - 1).toDouble(),
+                      divisions: _pageCount > 1 ? _pageCount - 1 : null,
+                      label: '${_currentPage + 1}',
+                      onChanged: (v) => _jumpToPage(v.round()),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.chevron_right_rounded),
+                    onPressed: _currentPage < _pageCount - 1
+                        ? () => _jumpToPage(_currentPage + 1)
+                        : null,
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

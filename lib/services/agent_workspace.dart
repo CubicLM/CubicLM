@@ -4,7 +4,15 @@ import 'dart:typed_data';
 import 'package:get/get.dart';
 
 import 'app_storage.dart';
+import 'cubicapp/cubicapp_templates.dart';
 import 'hive_service.dart';
+
+/// True for checkpoint-storage paths (`.checkpoints/...`) — never
+/// project files, excluded from listings and checkpoint diffs.
+bool isCheckpointStoragePath(String path) {
+  final p = path.replaceAll('\\', '/');
+  return p == '.checkpoints' || p.startsWith('.checkpoints/');
+}
 
 /// Agent-IDE project workspace (MVP: local-first).
 ///
@@ -428,7 +436,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       home: Scaffold(
         appBar: AppBar(title: const Text('${proj.name}')),
-        body: const Center(child: Text('Hello from CubicLM Agent Workspace!')),
+        body: const Center(child: Text('Hello from CubicAgent Workspace!')),
       ),
     );
   }
@@ -457,6 +465,32 @@ if __name__ == "__main__":
   }
 }
 ''');
+    } else if (templateType == 'Android App') {
+      // Full Gradle project from the CubicApp template set so the
+      // universal build_apk tool (CubicAppBuildService staging) can
+      // build it on-device with no extra setup.
+      final templates = cubicAppTemplates();
+      final blank = templates.firstWhere((t) => t.id == 'blank',
+          orElse: () => templates.first);
+      var slug = proj.name
+          .toLowerCase()
+          .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
+          .replaceAll(RegExp(r'^_+|_+$'), '');
+      if (slug.isEmpty) slug = 'app';
+      if (RegExp(r'^[0-9]').hasMatch(slug)) slug = 'app_$slug';
+      final appId = 'com.cubiclm.$slug';
+      final files = buildCubicAppProject(
+          template: blank, appId: appId, appName: proj.name);
+      for (final e in files.entries) {
+        await writeFile(pid, e.key, e.value);
+      }
+      await writeFile(pid, 'README.md',
+          '# ${proj.name}\n\nAndroid app (package `$appId`).\n\nBuild the debug APK with the **Build APK** action above or the `build_apk` agent tool.\n');
+    } else if (templateType == 'Blank') {
+      await writeFile(pid, 'README.md',
+          '# ${proj.name}\n\nBlank CubicAgent workspace. Ask the agent to build anything here — a website, an Android APK, scripts, refactors.\n');
+      await writeFile(pid, 'AGENTS.md',
+          '# Agent rules\n\n- Keep changes small and verified.\n- Run verify_project after changes and fix what it reports.\n');
     } else {
       await writeFile(pid, 'index.html', '''<!DOCTYPE html>
 <html>
@@ -842,6 +876,12 @@ if __name__ == "__main__":
         // Installed dependencies are never project files: listing them
         // floods the Files tab (thousands of entries) and AI context.
         if (rel.split('/').contains('node_modules')) continue;
+        // Checkpoint snapshots live in .checkpoints/ inside the
+        // project dir — storage, never project files. Listing them
+        // breaks checkpoint diffs (Accept never converges: every
+        // snapshot looks "added" against its own baseline) and makes
+        // snapshots nest recursively.
+        if (isCheckpointStoragePath(rel)) continue;
         if (e is File) {
           out.add(rel);
         }

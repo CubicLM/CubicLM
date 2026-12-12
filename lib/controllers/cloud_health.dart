@@ -321,6 +321,44 @@ extension CloudModelControllerHealth on CloudModelController {
     return (ok, bad);
   }
 
+  /// Test all configured providers' API keys / active models.
+  Future<void> testAllConfiguredKeys() async {
+    final configured = allProviders.where((p) => isConfigured(p.id)).toList();
+    if (configured.isEmpty) {
+      AppSnackbar.showTop('No active keys', 'Set up at least one API key first.',
+          logHistory: false);
+      return;
+    }
+    AppSnackbar.showTop(
+        'Testing ${configured.length} providers…', 'Probing connections to active models…',
+        logHistory: false);
+
+    int onlineCount = 0;
+    int failedCount = 0;
+
+    for (final p in configured) {
+      final active = activeModelFor(p.id);
+      if (active.isEmpty) continue;
+      try {
+        await testAllModels(p.id);
+        final (ok, bad) = healthSummaryFor(p.id);
+        if (ok > 0) {
+          onlineCount++;
+        } else if (bad > 0) {
+          failedCount++;
+        }
+      } catch (_) {
+        failedCount++;
+      }
+    }
+
+    AppSnackbar.showTop(
+      'Connection Test Complete',
+      '$onlineCount providers online · $failedCount failed',
+      logHistory: false,
+    );
+  }
+
   void _setOneHealth(String provider, ModelHealth h) {
     final map =
         Map<String, ModelHealth>.from(modelHealthByProvider[provider] ?? {});

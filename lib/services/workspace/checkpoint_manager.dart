@@ -134,6 +134,10 @@ class CheckpointManager extends GetxService {
     try {
       for (final path
           in await ws.listCheckpointFiles(projectId, checkpointId)) {
+        // Legacy baselines created before the listFiles fix may
+        // contain nested .checkpoints copies — never part of the
+        // baseline the diff should compare against.
+        if (isCheckpointStoragePath(path)) continue;
         try {
           out[path] = await sha256File(File('${dir.path}/$path'));
         } catch (_) {}

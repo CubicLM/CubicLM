@@ -7,6 +7,7 @@ import '../controllers/model_controller.dart';
 import '../controllers/settings_controller.dart';
 import '../core/colors.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import '../models/cloud_provider_info.dart';
 import '../theme/design_tokens.dart';
 import '../services/usage_tracker_service.dart';
 import 'explore_skills_mcp_tabs.dart';
@@ -14,6 +15,7 @@ import 'explore/add_model_sheet.dart';
 import 'explore/explore_dashboard.dart';
 import 'explore/local_model_card.dart';
 import 'explore/provider_cards.dart';
+import 'explore/provider_dialogs.dart';
 import 'gallery_view.dart';
 import 'storage_status_bar.dart';
 import '../widgets/app_ui.dart';
@@ -464,16 +466,19 @@ class ModelView extends GetView<ModelController> {
     });
   }
 
-  /// Estimated cloud usage (chars/4 tokens — no pricing table).
+  /// Estimated cloud usage (chars/4 tokens — no pricing table) & connection testing.
   Widget _usageCard(BuildContext context) {
     return Obx(() {
+      final cloudModels = Get.find<CloudModelController>();
+      final configuredCount = cloudModels.orderedProviders().length;
       final t = Get.isRegistered<UsageTrackerService>()
           ? Get.find<UsageTrackerService>()
           : null;
-      final _ = t?.version.value; // subscribe: refresh card on new records
+      final _ = t?.version.value;
       final totals = t?.totals() ?? {'in': 0, 'out': 0, 'calls': 0};
-      final rows = t?.byProvider().take(4).toList() ?? [];
       final isDark = Theme.of(context).brightness == Brightness.dark;
+      final accent = Theme.of(context).primaryColor;
+
       return Container(
         width: double.infinity,
         padding: const EdgeInsets.all(14),
@@ -481,45 +486,386 @@ class ModelView extends GetView<ModelController> {
           color: Theme.of(context).cardColor,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-              color:
-                  isDark ? Colors.white.withValues(alpha: 0.06) : Dt.hairline),
+              color: isDark ? Colors.white.withValues(alpha: 0.06) : Dt.hairline),
         ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Icon(LucideIcons.gauge, size: 16, color: Theme.of(context).primaryColor),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text('Usage (estimate)',
-                  style: GoogleFonts.plusJakartaSans(
-                      fontSize: 13, fontWeight: FontWeight.w800)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(LucideIcons.cloud, size: 18, color: accent),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Cloud AI Overview',
+                        style: GoogleFonts.plusJakartaSans(
+                            fontSize: 14, fontWeight: FontWeight.w800),
+                      ),
+                      Text(
+                        '$configuredCount active key${configuredCount == 1 ? '' : 's'} · ${totals['calls']} total calls',
+                        style: GoogleFonts.plusJakartaSans(
+                            fontSize: 11.5, color: Theme.of(context).hintColor),
+                      ),
+                    ],
+                  ),
+                ),
+                FilledButton.icon(
+                  onPressed: () => cloudModels.testAllConfiguredKeys(),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: accent.withValues(alpha: 0.12),
+                    foregroundColor: accent,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  icon: const Icon(LucideIcons.zap, size: 14),
+                  label: Text(
+                    'Test All',
+                    style: GoogleFonts.plusJakartaSans(
+                        fontSize: 11, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
             ),
-            if ((totals['calls'] ?? 0) > 0)
-              GestureDetector(
-                onTap: () => t?.reset(),
-                child: Text('Reset',
-                    style: GoogleFonts.plusJakartaSans(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: Theme.of(context).hintColor)),
+            const SizedBox(height: 10),
+            const Divider(height: 1),
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Estimated Tokens',
+                  style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: Theme.of(context).hintColor),
+                ),
+                Text(
+                  '↓ ${UsageTrackerService.compact(totals['in'] ?? 0)} in · ↑ ${UsageTrackerService.compact(totals['out'] ?? 0)} out',
+                  style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12, fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    });
+  }
+
+  Widget _buildGlobalCloudSearchAndFilter(
+      BuildContext context, CloudModelController cloudModels) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = Theme.of(context).primaryColor;
+
+    final categories = [
+      {'id': 'all', 'label': 'All', 'icon': LucideIcons.layers},
+      {'id': 'free', 'label': 'Free Only', 'icon': LucideIcons.gift},
+      {'id': 'fast', 'label': 'Low Latency', 'icon': LucideIcons.zap},
+      {'id': 'vision', 'label': 'Vision', 'icon': LucideIcons.eye},
+      {'id': 'coding', 'label': 'Coding', 'icon': LucideIcons.code},
+    ];
+
+    return Obx(() {
+      final selectedCat = cloudModels.globalCategoryFilter.value;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            onChanged: (v) => cloudModels.globalModelSearchQuery.value = v,
+            style: GoogleFonts.plusJakartaSans(
+                fontSize: 13, fontWeight: FontWeight.w500),
+            decoration: InputDecoration(
+              hintText: 'Search all cloud models (e.g. Claude 3.5, DeepSeek R1)...',
+              prefixIcon: const Icon(LucideIcons.search, size: 18),
+              suffixIcon: cloudModels.globalModelSearchQuery.value.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(LucideIcons.x, size: 16),
+                      onPressed: () {
+                        cloudModels.globalModelSearchQuery.value = '';
+                      },
+                    )
+                  : null,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
               ),
-          ]),
-          const SizedBox(height: 8),
-          Text(
-              '↓ ${UsageTrackerService.compact(totals['in'] ?? 0)} in · ↑ ${UsageTrackerService.compact(totals['out'] ?? 0)} out · ${totals['calls']} calls',
-              style: GoogleFonts.plusJakartaSans(
-                  fontSize: 13, fontWeight: FontWeight.w700)),
-          if (rows.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            for (final r in rows)
+              isDense: true,
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            ),
+          ),
+          const SizedBox(height: 10),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: categories.map((cat) {
+                final isSelected = selectedCat == cat['id'];
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: FilterChip(
+                    label: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(cat['icon'] as IconData,
+                            size: 14,
+                            color: isSelected
+                                ? Colors.white
+                                : Theme.of(context).hintColor),
+                        const SizedBox(width: 6),
+                        Text(
+                          cat['label'] as String,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 11.5,
+                            fontWeight:
+                                isSelected ? FontWeight.w700 : FontWeight.w500,
+                            color: isSelected
+                                ? Colors.white
+                                : Theme.of(context).colorScheme.onSurface,
+                          ),
+                        ),
+                      ],
+                    ),
+                    selected: isSelected,
+                    onSelected: (_) {
+                      cloudModels.globalCategoryFilter.value = cat['id'] as String;
+                    },
+                    selectedColor: accent,
+                    backgroundColor: isDark
+                        ? Colors.white.withValues(alpha: 0.06)
+                        : Colors.black.withValues(alpha: 0.04),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      side: BorderSide(
+                        color: isSelected
+                            ? accent
+                            : (isDark
+                                ? Colors.white.withValues(alpha: 0.1)
+                                : Colors.black.withValues(alpha: 0.08)),
+                      ),
+                    ),
+                    showCheckmark: false,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 10, vertical: 5),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ],
+      );
+    });
+  }
+
+  Widget _buildGlobalSearchResults(
+      BuildContext context, CloudModelController cloudModels) {
+    return Obx(() {
+      final query = cloudModels.globalModelSearchQuery.value.trim().toLowerCase();
+      final catFilter = cloudModels.globalCategoryFilter.value;
+      if (query.isEmpty && catFilter == 'all') return const SizedBox.shrink();
+
+      final results = <({CloudProviderInfo provider, String model, bool isFree})>[];
+
+      for (final p in cloudModels.allProviders) {
+        final models = cloudModels.modelsByProvider[p.id] ?? [];
+        for (final m in models) {
+          final matchesQuery = query.isEmpty ||
+              m.toLowerCase().contains(query) ||
+              p.name.toLowerCase().contains(query);
+
+          bool matchesCategory = true;
+          if (catFilter == 'free') {
+            matchesCategory = cloudModels.isFreeModel(p.id, m);
+          } else if (catFilter == 'fast') {
+            matchesCategory = cloudModels.isFastModel(p.id, m);
+          } else if (catFilter == 'vision') {
+            matchesCategory = cloudModels.isVisionModel(p.id, m);
+          } else if (catFilter == 'coding') {
+            matchesCategory = cloudModels.isCodingModel(p.id, m);
+          }
+
+          if (matchesQuery && matchesCategory) {
+            results.add((
+              provider: p,
+              model: m,
+              isFree: cloudModels.isFreeModel(p.id, m),
+            ));
+          }
+        }
+      }
+
+      final isDark = Theme.of(context).brightness == Brightness.dark;
+      final accent = Theme.of(context).primaryColor;
+
+      return Container(
+        margin: const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Theme.of(context).cardColor,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: accent.withValues(alpha: 0.3)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Global Search Results (${results.length})',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: accent,
+                  ),
+                ),
+                TextButton(
+                  onPressed: () {
+                    cloudModels.globalModelSearchQuery.value = '';
+                    cloudModels.globalCategoryFilter.value = 'all';
+                  },
+                  child: Text('Clear Filters',
+                      style: GoogleFonts.plusJakartaSans(fontSize: 11)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (results.isEmpty)
               Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Text(
-                    '${r['provider']} · ↓${UsageTrackerService.compact(r['in'] ?? 0)} ↑${UsageTrackerService.compact(r['out'] ?? 0)} · ${r['calls']}',
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Center(
+                  child: Text(
+                    'No models match your search & category filters.',
                     style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11.5, color: Theme.of(context).hintColor)),
+                      fontSize: 12,
+                      color: Theme.of(context).hintColor,
+                    ),
+                  ),
+                ),
+              )
+            else
+              Container(
+                constraints: const BoxConstraints(maxHeight: 320),
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: results.length,
+                  itemBuilder: (ctx, idx) {
+                    final item = results[idx];
+                    final p = item.provider;
+                    final m = item.model;
+                    final configured = cloudModels.isConfigured(p.id);
+                    final isActive =
+                        Get.find<SettingsController>().cloudProvider.value == p.id &&
+                            cloudModels.activeModelFor(p.id) == m;
+
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 6),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: isActive
+                            ? accent.withValues(alpha: 0.12)
+                            : (isDark
+                                ? Colors.white.withValues(alpha: 0.04)
+                                : Colors.black.withValues(alpha: 0.03)),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: accent.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              p.name,
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: accent,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              m,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.firaCode(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          if (item.isFree) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 5, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: AppColors.success.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                'FREE',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 8,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.success,
+                                ),
+                              ),
+                            ),
+                          ],
+                          const SizedBox(width: 8),
+                          InkWell(
+                            onTap: () {
+                              if (!configured) {
+                                showProviderKeyDialog(context, cloudModels, p);
+                              } else {
+                                Get.find<SettingsController>()
+                                    .setCloudProvider(p.id);
+                                cloudModels.selectModel(p.id, m);
+                              }
+                            },
+                            borderRadius: BorderRadius.circular(8),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: isActive
+                                    ? AppColors.success
+                                    : (configured
+                                        ? accent
+                                        : Theme.of(context).hintColor),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                isActive
+                                    ? 'Active'
+                                    : configured
+                                        ? 'Select'
+                                        : 'Add Key',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
               ),
           ],
-        ]),
+        ),
       );
     });
   }
@@ -530,7 +876,10 @@ class ModelView extends GetView<ModelController> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _usageCard(context),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
+        _buildGlobalCloudSearchAndFilter(context, cloudModels),
+        const SizedBox(height: 14),
+        _buildGlobalSearchResults(context, cloudModels),
         Row(
           children: [
             Expanded(

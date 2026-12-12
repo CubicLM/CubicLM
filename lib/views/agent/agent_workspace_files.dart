@@ -72,7 +72,13 @@ extension _AgentWorkspaceFiles on _AgentWorkspaceViewState {
                           context, isDark, root.children, 0),
                       if (_openFile != null) ...[
                         const SizedBox(height: 12),
-                        _fileViewerCard(context, isDark, _openFile!),
+                        // Bounded height: the card's internal Expanded
+                        // needs a finite constraint inside the list
+                        // (previously collapsed to nothing on phones).
+                        SizedBox(
+                          height: 430,
+                          child: _fileViewerCard(context, isDark, _openFile!),
+                        ),
                       ],
                       const SizedBox(height: 16),
                       _changedFilesPane(context, isDark),
@@ -391,17 +397,87 @@ extension _AgentWorkspaceFiles on _AgentWorkspaceViewState {
     });
   }
 
+  /// Viewer record loader: documents show extracted text (the raw
+  /// preview read would dump binary bytes).
+  Future<({String text, bool truncated})> _loadViewerRecord(
+      String pid, AgentWorkspaceService ws, String path) async {
+    final ext = path.split('.').last.toLowerCase();
+    const docExts = {'pdf', 'docx', 'pptx', 'xlsx', 'odt', 'ods', 'odp'};
+    if (docExts.contains(ext)) {
+      await controller.openProjectFile(path);
+      final rec = controller.fileContents[path];
+      if (rec != null) return rec;
+    }
+    return ws.readFilePreview(pid, path);
+  }
+
+  /// Open a document properly: PDFs get the internal CubicFiles PDF
+  /// viewer; other Office files go to the system handler app.
+  Future<void> _openProjectDocument(
+      String? pid, AgentWorkspaceService? ws, String path) async {
+    if (pid == null || ws == null) return;
+    final dir = await ws.dirFor(pid);
+    final abs = '${dir.path}/$path';
+    final file = File(abs);
+    if (!await file.exists()) {
+      AppSnackbar.showTop('Not found', path);
+      return;
+    }
+    final ext = path.split('.').last.toLowerCase();
+    if (ext == 'pdf') {
+      final entry = FsEntry(
+        name: path.split('/').last,
+        path: abs,
+        isDir: false,
+        sizeBytes: await file.length(),
+        modified: await file.lastModified(),
+      );
+      Get.to(() => PdfFileViewer(entry: entry));
+      return;
+    }
+    final result = await OpenFile.open(abs);
+    if (result.type != ResultType.done) {
+      AppSnackbar.showTop('No app found',
+          'No app on this device can open .$ext files. Use Share to send it elsewhere.');
+    }
+  }
+
+  /// Share/download a project file through the system share sheet
+  /// (save to device storage, Drive, WhatsApp, …).
+  Future<void> _shareProjectFile(
+      String? pid, AgentWorkspaceService? ws, String path) async {
+    if (pid == null || ws == null) return;
+    final dir = await ws.dirFor(pid);
+    final file = File('${dir.path}/$path');
+    if (!await file.exists()) {
+      AppSnackbar.showTop('Not found', path);
+      return;
+    }
+    final ok = await ExportFile.shareBytes(
+      bytes: await file.readAsBytes(),
+      fileName: path.split('/').last,
+    );
+    if (!ok) {
+      AppSnackbar.showTop(
+          'Share failed', 'Could not open the share sheet for $path.');
+    }
+  }
+
   Widget _fileViewerCard(
       BuildContext context, bool isDark, String path) {
     final pid = controller.projectId.value;
     final ws = Get.isRegistered<AgentWorkspaceService>()
         ? Get.find<AgentWorkspaceService>()
         : null;
+    final docExt = path.split('.').last.toLowerCase();
+    final isDoc = const {
+      'pdf', 'docx', 'pptx', 'xlsx', 'odt', 'ods', 'odp'
+    }.contains(docExt);
     return FutureBuilder<({String text, bool truncated})>(
       key: ValueKey('viewer-$path-$pid'),
       future: (pid == null || ws == null)
           ? Future.value((text: '', truncated: false))
-          : ws.readFilePreview(pid, path),
+          : _loadViewerRecord(pid, ws, path),
       builder: (context, snap) {
         final rec = snap.data;
         if (snap.connectionState != ConnectionState.done || rec == null) {
@@ -505,6 +581,25 @@ extension _AgentWorkspaceFiles on _AgentWorkspaceViewState {
                       label: const Text('Mention',
                           style: TextStyle(fontSize: 11)),
                       onPressed: () => controller.insertMention(path),
+                    ),
+                    if (isDoc)
+                      TextButton.icon(
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          minimumSize: const Size(0, 28),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        icon: const Icon(LucideIcons.externalLink, size: 12),
+                        label: const Text('Open',
+                            style: TextStyle(fontSize: 11)),
+                        onPressed: () =>
+                            _openProjectDocument(pid, ws, path),
+                      ),
+                    IconButton(
+                      tooltip: 'Share / download',
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(LucideIcons.share2, size: 14),
+                      onPressed: () => _shareProjectFile(pid, ws, path),
                     ),
                   ],
                   if (rec.truncated)

@@ -30,6 +30,8 @@ import '../services/sandbox/sandbox_manager.dart';
 import '../services/agent_workspace.dart';
 import '../services/app_log_service.dart';
 import '../services/document_extractor_service.dart';
+import '../services/documents/doc_models.dart';
+import '../services/documents/office_io.dart';
 import '../services/tools/tool_interface.dart';
 import '../services/tools/tool_registry.dart';
 import '../services/tools/todo_tools.dart';
@@ -209,10 +211,42 @@ class AgentRunnerController extends GetxController {
   }
 
   /// Open a file in the viewer (preview-truncated read).
+  /// Documents (PDF/Office) show their extracted text instead of
+  /// raw bytes.
   Future<void> openProjectFile(String path) async {
     final pid = projectId.value;
     final ws = _ws;
     if (pid == null || pid.isEmpty || ws == null) return;
+    final ext = path.split('.').last.toLowerCase();
+    const docExts = {'pdf', 'docx', 'pptx', 'xlsx', 'odt', 'ods', 'odp'};
+    if (docExts.contains(ext)) {
+      try {
+        final dir = await ws.dirFor(pid);
+        final abs = '${dir.path}/$path';
+        String text;
+        if (ext == 'pdf' || ext == 'pptx') {
+          text = await DocumentExtractorService.extractText(abs, ext);
+        } else {
+          final bytes = await File(abs).readAsBytes();
+          final doc = await OfficeIO.read(
+              DocFile(name: path.split('/').last, bytes: bytes));
+          text = doc.toPlainText();
+        }
+        if (text.trim().isEmpty) {
+          text =
+              '(No extractable text — this looks like a scanned-image document.)';
+        }
+        const cap = 200000;
+        fileContents[path] = (
+          text: text.length > cap ? text.substring(0, cap) : text,
+          truncated: text.length > cap,
+        );
+        openFile.value = path;
+        return;
+      } catch (_) {
+        // Fall through to the plain preview read.
+      }
+    }
     final rec = await ws.readFilePreview(pid, path);
     fileContents[path] = rec;
     openFile.value = path;
@@ -392,6 +426,7 @@ class AgentRunnerController extends GetxController {
         allowedExtensions: [
           'png', 'jpg', 'jpeg', 'webp', 'gif', 'heic',
           'txt', 'md', 'json', 'csv', 'log', 'yaml', 'yml', 'xml',
+          'pdf', 'docx', 'pptx', 'xlsx', 'odt', 'ods', 'odp',
           'dart', 'kt', 'java', 'js', 'ts', 'py',
           'c', 'cpp', 'h', 'hpp', 'go', 'rs', 'rb', 'php', 'html', 'css',
         ],
@@ -428,8 +463,56 @@ class AgentRunnerController extends GetxController {
       selectedFileType.value = extension;
       selectedFileSize.value = size ?? await File(path).length();
       selectedFileContent.value = 'Extracting text…';
-      selectedFileContent.value =
-          await DocumentExtractorService.extractText(path, extension);
+      String extracted;
+      if (const {'docx', 'xlsx', 'odt', 'ods', 'odp'}.contains(extension)) {
+        final docBytes = await File(path).readAsBytes();
+        final doc = await OfficeIO.read(DocFile(name: name, bytes: docBytes));
+        extracted = doc.toPlainText();
+      } else {
+        extracted =
+            await DocumentExtractorService.extractText(path, extension);
+      }
+      if (extracted.trim().isEmpty) {
+        AppSnackbar.showTop('No readable text',
+            'Could not extract text from $name — it may be a scanned-image document.');
+      }
+      // Keep the original inside the open project so the agent can
+      // read it fully with read_document (the prompt excerpt below
+      // is capped, which would truncate long documents).
+      final pid2 = projectId.value;
+      final ws2 = _ws;
+      if (pid2 != null && pid2.isNotEmpty && ws2 != null) {
+        try {
+          final dir = await ws2.dirFor(pid2);
+          var safeName = name
+              .replaceAll('\\', '/')
+              .split('/')
+              .last
+              .replaceAll(RegExp(r'[^A-Za-z0-9._-]+'), '_');
+          if (safeName.isEmpty || safeName == '.' || safeName == '..') {
+            safeName = 'attachment.$extension';
+          }
+          var dest = '${dir.path}/$safeName';
+          final srcAbs = File(path).absolute.path.replaceAll('\\', '/');
+          var n = 2;
+          while (await File(dest).exists() && dest != srcAbs) {
+            final dot = safeName.lastIndexOf('.');
+            final stem =
+                dot > 0 ? safeName.substring(0, dot) : safeName;
+            final extPart = dot > 0 ? safeName.substring(dot) : '';
+            dest = '${dir.path}/$stem-$n$extPart';
+            n++;
+            if (n > 20) break;
+          }
+          if (dest != srcAbs) {
+            await File(path).copy(dest);
+            await refreshFiles();
+            extracted =
+                '[Saved into this workspace as "$safeName" — use the read_document tool on "$safeName" to read the full document beyond this excerpt.]\n$extracted';
+          }
+        } catch (_) {}
+      }
+      selectedFileContent.value = extracted;
     } catch (e) {
       AppSnackbar.showTop('File Failed', '$e');
     }

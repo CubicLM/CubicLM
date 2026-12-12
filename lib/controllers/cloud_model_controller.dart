@@ -323,6 +323,8 @@ class CloudModelController extends GetxController {
   final companyFilterByProvider = <String, String>{}.obs;
   final freeFirstByProvider = <String, bool>{}.obs;
   final modelTagsByProvider = <String, Map<String, List<String>>>{}.obs;
+  final disabledModelsByProvider = <String, Set<String>>{}.obs;
+  final favoriteModels = <String>{}.obs; // 'providerId:modelId'
 
   /// Liveness per provider+model (online/failed/untested).
   final modelHealthByProvider =
@@ -346,6 +348,11 @@ class CloudModelController extends GetxController {
   final providerSortMode = 'time'.obs;
   final customProviderError = ''.obs;
   final providerSearchQuery = ''.obs;
+
+  /// Global search & category filter across ALL cloud models.
+  final globalModelSearchQuery = ''.obs;
+  final globalCategoryFilter = 'all'.obs;
+
   final _dynamicActiveModel = <String, String>{}.obs;
 
   final customNameController = TextEditingController();
@@ -393,7 +400,9 @@ class CloudModelController extends GetxController {
         modelsByProvider[provider.id] = [...(modelsByProvider[provider.id] ?? []), active];
       }
       _loadHealth(provider.id);
+      loadDisabledModels(provider.id);
     }
+    _loadFavorites();
     _syncCustomControllers();
     Future.microtask(maybeAutoSync);
   }

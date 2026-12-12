@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../controllers/cloud_model_controller.dart';
 import '../../models/cloud_provider_info.dart';
 import '../../controllers/model_controller.dart';
@@ -13,6 +14,42 @@ import '../../services/inference_service.dart';
 import '../../theme/design_tokens.dart';
 import 'provider_dialogs.dart';
 import 'provider_theme.dart';
+
+const Map<String, String> providerKeyUrls = {
+  'openrouter': 'https://openrouter.ai/keys',
+  'openai': 'https://platform.openai.com/api-keys',
+  'anthropic': 'https://console.anthropic.com/settings/keys',
+  'google': 'https://aistudio.google.com/app/apikey',
+  'deepseek': 'https://platform.deepseek.com/api_keys',
+  'groq': 'https://console.groq.com/keys',
+  'nvidia': 'https://build.nvidia.com/',
+  'cerebras': 'https://cloud.cerebras.ai/platform/',
+  'cohere': 'https://dashboard.cohere.com/api-keys',
+  'fireworks': 'https://fireworks.ai/account/api-keys',
+  'huggingface': 'https://huggingface.co/settings/tokens',
+  'kimi': 'https://platform.moonshot.cn/console/api-keys',
+  'mistral': 'https://console.mistral.ai/api-keys/',
+  'perplexity': 'https://www.perplexity.ai/settings/api',
+  'stability': 'https://platform.stability.ai/account/keys',
+  'together': 'https://api.together.ai/settings/api-keys',
+  'xai': 'https://console.x.ai/',
+  'zai': 'https://open.bigmodel.cn/usercenter/apikeys',
+  'opper': 'https://platform.opper.ai/',
+  'orcarouter': 'https://orcarouter.com/',
+  'tokenrouter': 'https://tokenrouter.io/',
+  'agentrouter': 'https://agentrouter.org/',
+  'apinex': 'https://apinex.ai/',
+  'xkiro': 'https://xkiro.ai/',
+};
+
+Future<void> openProviderKeyUrl(String providerId) async {
+  final url = providerKeyUrls[providerId];
+  if (url != null && url.isNotEmpty) {
+    try {
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    } catch (_) {}
+  }
+}
 
 /// Cloud provider cards, badges, model list tiles.
 /// Extracted from views/model_view.dart.
@@ -87,12 +124,11 @@ Widget buildProviderCard(BuildContext context, CloudProviderInfo provider) {
                 // ── Header with count + free filter ──
                 Obx(() {
                   final all = cloudModels.modelsByProvider[provider.id] ?? [];
+                  final switcher = cloudModels.switcherModelsFor(provider.id);
                   final freeCount = cloudModels.freeModelCountFor(provider.id);
                   final health = cloudModels.healthSummaryFor(provider.id);
                   final online = health.$1;
                   final failed = health.$2;
-                  // Wrap (not Row): badges + chips flow to the next
-                  // line on narrow screens instead of overflowing.
                   return Wrap(
                     spacing: 6,
                     runSpacing: 8,
@@ -113,7 +149,7 @@ Widget buildProviderCard(BuildContext context, CloudProviderInfo provider) {
                           color: Dt.accent.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(6),
                         ),
-                        child: Text('${all.length}',
+                        child: Text('${switcher.length}/${all.length} enabled',
                             style: GoogleFonts.plusJakartaSans(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
@@ -152,6 +188,18 @@ Widget buildProviderCard(BuildContext context, CloudProviderInfo provider) {
                                       ? AppColors.error
                                       : AppColors.success)),
                         ),
+                      miniFilterChip(
+                        context,
+                        'Enable All',
+                        false,
+                        () => cloudModels.enableAllModels(provider.id),
+                      ),
+                      miniFilterChip(
+                        context,
+                        'Disable All',
+                        false,
+                        () => cloudModels.disableAllModels(provider.id),
+                      ),
                       if (failed > 0)
                         Obx(() => miniFilterChip(
                               context,
@@ -500,6 +548,8 @@ Widget buildAddKeyCard(BuildContext context, CloudProviderInfo provider,
     CloudModelController cloudModels) {
   final isDark = Theme.of(context).brightness == Brightness.dark;
   final accent = providerAccent(provider.id);
+  final keyUrl = providerKeyUrls[provider.id];
+
   return Container(
     margin: const EdgeInsets.only(bottom: 8),
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -545,7 +595,19 @@ Widget buildAddKeyCard(BuildContext context, CloudProviderInfo provider,
             ],
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 6),
+        if (keyUrl != null && keyUrl.isNotEmpty) ...[
+          IconButton(
+            icon: const Icon(LucideIcons.externalLink, size: 15),
+            tooltip: 'Get API Key in Browser',
+            onPressed: () => openProviderKeyUrl(provider.id),
+            style: IconButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.all(6),
+            ),
+          ),
+          const SizedBox(width: 2),
+        ],
         FilledButton.tonal(
           onPressed: () {
             if (provider.id == 'custom') {
@@ -741,18 +803,60 @@ Widget modelListTile(
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              model,
-              style: GoogleFonts.firaCode(
-                fontSize: 12,
-                fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-                color: isActive
-                    ? Dt.accent
-                    : (isDark ? Colors.white70 : Colors.black87),
-              ),
-              overflow: TextOverflow.ellipsis,
-            ),
+            child: Obx(() {
+              final isEnabled = cloud.isModelEnabled(providerId, model);
+              return Text(
+                model,
+                style: GoogleFonts.firaCode(
+                  fontSize: 12,
+                  fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                  color: isEnabled
+                      ? (isActive
+                          ? Dt.accent
+                          : (isDark ? Colors.white70 : Colors.black87))
+                      : Theme.of(context).hintColor.withValues(alpha: 0.4),
+                  decoration: isEnabled ? null : TextDecoration.lineThrough,
+                ),
+                overflow: TextOverflow.ellipsis,
+              );
+            }),
           ),
+          const SizedBox(width: 6),
+          Obx(() {
+            final isEnabled = cloud.isModelEnabled(providerId, model);
+            return IconButton(
+              icon: Icon(
+                isEnabled ? LucideIcons.eye : LucideIcons.eyeOff,
+                size: 16,
+                color: isEnabled
+                    ? Dt.accent
+                    : Theme.of(context).hintColor.withValues(alpha: 0.5),
+              ),
+              tooltip: isEnabled
+                  ? 'Enabled in global switcher (tap to hide)'
+                  : 'Disabled in global switcher (tap to show)',
+              onPressed: () => cloud.toggleModelEnabled(providerId, model),
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints(),
+              padding: const EdgeInsets.all(4),
+            );
+          }),
+          const SizedBox(width: 4),
+          Obx(() {
+            final isFav = cloud.isFavorite(providerId, model);
+            return IconButton(
+              icon: Icon(
+                isFav ? Icons.star_rounded : Icons.star_outline_rounded,
+                size: 16,
+                color: isFav ? Colors.amber : Theme.of(context).hintColor.withValues(alpha: 0.5),
+              ),
+              tooltip: isFav ? 'Remove from favorites' : 'Add to favorites',
+              onPressed: () => cloud.toggleFavorite(providerId, model),
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints(),
+              padding: const EdgeInsets.all(4),
+            );
+          }),
           if (healthStatus == ModelHealthStatus.online ||
               healthStatus == ModelHealthStatus.failed ||
               healthStatus == ModelHealthStatus.testing) ...[

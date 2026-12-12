@@ -29,7 +29,7 @@ LogMonitorNode buildLogMonitoringTree() {
     Icons.monitor_heart_outlined,
     [
       LogMonitorNode(
-        'Agent Workspace',
+        'CubicAgent Workspace',
         'Agent lane · run + tool failures',
         Icons.smart_toy_outlined,
         [

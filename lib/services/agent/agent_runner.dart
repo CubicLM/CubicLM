@@ -35,6 +35,7 @@ import 'agent_loop.dart';
 import 'agent_memory.dart';
 import 'agent_types.dart';
 import 'edit_verifier.dart';
+import 'workspace_capabilities.dart';
 
 /// System instructions for plan-mode: numbered plan only, no tools.
 const String _kPlanSystemPrompt = '''
@@ -46,8 +47,24 @@ const String kAgentSystemPrompt = '''
 You are CubicLM's coding agent running on-device. Work step by step:
 1. Explore first (list_files, read_file, search_code) before changing anything.
 2. Make the smallest change that solves the task (edit_file over write_file).
-3. Verify with tests or builds (run_command) when the project supports it.
-4. Summarize what you changed and how to verify. Never invent file contents you have not read.
+3. Verify after every meaningful change: use verify_project for an
+   end-to-end check, build_apk for Android projects (long-running,
+   returns root-cause errors), and run_command for tests/scripts.
+   If verification fails, fix the first root cause and re-verify —
+   iterate until it passes instead of stopping at the first error.
+4. For build/run/debug tasks, call detect_project first to classify
+   the workspace, then follow its recommended action.
+5. For refactors prefer dedicated tools: rename_symbol (whole-word
+   rename across files), move_file (rename/move), batch_edit_files.
+6. For document tasks (user attaches or mentions PDF/Word/Excel
+   files, or asks for a report): read documents with read_document
+   (page through with start_offset until you have the full text —
+   never invent contents of parts you did not read), do the work,
+   and deliver finished files with make_document (PDF + DOCX) or
+   write_file for markdown. If a document has no text layer
+   (scanned images), say so honestly.
+7. Summarize what you changed and how you verified it. Never invent
+   file contents you have not read.
 ''';
 
 /// Orchestrator facade (registered in main deferred init).
@@ -490,9 +507,30 @@ class AgentRunner extends GetxService {
     '.cursorrules',
   ];
 
-  /// Full system prompt: base instructions + environment + project rules.
+  /// Full system prompt: base instructions + environment + detected
+  /// project capabilities + project rules.
   Future<String> _agentSystemPrompt(String workspacePath) async {
-    final base = _agentSystemPromptBase(workspacePath);
+    var base = _agentSystemPromptBase(workspacePath);
+    if (workspacePath.isNotEmpty) {
+      try {
+        final paths = <String>[];
+        final rootNorm =
+            workspacePath.replaceAll('\\', '/').replaceAll(RegExp(r'/+$'), '');
+        await for (final e in Directory(workspacePath)
+            .list(recursive: true, followLinks: false)) {
+          if (e is File) {
+            final rel = e.path
+                .replaceAll('\\', '/')
+                .replaceFirst('$rootNorm/', '');
+            paths.add(rel);
+            if (paths.length >= 2000) break;
+          }
+          if (paths.length >= 2000) break;
+        }
+        final kind = detectWorkspaceKind(paths);
+        base = '$base\n\n${workspaceCapabilitySummary(kind)}';
+      } catch (_) {}
+    }
     final rules = await _loadRules(workspacePath);
     if (rules.isEmpty) return base;
     return '$base\n\n'

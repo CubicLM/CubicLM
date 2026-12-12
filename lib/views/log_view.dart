@@ -102,7 +102,7 @@ class _LogViewState extends State<LogView> {
                 Text(
                   'System Logs is CubicLM\'s built-in diagnostics console. '
                   'Whenever a feature hits a problem — a cloud call, model '
-                  'loading, an Agent Workspace tool, the terminal/PRoot '
+                  'loading, a CubicAgent Workspace tool, the terminal/PRoot '
                   'sandbox, a runtime install, a document conversion or an '
                   'update — the failure is recorded here with its category, '
                   'screen and technical details, so the root cause can be '
@@ -117,7 +117,7 @@ class _LogViewState extends State<LogView> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    'Agent Workspace: if the AI fails because of the '
+                    'CubicAgent Workspace: if the AI fails because of the '
                     'workspace itself (missing runtime, sandbox/PRoot '
                     'unavailable, unknown tool, permission or API errors), '
                     'it is logged as an Agent environment issue instead of a '

@@ -470,4 +470,125 @@ extension CloudModelControllerProviders on CloudModelController {
       companyFilterByProvider[provider] = prefix;
     }
   }
+
+  bool isFastModel(String provider, String model) {
+    final p = provider.toLowerCase();
+    final m = model.toLowerCase();
+    if (p == 'groq' || p == 'cerebras' || p == 'fireworks') return true;
+    return m.contains('flash') ||
+        m.contains('turbo') ||
+        m.contains('fast') ||
+        m.contains('instant') ||
+        m.contains('8b');
+  }
+
+  bool isVisionModel(String provider, String model) {
+    final m = model.toLowerCase();
+    return m.contains('vision') ||
+        m.contains('-v') ||
+        m.contains('4o') ||
+        m.contains('gemini-2') ||
+        m.contains('claude-3') ||
+        m.contains('glm-4') ||
+        m.contains('ocr') ||
+        m.contains('pixtral');
+  }
+
+  bool isCodingModel(String provider, String model) {
+    final m = model.toLowerCase();
+    return m.contains('code') ||
+        m.contains('coder') ||
+        m.contains('sonnet') ||
+        m.contains('deepseek') ||
+        m.contains('qwen') ||
+        m.contains('codellama') ||
+        m.contains('dev');
+  }
+
+  // ── Per-model enable / disable state for global switcher filtering ──
+
+  static const _disabledModelsPrefix = 'cloud_disabled_models_';
+
+  void loadDisabledModels(String provider) {
+    try {
+      final raw = _hive.getSetting<List>('$_disabledModelsPrefix$provider');
+      if (raw != null) {
+        disabledModelsByProvider[provider] = raw.whereType<String>().toSet();
+      }
+    } catch (_) {}
+  }
+
+  bool isModelEnabled(String provider, String modelId) {
+    final disabled = disabledModelsByProvider[provider];
+    if (disabled == null) return true;
+    return !disabled.contains(modelId);
+  }
+
+  Future<void> toggleModelEnabled(String provider, String modelId) async {
+    final set = Set<String>.from(disabledModelsByProvider[provider] ?? const <String>{});
+    if (set.contains(modelId)) {
+      set.remove(modelId);
+    } else {
+      set.add(modelId);
+    }
+    disabledModelsByProvider[provider] = set;
+    try {
+      await _hive.setSetting('$_disabledModelsPrefix$provider', set.toList());
+    } catch (_) {}
+  }
+
+  Future<void> enableAllModels(String provider) async {
+    disabledModelsByProvider[provider] = <String>{};
+    try {
+      await _hive.deleteSetting('$_disabledModelsPrefix$provider');
+    } catch (_) {}
+  }
+
+  Future<void> disableAllModels(String provider) async {
+    final all = modelsByProvider[provider] ?? const <String>[];
+    final active = activeModelFor(provider);
+    // Keep active model enabled so user doesn't get locked out
+    final set = all.where((m) => m != active).toSet();
+    disabledModelsByProvider[provider] = set;
+    try {
+      await _hive.setSetting('$_disabledModelsPrefix$provider', set.toList());
+    } catch (_) {}
+  }
+
+  /// Models available for the global in-chat Model Switcher sheet.
+  /// Excludes any disabled models, but always keeps active model!
+  List<String> switcherModelsFor(String provider) {
+    final active = activeModelFor(provider);
+    final allFiltered = filteredModelsFor(provider);
+    return allFiltered.where((m) => m == active || isModelEnabled(provider, m)).toList();
+  }
+
+  // ── Favorites / Starred models management ──
+
+  static const _favoriteModelsKey = 'cloud_favorite_models';
+
+  void _loadFavorites() {
+    try {
+      final raw = _hive.getSetting<List>(_favoriteModelsKey);
+      if (raw != null) {
+        favoriteModels.assignAll(raw.whereType<String>());
+      }
+    } catch (_) {}
+  }
+
+  bool isFavorite(String providerId, String modelId) {
+    return favoriteModels.contains('$providerId:$modelId');
+  }
+
+  Future<void> toggleFavorite(String providerId, String modelId) async {
+    final key = '$providerId:$modelId';
+    if (favoriteModels.contains(key)) {
+      favoriteModels.remove(key);
+    } else {
+      favoriteModels.add(key);
+    }
+    try {
+      await _hive.setSetting(_favoriteModelsKey, favoriteModels.toList());
+    } catch (_) {}
+  }
 }

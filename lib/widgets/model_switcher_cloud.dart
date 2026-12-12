@@ -131,17 +131,112 @@ class CloudModelListState extends State<CloudModelList> {
     bool isDark,
   ) {
     final isCloudActive = settings.inferenceMode.value == 'cloud';
-    return ListView.builder(
+    return ListView(
       controller: widget.scrollController,
       padding: const EdgeInsets.fromLTRB(20, 2, 20, 24),
-      itemCount: providers.length,
-      itemBuilder: (context, index) => _providerSection(
-        cloudModels,
-        settings,
-        providers[index],
-        isDark,
-        isActiveSection:
-            isCloudActive && providers[index].id == cloudModels.activeProvider,
+      children: [
+        _buildFavoritesSection(cloudModels, settings, providers, isDark),
+        for (int i = 0; i < providers.length; i++)
+          _providerSection(
+            cloudModels,
+            settings,
+            providers[i],
+            isDark,
+            isActiveSection:
+                isCloudActive && providers[i].id == cloudModels.activeProvider,
+          ),
+      ],
+    );
+  }
+
+  Widget _buildFavoritesSection(
+    CloudModelController cloudModels,
+    SettingsController settings,
+    List<CloudProviderInfo> providers,
+    bool isDark,
+  ) {
+    final favKeys = cloudModels.favoriteModels.toList();
+    if (favKeys.isEmpty) return const SizedBox.shrink();
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: isDark
+            ? Colors.white.withValues(alpha: 0.04)
+            : Colors.amber.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: Colors.amber.withValues(alpha: 0.3),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.star_rounded, size: 16, color: Colors.amber),
+              const SizedBox(width: 6),
+              Text(
+                'Starred Favorites',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.amber.shade700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: favKeys.map((favKey) {
+              final parts = favKey.split(':');
+              if (parts.length != 2) return const SizedBox.shrink();
+              final pId = parts[0];
+              final mId = parts[1];
+              final pInfo = providers.firstWhereOrNull((p) => p.id == pId);
+              if (pInfo == null) return const SizedBox.shrink();
+
+              final isActive = settings.inferenceMode.value == 'cloud' &&
+                  cloudModels.activeProvider == pId &&
+                  cloudModels.activeModelFor(pId) == mId;
+
+              return ActionChip(
+                avatar: const Icon(Icons.star_rounded, size: 13, color: Colors.amber),
+                label: Text(
+                  mId,
+                  style: GoogleFonts.firaCode(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: isActive
+                        ? Dt.accent
+                        : (isDark ? Colors.white70 : Colors.black87),
+                  ),
+                ),
+                backgroundColor: isActive
+                    ? Dt.accent.withValues(alpha: 0.15)
+                    : (isDark
+                        ? Colors.white.withValues(alpha: 0.08)
+                        : Colors.white),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  side: BorderSide(
+                    color: isActive
+                        ? Dt.accent
+                        : Colors.amber.withValues(alpha: 0.3),
+                  ),
+                ),
+                onPressed: () {
+                  Navigator.pop(context);
+                  settings.setCloudProvider(pId);
+                  cloudModels.selectModel(pId, mId);
+                },
+              );
+            }).toList(),
+          ),
+        ],
       ),
     );
   }
@@ -262,6 +357,8 @@ class CloudModelListState extends State<CloudModelList> {
                     Obx(() {
                       final all =
                           cloudModels.modelsByProvider[provider.id] ?? [];
+                      final switcher =
+                          cloudModels.switcherModelsFor(provider.id);
                       final freeCount =
                           cloudModels.freeModelCountFor(provider.id);
                       return Row(
@@ -283,7 +380,7 @@ class CloudModelListState extends State<CloudModelList> {
                                   Dt.accent.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            child: Text('${all.length}',
+                            child: Text('${switcher.length}/${all.length} enabled',
                                 style: GoogleFonts.plusJakartaSans(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w800,
@@ -414,7 +511,7 @@ class CloudModelListState extends State<CloudModelList> {
                       ),
                       child: Obx(() {
                         final filtered =
-                            cloudModels.filteredModelsFor(provider.id);
+                            cloudModels.switcherModelsFor(provider.id);
                         if (filtered.isEmpty) {
                           return Center(
                             child: Padding(
@@ -562,7 +659,7 @@ class CloudModelListState extends State<CloudModelList> {
 
     final matches = <MapEntry<CloudProviderInfo, String>>[];
     for (final p in providers) {
-      for (final id in cloudModels.modelsByProvider[p.id] ?? const <String>[]) {
+      for (final id in cloudModels.switcherModelsFor(p.id)) {
         if (id.toLowerCase().contains(q)) {
           matches.add(MapEntry(p, id));
         }

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:cubiclm/services/agent_workspace.dart';
 import 'package:cubiclm/services/workspace/checkpoint_manager.dart';
 
 void main() {
@@ -33,6 +34,48 @@ void main() {
         {'z.txt': 'z', 'a.txt': 'a', 'm.txt': 'm'},
       );
       expect(diff.added, ['a.txt', 'm.txt', 'z.txt']);
+    });
+  });
+
+  group('checkpoint storage paths (Accept-all convergence)', () {
+    test('predicate matches only .checkpoints storage', () {
+      expect(isCheckpointStoragePath('.checkpoints/cp1/a.txt'), isTrue);
+      expect(isCheckpointStoragePath('.checkpoints'), isTrue);
+      expect(isCheckpointStoragePath('src/.checkpoints-notes.txt'), isFalse);
+      expect(isCheckpointStoragePath('a.txt'), isFalse);
+    });
+
+    test('filtered diff converges after accept', () {
+      // Baseline before the run.
+      final baseline = {'a.txt': 'h1', 'docs/b.md': 'h2'};
+      // Raw on-disk current listing (with checkpoint storage inside
+      // the project dir, as stored by saveCheckpoint).
+      final rawCurrent = <String, String>{
+        'a.txt': 'h1-changed',
+        'docs/b.md': 'h2',
+        'new.txt': 'h3',
+        '.checkpoints/42/a.txt': 'h1',
+        '.checkpoints/42/docs/b.md': 'h2',
+      };
+      Map<String, String> filtered(Map<String, String> m) => Map.of(m)
+        ..removeWhere((k, _) => isCheckpointStoragePath(k));
+
+      final current = filtered(rawCurrent);
+      final diff = diffHashes(baseline, current);
+      expect(diff.modified, ['a.txt']);
+      expect(diff.added, ['new.txt']);
+      expect(diff.deleted, isEmpty);
+
+      // Accept: baseline follows current (checkpoint storage files
+      // written into the baseline are filtered on both sides).
+      final acceptedBaseline = filtered({
+        ...baseline,
+        ...current,
+        '.checkpoints/42/a.txt': 'h1-changed',
+      });
+      final after = diffHashes(acceptedBaseline, current);
+      expect(after.isEmpty, isTrue,
+          reason: 'Accept-all must converge to an empty diff');
     });
   });
 }

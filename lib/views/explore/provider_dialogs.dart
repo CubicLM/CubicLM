@@ -9,6 +9,7 @@ import '../../controllers/settings_controller.dart';
 import '../../core/colors.dart';
 import '../../theme/design_tokens.dart';
 import 'local_model_card.dart';
+import 'provider_cards.dart';
 import 'provider_theme.dart';
 
 /// Provider key dialogs (add custom provider, save API key).
@@ -452,6 +453,20 @@ void showProviderKeyDialog(
                       ),
                     ),
                     const Spacer(),
+                    if (providerKeyUrls.containsKey(provider.id))
+                      TextButton.icon(
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        ),
+                        icon: const Icon(LucideIcons.externalLink, size: 13),
+                        label: Text(
+                          'Get Key',
+                          style: GoogleFonts.plusJakartaSans(
+                              fontSize: 11, fontWeight: FontWeight.w700),
+                        ),
+                        onPressed: () => openProviderKeyUrl(provider.id),
+                      ),
                     if (draftKey.value.isNotEmpty)
                       InkWell(
                         onTap: () {

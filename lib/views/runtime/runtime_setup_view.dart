@@ -852,7 +852,7 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
           const SizedBox(height: 16),
           FilledButton.icon(
             icon: const Icon(LucideIcons.bot, size: 16),
-            label: const Text('Open Agent Workspace'),
+            label: const Text('Open CubicAgent Workspace'),
             onPressed: () => Get.to(() => const AgentWorkspaceView()),
           ),
           const SizedBox(height: 8),
