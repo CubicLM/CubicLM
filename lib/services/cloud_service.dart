@@ -346,6 +346,9 @@ class CloudService extends GetxService {
       case 'opper':
         key = AppConstants.keyOpperKey;
         break;
+      case 'hopscotch':
+        key = AppConstants.keyHopscotchKey;
+        break;
       case 'openai':
         key = AppConstants.keyOpenaiKey;
         break;
@@ -426,6 +429,9 @@ class CloudService extends GetxService {
       case 'opper':
         return _hive.getSetting(AppConstants.keyOpperModel) ??
             'claude-sonnet-4-6';
+      case 'hopscotch':
+        return _hive.getSetting(AppConstants.keyHopscotchModel) ??
+            'z-ai/glm-5.3';
       case 'custom':
         return _hive.getSetting(AppConstants.keyCustomCloudModel) ?? '';
       default:

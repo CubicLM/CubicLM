@@ -285,6 +285,30 @@ void main() {
       expect(c.isConfigured('apinex'), isFalse);
     });
 
+    test('Hopscotch registered with its endpoints', () {
+      final hopscotch = CloudProviderRegistry.getById('hopscotch')!;
+      expect(hopscotch.name, 'Hopscotch');
+      expect(hopscotch.endpoint,
+          'https://api.hopscotchlabs.ai/v1/chat/completions');
+      expect(hopscotch.supportsStreaming, isTrue);
+      expect(hopscotch.getModelListCandidates('k').first,
+          'https://api.hopscotchlabs.ai/v1/models');
+    });
+
+    test('Hopscotch starts unkeyed with an isolated key and default model', () {
+      final c = makeController();
+      final s = Get.find<SettingsController>();
+      expect(c.apiKeyFor('hopscotch'), isEmpty);
+      expect(c.isConfigured('hopscotch'), isFalse);
+      expect(c.activeModelFor('hopscotch'), 'z-ai/glm-5.3');
+      // Setting the Hopscotch key touches no other provider.
+      s.hopscotchKey.value = 'hopscotch-test-key';
+      expect(c.apiKeyFor('hopscotch'), 'hopscotch-test-key');
+      expect(c.isConfigured('hopscotch'), isTrue);
+      expect(c.isConfigured('openrouter'), isFalse);
+      expect(c.isConfigured('opper'), isFalse);
+    });
+
     test('orderedProviders excludes unkeyed providers', () {
       final c = makeController();
       c.allProviders.clear();

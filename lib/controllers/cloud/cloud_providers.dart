@@ -149,6 +149,8 @@ extension CloudModelControllerProviders on CloudModelController {
         return _settings.apinexModel.value;
       case 'opper':
         return _settings.opperModel.value;
+      case 'hopscotch':
+        return _settings.hopscotchModel.value;
       case 'custom':
         return _settings.customCloudModel.value;
       default:
@@ -206,6 +208,8 @@ extension CloudModelControllerProviders on CloudModelController {
         return _settings.apinexKey.value;
       case 'opper':
         return _settings.opperKey.value;
+      case 'hopscotch':
+        return _settings.hopscotchKey.value;
       case 'stability':
         return _settings.stabilityKey.value;
       case 'custom':
