@@ -14,6 +14,7 @@ import '../utils/prompt_export.dart';
 import '../utils/thought_parser.dart';
 import '../services/app_log_service.dart';
 import '../widgets/code_block.dart';
+import 'best_output/best_output_view.dart';
 
 /// Battle Arena: race up to 4 cloud models on one prompt with a live
 /// monitor (finish order, speed, information) and an overall verdict.
@@ -52,11 +53,42 @@ class _BattleArenaViewState extends State<BattleArenaView> {
       appBar: AppBar(
         title: Text('Battle Arena',
             style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: Tooltip(
+              message: 'Open Best Artificial Output — peer review, debate & consensus',
+              child: TextButton.icon(
+                onPressed: () => Get.to(() => const BestOutputView()),
+                icon: const Icon(LucideIcons.sparkles, size: 16),
+                label: Text(
+                  'Best Artificial Output',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                style: TextButton.styleFrom(
+                  foregroundColor: Dt.accent,
+                  backgroundColor: Dt.accent.withValues(alpha: 0.12),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 9, vertical: 8),
+                  minimumSize: const Size(0, 34),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
       body: Obx(() {
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
           children: [
+            _bestOutputBannerCard(context, isDark),
             _contendersCard(context, isDark),
             const SizedBox(height: 12),
             _promptCard(context, isDark),
@@ -76,6 +108,132 @@ class _BattleArenaViewState extends State<BattleArenaView> {
           ],
         );
       }),
+    );
+  }
+
+  // ── Best Output Banner ──
+
+  Widget _bestOutputBannerCard(BuildContext context, bool isDark) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: isDark
+              ? [
+                  Dt.accent.withValues(alpha: 0.16),
+                  const Color(0xFF8B5CF6).withValues(alpha: 0.10),
+                ]
+              : [
+                  Dt.accent.withValues(alpha: 0.10),
+                  const Color(0xFF8B5CF6).withValues(alpha: 0.05),
+                ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Dt.accent.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Dt.accent.withValues(alpha: 0.18),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(LucideIcons.sparkles, size: 18, color: Dt.accent),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Best Artificial Output Council',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Cross-model debate, peer review, voting & 100% consensus',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 11.5,
+                        color: Theme.of(context).hintColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              _bannerBadge(context, LucideIcons.messagesSquare, 'Peer Debate & Defense'),
+              _bannerBadge(context, LucideIcons.vote, 'Score & Vote %'),
+              _bannerBadge(context, LucideIcons.shieldCheck, 'Backup Failover'),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: () => Get.to(() => const BestOutputView()),
+              icon: const Icon(LucideIcons.sparkles, size: 16),
+              label: Text(
+                'Launch Council Debate & Consensus',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                foregroundColor: Colors.white,
+                backgroundColor: Dt.accent,
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _bannerBadge(BuildContext context, IconData icon, String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3.5),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor.withValues(alpha: 0.8),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(
+          color: Theme.of(context).dividerColor.withValues(alpha: 0.4),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 10.5, color: Dt.accent),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
     );
   }
 

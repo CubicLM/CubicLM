@@ -8,6 +8,7 @@ import '../../theme/design_tokens.dart';
 import '../agent/agent_workspace_view.dart';
 import '../agent_ide_view.dart';
 import '../battle_arena_view.dart';
+import '../best_output/best_output_view.dart';
 import '../cubicapp_builder_view.dart';
 import '../cubicdata/datasheet_home_view.dart';
 import '../cubicweb/browser_view.dart';
@@ -137,6 +138,23 @@ List<_ToolSpec> _toolSpecs() => [
           'Automatic winner declaration & performance metrics'
         ],
         open: () => const BattleArenaView(),
+      ),
+      _ToolSpec(
+        icon: LucideIcons.sparkles,
+        title: 'Best Artificial Output',
+        category: 'AI & Agents',
+        shortDescription:
+            'Council of AI models debates, peer-rates & merges one best answer.',
+        fullDescription:
+            'Best Artificial Output runs a council of 2–4 cloud models on one prompt: every model answers independently, reads and critiques every other model by name, then sees the full peer marking board, debates and may revise, and finally votes on the final answers. Animated colorful flows show who is reading, replying to or rating whom. A user-chosen backup (helper) model takes over any failed model’s work and continues it through every later step. Each model shows a vote percentage (average peer score × 10, not normalized) alongside per-pair ratings, and the top-rated model merges the strongest points into a final consensus answer.',
+        features: const [
+          '2–4 models answer, read all peers & critique by name',
+          'Animated colorful wire + live named debate feed with scores',
+          'Pairwise peer rating matrix shown back to every model + vote %',
+          'Backup helper continues any failed model’s work',
+          'Top-rated model merges the final consensus answer'
+        ],
+        open: () => const BestOutputView(),
       ),
       _ToolSpec(
         icon: LucideIcons.presentation,

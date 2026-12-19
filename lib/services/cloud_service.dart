@@ -248,6 +248,8 @@ class CloudService extends GetxService {
       messages: messages,
       apiKey: apiKey,
       model: model,
+      temperature: temperature,
+      maxTokens: maxTokens,
       includeTools: false,
     )) {
       buf.write(chunk);
