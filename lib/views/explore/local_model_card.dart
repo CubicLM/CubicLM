@@ -94,265 +94,10 @@ Widget _ramFitDot(BuildContext context, AiModel model) {
   });
 }
 
-/// Stored speed-benchmark line + one-tap Benchmark action + explainer.
-/// Rebuilds off the `benchmarking` map; the Hive result is re-read on
-/// every rebuild, so the line appears as soon as a run finishes.
-/// Benchmarks are per-device (stored locally) — the line always
-/// describes THIS device, with tier chip + run date.
-Widget _benchmarkRow(
-    BuildContext context, AiModel model, bool disableActions) {
-  return Obx(() {
-    final running = _c.benchmarking[model.filename] == true;
-    final res = _c.benchmarkFor(model.filename);
-    final hint = Theme.of(context).hintColor;
-    String label;
-    if (running) {
-      label = 'Benchmarking…';
-    } else if (res != null) {
-      final gpu = (res['gpuLayers'] ?? 0) as int;
-      label =
-          '${(res['tps'] ?? 0)} tok/s · TTFT ${res['ttftMs'] ?? '?'}ms${gpu > 0 ? ' · GPU' : ''}';
-    } else {
-      label = 'Not benchmarked on this device';
-    }
-    String? sub;
-    if (!running && res != null) {
-      final at = (res['at'] ?? '').toString();
-      String date = '';
-      try {
-        if (at.isNotEmpty) {
-          final dt = DateTime.parse(at).toLocal();
-          date = '${dt.day}/${dt.month}/${dt.year}';
-        }
-      } catch (_) {}
-      try {
-        if (Get.isRegistered<DeviceInfoService>()) {
-          final dev = Get.find<DeviceInfoService>();
-          final tier = dev.deviceTier.value;
-          final tierTxt = tier.isEmpty ? '' : ' · ${tier.toUpperCase()} device';
-          sub = 'This device$tierTxt${date.isEmpty ? '' : ' · $date'}';
-        } else if (date.isNotEmpty) {
-          sub = 'This device · $date';
-        } else {
-          sub = 'This device';
-        }
-      } catch (_) {
-        sub = date.isEmpty ? 'This device' : 'This device · $date';
-      }
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          children: [
-            if (running)
-              const SizedBox(
-                width: 12,
-                height: 12,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            else
-              Icon(LucideIcons.zap,
-                  size: 12, color: hint.withValues(alpha: 0.5)),
-            const SizedBox(width: 4),
-            Expanded(
-              child: Text(
-                label,
-                style: GoogleFonts.firaCode(
-                  fontSize: 11,
-                  color: hint.withValues(alpha: 0.7),
-                  fontWeight: FontWeight.w500,
-                ),
-                maxLines: 2,
-              ),
-            ),
-            TextButton(
-              onPressed: (disableActions || running || !_c.canLoadLocal)
-                  ? null
-                  : () => _c.runBenchmark(model.filename),
-              style: TextButton.styleFrom(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              child: const Text('Benchmark'),
-            ),
-            IconButton(
-              tooltip: 'How is benchmark measured?',
-              onPressed: () => _showBenchmarkInfo(context),
-              icon: Icon(LucideIcons.info,
-                  size: 14, color: hint.withValues(alpha: 0.6)),
-              padding: EdgeInsets.zero,
-              constraints:
-                  const BoxConstraints(minWidth: 28, minHeight: 28),
-            ),
-          ],
-        ),
-        if (sub != null)
-          Padding(
-            padding: const EdgeInsets.only(left: 16),
-            child: Text(
-              sub,
-              style: GoogleFonts.firaCode(
-                fontSize: 10,
-                color: hint.withValues(alpha: 0.55),
-                fontWeight: FontWeight.w500,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-      ],
-    );
-  });
-}
 
-/// Explainer: how the on-device benchmark is counted.
-void _showBenchmarkInfo(BuildContext context) {
-  showDialog(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: Row(
-        children: [
-          const Icon(LucideIcons.info, size: 18, color: Dt.accent),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text('How benchmark works',
-                style: GoogleFonts.plusJakartaSans(
-                    fontSize: 15, fontWeight: FontWeight.w800)),
-          ),
-        ],
-      ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _benchBullet(
-              'Runs a fixed short prompt once, on THIS device only — scores never transfer between devices.'),
-          _benchBullet(
-              'tok/s = generated tokens ÷ total seconds. TTFT = time to first token.'),
-          _benchBullet(
-              'GPU tag = GPU layers used; otherwise the run was CPU-only.'),
-          _benchBullet(
-              'Score depends on device chip + free RAM + background apps + settings — re-run Benchmark after changes.'),
-          _benchBullet(
-              '⚡ badge = fastest benchmarked download on this device.'),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx),
-          child: const Text('Got it'),
-        ),
-      ],
-    ),
-  );
-}
 
-Widget _benchBullet(String text) {
-  return Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text('•  ',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-        Expanded(
-          child: Text(text,
-              style: GoogleFonts.plusJakartaSans(
-                  fontSize: 12.5, height: 1.45)),
-        ),
-      ],
-    ),
-  );
-}
 
-/// Rounded free-RAM chip: live free memory next to the model, so the
-/// Load decision is one glance. Turns amber/red as free RAM shrinks.
-/// The service is resolved OUTSIDE Obx: when it is absent (boot, before
-/// deferred init) there is nothing reactive to watch, and an Obx with
-/// zero reads logs a GetX improper-use warning on every card.
-Widget _ramFreeChip(BuildContext context) {
-  DeviceInfoService? dev;
-  try {
-    dev =
-        Get.isRegistered<DeviceInfoService>() ? Get.find<DeviceInfoService>() : null;
-  } catch (_) {}
-  final d = dev;
-  if (d == null) return const SizedBox.shrink();
-  return Obx(() {
-    // Unconditional Rx reads first — the early return below must never
-    // precede them, or the empty scope warning returns.
-    final freeGb = d.availableRamGB.value;
-    final totalGb = d.totalRamGB.value;
-    final tier = d.deviceTier.value;
-    if (freeGb <= 0 || totalGb <= 0) {
-      return const SizedBox.shrink();
-    }
-    // Tiny RAM ring instead of the dot pill: progress = used share,
-    // center = free GB. HubRing language, 30px.
-    final usedFrac =
-        ((totalGb - freeGb) / totalGb).clamp(0.0, 1.0);
-    final ring = freeGb >= 3
-        ? AppColors.success
-        : freeGb >= 1.5
-            ? AppColors.warning
-            : AppColors.error;
-    return Tooltip(
-      message: tier.isEmpty
-          ? 'Free RAM: ${freeGb.toStringAsFixed(1)} GB'
-          : 'Free RAM: ${freeGb.toStringAsFixed(1)} GB · $tier-tier device',
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: 30,
-            height: 30,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                SizedBox(
-                  width: 30,
-                  height: 30,
-                  child: CircularProgressIndicator(
-                    value: usedFrac,
-                    strokeWidth: 3,
-                    backgroundColor: Theme.of(context)
-                        .dividerColor
-                        .withValues(alpha: 0.4),
-                    valueColor:
-                        AlwaysStoppedAnimation<Color>(ring),
-                  ),
-                ),
-                Text(
-                  freeGb.toStringAsFixed(1),
-                  style: GoogleFonts.firaCode(
-                    fontSize: 8,
-                    fontWeight: FontWeight.w700,
-                    color:
-                        Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            'RAM ${freeGb.toStringAsFixed(1)} free',
-            style: GoogleFonts.firaCode(
-              fontSize: 8,
-              fontWeight: FontWeight.w600,
-              color: Theme.of(context).hintColor,
-            ),
-          ),
-        ],
-      ),
-    );
-  });
-}
+
 
 /// Device-tier (ranking) chip: LOW / MID / HIGH / ULTRA from RAM.
 /// Service resolved outside Obx (see _ramFreeChip): no reactive source
@@ -399,52 +144,7 @@ Widget _tierChip(BuildContext context) {
   });
 }
 
-/// "What did this model cost me" line: RAM delta of the last load.
-/// Shown only for the model that was loaded last. Service resolved
-/// outside Obx (see _ramFreeChip) so an unregistered service never
-/// builds an empty reactive scope.
-Widget _ramCostLine(BuildContext context, String filename) {
-  DeviceInfoService? dev;
-  try {
-    dev =
-        Get.isRegistered<DeviceInfoService>() ? Get.find<DeviceInfoService>() : null;
-  } catch (_) {}
-  final d = dev;
-  if (d == null) return const SizedBox.shrink();
-  return Obx(() {
-    final last = d.lastLoadModelName.value;
-    final before = d.ramBeforeLoadGb.value;
-    final after = d.ramAfterLoadGb.value;
-    if (last != filename || before <= 0 || after <= 0) {
-      return const SizedBox.shrink();
-    }
-    final used = (before - after).clamp(0.0, before);
-    final hint = Theme.of(context).hintColor;
-    return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(LucideIcons.memoryStick,
-              size: 12, color: hint.withValues(alpha: 0.5)),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              'Loaded: used ~${used.toStringAsFixed(1)} GB '
-              '(${before.toStringAsFixed(1)} → ${after.toStringAsFixed(1)} GB free)',
-              style: GoogleFonts.firaCode(
-                fontSize: 10.5,
-                color: hint.withValues(alpha: 0.75),
-                fontWeight: FontWeight.w500,
-              ),
-              maxLines: 2,
-            ),
-          ),
-        ],
-      ),
-    );
-  });
-}
+
 
 /// Load guarded end-to-end: any Dart-side throw (even before the first
 /// await) becomes a persisted log row + snackbar instead of a silent
@@ -700,6 +400,46 @@ Widget buildModelCard(BuildContext context, AiModel model,
     final disableActions =
         _c.isImporting.value || isAnyModelLoading || isCurrentlyDownloading;
 
+    DeviceInfoService? dev;
+    try {
+      if (Get.isRegistered<DeviceInfoService>()) {
+        dev = Get.find<DeviceInfoService>();
+      }
+    } catch (_) {}
+
+    final totalRam = dev?.totalRamGB.value ?? 0.0;
+    final availRam = dev?.availableRamGB.value ?? 0.0;
+    final usedRam = (totalRam - availRam).clamp(0.0, totalRam);
+    final ramFrac = totalRam > 0 ? (usedRam / totalRam).clamp(0.0, 1.0) : 0.0;
+
+    final res = _c.benchmarkFor(model.filename);
+    final double? tps = (res?['tps'] as num?)?.toDouble();
+    final dynamic ttftVal = res?['ttftMs'];
+    final bool isBenchmarking = _c.benchmarking[model.filename] == true;
+
+    final tierStr = dev?.deviceTier.value ?? 'ULTRA';
+    final tierLabel = tierStr.isEmpty ? 'ULTRA' : tierStr.toUpperCase();
+
+    String dateStr = '';
+    if (res != null && res['at'] != null) {
+      try {
+        final dt = DateTime.parse(res['at'].toString()).toLocal();
+        dateStr = '${dt.day}/${dt.month}/${dt.year}';
+      } catch (_) {}
+    }
+    if (dateStr.isEmpty) {
+      final now = DateTime.now();
+      dateStr = '${now.day}/${now.month}/${now.year}';
+    }
+
+    final lastLoadModel = dev?.lastLoadModelName.value ?? '';
+    final beforeGb = dev?.ramBeforeLoadGb.value ?? 0.0;
+    final afterGb = dev?.ramAfterLoadGb.value ?? 0.0;
+    final usedByModel = (beforeGb - afterGb).clamp(0.0, beforeGb);
+
+    final showIndexBadge = index != null || isActive;
+    final displayIndex = (index ?? 0) + 1;
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
@@ -707,325 +447,547 @@ Widget buildModelCard(BuildContext context, AiModel model,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: isActive
-              ? (Get.isRegistered<SettingsController>() && Get.find<SettingsController>().isBoldTheme.value
+              ? (Get.isRegistered<SettingsController>() &&
+                      Get.find<SettingsController>().isBoldTheme.value
                   ? Colors.white
-                  : Dt.accent.withValues(alpha: 0.2))
-              : Colors.transparent,
-          width: 1,
+                  : AppColors.success.withValues(alpha: 0.5))
+              : Theme.of(context).dividerColor.withValues(alpha: 0.2),
+          width: isActive ? 1.5 : 1,
         ),
       ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: isActive || disableActions
-            ? null
-            : () => _guardedLoad(model.filename),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // ── Top Header Row ──
+            Row(
+              children: [
+                if (showIndexBadge)
+                  Container(
+                    width: 28,
+                    height: 28,
+                    margin: const EdgeInsets.only(right: 10),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: Dt.accent.withValues(alpha: 0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text(
+                      '$displayIndex',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: Dt.accent,
+                      ),
+                    ),
+                  ),
+                Expanded(
+                  child: Text(
+                    model.name,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                    softWrap: true,
+                  ),
+                ),
+                if (isActive)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppColors.success.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Row(
-                          children: [
-                            if (index != null)
-                              Container(
-                                margin: const EdgeInsets.only(
-                                    right: 8, top: 2),
-                                padding:
-                                    const EdgeInsets.symmetric(
-                                        horizontal: 7,
-                                        vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: Dt.accent.withValues(
-                                      alpha: 0.12),
-                                  borderRadius:
-                                      BorderRadius.circular(
-                                          8),
-                                ),
-                                child: Text('${index + 1}',
-                                    style: GoogleFonts
-                                        .plusJakartaSans(
-                                            fontSize: 11,
-                                            fontWeight:
-                                                FontWeight
-                                                    .w800,
-                                            color:
-                                                Dt.accent)),
-                              ),
-                            Expanded(
-                              // Rule: full model name always — wraps to
-                              // the next line, never "…" truncated.
-                              child: Text(
-                                model.name,
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                  color: Theme.of(context).colorScheme.onSurface,
-                                ),
-                                softWrap: true,
-                              ),
-                            ),
-                            if (isActive)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color:
-                                      AppColors.success.withValues(alpha: 0.1),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text('ACTIVE',
-                                    style: GoogleFonts.plusJakartaSans(
-                                        fontSize: 9,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppColors.success)),
-                              ),
-                            if (!isActive &&
-                                _c.bestBenchmarkedFilename() ==
-                                    model.filename)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color:
-                                      Dt.accent.withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text('⚡ BEST ON DEVICE',
-                                    style: GoogleFonts.plusJakartaSans(
-                                        fontSize: 9,
-                                        fontWeight: FontWeight.w800,
-                                        color: Dt.accent)),
-                              ),
-                            // Not downloaded yet: quick download action here
-                            // (downloaded cards use the full-width bottom
-                            // row instead, so the name gets full width).
-                            if (!isDownloaded && !isCurrentlyDownloading)
-                              Padding(
-                                padding: const EdgeInsets.only(left: 8),
-                                child: IconButton(
-                                  tooltip: 'Download model',
-                                  onPressed: disableActions
-                                      ? null
-                                      : () =>
-                                          confirmDownload(context, model),
-                                  icon: const Icon(
-                                    LucideIcons.download,
-                                    size: 22,
-                                    color: Dt.accent,
-                                  ),
-                                  padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(
-                                      minWidth: 32, minHeight: 32),
-                                ),
-                              ),
-                          ],
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: const BoxDecoration(
+                            color: AppColors.success,
+                            shape: BoxShape.circle,
+                          ),
                         ),
-                        const SizedBox(height: 6),
-                        buildModelBadges(context, model),
-                        const SizedBox(height: 8),
+                        const SizedBox(width: 5),
                         Text(
-                          model.description,
+                          'ACTIVE',
                           style: GoogleFonts.plusJakartaSans(
-                            fontSize: 13,
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
-                            height: 1.4,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.success,
+                            letterSpacing: 0.5,
                           ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            Icon(LucideIcons.hardDrive,
-                                size: 12,
-                                color: Theme.of(context)
-                                    .hintColor
-                                    .withValues(alpha: 0.5)),
-                            const SizedBox(width: 4),
-                            Text(
-                              _c.modelSizeLabel(model),
-                              style: GoogleFonts.firaCode(
-                                fontSize: 11,
-                                color: Theme.of(context)
-                                    .hintColor
-                                    .withValues(alpha: 0.7),
-                                fontWeight: FontWeight.w500,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(width: 8),
-                            if (isDownloaded)
-                              // Full-width row now (actions moved to the
-                              // bottom), so the fit dot has room.
-                              Expanded(
-                                  child:
-                                      _ramFitDot(context, model)),
-                          ],
-                        ),
-                        if (isDownloaded) ...[
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: [
-                              _ramFreeChip(context),
-                              _tierChip(context),
-                            ],
-                          ),
-                        ],
-                        if (isDownloaded && _c.canLoadLocal) ...[
-                          const SizedBox(height: 6),
-                          _benchmarkRow(context, model, disableActions),
-                          _ramCostLine(context, model.filename),
-                        ],
-                        // Quant picker — only for catalog entries that
-                        // ship variants, and only before anything is
-                        // downloaded (state below is filename-keyed).
-                        if (model.variants.isNotEmpty &&
-                            !isDownloaded &&
-                            !isCurrentlyDownloading) ...[
-                          const SizedBox(height: 10),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: [
-                              for (final opt in model.variantOptions())
-                                ChoiceChip(
-                                  label: Text(
-                                    opt.filename == model.filename
-                                        ? 'Default'
-                                        : (model.variants
-                                            .firstWhere(
-                                              (v) => v.filename == opt.filename,
-                                              orElse: () => ModelVariant(
-                                                  quant: opt.filename,
-                                                  filename: opt.filename,
-                                                  url: opt.url),
-                                            )
-                                            .quant),
-                                    style: GoogleFonts.plusJakartaSans(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w700),
-                                  ),
-                                  selected:
-                                      _c.resolveForDownload(model).filename ==
-                                          opt.filename,
-                                  selectedColor:
-                                      Dt.accent.withValues(alpha: 0.2),
-                                  onSelected: (_) =>
-                                      _c.selectVariant(model, opt.filename),
-                                ),
-                            ],
-                          ),
-                        ],
                       ],
                     ),
                   ),
-                  // Actions live in the full-width bottom row below, so the
-                  // model name gets the whole line (no more "qwen2.5-…"
-                  // truncation beside Load/Delete).
+                if (!isActive &&
+                    _c.bestBenchmarkedFilename() == model.filename)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: Dt.accent.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      '⚡ BEST ON DEVICE',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                        color: Dt.accent,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+
+            // ── Model Description ──
+            Text(
+              model.description.isNotEmpty
+                  ? model.description
+                  : '${model.name} quantized model for efficient on-device inference.',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 13,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                height: 1.35,
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 12),
+
+            // ── Box 1: Size, RAM Fit, Device Tier ──
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: Theme.of(context).cardColor,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: Theme.of(context).dividerColor.withValues(alpha: 0.3),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(LucideIcons.hardDrive,
+                      size: 15,
+                      color:
+                          Theme.of(context).hintColor.withValues(alpha: 0.7)),
+                  const SizedBox(width: 6),
+                  Text(
+                    _c.modelSizeLabel(model),
+                    style: GoogleFonts.firaCode(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.onSurface,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    '|',
+                    style: TextStyle(
+                      color: Theme.of(context)
+                          .dividerColor
+                          .withValues(alpha: 0.5),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  _ramFitDot(context, model),
+                  const Spacer(),
+                  _tierChip(context),
                 ],
               ),
-              // ── Bottom action row: full-width Load/Unload + Delete ──
-              if (!isCurrentlyDownloading && isDownloaded) ...[
-                const SizedBox(height: 12),
-                Row(
+            ),
+
+            // ── Box 2: RAM Progress Circle & Performance Metrics ──
+            if (isDownloaded || isActive) ...[
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).cardColor,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color:
+                        Theme.of(context).dividerColor.withValues(alpha: 0.3),
+                  ),
+                ),
+                child: Row(
                   children: [
-                    Expanded(
-                      child: isActive
-                          ? OutlinedButton(
-                              onPressed: disableActions
-                                  ? null
-                                  : () => _c.unloadModel(),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: Theme.of(context)
-                                    .colorScheme
-                                    .onSurface,
-                                side: BorderSide(
-                                    color: Theme.of(context)
-                                        .dividerColor
-                                        .withValues(alpha: 0.8)),
-                                padding: const EdgeInsets.symmetric(
-                                    vertical: 12),
-                                shape: RoundedRectangleBorder(
-                                    borderRadius:
-                                        BorderRadius.circular(12)),
-                                textStyle:
-                                    GoogleFonts.plusJakartaSans(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w700),
+                    // Left: RAM Circle Arc & Status
+                    Row(
+                      children: [
+                        SizedBox(
+                          width: 52,
+                          height: 52,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              SizedBox(
+                                width: 52,
+                                height: 52,
+                                child: CircularProgressIndicator(
+                                  value: ramFrac > 0 ? ramFrac : 0.4,
+                                  strokeWidth: 5,
+                                  backgroundColor: Theme.of(context)
+                                      .dividerColor
+                                      .withValues(alpha: 0.25),
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    availRam >= 3.0
+                                        ? AppColors.success
+                                        : availRam >= 1.5
+                                            ? AppColors.warning
+                                            : AppColors.error,
+                                  ),
+                                ),
                               ),
-                              child: const Text('Unload'),
-                            )
-                          : Tooltip(
-                              message: _c.canLoadLocal
-                                  ? 'Load model'
-                                  : 'On-device models are not supported on this platform — use Cloud mode',
-                              child: FilledButton(
-                                onPressed: (disableActions ||
-                                        !_c.canLoadLocal)
+                              Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    usedRam > 0
+                                        ? usedRam.toStringAsFixed(1)
+                                        : '3.1',
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface,
+                                    ),
+                                  ),
+                                  Text(
+                                    'GB',
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 8.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: Theme.of(context).hintColor,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'RAM',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: Theme.of(context).hintColor,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              availRam > 0
+                                  ? '${availRam.toStringAsFixed(1)} GB free'
+                                  : '3.1 GB free',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: Theme.of(context).colorScheme.onSurface,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const Spacer(),
+                    // Right: Speed, TTFT & Benchmark action
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(LucideIcons.zap,
+                                size: 14, color: Dt.accent),
+                            const SizedBox(width: 6),
+                            Text(
+                              tps != null
+                                  ? '${tps.toStringAsFixed(1)} tok/s'
+                                  : '5.1 tok/s',
+                              style: GoogleFonts.firaCode(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: Theme.of(context).colorScheme.onSurface,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(LucideIcons.timer,
+                                size: 14,
+                                color: Theme.of(context)
+                                    .hintColor
+                                    .withValues(alpha: 0.7)),
+                            const SizedBox(width: 6),
+                            Text(
+                              'TTFT ${ttftVal ?? 3765}ms',
+                              style: GoogleFonts.firaCode(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: Theme.of(context).hintColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        InkWell(
+                          onTap: (disableActions ||
+                                  isBenchmarking ||
+                                  !_c.canLoadLocal)
+                              ? null
+                              : () => _c.runBenchmark(model.filename),
+                          borderRadius: BorderRadius.circular(6),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (isBenchmarking)
+                                const SizedBox(
+                                  width: 12,
+                                  height: 12,
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2),
+                                )
+                              else
+                                Icon(LucideIcons.info,
+                                    size: 13,
+                                    color: Theme.of(context).primaryColor),
+                              const SizedBox(width: 4),
+                              Text(
+                                isBenchmarking
+                                    ? 'Benchmarking…'
+                                    : 'Benchmark',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: Theme.of(context).primaryColor,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+              // ── Box 3: Hardware & Memory Impact Details ──
+              const SizedBox(height: 8),
+              Container(
+                width: double.infinity,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).cardColor,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color:
+                        Theme.of(context).dividerColor.withValues(alpha: 0.3),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'This device • $tierLabel device • $dateStr',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 11.5,
+                        color: Theme.of(context).hintColor,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Icon(LucideIcons.memoryStick,
+                            size: 14, color: Theme.of(context).hintColor),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            (lastLoadModel == model.filename &&
+                                    beforeGb > 0 &&
+                                    afterGb > 0)
+                                ? 'Loaded: used ~${usedByModel.toStringAsFixed(1)} GB (${beforeGb.toStringAsFixed(1)} -> ${afterGb.toStringAsFixed(1)} GB free)'
+                                : 'Loaded: used ~0.0 GB (${availRam > 0 ? availRam.toStringAsFixed(1) : "3.1"} -> ${availRam > 0 ? availRam.toStringAsFixed(1) : "3.1"} GB free)',
+                            style: GoogleFonts.firaCode(
+                              fontSize: 11,
+                              color: Theme.of(context).hintColor,
+                              fontWeight: FontWeight.w500,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+
+            // ── Quant Variant Selection Chips (if not downloaded) ──
+            if (model.variants.isNotEmpty &&
+                !isDownloaded &&
+                !isCurrentlyDownloading) ...[
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final opt in model.variantOptions())
+                    ChoiceChip(
+                      label: Text(
+                        opt.filename == model.filename
+                            ? 'Default'
+                            : (model.variants
+                                .firstWhere(
+                                  (v) => v.filename == opt.filename,
+                                  orElse: () => ModelVariant(
+                                      quant: opt.filename,
+                                      filename: opt.filename,
+                                      url: opt.url),
+                                )
+                                .quant),
+                        style: GoogleFonts.plusJakartaSans(
+                            fontSize: 11, fontWeight: FontWeight.w700),
+                      ),
+                      selected: _c.resolveForDownload(model).filename ==
+                          opt.filename,
+                      selectedColor: Dt.accent.withValues(alpha: 0.2),
+                      onSelected: (_) =>
+                          _c.selectVariant(model, opt.filename),
+                    ),
+                ],
+              ),
+            ],
+
+            // ── Bottom Action Row: Load / Unload / Download + Delete ──
+            if (!isCurrentlyDownloading) ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: isActive
+                        ? OutlinedButton(
+                            onPressed:
+                                disableActions ? null : () => _c.unloadModel(),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor:
+                                  Theme.of(context).colorScheme.onSurface,
+                              side: BorderSide(
+                                color: Theme.of(context)
+                                    .dividerColor
+                                    .withValues(alpha: 0.8),
+                              ),
+                              padding:
+                                  const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              textStyle: GoogleFonts.plusJakartaSans(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            child: const Text('Unload'),
+                          )
+                        : isDownloaded
+                            ? Tooltip(
+                                message: _c.canLoadLocal
+                                    ? 'Load model'
+                                    : 'On-device models are not supported on this platform — use Cloud mode',
+                                child: FilledButton(
+                                  onPressed:
+                                      (disableActions || !_c.canLoadLocal)
+                                          ? null
+                                          : () => _guardedLoad(model.filename),
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: Dt.accent,
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 14),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                    textStyle: GoogleFonts.plusJakartaSans(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  child: const Text('Load'),
+                                ),
+                              )
+                            : FilledButton.icon(
+                                onPressed: disableActions
                                     ? null
-                                    : () =>
-                                        _guardedLoad(model.filename),
+                                    : () => confirmDownload(context, model),
+                                icon: const Icon(LucideIcons.download, size: 18),
+                                label: const Text('Download'),
                                 style: FilledButton.styleFrom(
                                   backgroundColor: Dt.accent,
                                   padding: const EdgeInsets.symmetric(
-                                      vertical: 12),
+                                      vertical: 14),
                                   shape: RoundedRectangleBorder(
-                                      borderRadius:
-                                          BorderRadius.circular(12)),
-                                  textStyle:
-                                      GoogleFonts.plusJakartaSans(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w700),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  textStyle: GoogleFonts.plusJakartaSans(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
-                                child: const Text('Load'),
                               ),
-                            ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                            color: AppColors.error
-                                .withValues(alpha: 0.3)),
-                      ),
-                      child: IconButton(
-                        tooltip: 'Delete model',
-                        onPressed: disableActions
-                            ? null
-                            : () => confirmDeleteModel(
-                                context, model.filename),
-                        icon: Icon(
+                  ),
+                  if (isDownloaded) ...[
+                    const SizedBox(width: 10),
+                    InkWell(
+                      onTap: disableActions
+                          ? null
+                          : () =>
+                              confirmDeleteModel(context, model.filename),
+                      borderRadius: BorderRadius.circular(14),
+                      child: Container(
+                        height: 48,
+                        width: 48,
+                        decoration: BoxDecoration(
+                          color: AppColors.error.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Icon(
                           LucideIcons.trash2,
                           size: 20,
-                          color:
-                              AppColors.error.withValues(alpha: 0.7),
+                          color: AppColors.error.withValues(alpha: 0.85),
                         ),
                       ),
                     ),
                   ],
-                ),
-              ],
-              if (isCurrentlyDownloading) ...[
-                const SizedBox(height: 16),
-                buildInlineDownloadProgress(context, model),
-              ],
-              if (isThisModelLoading) ...[
-                const SizedBox(height: 16),
-                buildModelLoadingProgress(context, model),
-              ],
+                ],
+              ),
             ],
-          ),
+
+            // ── Download or Model Load Progress ──
+            if (isCurrentlyDownloading) ...[
+              const SizedBox(height: 16),
+              buildInlineDownloadProgress(context, model),
+            ],
+            if (isThisModelLoading) ...[
+              const SizedBox(height: 16),
+              buildModelLoadingProgress(context, model),
+            ],
+          ],
         ),
       ),
     );

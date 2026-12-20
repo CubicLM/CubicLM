@@ -180,32 +180,58 @@ class _ExploreDashboardState extends State<ExploreDashboard> {
                   color: Theme.of(context).hintColor)),
           const SizedBox(height: 16),
           const HubSectionTitle('Active Intelligence'),
-          _activeCard(context,
-              loaded: modelLoaded,
-              name: modelName,
-              backend: backend,
-              ctxUsed: ctxUsed,
-              ctxTotal: ctxTotal,
-              tps: tps,
-              ramFrac: ramFrac,
-              ctxFrac: ctxFrac,
-              availRam: availRam,
-              totalRam: totalRam,
-              tierLabel: tierLabel,
-              roomMb: roomMb,
-              quant: quant,
-              best: best,
-              advice: advice,
-              socFam: dev?.socFamily.value ?? SocFamily.unknown,
-              showImpact: showImpact,
-              snapBefore: snapBefore,
-              snapAfter: snapAfter,
-              impactDelta: impactDelta,
-              onRefresh: () {
-                try {
-                  dev?.refreshMemoryInfo();
-                } catch (_) {}
-              }),
+          Builder(builder: (context) {
+            if (modelLoaded) {
+              AiModel? activeModel;
+              try {
+                if (models != null) {
+                  for (final m in models.displayedModels) {
+                    if (m.filename == modelName || m.name == modelName) {
+                      activeModel = m;
+                      break;
+                    }
+                  }
+                }
+                activeModel ??= AiModel(
+                  name: modelName,
+                  filename: modelName,
+                  url: '',
+                  size: 'Unknown size',
+                  description: 'Active model loaded on device.',
+                  template: 'chatml',
+                );
+              } catch (_) {}
+              if (activeModel != null) {
+                return buildModelCard(context, activeModel, index: 0);
+              }
+            }
+            return _activeCard(context,
+                loaded: modelLoaded,
+                name: modelName,
+                backend: backend,
+                ctxUsed: ctxUsed,
+                ctxTotal: ctxTotal,
+                tps: tps,
+                ramFrac: ramFrac,
+                ctxFrac: ctxFrac,
+                availRam: availRam,
+                totalRam: totalRam,
+                tierLabel: tierLabel,
+                roomMb: roomMb,
+                quant: quant,
+                best: best,
+                advice: advice,
+                socFam: dev?.socFamily.value ?? SocFamily.unknown,
+                showImpact: showImpact,
+                snapBefore: snapBefore,
+                snapAfter: snapAfter,
+                impactDelta: impactDelta,
+                onRefresh: () {
+                  try {
+                    dev?.refreshMemoryInfo();
+                  } catch (_) {}
+                });
+          }),
           const SizedBox(height: 20),
           const HubSectionTitle('Downloaded Models'),
           const _DownloadedFrame(),
