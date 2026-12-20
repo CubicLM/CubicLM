@@ -684,12 +684,18 @@ extension ChatControllerMessages on ChatController {
         return;
       }
 
-      final duration = isStreaming.value ? 100 : 250;
-      
+      // While following a stream the content grows every tick — jump
+      // instead of restarting a linear animation 40x/sec (visible jitter,
+      // wasted frames). Non-streaming scrolls keep the smooth animation.
+      if (isStreaming.value) {
+        scrollController.jumpTo(target);
+        return;
+      }
+
       scrollController.animateTo(
         target,
-        duration: Duration(milliseconds: duration),
-        curve: isStreaming.value ? Curves.linear : Curves.easeOutCubic,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOutCubic,
       );
     });
   }

@@ -274,7 +274,8 @@ class _ChatBubbleState extends State<ChatBubble> {
                                   styleSheet:
                                       _mdSheet ?? _markdownStyle(context),
                                   builders: {
-                                    'latex': LatexElementBuilder(
+                                    'latex': InteractiveLatexElementBuilder(
+                                      context: context,
                                       textStyle: _mdSheet?.p,
                                     ),
                                     'code': _codeBuilder ??
@@ -401,6 +402,34 @@ class _ChatBubbleState extends State<ChatBubble> {
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
+                            if (!isUser)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primary
+                                        .withValues(alpha: 0.1),
+                                    borderRadius: BorderRadius.circular(6),
+                                    border: Border.all(
+                                      color: AppColors.primary
+                                          .withValues(alpha: 0.2),
+                                      width: 0.5,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    _settings.inferenceMode.value == 'local'
+                                        ? 'Local GGUF'
+                                        : 'Cloud API',
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                ),
+                              ),
                             if (widget.message.tokensPerSec != null &&
                                 widget.message.tokensPerSec! > 0)
                               Padding(
@@ -497,6 +526,7 @@ class _ChatBubbleState extends State<ChatBubble> {
                 child: ChatBranchTimeline(
                   total: revisions.length + 1,
                   current: widget.message.revisionIndex,
+                  message: widget.message,
                   onSelect: (idx) {
                     final diff = idx - widget.message.revisionIndex;
                     if (diff != 0) {
@@ -558,7 +588,8 @@ class _ChatBubbleState extends State<ChatBubble> {
             selectable: true,
             styleSheet: _mdSheet ?? _markdownStyle(context),
             builders: {
-              'latex': LatexElementBuilder(
+              'latex': InteractiveLatexElementBuilder(
+                context: context,
                 textStyle: _mdSheet?.p,
               ),
               'code': _codeBuilder ?? CodeBlockBuilder(context),
@@ -721,4 +752,86 @@ class _ChatBubbleState extends State<ChatBubble> {
 
   // ── Inline action bar below message ──
 
+}
+
+class InteractiveLatexElementBuilder extends LatexElementBuilder {
+  final BuildContext context;
+  InteractiveLatexElementBuilder({required this.context, super.textStyle});
+
+  @override
+  Widget? visitElementAfter(element, TextStyle? preferredStyle) {
+    final latexSource = element.textContent;
+    final widget = super.visitElementAfter(element, preferredStyle);
+    if (widget == null) return null;
+    return GestureDetector(
+      onTap: () => _showLatexDialog(context, latexSource),
+      child: Tooltip(
+        message: 'Tap to copy / zoom equation',
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: widget,
+        ),
+      ),
+    );
+  }
+}
+
+void _showLatexDialog(BuildContext context, String latex) {
+  final isDark = Theme.of(context).brightness == Brightness.dark;
+  showDialog(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      title: Row(
+        children: [
+          const Icon(LucideIcons.sigma, size: 20, color: AppColors.primary),
+          const SizedBox(width: 8),
+          Text('LaTeX Equation',
+              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+        ],
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: isDark ? AppColors.surface : Colors.grey.shade100,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+            ),
+            child: Center(
+              child: SelectableText(
+                latex,
+                style: GoogleFonts.firaCode(
+                    fontSize: 15, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('Close'),
+        ),
+        FilledButton.icon(
+          style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+          icon: const Icon(LucideIcons.copy, size: 16),
+          label: const Text('Copy LaTeX'),
+          onPressed: () {
+            Clipboard.setData(ClipboardData(text: latex));
+            Navigator.pop(ctx);
+            Get.snackbar('Copied', 'LaTeX equation copied to clipboard',
+                snackPosition: SnackPosition.BOTTOM);
+          },
+        ),
+      ],
+    ),
+  );
 }

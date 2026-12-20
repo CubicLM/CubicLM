@@ -345,6 +345,15 @@ class BenchmarkController extends GetxController {
         'ramBefore': ramBefore,
         'ramAfter': ramAfter,
         'peakUsedGb': peakUsedGb,
+        'loadMs': _inf.lastModelLoadMs.value >= 0
+            ? _inf.lastModelLoadMs.value
+            : (_hive.getSetting<int>('last_model_load_ms') ?? -1),
+        'switchMs': _inf.lastModelSwitchMs.value >= 0
+            ? _inf.lastModelSwitchMs.value
+            : (_hive.getSetting<int>('last_model_switch_ms') ?? -1),
+        'unloadMs': _inf.lastModelUnloadMs.value >= 0
+            ? _inf.lastModelUnloadMs.value
+            : (_hive.getSetting<int>('last_model_unload_ms') ?? -1),
         'battStart': battStart,
         'battEnd': battEnd,
         'chargingStart': chargingStart,

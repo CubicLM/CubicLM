@@ -170,16 +170,24 @@ Widget findBar(BuildContext context, bool isDark) {
         Obx(() {
           final n = _c.findMatches.length;
           final q = _c.findQuery.value;
-          final label = q.isEmpty
-              ? ''
-              : n == 0
-                  ? '0'
-                  : '${_c.findIndex.value + 1}/$n';
-          return Text(label,
+          if (q.isEmpty) return const SizedBox.shrink();
+          final label = n == 0 ? 'No matches' : '${_c.findIndex.value + 1} of $n';
+          return Container(
+            margin: const EdgeInsets.symmetric(horizontal: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              label,
               style: GoogleFonts.plusJakartaSans(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: Theme.of(context).hintColor));
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                color: AppColors.primary,
+              ),
+            ),
+          );
         }),
         IconButton(
           tooltip: 'Previous',
@@ -462,6 +470,26 @@ void _showContextDetails(
                     fontSize: 12, color: AppColors.warning),
               ),
             ],
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.primary.withValues(alpha: 0.15),
+                  foregroundColor: AppColors.primary,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                ),
+                icon: const Icon(LucideIcons.minimize2, size: 16),
+                label: Text('Compress & Summarize Context',
+                    style: GoogleFonts.plusJakartaSans(
+                        fontWeight: FontWeight.w700)),
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  _c.compressContext();
+                },
+              ),
+            ),
           ],
         ),
       ),

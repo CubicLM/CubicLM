@@ -27,6 +27,7 @@ import '../ffi/sd_ffi_bindings.dart';
 import '../services/app_storage.dart';
 import '../services/hive_service.dart';
 import '../services/chat_backup.dart';
+import '../services/chat/chat_attachments.dart';
 import '../services/web_fetch_service.dart';
 import '../services/web_search_service.dart';
 import '../services/inference_service.dart';
@@ -47,6 +48,7 @@ import '../utils/memory_extract.dart';
 import '../utils/semantic_vectors.dart';
 import '../services/stats_service.dart';
 import '../services/device_info_service.dart';
+import '../services/power_info_service.dart';
 import '../services/tool_service.dart';
 import '../services/memory_service.dart';
 import '../services/vector_service.dart';
@@ -94,6 +96,191 @@ class ChatController extends GetxController {
   final selectedFileType = Rxn<String>();
   final selectedFileSize = 0.obs;
   final selectedFileChunks = <String>[].obs;
+  final selectedAttachments = <ChatAttachment>[].obs;
+
+  void addAttachment(ChatAttachment attachment) {
+    if (selectedAttachments.length >= maxAttachmentsPerMessage) {
+      Get.snackbar(
+        'Attachment Limit',
+        'Maximum $maxAttachmentsPerMessage attachments per message.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      return;
+    }
+    selectedAttachments.add(attachment);
+    _syncLegacyAttachmentFields();
+  }
+
+  void removeAttachmentAt(int index) {
+    if (index >= 0 && index < selectedAttachments.length) {
+      selectedAttachments.removeAt(index);
+      _syncLegacyAttachmentFields();
+    }
+  }
+
+  void clearAttachments() {
+    selectedAttachments.clear();
+    _syncLegacyAttachmentFields();
+  }
+
+  void _syncLegacyAttachmentFields() {
+    if (selectedAttachments.isEmpty) {
+      selectedImagePath.value = null;
+      selectedImageBase64.value = null;
+      selectedFileName.value = null;
+      selectedFilePath.value = null;
+      selectedFileType.value = null;
+      selectedFileSize.value = 0;
+      selectedFileContent.value = null;
+    } else {
+      final first = selectedAttachments.first;
+      selectedFileName.value = first.displayName;
+      selectedFilePath.value = first.absolutePath;
+      selectedFileSize.value = first.sizeBytes;
+      final isImg = first.mimeType.startsWith('image/');
+      selectedFileType.value = isImg ? 'image' : 'file';
+      selectedImagePath.value = isImg ? first.absolutePath : null;
+    }
+  }
+
+  // ── Inline Slash Commands ────────────────────────
+  static const Map<String, String> defaultSlashCommands = {
+    '/code': 'Write or refactor code for a specific task',
+    '/summarize': 'Summarize the given text or context',
+    '/explain': 'Explain a complex concept in simple terms',
+    '/fix': 'Debug and fix errors in code or text',
+    '/translate': 'Translate text into another language',
+    '/clear': 'Clear current chat history',
+  };
+
+  final showSlashMenu = false.obs;
+  final filteredSlashCommands = <MapEntry<String, String>>[].obs;
+
+  void updateSlashCommandFilter(String input) {
+    if (input.startsWith('/')) {
+      final query = input.trim().toLowerCase();
+      final matches = defaultSlashCommands.entries
+          .where((e) => e.key.toLowerCase().startsWith(query) || query == '/')
+          .toList();
+      if (matches.isNotEmpty) {
+        filteredSlashCommands.assignAll(matches);
+        showSlashMenu.value = true;
+        return;
+      }
+    }
+    showSlashMenu.value = false;
+  }
+
+  void selectSlashCommand(String cmd) {
+    showSlashMenu.value = false;
+    if (cmd == '/clear') {
+      messages.clear();
+      textController.clear();
+      inputText.value = '';
+      return;
+    }
+    textController.text = '$cmd ';
+    textController.selection =
+        TextSelection.collapsed(offset: textController.text.length);
+    inputText.value = textController.text;
+  }
+
+  // ── @mention File Context ────────────────────────
+  final showMentionMenu = false.obs;
+  final filteredMentionFiles = <String>[].obs;
+  final mentionedFiles = <String>[].obs;
+
+  void updateMentionFilter(String input) {
+    final sel = textController.selection;
+    if (!sel.isValid || sel.baseOffset <= 0) {
+      showMentionMenu.value = false;
+      return;
+    }
+    final text = input.substring(0, sel.baseOffset);
+    final lastAt = text.lastIndexOf('@');
+    if (lastAt >= 0 && (lastAt == 0 || text[lastAt - 1] == ' ' || text[lastAt - 1] == '\n')) {
+      final query = text.substring(lastAt + 1).toLowerCase();
+      if (!query.contains(' ')) {
+        final candidates = <String>[];
+        if (activeProjectFile.value != null) {
+          candidates.add(activeProjectFile.value!);
+        }
+        for (final m in messages.reversed) {
+          if (m.filePath != null && m.filePath!.isNotEmpty) {
+            candidates.add(m.filePath!);
+          }
+        }
+        final unique = candidates.toSet().toList();
+        final matches = unique
+            .where((f) => f.toLowerCase().contains(query) || query.isEmpty)
+            .toList();
+        if (matches.isNotEmpty) {
+          filteredMentionFiles.assignAll(matches);
+          showMentionMenu.value = true;
+          return;
+        }
+      }
+    }
+    showMentionMenu.value = false;
+  }
+
+  void selectMentionFile(String filePath) {
+    showMentionMenu.value = false;
+    if (!mentionedFiles.contains(filePath)) {
+      mentionedFiles.add(filePath);
+    }
+    final text = textController.text;
+    final sel = textController.selection;
+    final baseOffset = sel.isValid ? sel.baseOffset : text.length;
+    final sub = text.substring(0, baseOffset);
+    final lastAt = sub.lastIndexOf('@');
+    final fileName = filePath.split(Platform.pathSeparator).last;
+    final replacement = '@$fileName ';
+    
+    final newText = (lastAt >= 0)
+        ? text.replaceRange(lastAt, baseOffset, replacement)
+        : '$text $replacement';
+    textController.text = newText;
+    textController.selection = TextSelection.collapsed(
+        offset: lastAt >= 0 ? lastAt + replacement.length : newText.length);
+    inputText.value = textController.text;
+  }
+
+  // ── Smart Context Pruning & Summarize ─────────────
+  void compressContext() {
+    if (messages.length <= 4) {
+      Get.snackbar('Context Note', 'Chat history is already concise.',
+          snackPosition: SnackPosition.BOTTOM);
+      return;
+    }
+    final older = messages.sublist(0, messages.length - 4);
+    final recent = messages.sublist(messages.length - 4);
+
+    final summaryContent =
+        'Conversation Summary (${older.length} prior messages compressed):\n' +
+            older
+                .map((m) =>
+                    '${m.role}: ${m.content.length > 100 ? '${m.content.substring(0, 100)}…' : m.content}')
+                .join('\n');
+
+    final summaryMsg = ChatMessage(
+      id: _uuid.v4(),
+      chatId: currentSessionId.value,
+      role: 'system',
+      content: summaryContent,
+      timestamp: DateTime.now(),
+    );
+
+    messages.assignAll([summaryMsg, ...recent]);
+    for (final m in messages) {
+      unawaited(_hive.saveMessage(m.id, m.toMap()));
+    }
+    Get.snackbar(
+      'Context Compressed',
+      'Older messages summarized successfully to free up tokens.',
+      snackPosition: SnackPosition.BOTTOM,
+    );
+  }
 
   // Real-time LaTeX Preview
   final latexPreviewText = ''.obs;

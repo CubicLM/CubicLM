@@ -78,7 +78,12 @@ class _VoiceOverlayState extends State<VoiceOverlay>
                   animation: _controller,
                   isActive: widget.isListening || widget.isSpeaking,
                 ),
-                const SizedBox(height: 60),
+                const SizedBox(height: 24),
+                _AudioEqualizerBars(
+                  animation: _controller,
+                  isActive: widget.isListening || widget.isSpeaking,
+                ),
+                const SizedBox(height: 40),
                 // Text Status
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 40),
@@ -165,6 +170,40 @@ class _AnimatedVoiceOrb extends StatelessWidget {
                     color: AppColors.primary.withValues(alpha: opacity * 0.5),
                   ),
                 ),
+              ),
+            );
+          }),
+        );
+      },
+    );
+  }
+}
+
+class _AudioEqualizerBars extends StatelessWidget {
+  final Animation<double> animation;
+  final bool isActive;
+
+  const _AudioEqualizerBars({required this.animation, required this.isActive});
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (context, child) {
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(5, (i) {
+            final h = isActive
+                ? 14.0 + sin(animation.value * 2 * pi + i * 1.5).abs() * 24.0
+                : 6.0;
+            return Container(
+              width: 4,
+              height: h,
+              margin: const EdgeInsets.symmetric(horizontal: 3),
+              decoration: BoxDecoration(
+                color: AppColors.primary,
+                borderRadius: BorderRadius.circular(2),
               ),
             );
           }),

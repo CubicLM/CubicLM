@@ -30,12 +30,19 @@ extension ChatControllerAttachments on ChatController {
         imageQuality: _visionImageJpegQuality,
       );
       if (file != null) {
+        final len = await file.length();
+        addAttachment(ChatAttachment(
+          displayName: file.name,
+          absolutePath: file.path,
+          mimeType: 'image/jpeg',
+          sizeBytes: len,
+        ));
         selectedImagePath.value = file.path;
         selectedImageBase64.value = null;
         selectedFileName.value = file.name;
         selectedFilePath.value = file.path;
         selectedFileType.value = 'image';
-        selectedFileSize.value = await file.length();
+        selectedFileSize.value = len;
         selectedFileContent.value = null;
         _checkVisionSupport();
       }
@@ -59,12 +66,20 @@ extension ChatControllerAttachments on ChatController {
     if (path == null || path.isEmpty) return;
     final file = File(path);
     if (!await file.exists()) return;
+    final len = await file.length();
+    final name = path.split(Platform.pathSeparator).last;
+    addAttachment(ChatAttachment(
+      displayName: name,
+      absolutePath: path,
+      mimeType: 'image/png',
+      sizeBytes: len,
+    ));
     selectedImagePath.value = path;
     selectedImageBase64.value = null;
-    selectedFileName.value = path.split(Platform.pathSeparator).last;
+    selectedFileName.value = name;
     selectedFilePath.value = path;
     selectedFileType.value = 'image';
-    selectedFileSize.value = await file.length();
+    selectedFileSize.value = len;
     selectedFileContent.value = null;
     _checkVisionSupport();
   }
@@ -86,12 +101,19 @@ extension ChatControllerAttachments on ChatController {
         imageQuality: _visionImageJpegQuality,
       );
       if (file != null) {
+        final len = await file.length();
+        addAttachment(ChatAttachment(
+          displayName: file.name,
+          absolutePath: file.path,
+          mimeType: 'image/jpeg',
+          sizeBytes: len,
+        ));
         selectedImagePath.value = file.path;
         selectedImageBase64.value = null;
         selectedFileName.value = file.name;
         selectedFilePath.value = file.path;
         selectedFileType.value = 'image';
-        selectedFileSize.value = await file.length();
+        selectedFileSize.value = len;
         selectedFileContent.value = null;
         _checkVisionSupport();
       }
@@ -245,6 +267,14 @@ extension ChatControllerAttachments on ChatController {
         return;
       }
 
+      final fileSize = size ?? (kIsWeb ? 0 : await File(path).length());
+      addAttachment(ChatAttachment(
+        displayName: name,
+        absolutePath: path,
+        mimeType: fileType == 'image' ? 'image/$extension' : 'text/$extension',
+        sizeBytes: fileSize,
+      ));
+
       if (fileType == 'image') {
         selectedImagePath.value = path;
         selectedImageBase64.value =
@@ -252,7 +282,7 @@ extension ChatControllerAttachments on ChatController {
         selectedFileName.value = name;
         selectedFilePath.value = path;
         selectedFileType.value = 'image';
-        selectedFileSize.value = size ?? await File(path).length();
+        selectedFileSize.value = fileSize;
         selectedFileContent.value = null;
         _checkVisionSupport();
         return;
@@ -260,7 +290,7 @@ extension ChatControllerAttachments on ChatController {
 
       selectedFileName.value = name;
       selectedFileType.value = extension;
-      selectedFileSize.value = size ?? await File(path).length();
+      selectedFileSize.value = fileSize;
       selectedFilePath.value = path;
       selectedFileContent.value = 'chat_extracting_text'.tr;
 

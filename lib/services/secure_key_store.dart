@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -23,7 +24,10 @@ class SecureKeyStore extends GetxService {
     if (_initialized) return this;
     _initialized = true;
     try {
-      final all = await _storage.readAll();
+      // Bounded: a hung Keystore read must never stall boot/settings/writes.
+      final all = await _storage
+          .readAll()
+          .timeout(const Duration(seconds: 4));
       for (final e in all.entries) {
         if (e.key.startsWith(_optionKey)) {
           _cache[e.key.substring(_optionKey.length)] = e.value;
@@ -53,7 +57,9 @@ class SecureKeyStore extends GetxService {
     if (v.isEmpty) {
       _cache.remove(optionKey);
       try {
-        await _storage.delete(key: _optionKey + optionKey);
+        await _storage
+            .delete(key: _optionKey + optionKey)
+            .timeout(const Duration(seconds: 3));
       } catch (e) {
         _log('delete failed for $optionKey: $e');
       }
@@ -61,7 +67,9 @@ class SecureKeyStore extends GetxService {
     }
     _cache[optionKey] = v;
     try {
-      await _storage.write(key: _optionKey + optionKey, value: v);
+      await _storage
+          .write(key: _optionKey + optionKey, value: v)
+          .timeout(const Duration(seconds: 3));
     } catch (e) {
       _log('write failed for $optionKey: $e');
     }
@@ -75,10 +83,18 @@ class SecureKeyStore extends GetxService {
   /// Generates and persists a new key on first call.
   Future<List<int>> hiveEncryptionKey() async {
     try {
-      final existing = await _storage.read(key: _hiveKeyStorageKey);
+      final existing = await _storage
+          .read(key: _hiveKeyStorageKey)
+          .timeout(const Duration(seconds: 4));
       if (existing != null && existing.isNotEmpty) {
         return base64Url.decode(existing);
       }
+    } on TimeoutException {
+      // Never generate a replacement key after a mere timeout: the stored
+      // key may still exist and encrypted boxes would become unreadable.
+      // Surface it instead (Hive init falls back to plaintext/memory).
+      _log('hiveEncryptionKey read timed out');
+      rethrow;
     } catch (e) {
       _log('hiveEncryptionKey read failed: $e');
     }
@@ -88,7 +104,9 @@ class SecureKeyStore extends GetxService {
     final key = List<int>.generate(32, (_) => rng.nextInt(256));
 
     try {
-      await _storage.write(key: _hiveKeyStorageKey, value: base64Url.encode(key));
+      await _storage
+          .write(key: _hiveKeyStorageKey, value: base64Url.encode(key))
+          .timeout(const Duration(seconds: 3));
     } catch (e) {
       _log('hiveEncryptionKey write failed: $e');
     }

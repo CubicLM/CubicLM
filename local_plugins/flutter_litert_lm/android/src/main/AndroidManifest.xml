@@ -18,7 +18,19 @@
         install the app — the plugin will fall back to the CPU backend in
         that case.
     -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+
     <application>
+        <!-- Keeps long LiteRT loads/generations alive in the background;
+             started/stopped by the plugin around native work. -->
+        <service
+            android:name=".LiteRtInferenceService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="dataSync"
+            android:stopWithTask="false" />
+
         <uses-native-library
             android:name="libOpenCL.so"
             android:required="false" />

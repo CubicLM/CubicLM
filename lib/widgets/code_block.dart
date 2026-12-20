@@ -46,6 +46,7 @@ class _CodeBlock extends StatefulWidget {
 
 class _CodeBlockState extends State<_CodeBlock> {
   bool _copied = false;
+  bool _isCollapsed = true;
 
   /// True when this code block is a complete, self-contained HTML document
   /// (a "build a game in a single HTML file" style response) that can be
@@ -197,6 +198,9 @@ class _CodeBlockState extends State<_CodeBlock> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final lang = widget.language ?? '';
     final lines = widget.code.split('\n');
+    final isLongCode = lines.length > 30;
+    final displayedLines =
+        (isLongCode && _isCollapsed) ? lines.take(25).toList() : lines;
 
     return Container(
       decoration: BoxDecoration(
@@ -315,8 +319,50 @@ class _CodeBlockState extends State<_CodeBlock> {
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.all(14),
-            child: _highlightedCode(lines, lang, isDark),
+            child: _highlightedCode(displayedLines, lang, isDark),
           ),
+          if (isLongCode)
+            InkWell(
+              onTap: () => setState(() => _isCollapsed = !_isCollapsed),
+              borderRadius: const BorderRadius.vertical(
+                bottom: Radius.circular(14),
+              ),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(vertical: 8, horizontal: 14),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.04)
+                      : Colors.black.withValues(alpha: 0.03),
+                  borderRadius: const BorderRadius.vertical(
+                    bottom: Radius.circular(14),
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      _isCollapsed
+                          ? Icons.keyboard_arrow_down_rounded
+                          : Icons.keyboard_arrow_up_rounded,
+                      size: 16,
+                      color: AppColors.primary,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      _isCollapsed
+                          ? 'Show more (${lines.length - 25} hidden lines)'
+                          : 'Show less',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
         ],
       ),
     );

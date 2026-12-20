@@ -38,6 +38,38 @@ class _ChatSidebarState extends State<ChatSidebar> {
   final TextEditingController _searchController = TextEditingController();
   Timer? _searchDebounce;
   final RxSet<String> _searchHits = RxSet<String>();
+
+  void _showNewFolderDialog(BuildContext context, bool isDark) {
+    final nameController = TextEditingController();
+    Get.dialog(
+      AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text('New Folder',
+            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+        content: TextField(
+          controller: nameController,
+          autofocus: true,
+          decoration: const InputDecoration(hintText: 'Folder name'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final name = nameController.text.trim();
+              if (name.isNotEmpty) {
+                _c.createFolder(name);
+              }
+              Get.back();
+            },
+            child: const Text('Create'),
+          ),
+        ],
+      ),
+    );
+  }
   @override
   Widget build(BuildContext context) {
     final isDark = widget.isDark;
@@ -83,28 +115,40 @@ class _ChatSidebarState extends State<ChatSidebar> {
           ]),
         ),
         const SizedBox(height: 8),
-        // ── New chat — the only accent-colored row ──
+        // ── New chat + New Folder ──
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: () {
-              _c.createNewChat();
-              Navigator.pop(context);
-            },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-              child: Row(children: [
-                Icon(LucideIcons.messageSquarePlus,
+          child: Row(
+            children: [
+              Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () {
+                    _c.createNewChat();
+                    Navigator.pop(context);
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                    child: Row(children: [
+                      Icon(LucideIcons.messageSquarePlus,
+                          size: 20, color: Theme.of(context).primaryColor),
+                      const SizedBox(width: 10),
+                      Text('chat_new_chat'.tr,
+                          style: GoogleFonts.plusJakartaSans(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: Theme.of(context).primaryColor)),
+                    ]),
+                  ),
+                ),
+              ),
+              IconButton(
+                icon: Icon(LucideIcons.folderPlus,
                     size: 20, color: Theme.of(context).primaryColor),
-                const SizedBox(width: 14),
-                Text('chat_new_chat'.tr,
-                    style: GoogleFonts.plusJakartaSans(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: Theme.of(context).primaryColor)),
-              ]),
-            ),
+                tooltip: 'New Folder',
+                onPressed: () => _showNewFolderDialog(context, isDark),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 12),

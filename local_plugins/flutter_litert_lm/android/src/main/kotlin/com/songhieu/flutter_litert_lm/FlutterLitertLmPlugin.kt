@@ -1,6 +1,9 @@
 package com.songhieu.flutter_litert_lm
 
 import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.util.Log
 import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Content
 import com.google.ai.edge.litertlm.Contents
@@ -20,6 +23,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.collect
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 
 class FlutterLitertLmPlugin : FlutterPlugin, MethodCallHandler, EventChannel.StreamHandler {
     private lateinit var methodChannel: MethodChannel
@@ -31,7 +35,55 @@ class FlutterLitertLmPlugin : FlutterPlugin, MethodCallHandler, EventChannel.Str
     private val conversations = ConcurrentHashMap<String, Conversation>()
     private val conversationEngineMap = ConcurrentHashMap<String, String>()
 
+    /// Streaming jobs by conversation id. Stored so a cancel/dispose (or a
+    /// newer stream on the same conversation) can stop the old flow instead
+    /// of letting it keep collecting and emit into the new sink.
+    private val streamJobs = ConcurrentHashMap<String, Job>()
+
     private var eventSink: EventChannel.EventSink? = null
+
+    private fun cancelStreamJob(convId: String) {
+        streamJobs.remove(convId)?.cancel()
+    }
+
+    /// Reference count of in-flight native work (loads, blocking sends,
+    /// streams). The foreground service runs while count > 0 so long
+    /// operations survive backgrounding (mirrors the llama plugin).
+    private val inferenceWorkCount = AtomicInteger(0)
+
+    private fun acquireInferenceWork() {
+        if (inferenceWorkCount.incrementAndGet() == 1) startInferenceService()
+    }
+
+    private fun releaseInferenceWork() {
+        if (inferenceWorkCount.decrementAndGet() <= 0) {
+            inferenceWorkCount.set(0)
+            stopInferenceService()
+        }
+    }
+
+    private fun startInferenceService() {
+        try {
+            val intent = Intent(context, LiteRtInferenceService::class.java)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                context.startForegroundService(intent)
+            } else {
+                @Suppress("DEPRECATION") context.startService(intent)
+            }
+        } catch (t: Throwable) {
+            Log.w(
+                "FlutterLitertLm",
+                "LiteRT foreground service unavailable, continuing without it",
+                t
+            )
+        }
+    }
+
+    private fun stopInferenceService() {
+        try {
+            context.stopService(Intent(context, LiteRtInferenceService::class.java))
+        } catch (_: Throwable) {}
+    }
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         context = binding.applicationContext
@@ -44,6 +96,10 @@ class FlutterLitertLmPlugin : FlutterPlugin, MethodCallHandler, EventChannel.Str
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         methodChannel.setMethodCallHandler(null)
         eventChannel.setStreamHandler(null)
+        streamJobs.values.forEach { it.cancel() }
+        streamJobs.clear()
+        inferenceWorkCount.set(0)
+        stopInferenceService()
         scope.cancel()
         // Clean up all resources
         conversations.values.forEach { it.close() }
@@ -57,6 +113,16 @@ class FlutterLitertLmPlugin : FlutterPlugin, MethodCallHandler, EventChannel.Str
     }
 
     override fun onCancel(arguments: Any?) {
+        // Dart passes {'conversationId': ...} as stream arguments: stop only
+        // that conversation's native flow (previously it kept collecting
+        // invisibly and could emit into a later stream's sink).
+        val convId = (arguments as? Map<*, *>)?.get("conversationId") as? String
+        if (convId != null) {
+            cancelStreamJob(convId)
+        } else {
+            streamJobs.values.forEach { it.cancel() }
+            streamJobs.clear()
+        }
         eventSink = null
     }
 
@@ -75,6 +141,7 @@ class FlutterLitertLmPlugin : FlutterPlugin, MethodCallHandler, EventChannel.Str
 
     private fun handleCreateEngine(call: MethodCall, result: Result) {
         scope.launch {
+            acquireInferenceWork()
             try {
                 val modelPath = call.argument<String>("modelPath")!!
                 val backendName = call.argument<String>("backend") ?: "cpu"
@@ -108,6 +175,8 @@ class FlutterLitertLmPlugin : FlutterPlugin, MethodCallHandler, EventChannel.Str
                 withContext(Dispatchers.Main) {
                     result.error("ENGINE_ERROR", e.message, e.stackTraceToString())
                 }
+            } finally {
+                releaseInferenceWork()
             }
         }
     }
@@ -118,6 +187,7 @@ class FlutterLitertLmPlugin : FlutterPlugin, MethodCallHandler, EventChannel.Str
         conversationEngineMap.entries
             .filter { it.value == engineId }
             .forEach { (convId, _) ->
+                cancelStreamJob(convId)
                 conversations.remove(convId)?.close()
                 conversationEngineMap.remove(convId)
             }
@@ -157,6 +227,7 @@ class FlutterLitertLmPlugin : FlutterPlugin, MethodCallHandler, EventChannel.Str
 
     private fun handleDisposeConversation(call: MethodCall, result: Result) {
         val convId = call.argument<String>("conversationId")!!
+        cancelStreamJob(convId)
         conversations.remove(convId)?.close()
         conversationEngineMap.remove(convId)
         result.success(null)
@@ -164,6 +235,7 @@ class FlutterLitertLmPlugin : FlutterPlugin, MethodCallHandler, EventChannel.Str
 
     private fun handleSendMessage(call: MethodCall, result: Result) {
         scope.launch {
+            acquireInferenceWork()
             try {
                 val convId = call.argument<String>("conversationId")!!
                 val contentsList = call.argument<List<Map<String, Any>>>("contents")!!
@@ -189,14 +261,20 @@ class FlutterLitertLmPlugin : FlutterPlugin, MethodCallHandler, EventChannel.Str
                 withContext(Dispatchers.Main) {
                     result.error("MESSAGE_ERROR", e.message, e.stackTraceToString())
                 }
+            } finally {
+                releaseInferenceWork()
             }
         }
     }
 
     private fun handleStartMessageStream(call: MethodCall, result: Result) {
-        scope.launch {
+        val convId = call.argument<String>("conversationId")!!
+        // A new stream on the same conversation supersedes any previous one
+        // still collecting: cancel it so its events can't land in the new sink.
+        acquireInferenceWork()
+        cancelStreamJob(convId)
+        val job = scope.launch {
             try {
-                val convId = call.argument<String>("conversationId")!!
                 val contentsList = call.argument<List<Map<String, Any>>>("contents")!!
                 @Suppress("UNCHECKED_CAST")
                 val extraContext = call.argument<Map<String, Any>>("extraContext")
@@ -221,13 +299,20 @@ class FlutterLitertLmPlugin : FlutterPlugin, MethodCallHandler, EventChannel.Str
                 withContext(Dispatchers.Main) {
                     eventSink?.endOfStream()
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
                     eventSink?.error("STREAM_ERROR", e.message, e.stackTraceToString())
                 }
             }
         }
-        // Return immediately — streaming happens via event channel
+        streamJobs[convId] = job
+        job.invokeOnCompletion {
+            if (streamJobs[convId] === job) streamJobs.remove(convId)
+            releaseInferenceWork()
+        }
+        // Return immediately - streaming happens via event channel
         result.success(null)
     }
 

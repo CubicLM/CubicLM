@@ -184,11 +184,15 @@ class _ThoughtDisclosureState extends State<ThoughtDisclosure>
               children: [
                 if (widget.isThinking)
                   _ReasoningSteps(thought: widget.thought, isDark: isDark),
-                MarkdownBody(
-                  data: widget.thought.trim(),
-                  selectable: true,
-                  styleSheet: widget.styleSheet,
-                ),
+                // Fully collapsed: skip the markdown parse entirely
+                // (content is clipped to zero height anyway, and
+                // thought text can be long).
+                if (_expanded || _animController.value > 0)
+                  MarkdownBody(
+                    data: widget.thought.trim(),
+                    selectable: true,
+                    styleSheet: widget.styleSheet,
+                  ),
               ],
             ),
           ),

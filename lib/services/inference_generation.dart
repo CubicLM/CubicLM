@@ -17,33 +17,77 @@ extension InferenceServiceGeneration on InferenceService {
     int? maxTokensOverride,
     double? topPOverride,
   }) async {
+    const noModelMessage =
+        'ERROR: No model loaded. Go to Models tab to download and load one.';
+    const changingMessage =
+        'ERROR: Model is loading or unloading. Wait for it to finish, then send again.';
     // Windows sidecar counts as a loaded local engine (_engine stays
     // null there by design).
-    final useServer = supportsLocalServer && _serverActive;
-    if ((!supportsLocalInference && !useServer) ||
-        (!useServer && _engine == null) ||
+    if (_modelChangeInProgress || isLoadingModel.value) {
+      return changingMessage;
+    }
+    final useServerNow = _supportsLocalServer && _serverActive;
+    if ((!supportsLocalInference && !useServerNow) ||
+        (!useServerNow && _engine == null) ||
         !isModelLoaded.value) {
-      return 'ERROR: No model loaded. Go to Models tab to download and load one.';
+      return noModelMessage;
     }
 
-    if (isGenerating.value) {
-      // A previous generation is still running: first give it a chance
-      // to finish on its own, otherwise stop it and wait for TRUE idle
-      // (not a fixed delay) before touching the native engine again.
-      // Starting a new native generation while the old one still tears
-      // down can abort the process on low-RAM devices.
-      final settled = await waitForIdle(timeout: const Duration(seconds: 5));
-      if (!settled) {
-        await stopGeneration();
-        await waitForIdle(timeout: const Duration(seconds: 4));
+    // Serialize admission of concurrent generate() callers so two calls can
+    // never both observe an idle engine and start overlapping native calls.
+    // The gate is released as soon as a run is admitted (not held for the
+    // whole stream), so a newer caller can still preempt a long/stuck run.
+    final previousAdmission = _generationAdmission;
+    final admissionDone = Completer<void>();
+    _generationAdmission = admissionDone.future;
+    late int runToken;
+    platform.InferenceEngine? engine;
+    var useServer = false;
+    try {
+      await previousAdmission;
+
+      // A previous winner may still be running or tearing down. Give it a
+      // bounded chance to finish on its own, then force-stop and wait for
+      // TRUE idle before touching the native engine again.
+      if (isGenerating.value || _hasActiveWork) {
+        final settled =
+            await waitForIdle(timeout: debugGenerationIdleWait);
+        if (!settled) {
+          await stopGeneration();
+          final stopped =
+              await waitForIdle(timeout: debugGenerationStopWait);
+          if (!stopped) {
+            return 'ERROR: Previous generation is still stopping — try again in a moment.';
+          }
+        }
       }
-    }
 
-    isGenerating.value = true;
-    tokenCount.value = 0;
-    tokensPerSecond.value = 0.0;
-    generationSource.value = source;
-    streamingText.value = '';
+      // Re-validate after waiting: a model load/unload or stop may have
+      // changed the engine while we were queued behind the admission gate.
+      if (_modelChangeInProgress || isLoadingModel.value) {
+        return changingMessage;
+      }
+      final serverNow = _supportsLocalServer && _serverActive;
+      final activeEngine = _engine;
+      if ((!supportsLocalInference && !serverNow) ||
+          (!serverNow && activeEngine == null) ||
+          !isModelLoaded.value) {
+        return noModelMessage;
+      }
+
+      runToken = ++_generationToken;
+      engine = activeEngine;
+      useServer = serverNow;
+      _activeGenerations++;
+      _markBusy();
+      isGenerating.value = true;
+      tokenCount.value = 0;
+      tokensPerSecond.value = 0.0;
+      generationSource.value = source;
+      streamingText.value = '';
+    } finally {
+      if (!admissionDone.isCompleted) admissionDone.complete();
+    }
 
     final startTime = DateTime.now();
     DateTime? firstVisibleTokenAt;
@@ -54,6 +98,9 @@ extension InferenceServiceGeneration on InferenceService {
       if (tokenFlushBuffer.isEmpty) return;
       final text = tokenFlushBuffer.toString();
       tokenFlushBuffer.clear();
+      // A stopped/superseded run must not emit buffered tokens into the UI
+      // after its successor has started.
+      if (runToken != _generationToken) return;
       onToken?.call(text);
     }
 
@@ -103,7 +150,8 @@ extension InferenceServiceGeneration on InferenceService {
       var ctxTotal = 0;
       var promptEst = 0;
       try {
-        final info = await _engine!.getContextInfo();
+        final info = await engine?.getContextInfo();
+        if (runToken != _generationToken) return '';
         if (info != null && info.contextSize > 0) {
           ctxTotal = info.contextSize;
           contextTokensTotal.value = ctxTotal;
@@ -147,11 +195,13 @@ extension InferenceServiceGeneration on InferenceService {
           if (capped < effMaxTokens) effMaxTokens = capped < 64 ? 64 : capped;
         }
       } catch (_) {}
+      if (runToken != _generationToken) return '';
       var overflowCut = false;
 
       // Shared per-token handler for both engines: counters, live
       // tok/s, overflow trip-wire, LiteRT flush batching.
       void handleToken(String token) {
+        if (runToken != _generationToken) return;
         firstVisibleTokenAt ??= DateTime.now();
         tokenCount.value++;
         streamingText.value += token;
@@ -216,6 +266,7 @@ extension InferenceServiceGeneration on InferenceService {
               .setBreadcrumb('generation-start', detail);
         } catch (_) {}
       }
+      if (runToken != _generationToken) return '';
 
       // Last-resort pre-generate gate (native GGUF path only): below
       // ~350MB free even the smallest prefill spike is a proven killer
@@ -226,6 +277,7 @@ extension InferenceServiceGeneration on InferenceService {
         final refusal = _refuseWhenStarved();
         if (refusal != null) return refusal;
       }
+      if (runToken != _generationToken) return '';
 
       final result = useServer
           ? await _generateViaServer(
@@ -238,7 +290,7 @@ extension InferenceServiceGeneration on InferenceService {
               source: source,
               onToken: handleToken,
             )
-          : await _engine!.generate(
+          : await engine!.generate(
               prompt: prompt,
               conversationHistory: conversationHistory,
               systemPrompt: systemPrompt ?? AppConstants.systemPrompt,
@@ -253,11 +305,16 @@ extension InferenceServiceGeneration on InferenceService {
               onToken: handleToken,
             );
       tokenFlushTimer?.cancel();
+      tokenFlushTimer = null;
       flushTokenBuffer();
 
-      await refreshContextInfo();
-      isGenerating.value = false;
-      generationSource.value = '';
+      if (runToken == _generationToken) {
+        await _refreshContextInfoGuarded(runToken: runToken);
+      }
+      if (runToken == _generationToken) {
+        isGenerating.value = false;
+        generationSource.value = '';
+      }
 
       // Detect Tensor SoC + Gemma Q4_K_M corruption: model outputs only
       // special tokens and terminates immediately with empty result.
@@ -289,7 +346,7 @@ extension InferenceServiceGeneration on InferenceService {
             'Settings → Parameters to continue.';
       }
 
-      if (source == 'chat') {
+      if (source == 'chat' && runToken == _generationToken) {
         try {
           await Get.find<AppLogService>()
               .setBreadcrumb('generation-done', loadedModelName.value);
@@ -297,19 +354,37 @@ extension InferenceServiceGeneration on InferenceService {
       }
       return result;
     } catch (e) {
-      isGenerating.value = false;
-      generationSource.value = '';
-      streamingText.value = '';
       tokenFlushTimer?.cancel();
+      tokenFlushTimer = null;
       flushTokenBuffer();
-      if (source == 'chat') {
+      if (runToken == _generationToken) {
+        isGenerating.value = false;
+        generationSource.value = '';
+        streamingText.value = '';
+      }
+      if (source == 'chat' && runToken == _generationToken) {
         try {
           await Get.find<AppLogService>().setBreadcrumb(
               'generation-failed', '${e.toString().length > 120 ? e.toString().substring(0, 120) : e}');
         } catch (_) {}
       }
-      Get.find<AppLogService>().error('Local generation failed', details: e, category: LogCategory.model);
+      try {
+        Get.find<AppLogService>().error('Local generation failed',
+            details: e, category: LogCategory.model);
+      } catch (_) {}
       return 'ERROR: $e';
+    } finally {
+      tokenFlushTimer?.cancel();
+      tokenFlushTimer = null;
+      // Any early return (context full, RAM refusal, stop during setup)
+      // must never leave isGenerating/generationSource stuck on — but a
+      // superseded run must not stomp its successor's state either.
+      if (runToken == _generationToken) {
+        isGenerating.value = false;
+        generationSource.value = '';
+      }
+      _activeGenerations--;
+      _markIdleIfDone();
     }
   }
 
@@ -325,5 +400,4 @@ extension InferenceServiceGeneration on InferenceService {
     } catch (_) {}
     return null;
   }
-
 }

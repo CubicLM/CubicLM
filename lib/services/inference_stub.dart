@@ -48,6 +48,9 @@ class InferenceEngine {
   Future<List<String>> residentModels() async => const [];
 
   /// Web parity: no-op.
+  Future<void> freeResidentModel(String modelPath) async {}
+
+  /// Web parity: no-op.
   Future<void> resetConversation() async {}
 
   Future<String> generate({

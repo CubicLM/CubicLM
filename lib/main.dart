@@ -173,7 +173,7 @@ void main() {
         appLog.error('Hive.initFlutter failed — trying recovery',
             details: e.toString(), category: LogCategory.system);
         try {
-          await Hive.deleteFromDisk();
+          await Hive.deleteFromDisk().timeout(const Duration(seconds: 3));
           await Hive.initFlutter().timeout(const Duration(seconds: 3));
         } catch (_) {}
       }
@@ -215,7 +215,7 @@ void main() {
           details: e.toString(), category: LogCategory.system);
       if (!Get.isRegistered<HiveService>()) {
         try {
-          await Hive.deleteFromDisk();
+          await Hive.deleteFromDisk().timeout(const Duration(seconds: 3));
           await Hive.initFlutter().timeout(const Duration(seconds: 3));
           await Get.putAsync(
                   () => HiveService().init(secureKeyStore: secureKeyStore))
@@ -242,7 +242,11 @@ void main() {
 
     // One-time migration: Hive plaintext API keys → secure storage.
     try {
-      await _migrateApiKeysFromHive();
+      // Bounded like every other critical-path init: a hung secure-storage
+      // write must never leave the native splash up forever (the whole
+      // migration is idempotent and retried next boot).
+      await withTimeout(_migrateApiKeysFromHive(), 'migrateApiKeysFromHive',
+          timeout: const Duration(seconds: 4));
     } catch (e) {
       appLog.error('API key migration failed',
           details: e.toString(), category: LogCategory.system);

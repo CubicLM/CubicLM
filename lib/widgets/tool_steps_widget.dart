@@ -23,6 +23,7 @@ class ToolStepsWidget extends StatefulWidget {
 
 class _ToolStepsWidgetState extends State<ToolStepsWidget> {
   bool _expanded = false;
+  final Set<int> _expandedStepIndices = <int>{};
 
   @override
   Widget build(BuildContext context) {
@@ -171,60 +172,101 @@ class _ToolStepsWidgetState extends State<ToolStepsWidget> {
         const SizedBox(width: 8),
         // Content.
         Expanded(
-          child: Padding(
-            padding: EdgeInsets.only(bottom: isLast ? 0 : 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Tool name + duration.
-                Row(
-                  children: [
-                    Text(
-                      name,
-                      style: GoogleFonts.firaCode(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: isDark ? AppColors.textPrimary : Dt.textPrimary,
-                      ),
-                    ),
-                    if (durationMs > 0) ...[
-                      const SizedBox(width: 6),
+          child: InkWell(
+            onTap: () {
+              setState(() {
+                if (_expandedStepIndices.contains(index)) {
+                  _expandedStepIndices.remove(index);
+                } else {
+                  _expandedStepIndices.add(index);
+                }
+              });
+            },
+            child: Padding(
+              padding: EdgeInsets.only(bottom: isLast ? 0 : 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Tool name + duration.
+                  Row(
+                    children: [
                       Text(
-                        durationMs > 1000
-                            ? '${(durationMs / 1000).toStringAsFixed(1)}s'
-                            : '${durationMs}ms',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 10,
-                          color: Dt.textSecondary,
+                        name,
+                        style: GoogleFonts.firaCode(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: isDark ? AppColors.textPrimary : Dt.textPrimary,
                         ),
                       ),
+                      if (durationMs > 0) ...[
+                        const SizedBox(width: 6),
+                        Text(
+                          durationMs > 1000
+                              ? '${(durationMs / 1000).toStringAsFixed(1)}s'
+                              : '${durationMs}ms',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 10,
+                            color: Dt.textSecondary,
+                          ),
+                        ),
+                      ],
                     ],
+                  ),
+                  // Args summary.
+                  if (argSummary.isNotEmpty)
+                    Text(
+                      argSummary,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 11,
+                        color: Dt.textSecondary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  // Output summary.
+                  if (outputSummary.isNotEmpty)
+                    Text(
+                      '→ $outputSummary',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 11,
+                        color: success ? AppColors.success : AppColors.error,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  // Detailed view when step tile is clicked.
+                  if (_expandedStepIndices.contains(index)) ...[
+                    const SizedBox(height: 6),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? Colors.black.withValues(alpha: 0.3)
+                            : Colors.black.withValues(alpha: 0.05),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: isDark
+                              ? Colors.white.withValues(alpha: 0.08)
+                              : Colors.black.withValues(alpha: 0.08),
+                        ),
+                      ),
+                      child: Text(
+                        output.isNotEmpty ? output : args.toString(),
+                        style: GoogleFonts.firaCode(
+                          fontSize: 10.5,
+                          color: isDark
+                              ? Colors.white.withValues(alpha: 0.9)
+                              : Colors.black.withValues(alpha: 0.9),
+                        ),
+                        maxLines: 12,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ],
-                ),
-                // Args summary.
-                if (argSummary.isNotEmpty)
-                  Text(
-                    argSummary,
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 11,
-                      color: Dt.textSecondary,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                // Output summary.
-                if (outputSummary.isNotEmpty)
-                  Text(
-                    '→ $outputSummary',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 11,
-                      color: success ? AppColors.success : AppColors.error,
-                      fontWeight: FontWeight.w500,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

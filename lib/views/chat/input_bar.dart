@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -66,6 +68,153 @@ Widget inputBar(BuildContext context, bool isDark) {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
         color: Colors.transparent,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
+        // Slash Command Autocomplete Overlay
+        Obx(() {
+          if (!_c.showSlashMenu.value || _c.filteredSlashCommands.isEmpty) {
+            return const SizedBox.shrink();
+          }
+          return Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            constraints: const BoxConstraints(maxHeight: 220),
+            decoration: BoxDecoration(
+              color: isDark ? AppColors.surface : Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: 0.25),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.12),
+                  blurRadius: 16,
+                  offset: const Offset(0, 4),
+                )
+              ],
+            ),
+            child: ListView.separated(
+              shrinkWrap: true,
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              itemCount: _c.filteredSlashCommands.length,
+              separatorBuilder: (_, __) => Divider(
+                height: 1,
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.05)
+                    : Colors.black.withValues(alpha: 0.05),
+              ),
+              itemBuilder: (ctx, index) {
+                final entry = _c.filteredSlashCommands[index];
+                return ListTile(
+                  dense: true,
+                  visualDensity: VisualDensity.compact,
+                  leading: Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(
+                      LucideIcons.terminal,
+                      size: 14,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  title: Text(
+                    entry.key,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? Colors.white : Colors.black87,
+                    ),
+                  ),
+                  subtitle: Text(
+                    entry.value,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12,
+                      color: isDark
+                          ? AppColors.textSecondary
+                          : Dt.textSecondary,
+                    ),
+                  ),
+                  onTap: () => _c.selectSlashCommand(entry.key),
+                );
+              },
+            ),
+          );
+        }),
+        // @mention File Autocomplete Overlay
+        Obx(() {
+          if (!_c.showMentionMenu.value || _c.filteredMentionFiles.isEmpty) {
+            return const SizedBox.shrink();
+          }
+          return Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            constraints: const BoxConstraints(maxHeight: 220),
+            decoration: BoxDecoration(
+              color: isDark ? AppColors.surface : Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: 0.25),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.12),
+                  blurRadius: 16,
+                  offset: const Offset(0, 4),
+                )
+              ],
+            ),
+            child: ListView.separated(
+              shrinkWrap: true,
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              itemCount: _c.filteredMentionFiles.length,
+              separatorBuilder: (_, __) => Divider(
+                height: 1,
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.05)
+                    : Colors.black.withValues(alpha: 0.05),
+              ),
+              itemBuilder: (ctx, index) {
+                final path = _c.filteredMentionFiles[index];
+                final fileName = path.split(Platform.pathSeparator).last;
+                return ListTile(
+                  dense: true,
+                  visualDensity: VisualDensity.compact,
+                  leading: Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(
+                      LucideIcons.fileText,
+                      size: 14,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  title: Text(
+                    '@$fileName',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? Colors.white : Colors.black87,
+                    ),
+                  ),
+                  subtitle: Text(
+                    path,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11,
+                      color: isDark
+                          ? AppColors.textSecondary
+                          : Dt.textSecondary,
+                    ),
+                  ),
+                  onTap: () => _c.selectMentionFile(path),
+                );
+              },
+            ),
+          );
+        }),
         // LaTeX Real-time Preview
         Obx(() {
           final text = _c.latexPreviewText.value;
@@ -112,6 +261,32 @@ Widget inputBar(BuildContext context, bool isDark) {
         }),
         // Attachment preview
         Obx(() {
+          final attachments = _c.selectedAttachments;
+          if (attachments.isNotEmpty) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: List.generate(attachments.length, (index) {
+                    final att = attachments[index];
+                    final isImg = att.mimeType.startsWith('image/');
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: AttachmentPreview(
+                        fileName: att.displayName,
+                        fileType: isImg ? 'image' : 'file',
+                        fileSize: att.sizeBytes > 0 ? att.sizeBytes : null,
+                        imagePath: isImg ? att.absolutePath : null,
+                        compact: true,
+                        onRemove: () => _c.removeAttachmentAt(index),
+                      ),
+                    );
+                  }),
+                ),
+              ),
+            );
+          }
           final name = _c.selectedFileName.value;
           if (name == null) return const SizedBox.shrink();
           return Padding(
@@ -127,6 +302,7 @@ Widget inputBar(BuildContext context, bool isDark) {
                 onRemove: () {
                   _c.clearImage();
                   _c.clearFile();
+                  _c.clearAttachments();
                 },
               ));
         }),
@@ -520,7 +696,11 @@ Widget inputBar(BuildContext context, bool isDark) {
                         child: TextField(
                       focusNode: _c.composerFocusNode,
                       controller: _c.textController,
-                      onChanged: (v) => _c.inputText.value = v,
+                      onChanged: (v) {
+                        _c.inputText.value = v;
+                        _c.updateSlashCommandFilter(v);
+                        _c.updateMentionFilter(v);
+                      },
                       maxLines: 6,
                       minLines: 1,
                       style: GoogleFonts.plusJakartaSans(
@@ -697,10 +877,11 @@ Widget inputBar(BuildContext context, bool isDark) {
                   // Right cluster: mic (muted circle) + primary CTA (solid dark)
                   // — fixed at the row end; tools scroll to its left.
                   Obx(() {
-                    final loading = _c.isLoading.value;
+                    final loading = _c.isLoading.value || _c.isStreaming.value;
                     final hasContent = _c.inputText.value.isNotEmpty ||
                         _c.selectedFileName.value != null ||
-                        _c.selectedImagePath.value != null;
+                        _c.selectedImagePath.value != null ||
+                        _c.selectedAttachments.isNotEmpty;
                     final micAvailable = _c.sttAvailable.value;
                     final voiceMode = _c.voiceMode.value;
 
@@ -708,44 +889,50 @@ Widget inputBar(BuildContext context, bool isDark) {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        if (loading)
-                           Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: AppCircleButton(
-                              icon: LucideIcons.square,
-                              tooltip: 'chat_stop_generation'.tr,
-                              onTap: _c.stopGenerating,
-                              iconColor: AppColors.error,
-                            ),
-                          ),
-                        if (!loading && !hasContent && micAvailable)
+                        if (loading) ...[
                           AppCircleButton(
-                            icon: LucideIcons.mic,
-                            tooltip: voiceMode
-                                ? 'chat_hands_free_on'.tr
-                                : 'chat_voice_input'.tr,
-                            iconColor: voiceMode
-                                ? Theme.of(context).primaryColor
-                                : (_c.isListening.value ? AppColors.error : null),
-                            onTap: () {
-                              if (_c.voiceMode.value) {
-                                _c.setVoiceMode(false);
-                              } else {
-                                _c.toggleListening();
-                              }
-                            },
-                            onLongPress: () {
-                              if (!_c.voiceMode.value) {
-                                _c.setVoiceMode(true);
-                              }
-                            },
+                            icon: LucideIcons.square,
+                            tooltip: 'chat_stop_generation'.tr,
+                            onTap: _c.stopGenerating,
+                            iconColor: AppColors.error,
                           ),
-                        if (!loading && !hasContent && micAvailable)
-                          const SizedBox(width: 8),
-                        AppCtaButton(
-                          icon: LucideIcons.arrowUp,
-                          onTap: hasContent ? _c.sendMessage : null,
-                        ),
+                          if (hasContent) ...[
+                            const SizedBox(width: 8),
+                            AppCtaButton(
+                              icon: LucideIcons.arrowUp,
+                              onTap: _c.sendMessage,
+                            ),
+                          ],
+                        ] else ...[
+                          if (!hasContent && micAvailable) ...[
+                            AppCircleButton(
+                              icon: LucideIcons.mic,
+                              tooltip: voiceMode
+                                  ? 'chat_hands_free_on'.tr
+                                  : 'chat_voice_input'.tr,
+                              iconColor: voiceMode
+                                  ? Theme.of(context).primaryColor
+                                  : (_c.isListening.value ? AppColors.error : null),
+                              onTap: () {
+                                if (_c.voiceMode.value) {
+                                  _c.setVoiceMode(false);
+                                } else {
+                                  _c.toggleListening();
+                                }
+                              },
+                              onLongPress: () {
+                                if (!_c.voiceMode.value) {
+                                  _c.setVoiceMode(true);
+                                }
+                              },
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          AppCtaButton(
+                            icon: LucideIcons.arrowUp,
+                            onTap: hasContent ? _c.sendMessage : null,
+                          ),
+                        ],
                       ],
                     );
                   }),

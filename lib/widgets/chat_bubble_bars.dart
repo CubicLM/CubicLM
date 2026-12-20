@@ -90,6 +90,17 @@ extension _ChatBubbleBars on _ChatBubbleState {
                   widget.onBranch!();
                 },
               ),
+            _menuTile(
+              icon: Icons.alt_route_rounded,
+              label: 'Fork chat from here',
+              isDark: isDark,
+              onTap: () {
+                Navigator.pop(context);
+                if (Get.isRegistered<ChatController>()) {
+                  Get.find<ChatController>().forkChatSession(widget.message.id);
+                }
+              },
+            ),
             if (widget.onDelete != null)
               _menuTile(
                 icon: Icons.delete_outline_rounded,

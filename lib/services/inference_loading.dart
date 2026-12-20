@@ -15,11 +15,60 @@ extension InferenceServiceLoading on InferenceService {
     // is gated here so no path can reach the native loader unchecked.
     bool skipGate = false,
   }) async {
-    if (!supportsLocalInference && !supportsLocalServer) {
+    if (!supportsLocalInference && !_supportsLocalServer) {
       return 'ERROR: Local inference is not available on this platform. Use Cloud mode.';
     }
-    if (isLoadingModel.value) return 'ERROR: Model is already loading.';
+    // Synchronous re-entrancy lock: checking a single observable later
+    // (after file/gate awaits) let two concurrent loads both pass.
+    if (_modelChangeInProgress || isLoadingModel.value) {
+      return 'ERROR: Model is already loading.';
+    }
+    _modelChangeInProgress = true;
+    _modelChangeDone = Completer<void>();
+    final loadWatch = Stopwatch()..start();
+    try {
+      final result = await _loadModelLocked(
+        modelPath,
+        modelName: modelName,
+        modelRuntime: modelRuntime,
+        enableLiteRtVision: enableLiteRtVision,
+        skipGate: skipGate,
+      );
+      loadWatch.stop();
+      // Benchmark history: duration of the most recent successful load
+      // (or instant resident switch) on this device.
+      final lower = result.toLowerCase();
+      if (lower.contains('loaded') || lower.contains('instantly')) {
+        final ms = loadWatch.elapsedMilliseconds;
+        if (lower.contains('instantly')) {
+          lastModelSwitchMs.value = ms;
+          await _hive.setSetting('last_model_switch_ms', ms);
+        } else {
+          lastModelLoadMs.value = ms;
+          await _hive.setSetting('last_model_load_ms', ms);
+        }
+      }
+      return result;
+    } finally {
+      _modelChangeInProgress = false;
+      final done = _modelChangeDone;
+      _modelChangeDone = null;
+      if (done != null && !done.isCompleted) done.complete();
+      if (isLoadingModel.value) {
+        isLoadingModel.value = false;
+        loadingModelName.value = '';
+      }
+    }
+  }
 
+  /// Runs while the caller holds [_modelChangeInProgress].
+  Future<String> _loadModelLocked(
+    String modelPath, {
+    String? modelName,
+    String? modelRuntime,
+    bool enableLiteRtVision = false,
+    bool skipGate = false,
+  }) async {
     if (modelPath.toLowerCase().endsWith('.safetensors')) {
       return 'ERROR: Cannot load image generation models (.safetensors) into the local text engine. Native local image generation requires the upcoming stable-diffusion engine update. Use Cloud Stability AI for now.';
     }
@@ -115,12 +164,18 @@ extension InferenceServiceLoading on InferenceService {
       // the requested context size matches what the resident slot was loaded
       // with; otherwise fall through to a real load so the new size applies.
       if (!isLiteRt) {
-        _engine ??= platform.InferenceEngine();
         final lastLoadedCtx =
             _hive.getSetting<int>('last_loaded_context_size') ?? 0;
         final residentMatchesCtx =
             lastLoadedCtx == 0 || lastLoadedCtx == contextSizeSetting;
         if (residentMatchesCtx) {
+          // Drain any live generation before switching the active slot:
+          // the native switch must not overlap a decode on the old slot.
+          final drained = await _drainGeneration();
+          if (!drained) {
+            return 'ERROR: Previous generation is still stopping — try again in a moment.';
+          }
+          _engine ??= platform.InferenceEngine();
           // Windows sidecar serves exactly one model: same path + same
           // ctx means the server is already serving it — no restart.
           if (_serverServes(modelPath)) {
@@ -207,9 +262,16 @@ extension InferenceServiceLoading on InferenceService {
           return 'ERROR: Not enough free RAM to load "$gateName". Close other apps or pick a smaller model.';
         }
       }
+      // Drain active generation before any engine unload/swap/native load:
+      // direct callers (boot resume, context reload, cloud switch-back) do
+      // not necessarily stop generation first.
+      final drained = await _drainGeneration();
+      if (!drained) {
+        return 'ERROR: Previous generation is still stopping — try again in a moment.';
+      }
       final previousRuntime = loadedModelRuntime.value;
       if (isLiteRt && previousRuntime == 'litert') {
-        await unloadModel();
+        await _unloadModelInternal();
       }
       isLoadingModel.value = true;
       loadingModelName.value = modelName ?? modelPath.split('/').last;
@@ -278,7 +340,7 @@ extension InferenceServiceLoading on InferenceService {
       // there); the constructed LoadResult flows through the exact same
       // state updates below as a native load.
       final LoadResult result;
-      if (supportsLocalServer && !isLiteRt) {
+      if (_supportsLocalServer && !isLiteRt) {
         result = await _loadViaServer(
           modelPath: modelPath,
           modelName: modelName,

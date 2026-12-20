@@ -23,15 +23,23 @@ extension ChatControllerGeneration on ChatController {
   /// the engine is busy (a turn is active — piling on risks the
   /// stop/start race that aborts the process) or free RAM is critical.
   /// Foreground user turns never consult this.
-  bool _bgGenAllowed() {
+  Future<bool> _bgGenAllowed() async {
     try {
       if (Get.isRegistered<InferenceService>()) {
         if (Get.find<InferenceService>().isGenerating.value) return false;
       }
       if (Get.isRegistered<DeviceInfoService>()) {
         final free = Get.find<DeviceInfoService>().availableRamGB.value;
-        if (free > 0 && free < 1.0) return false;
+        if (free > 0 && free < 1.5) return false;
       }
+      // Non-essential generations are the first thing to cut on a nearly
+      // empty battery: they cost a full prefill for optional polish.
+      try {
+        final b = await PowerInfoService.getBattery(force: true);
+        if (b != null && !b.charging && b.level >= 0 && b.level < 15) {
+          return false;
+        }
+      } catch (_) {}
     } catch (_) {}
     return true;
   }
@@ -53,7 +61,7 @@ extension ChatControllerGeneration on ChatController {
         return raw.trim().isEmpty ? null : raw;
       }
       if (!inference.isModelLoaded.value) return null;
-      if (!_bgGenAllowed()) return null;
+      if (!await _bgGenAllowed()) return null;
       // One-shot task prompts are self-contained: use the light system
       // prompt (~25 tok) instead of the full chat persona (~200 tok).
       // Same reason as _generateSuggestions — prefill dominates on-device
@@ -160,9 +168,25 @@ extension ChatControllerGeneration on ChatController {
 
     final visibleText =
         text.isEmpty ? _defaultAttachmentPrompt(fileType) : text;
-    final effectiveText = (fileContent != null && fileContent.trim().isNotEmpty)
+    var effectiveText = (fileContent != null && fileContent.trim().isNotEmpty)
         ? '$visibleText\n\nAttached file: $fileName\n```text\n$fileContent\n```'
         : visibleText;
+
+    if (mentionedFiles.isNotEmpty) {
+      final mentionBuf = StringBuffer('\n\nReferenced Files Context:\n');
+      for (final mf in mentionedFiles) {
+        try {
+          final f = File(mf);
+          if (f.existsSync()) {
+            final name = mf.split(Platform.pathSeparator).last;
+            final content = await f.readAsString();
+            mentionBuf.writeln('--- @$name ($mf) ---\n```\n$content\n```\n');
+          }
+        } catch (_) {}
+      }
+      effectiveText += mentionBuf.toString();
+      mentionedFiles.clear();
+    }
 
     if (currentSessionId.value.isEmpty) {
       createNewChat();
@@ -210,6 +234,7 @@ extension ChatControllerGeneration on ChatController {
     inputText.value = '';
     clearImage(deleteFile: false);
     clearFile();
+    clearAttachments();
     _scrollToBottom(force: true);
 
     if (isBusy) {
@@ -1238,7 +1263,7 @@ extension ChatControllerGeneration on ChatController {
         );
       } else {
         if (!inference.isModelLoaded.value) return;
-        if (!_bgGenAllowed()) return;
+        if (!await _bgGenAllowed()) return;
         raw = await inference.generate(
           prompt: prompt,
           source: 'suggestions',

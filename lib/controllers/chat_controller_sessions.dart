@@ -194,6 +194,74 @@ extension ChatControllerSessions on ChatController {
     openChat(id);
   }
 
+  void forkChatSession(String upToMessageId) {
+    final oldSessionId = currentSessionId.value;
+    if (oldSessionId.isEmpty) return;
+
+    final targetIdx = messages.indexWhere((m) => m.id == upToMessageId);
+    if (targetIdx < 0) return;
+
+    final parentSession = sessions.firstWhereOrNull((s) => s.id == oldSessionId);
+    final newSessionId = _uuid.v4();
+    final newTitle = '${parentSession?.title ?? 'Chat'} (Fork)';
+
+    final newSession = ChatSession(
+      id: newSessionId,
+      title: newTitle,
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+      folderId: parentSession?.folderId,
+      projectId: parentSession?.projectId,
+    );
+
+    _hive.saveSession(newSessionId, newSession.toMap());
+    sessions.insert(0, newSession);
+
+    final forkedMessages = <ChatMessage>[];
+    for (var i = 0; i <= targetIdx; i++) {
+      final m = messages[i];
+      final newMsg = ChatMessage(
+        id: _uuid.v4(),
+        chatId: newSessionId,
+        role: m.role,
+        content: m.content,
+        imageBase64: m.imageBase64,
+        imagePath: m.imagePath,
+        fileName: m.fileName,
+        fileContent: m.fileContent,
+        filePath: m.filePath,
+        fileType: m.fileType,
+        fileSize: m.fileSize,
+        cmdOutput: m.cmdOutput,
+        isCommand: m.isCommand,
+        tokensPerSec: m.tokensPerSec,
+        thoughtDurationSeconds: m.thoughtDurationSeconds,
+        generationDurationMs: m.generationDurationMs,
+        timestamp: m.timestamp,
+        webSources: m.webSources,
+        usedSkills: m.usedSkills,
+        artifacts: m.artifacts,
+        citations: m.citations,
+        alternatives: m.alternatives,
+        preferredIndex: m.preferredIndex,
+        feedback: m.feedback,
+        suggestions: m.suggestions,
+        revisions: m.revisions,
+        revisionIndex: m.revisionIndex,
+        isPinned: m.isPinned,
+      );
+      forkedMessages.add(newMsg);
+      _hive.saveMessage(newMsg.id, newMsg.toMap());
+    }
+
+    openChat(newSessionId);
+    Get.snackbar(
+      'Chat Forked',
+      'Created new chat branch successfully.',
+      snackPosition: SnackPosition.BOTTOM,
+    );
+  }
+
   void _resetInferenceContext() {
     final inference = Get.find<InferenceService>();
     if (inference.isModelLoaded.value) {

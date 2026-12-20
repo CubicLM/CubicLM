@@ -487,7 +487,16 @@ class LiteRtEngine {
     final stopCallback = _onStop;
     _onStop = null;
     stopCallback?.call();
-    unawaited(_subscription?.cancel() ?? Future<void>.value());
+    // Await the cancel (bounded): Dart unsubscribing drives the native
+    // onCancel that stops the collecting flow, so awaiting keeps stop()
+    // honest for callers that immediately start a new generation.
+    final sub = _subscription;
+    _subscription = null;
+    if (sub != null) {
+      try {
+        await sub.cancel().timeout(const Duration(seconds: 1));
+      } catch (_) {}
+    }
     _liteConversationHasMessages = true;
   }
 

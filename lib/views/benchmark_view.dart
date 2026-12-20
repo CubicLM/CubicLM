@@ -543,6 +543,10 @@ class _BenchmarkViewState extends State<BenchmarkView> {
                 'before ${_gb(e['ramBefore'])} · peak +${_gb(e['peakUsedGb'])} · after ${_gb(e['ramAfter'])}',
                 'Device free RAM before the run, peak extra used during it, and after. Coarse 0.1 GB steps — small models may show +0.0.'),
             kv(
+                'Load / Switch / Unload',
+                '${_ms(e['loadMs'])} / ${_ms(e['switchMs'])} / ${_ms(e['unloadMs'])}',
+                'Measured duration of the most recent successful full model load, instant resident switch, and unload on this device. A near-zero switch means the model was already resident in the native pool.'),
+            kv(
                 'Battery',
                 '${e['battStart']}% → ${e['battEnd']}%${(e['chargingStart'] == true) ? ' (charging)' : ''}',
                 'Charge level at start and end. Percent steps are coarse — treat as context, not exact energy measurement.'),
@@ -556,6 +560,11 @@ class _BenchmarkViewState extends State<BenchmarkView> {
                 'Exact configuration this result belongs to: model file, GPU/CPU backend with offloaded layers, and context window. Only compare runs with identical configuration.'),
           ],
         ));
+  }
+
+  String _ms(dynamic v) {
+    if (v is! num || v < 0) return '-';
+    return '${v.toInt()} ms';
   }
 
   String _gb(dynamic v) {

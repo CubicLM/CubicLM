@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io' show File, FileMode, RandomAccessFile;
 import 'dart:typed_data';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:get/get.dart';
 import '../controllers/model_controller.dart';
 import '../controllers/settings_controller.dart';
@@ -40,6 +41,13 @@ class InferenceService extends GetxService {
   final contextTokensUsed = 0.obs;
   final contextTokensTotal = 0.obs;
   final modelLoadProgress = 0.0.obs;
+
+  /// Duration (ms) of the most recent successful full model load, instant
+  /// resident switch, and unload on this device (-1 = never recorded).
+  /// Persisted as settings so benchmark history can show them per run.
+  final lastModelLoadMs = (-1).obs;
+  final lastModelSwitchMs = (-1).obs;
+  final lastModelUnloadMs = (-1).obs;
   final generationSource = ''.obs;
   final streamingText = ''.obs;
   final gpuName = ''.obs;
@@ -78,11 +86,89 @@ class InferenceService extends GetxService {
   bool isResident(String filename) => residentTextModels.contains(filename);
 
   /// Whether the current platform supports local inference.
-  bool get supportsLocalInference => platform.supportsLocalInference;
+  bool get supportsLocalInference =>
+      debugSupportsLocalInferenceOverride ?? platform.supportsLocalInference;
+
+  /// Windows sidecar availability; overridable in tests.
+  bool get _supportsLocalServer =>
+      debugSupportsLocalServerOverride ?? supportsLocalServer;
 
   // Platform-specific engine
   platform.InferenceEngine? _engine;
   String _sessionNativeRuntime = '';
+
+  // ── Lifecycle / concurrency coordination ──────────────────────────
+  /// Bumped whenever a run starts or is stopped. Stale token callbacks and
+  /// post-processing from an older run compare against this and no-op, so a
+  /// stopped run can never reset or overwrite a newer run's state.
+  int _generationToken = 0;
+
+  /// Number of admitted generate() calls still inside their run body.
+  int _activeGenerations = 0;
+
+  /// Engine stop work currently in flight (bounded), shared by overlapping
+  /// stop calls so waitForIdle() can await real native teardown.
+  Future<void>? _pendingStop;
+
+  /// Conversation reset currently touching the native engine.
+  bool _resettingConversation = false;
+
+  /// Completes when no generation, stop, or conversation reset is in flight.
+  Completer<void> _idle = Completer<void>()..complete();
+
+  /// Serializes admission of concurrent generate() calls.
+  Future<void> _generationAdmission = Future<void>.value();
+
+  /// Synchronous lock for model load/unload mutations. Blocks new loads and
+  /// generations while the native engine is being swapped or disposed.
+  bool _modelChangeInProgress = false;
+  Completer<void>? _modelChangeDone;
+
+  bool get _hasActiveWork =>
+      _activeGenerations > 0 || _pendingStop != null || _resettingConversation;
+
+  void _markBusy() {
+    if (_idle.isCompleted) _idle = Completer<void>();
+  }
+
+  void _markIdleIfDone() {
+    if (!_hasActiveWork && !_idle.isCompleted) _idle.complete();
+  }
+
+  /// Stop any active generation and wait for real teardown to finish.
+  /// Returns false when the engine did not settle within the timeout.
+  Future<bool> _drainGeneration() async {
+    if (isGenerating.value ||
+        _activeGenerations > 0 ||
+        _pendingStop != null) {
+      await _stopGenerationCore(allowDuringModelChange: true);
+    }
+    return waitForIdle(timeout: debugDrainIdleTimeout);
+  }
+
+  // ── Test seams (production uses the native platform engine) ───────
+  @visibleForTesting
+  void debugAttachEngine(platform.InferenceEngine engine) {
+    _engine = engine;
+  }
+
+  @visibleForTesting
+  bool? debugSupportsLocalInferenceOverride;
+
+  @visibleForTesting
+  bool? debugSupportsLocalServerOverride;
+
+  @visibleForTesting
+  Duration debugGenerationIdleWait = const Duration(seconds: 5);
+
+  @visibleForTesting
+  Duration debugGenerationStopWait = const Duration(seconds: 4);
+
+  @visibleForTesting
+  Duration debugEngineStopTimeout = const Duration(seconds: 1);
+
+  @visibleForTesting
+  Duration debugDrainIdleTimeout = const Duration(seconds: 5);
 
   // Windows local-server sidecar (llama-server.exe child process).
   // Null/absent everywhere else; engine stays null on Windows.
