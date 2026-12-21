@@ -69,7 +69,9 @@ import 'cubicapp/cubicapp_widget_studio.dart';
 import 'cubicapp/cubicapp_runtime_stream.dart';
 
 part 'cubicapp/cubicapp_build_part.dart';
-part 'cubicapp/cubicapp_chat_part.dart';
+part 'cubicapp/cubicapp_chat_engine.dart';
+part 'cubicapp/cubicapp_chat_input.dart';
+part 'cubicapp/cubicapp_chat_widgets.dart';
 part 'cubicapp/cubicapp_files_part.dart';
 part 'cubicapp/cubicapp_home_part.dart';
 part 'cubicapp/cubicapp_preview_part.dart';
