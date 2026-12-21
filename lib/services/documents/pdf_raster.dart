@@ -20,7 +20,6 @@ part of 'pdf_ops.dart';
 
   /// PDF → one image per page.
 
-  /// PDF → one image per page.
   Future<List<DocOutput>> _pdfToImagesImpl(
     Uint8List bytes, {
     required bool jpeg,

@@ -20,7 +20,6 @@ part of 'pdf_ops.dart';
 
   /// Inverse of [toPagePoint]: page points back to display pixels.
 
-  /// Inverse of [toPagePoint]: page points back to display pixels.
   Offset _toDisplayPointImpl(
       double px, double py, Size page, int rotation, double dpi) {
     final s = dpi / 72;
@@ -34,7 +33,6 @@ part of 'pdf_ops.dart';
 
   /// Maps a page-space rectangle to display pixels, including rotation.
 
-  /// Maps a page-space rectangle to display pixels, including rotation.
   Rect _toDisplayRectImpl(
       Rect rect, Size page, int rotation, double dpi) {
     final corners = [

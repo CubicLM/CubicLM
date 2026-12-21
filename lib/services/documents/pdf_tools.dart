@@ -11,7 +11,6 @@ part of 'pdf_ops.dart';
 
   /// Flattens every page to an image, removing form fields and annotations.
 
-  /// Flattens every page to an image, removing form fields and annotations.
   Future<Uint8List> _flattenImpl(
     Uint8List bytes, {
     String? password,
@@ -47,7 +46,6 @@ part of 'pdf_ops.dart';
 
   /// Compares two PDF files and returns a markdown text diff report.
 
-  /// Compares two PDF files and returns a markdown text diff report.
   Future<String> _compareImpl(
     Uint8List bytes1,
     Uint8List bytes2, {
@@ -102,7 +100,6 @@ part of 'pdf_ops.dart';
 
   /// Exports PDF page text/content as SVG vector graphics.
 
-  /// Exports PDF page text/content as SVG vector graphics.
   Future<List<DocOutput>> _pdfToSvgImpl(
     Uint8List bytes, {
     String? password,

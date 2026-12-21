@@ -5,7 +5,6 @@ part of 'pdf_ops.dart';
 
   /// Bakes [shapesByPage] (0-based page → shapes in display px of [dpi]).
 
-  /// Bakes [shapesByPage] (0-based page → shapes in display px of [dpi]).
   Future<Uint8List> _applyEditsImpl(
     Uint8List bytes,
     Map<int, List<EditShape>> shapesByPage, {
@@ -98,13 +97,6 @@ part of 'pdf_ops.dart';
   ///
   /// [boxes] use the same display-pixel coordinates as [applyEdits] at [dpi].
 
-  /// Permanently redacts [boxes] by rasterizing only the affected pages and
-  /// painting solid black over the selected areas. The replaced pages contain
-  /// only pixels, so the covered text is no longer present in the PDF content
-  /// stream. Unaffected pages keep their original text, links, annotations and
-  /// form fields.
-  ///
-  /// [boxes] use the same display-pixel coordinates as [applyEdits] at [dpi].
   Future<Uint8List> _redactAreasImpl(
     Uint8List bytes,
     Map<int, List<EditShape>> boxes, {
@@ -167,8 +159,6 @@ part of 'pdf_ops.dart';
   /// Draws a signature PNG with its top-left at display (dx, dy), [widthPx]
   /// wide. Works on rotated pages too (the bitmap is pre-rotated).
 
-  /// Draws a signature PNG with its top-left at display (dx, dy), [widthPx]
-  /// wide. Works on rotated pages too (the bitmap is pre-rotated).
   Future<Uint8List> _placeSignatureImpl(
     Uint8List bytes, {
     required int page,
@@ -214,7 +204,6 @@ part of 'pdf_ops.dart';
 
   /// Cryptographic signature with a .pfx / .p12 digital ID.
 
-  /// Cryptographic signature with a .pfx / .p12 digital ID.
   Future<Uint8List> _signDigitallyImpl(
     Uint8List bytes, {
     required int page,
@@ -263,9 +252,6 @@ part of 'pdf_ops.dart';
   /// becomes searchable and selectable. The caller OCRs the page in its
   /// *stored* orientation; [rotation] maps the boxes back onto the page.
 
-  /// Writes invisible text at [lines] (px of a [dpi] render) so the page
-  /// becomes searchable and selectable. The caller OCRs the page in its
-  /// *stored* orientation; [rotation] maps the boxes back onto the page.
   Future<Uint8List> _writeOcrLayerImpl(
     Uint8List bytes,
     int page,
@@ -286,7 +272,6 @@ part of 'pdf_ops.dart';
 
   /// Bakes OCR text for many pages in a single open/save cycle.
 
-  /// Bakes OCR text for many pages in a single open/save cycle.
   Future<Uint8List> _writeOcrLayersImpl(
     Uint8List bytes,
     Map<int, List<OcrTextBox>> layers, {

@@ -29,10 +29,6 @@ part of 'pdf_ops.dart';
   /// When [password] is supplied, the count is read from the decrypted
   /// document; nothing is cached for password-protected files.
 
-  /// Page count + whether a password is needed.
-  ///
-  /// When [password] is supplied, the count is read from the decrypted
-  /// document; nothing is cached for password-protected files.
   Future<(int, bool)> _probeImpl(Uint8List bytes, {String? password}) async {
     if (password != null && password.isNotEmpty) {
       try {
@@ -60,7 +56,6 @@ part of 'pdf_ops.dart';
 
   /// Stored rotation (0/90/180/270) of every page.
 
-  /// Stored rotation (0/90/180/270) of every page.
   Future<List<int>> _pageRotationsImpl(Uint8List bytes,
       {String? password}) async {
     final d = await PdfOps.open(bytes, password: password);
@@ -120,10 +115,6 @@ part of 'pdf_ops.dart';
   /// Removing pages in place keeps annotations, links and form fields on the
   /// pages that remain. (The previous template-copy path flattened them.)
 
-  /// Extracts the given 1-based pages in their original document order.
-  ///
-  /// Removing pages in place keeps annotations, links and form fields on the
-  /// pages that remain. (The previous template-copy path flattened them.)
   Future<Uint8List> _extractPagesImpl(
     Uint8List bytes,
     List<int> pages, {
@@ -235,7 +226,6 @@ part of 'pdf_ops.dart';
 
   /// Rebuilds the document without its encryption.
 
-  /// Rebuilds the document without its encryption.
   Future<Uint8List> _unlockImpl(Uint8List bytes,
       {required String password}) async {
     final n = await PdfOps._pageCount(bytes, password);
@@ -248,7 +238,6 @@ part of 'pdf_ops.dart';
 
   /// Re-encodes with best compression and optionally downsamples image streams. Never grows a file.
 
-  /// Re-encodes with best compression and optionally downsamples image streams. Never grows a file.
   Future<({Uint8List bytes, int before, int after})> _compressImpl(
     Uint8List bytes, {
     String? password,

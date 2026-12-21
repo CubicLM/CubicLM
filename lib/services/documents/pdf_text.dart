@@ -29,9 +29,6 @@ part of 'pdf_ops.dart';
   /// covers Latin-1). [script] selects CJK/Devanagari system fonts when
   /// available, then falls back to the default Unicode font and Helvetica.
 
-  /// A Unicode TrueType font for text drawn into PDFs (Helvetica only
-  /// covers Latin-1). [script] selects CJK/Devanagari system fonts when
-  /// available, then falls back to the default Unicode font and Helvetica.
   Future<PdfFont> _textFontImpl(double size, {String? script}) async {
     final key = (script ?? 'default').toLowerCase();
     if (!_unicodeFonts.containsKey(key)) {
@@ -57,7 +54,6 @@ part of 'pdf_ops.dart';
 
   /// Stamps a diagonal watermark text across all pages.
 
-  /// Stamps a diagonal watermark text across all pages.
   Future<Uint8List> _watermarkImpl(
     Uint8List bytes, {
     required String text,
@@ -103,7 +99,6 @@ part of 'pdf_ops.dart';
 
   /// Updates PDF document information metadata.
 
-  /// Updates PDF document information metadata.
   Future<Uint8List> _updateMetadataImpl(
     Uint8List bytes, {
     required String title,
@@ -131,11 +126,6 @@ part of 'pdf_ops.dart';
   /// are rasterized by [redactAreas], so the original text is removed from
   /// the PDF content stream rather than merely covered.
 
-  /// Permanently redacts every text line containing [keyword].
-  ///
-  /// Matching lines are converted to redaction boxes and the affected pages
-  /// are rasterized by [redactAreas], so the original text is removed from
-  /// the PDF content stream rather than merely covered.
   Future<Uint8List> _redactImpl(
     Uint8List bytes, {
     required String keyword,
@@ -180,11 +170,6 @@ part of 'pdf_ops.dart';
   /// the content stream, then the replacement is drawn on the flattened page.
   /// This is a line-level editor, not a full rich-text layout editor.
 
-  /// Replaces whole matching text lines with [replace].
-  ///
-  /// The affected pages are rasterized so the original line is removed from
-  /// the content stream, then the replacement is drawn on the flattened page.
-  /// This is a line-level editor, not a full rich-text layout editor.
   Future<Uint8List> _replaceTextLinesImpl(
     Uint8List bytes, {
     required String find,
