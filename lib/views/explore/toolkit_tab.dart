@@ -6,6 +6,7 @@ import '../../controllers/settings_controller.dart';
 import '../../core/colors.dart';
 import '../../theme/design_tokens.dart';
 import '../agent/agent_workspace_view.dart';
+import '../ai_text_detector_view.dart';
 import '../agent_ide_view.dart';
 import '../battle_arena_view.dart';
 import '../best_output/best_output_view.dart';
@@ -236,6 +237,23 @@ List<_ToolSpec> _toolSpecs() => [
           'AI Document Summarizer'
         ],
         open: () => const CubicDocumentsView(),
+      ),
+      _ToolSpec(
+        icon: LucideIcons.gauge,
+        title: 'CubicAI Text Detector & Humanizer',
+        category: 'AI & Agents',
+        shortDescription:
+            'Measure AI writing probability on a rainbow meter and humanize text.',
+        fullDescription:
+            'Paste any essay, report, email or assignment. A rainbow analog 0–100 meter shows AI vs Human writing probability using an ensemble of stylometric signals and your configured AI model as a second judge. Humanize rewrites the text through your local or cloud model in up to two passes, preserves facts/numbers/citations/markdown, and re-checks the score after each pass. Includes a full “How this tool works” info sheet.',
+        features: const [
+          'Rainbow 0–100 analog meter with needle, AI% and Human%',
+          'Ensemble detection: burstiness, AI phrases, transitions, model judge',
+          'Two-pass Humanize loop with automatic re-detection',
+          'Works with local GGUF or configured cloud model',
+          'Info sheet explaining detection, limits and fair use'
+        ],
+        open: () => const AiTextDetectorView(),
       ),
       _ToolSpec(
         icon: LucideIcons.globe,
