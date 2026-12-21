@@ -53,7 +53,9 @@ import 'agent_terminal_pane.dart';
 import 'diff_viewer.dart';
 
 part 'agent_workspace_chat.dart';
-part 'agent_workspace_files.dart';
+part 'agent_workspace_diffs.dart';
+part 'agent_workspace_tree.dart';
+part 'agent_workspace_viewer.dart';
 part 'agent_workspace_preview.dart';
 part 'agent_workspace_terminal.dart';
 part 'agent_workspace_cards.dart';
