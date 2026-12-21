@@ -59,6 +59,7 @@ part 'chat/chat_controller_templates.dart';
 part 'chat/chat_controller_messages.dart';
 part 'chat/chat_controller_attachments.dart';
 part 'chat/chat_controller_generation.dart';
+part 'chat/chat_controller_send.dart';
 part 'chat/chat_controller_oneshot.dart';
 part 'chat/chat_controller_outbox.dart';
 part 'chat/chat_controller_postturn.dart';
