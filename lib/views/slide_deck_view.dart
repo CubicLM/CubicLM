@@ -30,7 +30,9 @@ import '../widgets/model_switcher_sheet.dart';
 /// Text-only models reserve proper image boxes; image-capable setups can
 /// render them. Any slide can be regenerated solo or edited by hand.
 /// Exports: Markdown, PDF, standalone HTML.
-part 'slide_deck_sheets.dart';
+part 'slide_deck_sheets_create.dart';
+part 'slide_deck_sheets_source.dart';
+part 'slide_deck_sheets_theme.dart';
 part 'slide_deck_browser.dart';
 part 'slide_deck_canvas.dart';
 class SlideDeckView extends StatefulWidget {
