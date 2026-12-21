@@ -39,6 +39,36 @@ class DeviceInfoController extends GetxController {
 
   Timer? _timer;
   var _tick = 0;
+  bool paused = false;
+  bool _extrasBusy = false;
+  bool _heavyBusy = false;
+
+  /// When the last full/extras refresh completed (stale indicator).
+  final lastRefreshedAt = Rxn<DateTime>();
+
+  int _viewCount = 0;
+
+  /// Pause live sampling when the app is backgrounded.
+  void setPaused(bool value) {
+    paused = value;
+  }
+
+  /// View attach/detach refcount. The view no longer deletes this
+  /// controller on dispose (a stacked second view's dispose used to
+  /// kill the controller the view underneath was still using);
+  /// sampling simply pauses while no view is attached.
+  void attachView() {
+    _viewCount++;
+    paused = false;
+  }
+
+  void detachView() {
+    _viewCount--;
+    if (_viewCount <= 0) {
+      _viewCount = 0;
+      paused = true;
+    }
+  }
 
   /// True while the user is actively scrolling or swiping (set by the
   /// DeviceInfoView scroll gate, debounced). Sampling UI pauses during
@@ -63,12 +93,16 @@ class DeviceInfoController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    refreshAll();
+    // First open: core/dashboard channels only (cached values are
+    // reused). Heavy static sections (camera enumeration, app list
+    // icons) load lazily via ensureTabData/ensureHeavySections.
+    refreshAll(force: false);
     // Live sampling while the page is open. The fast tick (2s) touches
     // only cheap live values (RAM, battery, thermal, waves); the
     // 12-channel extras bundle refreshes on the slow tick (~16s) so
     // tab switches and scrolling never wait behind native collectors.
     _timer = Timer.periodic(const Duration(seconds: 2), (_) {
+      if (paused) return;
       _tick++;
       // Wave tabs: 0 Dashboard (RAM spark + CPU waves), 3 CPU (live
       // bars), 4 Battery (current graph). Histories pause while their
@@ -95,7 +129,7 @@ class DeviceInfoController extends GetxController {
           }
         }
       } catch (_) {}
-      if (_tick % 8 == 0 && calm) refreshExtras();
+      if (_tick % 8 == 0 && calm && !_extrasBusy) refreshExtras();
       if (calm) {
         refreshBattLive(record: tab.value == 4);
         unawaited(_refreshThermal());
@@ -114,33 +148,30 @@ class DeviceInfoController extends GetxController {
     super.onClose();
   }
 
-  Future<void> refreshAll() async {
+  Future<void> refreshAll({bool force = true}) async {
     loading.value = true;
     paintVersion.value++;
     try {
       await Get.find<DeviceInfoService>().refreshMemoryInfo();
     } catch (_) {}
-    await refreshExtras(force: true);
-    await refreshBattLive(force: true);
+    await refreshExtras(force: force);
+    await refreshBattLive(force: force);
+    // Manual refresh also reloads the lazy heavy sections so report
+    // counts and the Camera/Apps tabs are fresh; first open skips them.
+    if (force) await ensureHeavySections(force: true);
     try {
       final dev = Get.find<DeviceInfoService>();
       final t = dev.totalRamGB.value;
       final a = dev.availableRamGB.value;
       if (t > 0) {
         final usage = ((t - a) / t).clamp(0.0, 1.0);
-        if (ramHistory.isEmpty) {
-          for (var i = 0; i < 20; i++) {
-            final jitter = ((i % 3) - 1) * 0.008;
-            ramHistory.add((usage + jitter).clamp(0.0, 1.0));
-          }
-        } else {
-          ramHistory.add(usage);
-          if (ramHistory.length > 40) {
-            ramHistory.removeRange(0, ramHistory.length - 40);
-          }
+        ramHistory.add(usage);
+        if (ramHistory.length > 40) {
+          ramHistory.removeRange(0, ramHistory.length - 40);
         }
       }
     } catch (_) {}
+    lastRefreshedAt.value = DateTime.now();
     loading.value = false;
   }
 
@@ -201,13 +232,75 @@ class DeviceInfoController extends GetxController {
   /// fast ones. Each fetch is individually guarded.
   Future<T?> _guard<T>(Future<T> f) async {
     try {
-      return await f;
+      // A hung native collector must not stall the whole bundle (or
+      // leave `loading` stuck): time out per channel, keep the rest.
+      return await f.timeout(const Duration(seconds: 10));
     } catch (_) {
       return null;
     }
   }
 
   Future<void> refreshExtras({bool force = false}) async {
+    if (_extrasBusy) return;
+    _extrasBusy = true;
+    try {
+      await _refreshExtrasInner(force: force);
+    } finally {
+      _extrasBusy = false;
+    }
+  }
+
+  /// Lazy heavy static sections: Camera2 enumeration and the app
+  /// list (hundreds of icon encodes) are only fetched when their tab
+  /// (or the report) actually needs them.
+  Future<void> ensureHeavySections({bool force = false}) async {
+    if (_heavyBusy) return;
+    _heavyBusy = true;
+    try {
+      final results = await Future.wait([
+        _guard(DeviceExtraService.getCameraInfo(force: force)),
+        _guard(DeviceExtraService.getAppList(force: force)),
+      ]);
+      final cm = results[0];
+      if (cm != null && (force || cameras.value == null)) {
+        cameras.value = cm;
+      }
+      final ap = results[1];
+      if (ap != null && (force || apps.value == null)) {
+        apps.value = ap;
+      }
+    } finally {
+      _heavyBusy = false;
+    }
+  }
+
+  Future<void> _ensureCameras({bool force = false}) async {
+    if (!force && cameras.value != null) return;
+    final cm = await _guard(DeviceExtraService.getCameraInfo(force: force));
+    if (cm != null) cameras.value = cm;
+  }
+
+  Future<void> _ensureApps({bool force = false}) async {
+    if (!force && apps.value != null) return;
+    final ap = await _guard(DeviceExtraService.getAppList(force: force));
+    if (ap != null) apps.value = ap;
+  }
+
+  /// Load only what the newly shown tab needs (called on page change).
+  Future<void> ensureTabData(int tab) async {
+    switch (tab) {
+      case 9: // Camera
+        await _ensureCameras();
+      case 12: // Apps
+        await _ensureApps();
+      case 13: // Category reads rear-camera MP for scoring
+        await _ensureCameras();
+      default:
+        break;
+    }
+  }
+
+  Future<void> _refreshExtrasInner({bool force = false}) async {
     final results = await Future.wait([
       _guard(DeviceExtraService.get(force: force)),
       _guard(DeviceExtraService.getCpuInfo(force: force)),
@@ -217,9 +310,7 @@ class DeviceInfoController extends GetxController {
       _guard(DeviceExtraService.getDisplayInfo(force: force)),
       _guard(DeviceExtraService.getThermalInfo(force: force)),
       _guard(DeviceExtraService.getSysParts(force: force)),
-      _guard(DeviceExtraService.getCameraInfo(force: force)),
       _guard(DeviceExtraService.getSensorList(force: force)),
-      _guard(DeviceExtraService.getAppList(force: force)),
       _guard(StorageInfoService.getStats(force: force)),
     ]);
     _set(extras, results[0] as DeviceExtras?,
@@ -246,23 +337,11 @@ class DeviceInfoController extends GetxController {
     if (sp != null && (force || sysParts.value == null)) {
       sysParts.value = sp;
     }
-    final cm = results[8] as List<Map<String, dynamic>>?;
-    if (cm != null && (force || cameras.value == null)) {
-      cameras.value = cm;
-    }
-    final sn = results[9] as List<Map<String, dynamic>>?;
+    final sn = results[8] as List<Map<String, dynamic>>?;
     if (sn != null && (force || sensors.value == null)) {
       sensors.value = sn;
     }
-    final ap = results[10] as List<Map<String, dynamic>>?;
-    if (ap != null && (force || apps.value == null)) {
-      apps.value = ap;
-    }
-    try {
-      _set(storage,
-          await StorageInfoService.getStats(force: force),
-          force: force);
-    } catch (_) {}
+    _set(storage, results[9] as StorageStats?, force: force);
     try {
       final b = await PowerInfoService.getBattery(force: force);
       if (b != null) {
@@ -274,6 +353,7 @@ class DeviceInfoController extends GetxController {
         }
       }
     } catch (_) {}
+    lastRefreshedAt.value = DateTime.now();
     _updateCpuCoreHistory();
   }
 
@@ -287,22 +367,20 @@ class DeviceInfoController extends GetxController {
         const [];
 
     final newHist = Map<int, List<double>>.from(cpuCoreHistory);
+    // Drop stale cores if the reported core count shrank.
+    newHist.removeWhere((i, _) => i >= freqs.length);
     for (var i = 0; i < freqs.length; i++) {
       final mhz = freqs[i];
-      final coreMax = (i < maxF.length && maxF[i] > 0) ? maxF[i] : 2800;
-      final frac = mhz > 0 ? (mhz / coreMax).clamp(0.05, 1.0) : 0.05;
+      final coreMax = (i < maxF.length && maxF[i] > 0) ? maxF[i] : 0;
+      // No measured max (or no live freq): no invented fraction —
+      // the wave stays empty and the UI shows the raw MHz / —.
+      if (coreMax <= 0) continue;
+      final frac = mhz > 0 ? (mhz / coreMax).clamp(0.0, 1.0) : 0.0;
 
       final list = List<double>.from(newHist[i] ?? []);
-      if (list.isEmpty) {
-        for (var k = 0; k < 15; k++) {
-          final jitter = ((k % 3) - 1) * 0.02;
-          list.add((frac + jitter).clamp(0.05, 1.0));
-        }
-      } else {
-        list.add(frac);
-        if (list.length > 25) {
-          list.removeAt(0);
-        }
+      list.add(frac);
+      if (list.length > 25) {
+        list.removeAt(0);
       }
       newHist[i] = list;
     }

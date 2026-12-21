@@ -20,11 +20,11 @@ import 'inference_android.dart' if (dart.library.html) 'inference_stub.dart'
 /// - Android / iOS: uses llama_flutter_android for local GGUF models
 /// - Android: uses flutter_litert_lm for LiteRT-LM models
 /// - Web: cloud-only mode (local inference coming soon)
-part 'inference_loading.dart';
-part 'inference_lifecycle.dart';
-part 'inference_generation.dart';
-part 'inference_server.dart';
-part 'inference_engine.dart';
+part 'inference/inference_loading.dart';
+part 'inference/inference_lifecycle.dart';
+part 'inference/inference_generation.dart';
+part 'inference/inference_server.dart';
+part 'inference/inference_engine.dart';
 
 class InferenceService extends GetxService {
   final HiveService _hive = Get.find<HiveService>();

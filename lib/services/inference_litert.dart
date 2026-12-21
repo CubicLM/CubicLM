@@ -9,6 +9,39 @@ import 'app_log_service.dart';
 import 'inference_text.dart';
 import 'inference_types.dart';
 
+/// Normalizes chat history for LiteRT conversation templates (Gemma etc.
+/// reject non-alternating roles with "Conversation roles must alternate"):
+/// - skips empty contents
+/// - merges consecutive same-role turns into one
+/// - drops leading assistant turns (template must start with a user turn)
+/// - drops trailing user turns (sendMessage appends a new user turn; a
+///   trailing user would create two consecutive user turns)
+/// Role mapping matches the existing builder: 'assistant' -> model,
+/// anything else -> user. Public for unit tests.
+List<({bool isUser, String content})> normalizeLiteRtHistory(
+    List<Map<String, String>> history) {
+  final out = <({bool isUser, String content})>[];
+  for (final m in history) {
+    final content = (m['content'] ?? '').trim();
+    if (content.isEmpty) continue;
+    final isUser = m['role'] != 'assistant';
+    if (out.isNotEmpty && out.last.isUser == isUser) {
+      final prev = out.last;
+      out[out.length - 1] =
+          (isUser: isUser, content: '${prev.content}\n\n$content');
+    } else {
+      out.add((isUser: isUser, content: content));
+    }
+  }
+  while (out.isNotEmpty && !out.first.isUser) {
+    out.removeAt(0);
+  }
+  while (out.isNotEmpty && out.last.isUser) {
+    out.removeLast();
+  }
+  return out;
+}
+
 /// LiteRT-LM inference engine - owns the LiteRT session lifecycle:
 /// load, generate (text + multimodal), conversation reset. GGUF lives
 /// in inference_gguf.dart; the two engines share no mutable state.
@@ -20,6 +53,7 @@ class LiteRtEngine {
   Timer? _idleTimer;
   void Function()? _onStop;
   bool _disposed = false;
+  bool _visionEnabled = false;
   String? _liteConversationSystemPrompt;
   double? _liteConversationTemperature;
   double? _liteConversationTopP;
@@ -37,6 +71,7 @@ class LiteRtEngine {
     void Function(double)? onProgress,
   }) async {
     _disposed = false;
+    _visionEnabled = false;
     if (!Platform.isAndroid) {
       throw UnsupportedError(
           'LiteRT-LM is enabled for Android only in this app.');
@@ -70,6 +105,7 @@ class LiteRtEngine {
       onProgress?.call(0.92);
       print(
           '[Inference] LiteRT-LM loaded with $backendLabel backend, ctx=$contextSize');
+      _visionEnabled = enableVision;
       return LoadResult(
         success: true,
         message: 'LiteRT-LM model loaded ($backendLabel backend).',
@@ -160,6 +196,16 @@ class LiteRtEngine {
     String? audioPath,
     void Function(String token)? onToken,
   }) async {
+    // NEVER send image/audio content to a text-only LiteRT engine: the
+    // native layer aborts the process (SIGSEGV tombstone) instead of
+    // throwing. Refuse in Dart with a clear message instead. Audio is
+    // never enabled in this app (audioBackend stays null at load).
+    if (imagePath != null && imagePath.isNotEmpty && !_visionEnabled) {
+      return 'ERROR: This model was loaded without vision support, so it cannot read images. Load a vision-capable model with vision enabled, or remove the image and ask in text.';
+    }
+    if (audioPath != null && audioPath.isNotEmpty) {
+      return 'ERROR: Audio input is not supported by the local LiteRT engine in this build. Describe the audio in text instead.';
+    }
     return _generateLiteRt(
       prompt: prompt,
       conversationHistory: conversationHistory,
@@ -351,7 +397,10 @@ class LiteRtEngine {
       },
       onError: (error) {
         _logLiteRtError('LiteRT-LM stream error', error);
-        finish('ERROR: LiteRT-LM generation failed - $error');
+        final msg = error.toString();
+        finish(msg.contains('must alternate')
+            ? 'ERROR: This model rejected the conversation history format. Start a new chat and try again.'
+            : 'ERROR: LiteRT-LM generation failed - $error');
       },
     );
 
@@ -469,14 +518,14 @@ class LiteRtEngine {
       recent = recent.sublist(0, recent.length - 1);
     }
 
-    return recent
-        .where((msg) => (msg['content'] ?? '').trim().isNotEmpty)
-        .map((msg) {
-      final content = msg['content'] ?? '';
-      return msg['role'] == 'assistant'
-          ? LiteLmMessage.model(content)
-          : LiteLmMessage.user(content);
-    }).toList();
+    // Strict-alternation templates (Gemma) reject windows that start with
+    // an assistant turn or contain consecutive same-role turns — normalize
+    // instead of failing the whole turn.
+    return normalizeLiteRtHistory(recent)
+        .map((e) => e.isUser
+            ? LiteLmMessage.user(e.content)
+            : LiteLmMessage.model(e.content))
+        .toList();
   }
 
 
@@ -518,6 +567,7 @@ class LiteRtEngine {
     if (_disposed) return;
     await stop();
     _disposed = true;
+    _visionEnabled = false;
     try {
       await _liteConversation?.dispose();
     } catch (_) {}

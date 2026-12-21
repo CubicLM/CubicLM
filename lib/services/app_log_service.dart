@@ -11,10 +11,10 @@ import 'package:get/get.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'crash_reporting_service.dart';
-part 'app_log_persistence.dart';
-part 'app_log_writer.dart';
-part 'app_log_health.dart';
-part 'app_log_export.dart';
+part 'applog/app_log_persistence.dart';
+part 'applog/app_log_writer.dart';
+part 'applog/app_log_health.dart';
+part 'applog/app_log_export.dart';
 
 enum LogCategory {
   system('System'),

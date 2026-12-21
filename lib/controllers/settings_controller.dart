@@ -26,11 +26,11 @@ import '../services/browser/adblock_service.dart';
 import '../utils/browser_utils.dart';
 import '../core/languages.dart';
 
-part 'settings_loading.dart';
-part 'settings_cloud.dart';
-part 'settings_browser.dart';
-part 'settings_media.dart';
-part 'settings_appearance.dart';
+part 'settings/settings_loading.dart';
+part 'settings/settings_cloud.dart';
+part 'settings/settings_browser.dart';
+part 'settings/settings_media.dart';
+part 'settings/settings_appearance.dart';
 
 class SettingsController extends GetxController {
   final HiveService _hive = Get.find<HiveService>();

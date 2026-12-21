@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../controllers/device_info_controller.dart';
 import 'device_info_apps_detail.dart';
@@ -49,6 +51,33 @@ class _AppsBody extends StatefulWidget {
 
 class _AppsBodyState extends State<_AppsBody> {
   var _filter = 2; // 0 user, 1 system, 2 all
+  var _sort = 0; // 0 original, 1 name, 2 size
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _copyApps() async {
+    final rows = [
+      ['label', 'package', 'version', 'apkBytes', 'isSystem'],
+      for (final a in widget.apps)
+        [
+          '${a['label'] ?? ''}',
+          '${a['package'] ?? ''}',
+          '${a['version'] ?? ''}',
+          '${a['apkBytes'] ?? 0}',
+          '${a['isSystem'] == true}',
+        ],
+    ];
+    final csv = rows.map((r) => r.map(_csv).join(',')).join('\n');
+    await Clipboard.setData(ClipboardData(text: csv));
+    Get.snackbar('Apps copied', '${widget.apps.length} apps copied as CSV.');
+  }
+
+  String _csv(String s) => '"${s.replaceAll('"', '""')}"';
 
   @override
   Widget build(BuildContext context) {
@@ -64,11 +93,57 @@ class _AppsBodyState extends State<_AppsBody> {
           onAnalyze: () =>
               showAppAnalyzeDialog(context, widget.apps),
         ),
-        const SizedBox(height: 12),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _search,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(
+                    isDense: true,
+                    prefixIcon: Icon(Icons.search, size: 18),
+                    hintText: 'Search app or package',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Copy app list as CSV',
+                icon: const Icon(Icons.copy_all, size: 18),
+                onPressed: _copyApps,
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+          child: Wrap(
+            spacing: 8,
+            children: [
+              for (final e in const [
+                (0, 'Original'),
+                (1, 'Name A-Z'),
+                (2, 'Largest first'),
+              ])
+                ChoiceChip(
+                  label: Text(e.$2,
+                      style: GoogleFonts.plusJakartaSans(
+                          fontSize: 11, fontWeight: FontWeight.w700)),
+                  selected: _sort == e.$1,
+                  onSelected: (_) => setState(() => _sort = e.$1),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
         Expanded(
           child: MemoizedAppList(
             apps: widget.apps,
             filter: _filter,
+            query: _search.text,
+            sortMode: _sort,
             onTapApp: (a) =>
                 showAppDetailSheet(context, a),
           ),

@@ -49,7 +49,7 @@ Widget devRow(BuildContext context, String label, String value,
 }
 
 String freqFmt(int mhz) {
-  if (mhz < 0) return '—';
+  if (mhz <= 0) return '—';
   if (mhz >= 1000) {
     return '${(mhz / 1000).toStringAsFixed(1)} GHz';
   }

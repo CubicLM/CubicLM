@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
+import 'device_info_tabs.dart';
+
 /// Global search across CubicDevice Info: keyword → tab index.
 ///
-/// Tab order mirrors DeviceInfoView._tabs (keep in sync):
-/// 0 Dashboard · 1 Device · 2 System · 3 CPU · 4 Battery · 5 Network ·
-/// 6 Connectivity · 7 Display · 8 Memory · 9 Camera · 10 Sensors ·
-/// 11 Thermal · 12 Apps · 13 Category.
+/// Tab indices reference [deviceInfoTabNames] (shared with
+/// DeviceInfoView), so order cannot drift between the two.
 class DeviceInfoSearchHit {
   final int tab;
   final String section;
@@ -13,26 +13,9 @@ class DeviceInfoSearchHit {
   const DeviceInfoSearchHit(this.tab, this.section, this.keywords);
 }
 
-const _tabNames = [
-  'Dashboard',
-  'Device',
-  'System',
-  'CPU',
-  'Battery',
-  'Network',
-  'Connectivity',
-  'Display',
-  'Memory',
-  'Camera',
-  'Sensors',
-  'Thermal',
-  'Apps',
-  'Category',
-];
-
 String deviceInfoTabName(int tab) =>
-    (tab >= 0 && tab < _tabNames.length)
-        ? _tabNames[tab]
+    (tab >= 0 && tab < deviceInfoTabNames.length)
+        ? deviceInfoTabNames[tab]
         : 'Device Info';
 
 const deviceInfoSearchIndex = <DeviceInfoSearchHit>[
@@ -104,6 +87,37 @@ const deviceInfoSearchIndex = <DeviceInfoSearchHit>[
       ['ai sweet spot', 'benchmark', 'model size', 'quantization', 'processors table', 'soc ladder', 'all processors']),
 ];
 
+const _liveValueTabs = <String, int>{
+  'Device': 1,
+  'Processor': 3,
+  'SoC': 3,
+  'GPU': 3,
+  'OS': 2,
+  'RAM': 8,
+  'Storage': 8,
+  'Battery': 4,
+  'Wi-Fi': 5,
+  'Thermal': 11,
+};
+
+/// Builds searchable hits from the current live values, not just static
+/// section keywords.
+List<DeviceInfoSearchHit> liveDeviceInfoHits(Map<String, String> values) {
+  final out = <DeviceInfoSearchHit>[];
+  for (final e in values.entries) {
+    final v = e.value.trim();
+    if (v.isEmpty || v == '—' || v == '0' || v == '0.0') continue;
+    final tab = _liveValueTabs[e.key];
+    if (tab == null) continue;
+    out.add(DeviceInfoSearchHit(
+      tab,
+      '${e.key} · $v',
+      [e.key.toLowerCase(), v.toLowerCase()],
+    ));
+  }
+  return out;
+}
+
 /// Case-insensitive keyword search. Empty query → no hits.
 List<DeviceInfoSearchHit> searchDeviceInfo(String query) {
   final q = query.trim().toLowerCase();
@@ -120,6 +134,10 @@ List<DeviceInfoSearchHit> searchDeviceInfo(String query) {
 /// Search UI: filters the registry live, tapping a hit closes the
 /// search and returns its tab index (the caller jumps there).
 class DeviceInfoSearchDelegate extends SearchDelegate<int?> {
+  final List<DeviceInfoSearchHit> extraHits;
+
+  DeviceInfoSearchDelegate({this.extraHits = const []});
+
   @override
   List<Widget>? buildActions(BuildContext context) => [
         if (query.isNotEmpty)
@@ -146,7 +164,14 @@ class DeviceInfoSearchDelegate extends SearchDelegate<int?> {
       _hitList(context);
 
   Widget _hitList(BuildContext context) {
-    final hits = searchDeviceInfo(query);
+    final q = query.trim().toLowerCase();
+    final live = q.isEmpty
+        ? const <DeviceInfoSearchHit>[]
+        : extraHits.where((h) {
+            return h.section.toLowerCase().contains(q) ||
+                h.keywords.any((k) => k.contains(q) || q.contains(k));
+          }).toList();
+    final hits = [...live, ...searchDeviceInfo(query)];
     if (query.trim().isEmpty) {
       return const Center(
           child: Text('Search RAM, battery, sensors, tiers…'));

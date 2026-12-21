@@ -4,6 +4,15 @@ import 'package:get/get.dart';
 import '../controllers/device_info_controller.dart';
 import 'device_info_widgets.dart';
 
+/// Estimated full-charge capacity from the charge counter.
+/// Division by the current level amplifies counter error at low
+/// SOC (at 5% any error ×20), so only 20–95% yields an estimate;
+/// otherwise -1 (unknown, rendered —).
+int estimatedFullChargeMah(int counterMah, int levelPct) {
+  if (counterMah <= 0 || levelPct < 20 || levelPct > 95) return -1;
+  return (counterMah / levelPct * 100).round();
+}
+
 /// Health / capacity details for the Battery tab. Each row owns a
 /// tiny Obx over just its source Rx so the 2s sampling timer rebuilds
 /// only the live numbers — never the whole column.
@@ -169,9 +178,7 @@ class BatteryHealthDetailsCard extends StatelessWidget {
               final counterMah =
                   _numOf(live, 'counterMah')?.toInt() ?? -1;
               final estimatedMah =
-                  (counterMah > 0 && lvl > 0)
-                      ? (counterMah / lvl * 100).round()
-                      : -1;
+                  estimatedFullChargeMah(counterMah, lvl);
               return devRow(
                   context,
                   'Capacity (Estimated)',

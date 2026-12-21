@@ -21,10 +21,10 @@ import 'home_controller.dart';
 import 'model_controller.dart';
 import 'settings_controller.dart';
 
-part 'translator_languages.dart';
-part 'translator_prompt.dart';
-part 'translator_history.dart';
-part 'translator_actions.dart';
+part 'translator/translator_languages.dart';
+part 'translator/translator_prompt.dart';
+part 'translator/translator_history.dart';
+part 'translator/translator_actions.dart';
 
 /// On-device translator state (CubicTranslator).
 /// Uses the loaded local GGUF model (e.g. Qwen2.5-0.5B-Instruct) through

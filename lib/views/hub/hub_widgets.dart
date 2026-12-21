@@ -12,6 +12,7 @@ class HubRing extends StatelessWidget {
   final String center;
   final String label;
   final Color color;
+  final VoidCallback? onTap;
 
   const HubRing({
     super.key,
@@ -19,6 +20,7 @@ class HubRing extends StatelessWidget {
     required this.center,
     required this.label,
     required this.color,
+    this.onTap,
   });
 
   @override
@@ -26,7 +28,10 @@ class HubRing extends StatelessWidget {
     final track = Theme.of(context).brightness == Brightness.dark
         ? Colors.white.withValues(alpha: 0.08)
         : Colors.black.withValues(alpha: 0.07);
-    return Column(
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
@@ -51,6 +56,7 @@ class HubRing extends StatelessWidget {
                 fontWeight: FontWeight.w600,
                 color: Theme.of(context).hintColor)),
       ],
+      ),
     );
   }
 }

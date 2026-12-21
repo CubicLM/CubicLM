@@ -64,7 +64,7 @@ void main() {
     });
 
     test('issues are extracted, capped at five, prose tolerated', () {
-      final raw =
+      const raw =
           'Here is my review: {"ok": false, "issues": ["a", "b", "c", "d", "e", "f"]} done';
       final issues = parseVerifyVerdict(raw);
       expect(issues.length, 5);

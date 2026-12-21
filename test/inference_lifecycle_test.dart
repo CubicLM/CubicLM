@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import 'package:llama_flutter_android/llama_flutter_android.dart'
     show ContextInfo;
 
+import 'package:cubiclm/core/constants.dart';
 import 'package:cubiclm/services/app_log_service.dart';
 import 'package:cubiclm/services/device_info_service.dart';
 import 'package:cubiclm/services/hive_service.dart';
@@ -27,6 +28,7 @@ class FakeInferenceEngine implements InferenceEngine {
   Future<ContextInfo?> Function()? getContextInfoHandler;
 
   int loadCalls = 0;
+  final loadForceCpuCalls = <bool>[];
   int generateCalls = 0;
   int stopCalls = 0;
   int disposeCalls = 0;
@@ -51,6 +53,7 @@ class FakeInferenceEngine implements InferenceEngine {
     void Function(double)? onProgress,
   }) async {
     loadCalls++;
+    loadForceCpuCalls.add(forceLiteRtCpu);
     events.add(
         'engine.load:${modelPath.split(RegExp(r'[/\\]')).last}');
     onProgress?.call(0.5);
@@ -530,6 +533,39 @@ void main() {
       await unloadFuture;
       expect(engine.disposeCalls, 1);
       expect(inf.isModelLoaded.value, isFalse);
+    });
+
+    test('litert weights-offset CPU failure retries on GPU backend',
+        () async {
+      final file = await tempModelFile('model.litertlm');
+      await Get.find<HiveService>()
+          .setSetting(AppConstants.keyLiteRtPerformanceMode, 'cpu_safe');
+      inf.isModelLoaded.value = false;
+      inf.loadedModelRuntime.value = '';
+      var attempts = 0;
+      engine.loadHandler = () async {
+        attempts++;
+        if (engine.loadForceCpuCalls.last) {
+          throw Exception(
+              'Failed to create engine: INVALID_ARGUMENT: Weights section '
+              'offset is only supported for GPU backend.');
+        }
+        return LoadResult(
+          success: true,
+          message: 'LiteRT-LM model loaded (GPU backend).',
+          runtime: 'litert',
+          backend: 'gpu',
+        );
+      };
+
+      final result = await inf.loadModel(file.path,
+          modelName: 'model.litertlm', skipGate: true);
+
+      expect(result, contains('loaded'));
+      expect(attempts, 2);
+      expect(engine.loadForceCpuCalls, [true, false]);
+      expect(inf.isModelLoaded.value, isTrue);
+      expect(inf.loadedBackend.value, 'gpu');
     });
   });
 }

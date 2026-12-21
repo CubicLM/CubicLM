@@ -46,9 +46,13 @@ class DeviceExtraService {
   static DeviceExtras? _cache;
   static DateTime? _at;
 
+  /// Per-call ceiling: a hung native collector must degrade to
+  /// null/— instead of stalling the whole refresh bundle.
+  static const _callTimeout = Duration(seconds: 10);
+
   static Future<T?> _call<T>(String method) async {
     try {
-      return await _ch.invokeMethod<T>(method);
+      return await _ch.invokeMethod<T>(method).timeout(_callTimeout);
     } catch (_) {
       return null;
     }
@@ -283,7 +287,7 @@ class DeviceExtraService {
   static List<Map<String, dynamic>>? _appCache;
   static DateTime? _appAt;
 
-  /// Visible installed packages (cached 60s — installs are rare).
+  /// Visible installed packages (cached 5 min — installs are rare).
   static Future<List<Map<String, dynamic>>> getAppList(
       {bool force = false}) async {
     if (!force &&
@@ -377,8 +381,9 @@ class DeviceExtraService {
       return _battCache;
     }
     try {
-      final m =
-          await _ch.invokeMapMethod<String, dynamic>('battLive');
+      final m = await _ch
+          .invokeMapMethod<String, dynamic>('battLive')
+          .timeout(_callTimeout);
       if (m == null) return _battCache;
       _battCache = Map<String, dynamic>.from(m);
       _battAt = DateTime.now();
@@ -392,13 +397,15 @@ class DeviceExtraService {
   static DateTime? _cpuAt;
 
   /// CPU tab bundle: per-core min/max MHz, governor, EGL strings.
-  /// Cached 15s (frequencies move constantly).
+  /// These are static per boot (live freqs come via [get]'s
+  /// cpuFreqsMHz), so cache 5 min instead of re-initializing EGL
+  /// every 15s.
   static Future<Map<String, dynamic>?> getCpuInfo(
       {bool force = false}) async {
     if (!force &&
         _cpuCache != null &&
         _cpuAt != null &&
-        DateTime.now().difference(_cpuAt!).inSeconds < 15) {
+        DateTime.now().difference(_cpuAt!).inMinutes < 5) {
       return _cpuCache;
     }
     try {
@@ -426,8 +433,9 @@ class DeviceExtraService {
       return _sysCache;
     }
     try {
-      final m =
-          await _ch.invokeMapMethod<String, dynamic>('systemInfo');
+      final m = await _ch
+          .invokeMapMethod<String, dynamic>('systemInfo')
+          .timeout(_callTimeout);
       if (m == null) return _sysCache;
       _sysCache = Map<String, dynamic>.from(m);
       _sysAt = DateTime.now();
@@ -445,25 +453,46 @@ class DeviceExtraService {
       return _cache;
     }
     try {
-      final freqs =
-          await _ch.invokeListMethod<int>('cpuFreqsMHz') ?? const [];
+      // All reads are independent — fetch concurrently instead of
+      // summing ~16 sequential platform-channel round trips.
+      final r = await Future.wait<Object?>([
+        _ch
+            .invokeListMethod<int>('cpuFreqsMHz')
+            .timeout(_callTimeout, onTimeout: () => null)
+            .catchError((_) => null),
+        _call<int>('sensorCount'),
+        _call<int>('appCount'),
+        _call<int>('battVoltageMv'),
+        _call<double>('battTempC'),
+        _call<String>('battHealth'),
+        _call<String>('battTech'),
+        _call<int>('uptimeMs'),
+        _call<String>('kernelVersion'),
+        _call<String>('networkType'),
+        _call<String>('deviceName'),
+        _call<String>('androidId'),
+        _call<String>('phoneType'),
+        _call<String>('esim'),
+        _call<String>('mobileNet'),
+        _simOperators(),
+      ]);
       final ex = DeviceExtras(
-        cpuFreqsMHz: freqs,
-        sensorCount: (await _call<int>('sensorCount')) ?? -1,
-        appCount: (await _call<int>('appCount')) ?? -1,
-        battVoltageMv: (await _call<int>('battVoltageMv')) ?? -1,
-        battTempC: (await _call<double>('battTempC')) ?? -1,
-        battHealth: (await _call<String>('battHealth')) ?? '—',
-        battTech: (await _call<String>('battTech')) ?? '—',
-        uptimeMs: (await _call<int>('uptimeMs')) ?? 0,
-        kernelVersion: (await _call<String>('kernelVersion')) ?? '—',
-        networkType: (await _call<String>('networkType')) ?? '—',
-        deviceName: (await _call<String>('deviceName')) ?? '—',
-        androidId: (await _call<String>('androidId')) ?? '—',
-        phoneType: (await _call<String>('phoneType')) ?? '—',
-        esim: (await _call<String>('esim')) ?? '—',
-        mobileNet: (await _call<String>('mobileNet')) ?? '—',
-        sims: await _simOperators(),
+        cpuFreqsMHz: (r[0] as List<int>?) ?? const [],
+        sensorCount: (r[1] as int?) ?? -1,
+        appCount: (r[2] as int?) ?? -1,
+        battVoltageMv: (r[3] as int?) ?? -1,
+        battTempC: (r[4] as double?) ?? -1,
+        battHealth: (r[5] as String?) ?? '—',
+        battTech: (r[6] as String?) ?? '—',
+        uptimeMs: (r[7] as int?) ?? 0,
+        kernelVersion: (r[8] as String?) ?? '—',
+        networkType: (r[9] as String?) ?? '—',
+        deviceName: (r[10] as String?) ?? '—',
+        androidId: (r[11] as String?) ?? '—',
+        phoneType: (r[12] as String?) ?? '—',
+        esim: (r[13] as String?) ?? '—',
+        mobileNet: (r[14] as String?) ?? '—',
+        sims: r[15] as List<Map<String, String>>,
       );
       _cache = ex;
       _at = DateTime.now();

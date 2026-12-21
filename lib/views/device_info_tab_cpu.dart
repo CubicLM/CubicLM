@@ -19,12 +19,12 @@ import 'device_info_soc.dart';
 /// read once (non-reactively) in [_CpuBody]; the live bars subscribe to
 /// the 2s sampling timer inside [CpuLiveFreqCard] only.
 class CpuTab extends StatelessWidget {
-  final Future<AndroidDeviceInfo>? androidInfo;
+  final Future<AndroidDeviceInfo?>? androidInfo;
   const CpuTab({super.key, required this.androidInfo});
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<AndroidDeviceInfo>(
+    return FutureBuilder<AndroidDeviceInfo?>(
       future: androidInfo,
       builder: (context, snap) {
         final a = snap.data;

@@ -15,12 +15,12 @@ import 'device_info_device_permission.dart';
 /// ([DeviceIdentityCard], [DevicePermissionBlock],
 /// [DeviceNetworkCard]).
 class DeviceTab extends StatelessWidget {
-  final Future<AndroidDeviceInfo>? androidInfo;
+  final Future<AndroidDeviceInfo?>? androidInfo;
   const DeviceTab({super.key, required this.androidInfo});
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<AndroidDeviceInfo>(
+    return FutureBuilder<AndroidDeviceInfo?>(
       future: androidInfo,
       builder: (context, snap) {
         final a = snap.data;

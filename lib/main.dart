@@ -136,6 +136,23 @@ void main() {
 
     appLog.info('App started', category: LogCategory.system);
 
+    // Boot-hang forensics: if the previous boot never reached first frame,
+    // its last milestone breadcrumb is still on disk — surface it once.
+    unawaited(() async {
+      try {
+        final bc = await appLog.takeBreadcrumb();
+        final detail = bc?['detail'] ?? '';
+        if (bc?['step'] == 'boot' &&
+            detail.isNotEmpty &&
+            detail != 'first-frame') {
+          appLog.warning(
+              '[Boot] Previous boot stopped at milestone: $detail. '
+              'If the app hung on splash, this is where it was stuck.',
+              category: LogCategory.system);
+        }
+      } catch (_) {}
+    }());
+
     // Support phones and tablets in portrait or landscape.
     // Fire-and-forget: safe any time after binding, must not sit in
     // the critical path before runApp.
@@ -148,6 +165,15 @@ void main() {
     }
 
     // ── Helpers ──
+    // Boot milestones persisted to the breadcrumb file so a hung /
+    // splash-stuck boot leaves its last completed step on disk for the
+    // next launch's logs (see consumption right after 'App started').
+    Future<void> bootMark(String milestone) async {
+      try {
+        await appLog.setBreadcrumb('boot', milestone);
+      } catch (_) {}
+    }
+
     Future<T> withTimeout<T>(Future<T> f, String name,
         {Duration timeout = const Duration(seconds: 5)}) async {
       try {
@@ -196,6 +222,7 @@ void main() {
     }
 
     await Future.wait([initHiveFiles(), initKeyStore()]);
+    await bootMark('storage-ready');
     bool hiveIsFallback = false;
 
     // ── Hive with encrypted storage ──
@@ -241,6 +268,7 @@ void main() {
     }
 
     // One-time migration: Hive plaintext API keys → secure storage.
+    await bootMark('hive-ready');
     try {
       // Bounded like every other critical-path init: a hung secure-storage
       // write must never leave the native splash up forever (the whole
@@ -251,6 +279,7 @@ void main() {
       appLog.error('API key migration failed',
           details: e.toString(), category: LogCategory.system);
     }
+    await bootMark('migration-done');
 
     // Settings controller must be initialized before runApp for theme support.
     // Hive fallback ensures this never throws.
@@ -397,12 +426,14 @@ void main() {
     final imageNotifications = Get.put(ImageGenerationNotificationService());
 
     // ── RUN APP IMMEDIATELY — removes Android launch_background native splash ──
+    await bootMark('runapp');
     trace('critical path done (Hive + Settings)');
     runApp(const CubicLMApp());
 
     // Apply system UI after first frame so Get.mediaQuery is available.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       trace('first frame');
+      unawaited(bootMark('first-frame'));
       try {
         settingsController.setThemeMode(settingsController.themeMode.value);
       } catch (_) {}

@@ -81,19 +81,19 @@ class DashCpuCard extends StatelessWidget {
                   ),
                   itemBuilder: (_, i) {
                     final mhz = i < freqs.length ? freqs[i] : -1;
-                    final coreMax = (i < maxF.length && maxF[i] > 0)
-                        ? maxF[i]
-                        : 2800;
-                    final coreMin = (i < minF.length && minF[i] > 0)
-                        ? minF[i]
-                        : 300;
-                    final loadPct = mhz > 0
+                    // Unknown max/min stay unknown (—), never invented
+                    // 2800/300 defaults that skew the % on other SoCs.
+                    final coreMax =
+                        (i < maxF.length && maxF[i] > 0) ? maxF[i] : 0;
+                    final coreMin =
+                        (i < minF.length && minF[i] > 0) ? minF[i] : 0;
+                    final loadPct = (mhz > 0 && coreMax > 0)
                         ? ((mhz / coreMax) * 100).clamp(0, 100).round()
-                        : 0;
+                        : null;
 
                     final coreHist = c.cpuCoreHistory[i] ?? const [];
 
-                    final isHeavy = loadPct > 80;
+                    final isHeavy = (loadPct ?? 0) > 80;
                     final waveColor = isHeavy ? AppColors.warning : Dt.accent;
                     final textPrimary = Theme.of(context).colorScheme.onSurface;
 
@@ -161,7 +161,7 @@ class DashCpuCard extends StatelessWidget {
                                     color: Theme.of(context).hintColor),
                               ),
                               Text(
-                                '$loadPct%',
+                                loadPct != null ? '$loadPct%' : '—',
                                 style: GoogleFonts.plusJakartaSans(
                                     fontSize: 9.5,
                                     fontWeight: FontWeight.w800,

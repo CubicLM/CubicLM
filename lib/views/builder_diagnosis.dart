@@ -272,7 +272,7 @@ extension _AgentIdeDiagnosis on _AgentIdeViewState {
       case 'open-terminal':
         label = 'Terminal';
         icon = LucideIcons.terminal;
-        onTap = () => setState(() => _tab = 'preview');
+        onTap = () => selectTab('preview');
       default:
         return const SizedBox.shrink();
     }

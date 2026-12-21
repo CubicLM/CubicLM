@@ -25,7 +25,7 @@ class ArchiveService {
       } else if (archivePath.endsWith('.tar')) {
         archive = TarDecoder().decodeBytes(bytes);
       } else if (archivePath.endsWith('.tar.gz') || archivePath.endsWith('.tgz')) {
-        final gzBytes = GZipDecoder().decodeBytes(bytes);
+        final gzBytes = const GZipDecoder().decodeBytes(bytes);
         archive = TarDecoder().decodeBytes(gzBytes);
       } else {
         archive = ZipDecoder().decodeBytes(bytes); // Best-effort fallback

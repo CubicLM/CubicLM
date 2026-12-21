@@ -1124,7 +1124,9 @@ class FileManagerController extends GetxController {
           bytes[i] != 0x50 ||
           bytes[i + 1] != 0x4b ||
           bytes[i + 2] != 0x05 ||
-          bytes[i + 3] != 0x06) continue;
+          bytes[i + 3] != 0x06) {
+        continue;
+      }
       final offset = bytes[i + 16] |
           (bytes[i + 17] << 8) |
           (bytes[i + 18] << 16) |

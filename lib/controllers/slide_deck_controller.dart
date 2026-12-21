@@ -28,9 +28,9 @@ import '../utils/slide_pptx.dart';
 import '../utils/slide_pdf.dart';
 import '../utils/slide_design.dart';
 
-part 'slide_deck_generate.dart';
-part 'slide_deck_edit.dart';
-part 'slide_deck_export.dart';
+part 'slides/slide_deck_generate.dart';
+part 'slides/slide_deck_edit.dart';
+part 'slides/slide_deck_export.dart';
 
 /// Slide Maker: AI generates a structured deck from a topic.
 class SlideDeckController extends GetxController {

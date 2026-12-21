@@ -12,7 +12,7 @@ import '../../core/constants.dart';
 import '../../services/inference_service.dart';
 import '../../utils/sentence_splitter.dart';
 import '../../widgets/thinking_orb.dart';
-import '../../widgets/thought_disclosure.dart';
+import 'thought_disclosure.dart';
 import 'chat_format.dart';
 import 'chat_markdown_styles.dart';
 import 'chat_widgets.dart';

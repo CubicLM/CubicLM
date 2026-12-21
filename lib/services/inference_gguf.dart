@@ -436,8 +436,10 @@ class GgufEngine {
       var kvBytes = 0;
       try {
         if (Get.isRegistered<DeviceInfoService>()) {
-          kvBytes = Get.find<DeviceInfoService>()
-              .estimatedKvBytes(contextSize);
+          // Model-aware when the GGUF header is readable; the
+          // helper falls back to the flat heuristic otherwise.
+          kvBytes = await Get.find<DeviceInfoService>()
+              .estimatedKvBytesForFile(modelPath, contextSize);
         }
       } catch (_) {}
       final gpuNum = _extractGpuModel(gpu.gpuName);

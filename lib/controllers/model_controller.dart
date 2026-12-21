@@ -23,10 +23,10 @@ import '../models/ai_model.dart';
 import '../core/constants.dart';
 import 'settings_controller.dart';
 
-part 'model_catalog.dart';
-part 'model_downloads.dart';
-part 'model_loading.dart';
-part 'model_safety.dart';
+part 'model/model_catalog.dart';
+part 'model/model_downloads.dart';
+part 'model/model_loading.dart';
+part 'model/model_safety.dart';
 
 enum ModelLoadAction { cancel, continueLoad }
 

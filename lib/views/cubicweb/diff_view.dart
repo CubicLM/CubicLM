@@ -6,7 +6,6 @@ import '../../controllers/agent_controller.dart';
 import '../../theme/design_tokens.dart';
 import '../../core/colors.dart';
 import '../../utils/syntax_highlight.dart';
-import 'file_editor_card.dart';
 import 'file_card_models.dart';
 
 class DiffView extends StatefulWidget {

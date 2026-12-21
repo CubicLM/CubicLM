@@ -162,6 +162,10 @@ class _AgentIdeViewState extends State<AgentIdeView> {
   final _expandedFolders = <String>{}.obs;
   final _openTabs = <String>[].obs;
   String _tab = 'chat'; // chat (home) | preview | files | terminal
+
+  /// Tab switch for part-file extensions (setState is @protected and
+  /// cannot be called from extensions).
+  void selectTab(String t) => setState(() => _tab = t);
   String? _openFile;
   // Cached editor load future. GetX Obx builders re-run on every
   // parent rebuild (e.g. keyboard inset change) — a fresh future

@@ -17,10 +17,10 @@ import '../services/inference_service.dart';
 import '../services/local_image_service.dart';
 import 'settings_controller.dart';
 import '../models/cloud_provider_info.dart';
-part 'cloud_providers.dart';
-part 'cloud_models.dart';
-part 'cloud_health.dart';
-part 'cloud_sync_parse.dart';
+part 'cloud/cloud_providers.dart';
+part 'cloud/cloud_models.dart';
+part 'cloud/cloud_health.dart';
+part 'cloud/cloud_sync_parse.dart';
 
 class CloudModelController extends GetxController {
   final HiveService _hive = Get.find<HiveService>();

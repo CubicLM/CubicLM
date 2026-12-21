@@ -43,19 +43,19 @@ import '../utils/web_project.dart';
 import '../utils/web_scaffold.dart';
 import '../utils/web_templates.dart';
 import '../models/preview_step.dart';
-part 'agent_controller_workspace.dart';
-part 'agent_controller_deps.dart';
-part 'agent_controller_agent.dart';
-part 'agent_controller_research.dart';
-part 'agent_controller_chat.dart';
-part 'agent_controller_streaming.dart';
-part 'agent_controller_project_files.dart';
-part 'agent_controller_suggestions.dart';
-part 'agent_controller_builds.dart';
-part 'agent_controller_repair.dart';
-part 'agent_controller_verify.dart';
-part 'agent_controller_runtime.dart';
-part 'agent_controller_terminal.dart';
+part 'agent/agent_controller_workspace.dart';
+part 'agent/agent_controller_deps.dart';
+part 'agent/agent_controller_agent.dart';
+part 'agent/agent_controller_research.dart';
+part 'agent/agent_controller_chat.dart';
+part 'agent/agent_controller_streaming.dart';
+part 'agent/agent_controller_project_files.dart';
+part 'agent/agent_controller_suggestions.dart';
+part 'agent/agent_controller_builds.dart';
+part 'agent/agent_controller_repair.dart';
+part 'agent/agent_controller_verify.dart';
+part 'agent/agent_controller_runtime.dart';
+part 'agent/agent_controller_terminal.dart';
 
 /// Agent-IDE orchestrator (MVP): prompt → files → local preview →
 /// console-error repair loop (changed files only, max rounds).

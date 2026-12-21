@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'device_info_dash_ai.dart';
 import 'device_info_dash_battery.dart';
 import 'device_info_dash_cpu.dart';
+import 'device_info_dash_diagnostics.dart';
 import 'device_info_dash_overview.dart';
 import 'device_info_dash_ram.dart';
 import 'device_info_dash_storage.dart';
@@ -20,6 +21,7 @@ class DashboardTab extends StatelessWidget {
       children: const [
         DashAiAdvisorCard(),
         SizedBox(height: 12),
+        DashDiagnosticsCard(),
         DashRamCard(),
         SizedBox(height: 12),
         DashCpuCard(),

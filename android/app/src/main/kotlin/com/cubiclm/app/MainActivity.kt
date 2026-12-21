@@ -2671,7 +2671,8 @@ class MainActivity : FlutterFragmentActivity() {
         deviceChannel.setMethodCallHandler { call, result ->
             try {
                 when (call.method) {
-                    "cpuFreqsMHz" -> {
+                    // Off UI thread: per-core sysfs reads every tick.
+                    "cpuFreqsMHz" -> bg(result) {
                         val cores = Runtime.getRuntime().availableProcessors()
                         val out = ArrayList<Int>(cores)
                         for (i in 0 until cores) {
@@ -2684,7 +2685,7 @@ class MainActivity : FlutterFragmentActivity() {
                             }
                             out.add(mhz.toInt())
                         }
-                        result.success(out)
+                        out
                     }
                     "sensorCount" -> {
                         val sm = getSystemService(SENSOR_SERVICE)
@@ -2695,10 +2696,9 @@ class MainActivity : FlutterFragmentActivity() {
                             )?.size ?: -1,
                         )
                     }
-                    "appCount" -> {
-                        result.success(
-                            packageManager.getInstalledApplications(0).size,
-                        )
+                    "appCount" -> bg(result) {
+                        // Off UI thread: full package scan can stall.
+                        packageManager.getInstalledApplications(0).size
                     }
                     "battVoltageMv", "battTempC", "battHealth", "battTech" -> {
                         val st = registerReceiver(
@@ -2757,19 +2757,19 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                     // Connectivity tab: validated internet + metered flag.
                     "netExtra" -> {
-                        result.success(collectNetExtra())
+                        bg(result) { collectNetExtra() }
                     }
                     // Connectivity sections: Wi-Fi caps, Bluetooth caps,
                     // NFC, UWB, USB, ADB. No location/Bluetooth runtime
                     // permission needed — unknowns come back null and
                     // the UI renders them honestly.
                     "connInfo" -> {
-                        result.success(collectConnInfo())
+                        bg(result) { collectConnInfo() }
                     }
                     // Display tab bundle (all Settings.System reads are
                     // permission-free).
                     "displayInfo" -> {
-                        result.success(collectDisplayInfo())
+                        bg(result) { collectDisplayInfo() }
                     }
                     // Camera tab: Camera2 characteristics per camera id.
                     // No CAMERA permission needed (characteristics only,
@@ -2782,12 +2782,13 @@ class MainActivity : FlutterFragmentActivity() {
                     // Thermal tab: every thermal_zone type + temp +
                     // PowerManager status. Sysfs reads, no permission.
                     "thermalInfo" -> {
-                        result.success(collectThermalInfo())
+                        // Off UI thread: up to ~200 sysfs zone reads.
+                        bg(result) { collectThermalInfo() }
                     }
                     // Full sensor list (beyond the count): name, vendor,
                     // type string, version, range, resolution, power.
                     "sensorList" -> {
-                        result.success(collectSensorList())
+                        bg(result) { collectSensorList() }
                     }
                     // Apps tab: visible installed packages with icons,
                     // versions, SDK levels, timestamps, APK bytes.
@@ -2802,25 +2803,16 @@ class MainActivity : FlutterFragmentActivity() {
                         result.success(launchApp(pkg))
                     }
                     // Apps tab detail sheet: manifest components.
+                    // Off UI thread: PackageManager queries + APK copy IO.
+                    // bg() maps failures to FAILED, which Dart treats
+                    // the same as the old DETAIL/EXTRACT_FAILED codes.
                     "appDetail" -> {
                         val pkg = call.argument<String>("package") ?: ""
-                        try {
-                            result.success(collectAppDetail(pkg))
-                        } catch (e: Exception) {
-                            result.error(
-                                "DETAIL_FAILED", e.message, null,
-                            )
-                        }
+                        bg(result) { collectAppDetail(pkg) }
                     }
                     "extractApk" -> {
                         val pkg = call.argument<String>("package") ?: ""
-                        try {
-                            result.success(extractApk(pkg))
-                        } catch (e: Exception) {
-                            result.error(
-                                "EXTRACT_FAILED", e.message, null,
-                            )
-                        }
+                        bg(result) { extractApk(pkg) }
                     }
                     "openAppSettings" -> {
                         val pkg = call.argument<String>("package") ?: ""
@@ -2853,16 +2845,17 @@ class MainActivity : FlutterFragmentActivity() {
                     // CPU tab bundle: per-core min/max kHz, governor,
                     // EGL renderer/vendor/version (no permission needed).
                     "cpuInfo" -> {
-                        result.success(collectCpuInfo())
+                        // Off UI thread: per-core sysfs + EGL context init.
+                        bg(result) { collectCpuInfo() }
                     }
                     // Battery live snapshot for the graph + capacities.
                     "battLive" -> {
-                        result.success(collectBattLive())
+                        bg(result) { collectBattLive() }
                     }
                     // Wi-Fi details for the Network tab (no location
                     // permission needed — SSID/MAC are NOT read).
                     "wifiInfo" -> {
-                        result.success(collectWifiInfo())
+                        bg(result) { collectWifiInfo() }
                     }
                     // In-app Data Usage page (NetworkStatsManager).
                     // Needs Usage Access (PACKAGE_USAGE_STATS):

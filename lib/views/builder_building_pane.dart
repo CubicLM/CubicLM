@@ -173,7 +173,7 @@ class _BuildingStatusCard extends StatefulWidget {
 
 class _BuildingStatusCardState extends State<_BuildingStatusCard> {
   Timer? _timer;
-  DateTime _startedAt = DateTime.now();
+  final DateTime _startedAt = DateTime.now();
 
   @override
   void initState() {

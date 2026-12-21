@@ -4,8 +4,8 @@ import 'package:get/get.dart';
 
 import '../../controllers/chat_controller.dart';
 import '../../theme/design_tokens.dart';
-import '../../widgets/artifact_renderer.dart';
-import '../../widgets/chat_bubble.dart';
+import 'artifact_renderer.dart';
+import 'chat_bubble.dart';
 import 'chat_dialogs.dart';
 import 'chat_format.dart';
 import 'empty_state.dart';

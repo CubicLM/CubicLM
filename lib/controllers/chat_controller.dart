@@ -54,13 +54,17 @@ import '../services/memory_service.dart';
 import '../services/vector_service.dart';
 import '../utils/artifact_parser.dart';
 
-part 'chat_controller_sessions.dart';
-part 'chat_controller_templates.dart';
-part 'chat_controller_messages.dart';
-part 'chat_controller_attachments.dart';
-part 'chat_controller_generation.dart';
-part 'chat_controller_find.dart';
-part 'chat_controller_voice.dart';
+part 'chat/chat_controller_sessions.dart';
+part 'chat/chat_controller_templates.dart';
+part 'chat/chat_controller_messages.dart';
+part 'chat/chat_controller_attachments.dart';
+part 'chat/chat_controller_generation.dart';
+part 'chat/chat_controller_oneshot.dart';
+part 'chat/chat_controller_outbox.dart';
+part 'chat/chat_controller_postturn.dart';
+part 'chat/chat_controller_tools.dart';
+part 'chat/chat_controller_find.dart';
+part 'chat/chat_controller_voice.dart';
 
 const int _visionImageMaxSide = 768;
 const int _visionImageJpegQuality = 72;
@@ -257,11 +261,8 @@ class ChatController extends GetxController {
     final recent = messages.sublist(messages.length - 4);
 
     final summaryContent =
-        'Conversation Summary (${older.length} prior messages compressed):\n' +
-            older
-                .map((m) =>
-                    '${m.role}: ${m.content.length > 100 ? '${m.content.substring(0, 100)}…' : m.content}')
-                .join('\n');
+        'Conversation Summary (${older.length} prior messages compressed):\n'
+        "${older.map((m) => '${m.role}: ${m.content.length > 100 ? '${m.content.substring(0, 100)}…' : m.content}').join('\n')}";
 
     final summaryMsg = ChatMessage(
       id: _uuid.v4(),

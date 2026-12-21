@@ -180,58 +180,46 @@ class _ExploreDashboardState extends State<ExploreDashboard> {
                   color: Theme.of(context).hintColor)),
           const SizedBox(height: 16),
           const HubSectionTitle('Active Intelligence'),
-          Builder(builder: (context) {
-            if (modelLoaded) {
-              AiModel? activeModel;
-              try {
-                if (models != null) {
-                  for (final m in models.displayedModels) {
-                    if (m.filename == modelName || m.name == modelName) {
-                      activeModel = m;
-                      break;
-                    }
-                  }
-                }
-                activeModel ??= AiModel(
-                  name: modelName,
-                  filename: modelName,
-                  url: '',
-                  size: 'Unknown size',
-                  description: 'Active model loaded on device.',
-                  template: 'chatml',
-                );
-              } catch (_) {}
-              if (activeModel != null) {
-                return buildModelCard(context, activeModel, index: 0);
-              }
-            }
-            return _activeCard(context,
-                loaded: modelLoaded,
-                name: modelName,
-                backend: backend,
-                ctxUsed: ctxUsed,
-                ctxTotal: ctxTotal,
-                tps: tps,
-                ramFrac: ramFrac,
-                ctxFrac: ctxFrac,
-                availRam: availRam,
-                totalRam: totalRam,
-                tierLabel: tierLabel,
-                roomMb: roomMb,
-                quant: quant,
-                best: best,
-                advice: advice,
-                socFam: dev?.socFamily.value ?? SocFamily.unknown,
-                showImpact: showImpact,
-                snapBefore: snapBefore,
-                snapAfter: snapAfter,
-                impactDelta: impactDelta,
-                onRefresh: () {
-                  try {
-                    dev?.refreshMemoryInfo();
-                  } catch (_) {}
-                });
-          }),
+          // Always show the Active Intelligence card — loaded or not.
+          // (b9790ff swapped it for buildModelCard once a model loaded,
+          // which hid the rings/RAM-status/chip-advice widget entirely.
+          // _activeCard already renders the loaded state: model name,
+          // backend · ctx · tok/s, live rings and load impact. The same
+          // model card with Benchmark/Delete/Unload still lives in the
+          // Downloaded Models frame below, and _activeCard carries its
+          // own Unload action when loaded.)
+          _activeCard(context,
+              loaded: modelLoaded,
+              name: modelName,
+              backend: backend,
+              ctxUsed: ctxUsed,
+              ctxTotal: ctxTotal,
+              tps: tps,
+              ramFrac: ramFrac,
+              ctxFrac: ctxFrac,
+              availRam: availRam,
+              totalRam: totalRam,
+              tierLabel: tierLabel,
+              roomMb: roomMb,
+              quant: quant,
+              best: best,
+              advice: advice,
+              socFam: dev?.socFamily.value ?? SocFamily.unknown,
+              showImpact: showImpact,
+              snapBefore: snapBefore,
+              snapAfter: snapAfter,
+              impactDelta: impactDelta,
+              isLoading: inference?.isLoadingModel.value ?? false,
+              onUnload: models == null
+                  ? null
+                  : () {
+                      models?.unloadModel();
+                    },
+              onRefresh: () {
+                try {
+                  dev?.refreshMemoryInfo();
+                } catch (_) {}
+              }),
           const SizedBox(height: 20),
           const HubSectionTitle('Downloaded Models'),
           const _DownloadedFrame(),
@@ -320,6 +308,8 @@ class _ExploreDashboardState extends State<ExploreDashboard> {
     required double snapBefore,
     required double snapAfter,
     required double impactDelta,
+    required bool isLoading,
+    required VoidCallback? onUnload,
     required VoidCallback onRefresh,
   }) {
     final primary = Theme.of(context).primaryColor;
@@ -561,7 +551,30 @@ class _ExploreDashboardState extends State<ExploreDashboard> {
               ),
             ],
           ],
-
+          // Loaded state keeps the card (rings/RAM above stay visible)
+          // and gains its Unload action here — same model card below in
+          // Downloaded Models also offers Benchmark/Delete.
+          if (loaded) ...[
+            const SizedBox(height: 12),
+            OutlinedButton(
+              onPressed: (isLoading || onUnload == null) ? null : onUnload,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.onSurface,
+                side: BorderSide(
+                  color: Theme.of(context).dividerColor.withValues(alpha: 0.8),
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                textStyle: GoogleFonts.plusJakartaSans(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              child: Text(isLoading ? 'Loading…' : 'Unload'),
+            ),
+          ],
         ],
       ),
     );
@@ -1152,6 +1165,7 @@ class _RingsZoneState extends State<_RingsZone> {
           color: widget.ramFrac > 0.85
               ? AppColors.warning
               : widget.primary,
+          onTap: () => Get.to(() => const DeviceInfoView(initialTab: 8)),
         );
         final ctxRing = HubRing(
           fraction: widget.ctxFrac,
@@ -1164,6 +1178,7 @@ class _RingsZoneState extends State<_RingsZone> {
           color: widget.ctxFrac > 0.9
               ? AppColors.warning
               : widget.primary,
+          onTap: () => Get.to(() => const ContextWindowView()),
         );
         final sFrac = ex?.storageFrac ?? 0;
         final stoRing = HubRing(
@@ -1177,6 +1192,7 @@ class _RingsZoneState extends State<_RingsZone> {
               : sFrac > 0.75
                   ? AppColors.warning
                   : widget.primary,
+          onTap: () => Get.to(() => const DeviceInfoView(initialTab: 8)),
         );
         final batLevel = ex?.batteryLevel ?? -1;
         final batRing = HubRing(
@@ -1190,6 +1206,7 @@ class _RingsZoneState extends State<_RingsZone> {
           color: batLevel >= 0 && batLevel <= 20
               ? AppColors.warning
               : widget.primary,
+          onTap: () => Get.to(() => const DeviceInfoView(initialTab: 4)),
         );
         return Column(
           mainAxisSize: MainAxisSize.min,

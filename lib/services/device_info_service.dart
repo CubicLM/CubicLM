@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:get/get.dart';
 
 import 'device_info_native.dart' if (dart.library.html) 'device_info_web.dart'
     as platform_info;
+import 'gguf_kv_estimate.dart';
 import 'soc_family.dart';
 
 /// Device capability detection — reads RAM to set safe inference limits.
@@ -123,7 +125,7 @@ class DeviceInfoService extends GetxService {
       deviceTier.value = 'ultra';
     }
 
-    print('[DeviceInfo] RAM: ${totalRamGB.value.toStringAsFixed(1)}GB total, '
+    debugPrint('[DeviceInfo] RAM: ${totalRamGB.value.toStringAsFixed(1)}GB total, '
         '${availableRamGB.value.toStringAsFixed(1)}GB available, '
         'tier: ${deviceTier.value}, tensor: ${isTensorSoC.value}, '
         'soc: ${socFamily.value.name}, hw: ${socHardware.value}, '
@@ -198,8 +200,26 @@ class DeviceInfoService extends GetxService {
     }
   }
 
-  /// Estimated KV cache per token ~ 2-3 KB (layers * hidden * 2 bytes). Use 2.5KB.
-  int estimatedKvBytes(int contextSize) => (contextSize * 2560).toInt();
+  /// Estimated KV cache bytes for [contextSize] tokens.
+  ///
+  /// With a measured [kvBytesPerToken] (from GGUF metadata, see
+  /// [estimatedKvBytesForFile]) this is model-accurate; otherwise
+  /// falls back to the flat 2.5KB/token heuristic (~2-3KB).
+  int estimatedKvBytes(int contextSize, {int? kvBytesPerToken}) =>
+      (contextSize * (kvBytesPerToken ?? 2560)).toInt();
+
+  /// Model-aware estimate: reads the GGUF header dims for [path]
+  /// and sizes the KV cache as layers × kvHeads × headDim × 4
+  /// bytes/token (FP16 K+V). Falls back to [estimatedKvBytes]
+  /// when the file is unreadable / not GGUF.
+  Future<int> estimatedKvBytesForFile(
+      String path, int contextSize) async {
+    int? perToken;
+    try {
+      perToken = (await readGgufKvDims(path))?.bytesPerToken;
+    } catch (_) {}
+    return estimatedKvBytes(contextSize, kvBytesPerToken: perToken);
+  }
 
   bool canAllocateContextSize(int requested, {int fileBytes = 0}) {
     if (requested <= maxSafeContextSize) return true;

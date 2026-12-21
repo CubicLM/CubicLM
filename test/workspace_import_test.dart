@@ -70,8 +70,10 @@ void main() {
     final files = await ws.listFiles(project!.id);
     expect(files, contains('src/main.dart'));
     expect(files, contains('assets/logo.bin'));
-    // Dotfiles are copied (agent tools can read them) but hidden from the
-    // file-tree listing.
+    // Dotfiles are copied (agent tools can read them by explicit path)
+    // but hidden from the file-tree listing; .env is never listed at
+    // all — not even with includeHidden — so secrets stay out of
+    // listings, AI context and exports.
     expect(files, isNot(contains('.env')));
     expect(files.any((f) => f.startsWith('node_modules/')), isFalse);
     expect(files.any((f) => f.startsWith('packages/app/node_modules/')),
@@ -79,7 +81,7 @@ void main() {
     expect(files.any((f) => f.startsWith('packages/lib/build/')), isFalse);
     expect(files.any((f) => f.startsWith('.git/')), isFalse);
     expect(await ws.listFiles(project.id, includeHidden: true),
-        contains('.env'));
+        isNot(contains('.env')));
 
     expect(await ws.readFile(project.id, 'src/main.dart'),
         'void main() => print("hi");\n');

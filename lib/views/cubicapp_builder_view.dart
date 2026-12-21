@@ -100,7 +100,8 @@ class _CubicAppBuilderViewState extends State<CubicAppBuilderView> {
   final _lastError = RxnString();
   final _streamChars = 0.obs;
   final _streamingText = ''.obs;
-  Map<String, String>? _previousFilesBackup;
+  // ignore: unused_field
+  Map<String, String>? _previousFilesBackup; // snapshot before AI edits; undo wiring pending
   bool _cancelRequested = false;
   String _lastPrompt = '';
   final _attachedFiles = <String>[].obs;

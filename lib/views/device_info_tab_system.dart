@@ -17,7 +17,7 @@ import 'device_info_vulkan_compute_card.dart';
 /// static snapshots; extras-driven rows (kernel, uptime) subscribe
 /// inside their own tiny Obxs in [SystemDetailsCard].
 class SystemTab extends StatefulWidget {
-  final Future<AndroidDeviceInfo>? androidInfo;
+  final Future<AndroidDeviceInfo?>? androidInfo;
   final Future<Map<String, dynamic>?>? sysInfo;
   const SystemTab(
       {super.key, required this.androidInfo, required this.sysInfo});

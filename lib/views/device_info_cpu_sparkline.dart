@@ -52,13 +52,15 @@ class CpuLoadSparklineCard extends StatelessWidget {
                 var count = 0;
                 for (var i = 0; i < freqs.length; i++) {
                   final mhz = freqs[i];
-                  final max = (i < maxF.length && maxF[i] > 0) ? maxF[i] : 2800;
+                  // Unknown max: skip the core instead of assuming 2800.
+                  if (i >= maxF.length || maxF[i] <= 0) continue;
+                  final max = maxF[i];
                   if (mhz > 0) {
                     totalPct += ((mhz / max) * 100).round();
                     count++;
                   }
                 }
-                final avgPct = count > 0 ? (totalPct / count).round() : 0;
+                final avgPct = count > 0 ? (totalPct / count).round() : null;
 
                 return Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -67,7 +69,7 @@ class CpuLoadSparklineCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    'Avg: $avgPct%',
+                    avgPct != null ? 'Avg: $avgPct%' : 'Avg: —',
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
@@ -84,9 +86,8 @@ class CpuLoadSparklineCard extends StatelessWidget {
             width: double.infinity,
             child: Obx(() {
               c.paintVersion.value;
-              // Synthesize or read normalized average CPU history samples
-              final ramHist = c.ramHistory.toList();
-              // Compute dynamic samples across active cores
+              // Average normalized per-core samples. No RAM-history
+              // fallback: CPU trend must show CPU data only.
               final samples = <double>[];
               final coreMap = c.cpuCoreHistory;
               if (coreMap.isNotEmpty) {
@@ -100,14 +101,20 @@ class CpuLoadSparklineCard extends StatelessWidget {
                       cCount++;
                     }
                   }
-                  if (cCount > 0) samples.add((sum / cCount).clamp(0.05, 1.0));
+                  if (cCount > 0) samples.add((sum / cCount).clamp(0.0, 1.0));
                 }
               }
-              final displaySamples = samples.isNotEmpty ? samples : ramHist;
-
+              if (samples.isEmpty) {
+                return Center(
+                  child: Text('Collecting live samples…',
+                      style: GoogleFonts.plusJakartaSans(
+                          fontSize: 11,
+                          color: Theme.of(context).hintColor)),
+                );
+              }
               return CustomPaint(
                 painter: SparklinePainter(
-                  values: displaySamples,
+                  values: samples,
                   line: Dt.accent,
                 ),
               );
