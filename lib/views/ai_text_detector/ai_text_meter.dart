@@ -32,7 +32,7 @@ class AiMeterGauge extends StatelessWidget {
                 ? const Color(0xFFFFB020)
                 : const Color(0xFF34D399);
         return SizedBox(
-          height: 286,
+          height: 290,
           child: Stack(
             alignment: Alignment.center,
             children: [
@@ -48,7 +48,7 @@ class AiMeterGauge extends StatelessWidget {
                 ),
               ),
               Positioned(
-                bottom: 6,
+                bottom: 8,
                 left: 16,
                 right: 16,
                 child: Column(
@@ -63,15 +63,17 @@ class AiMeterGauge extends StatelessWidget {
                         color: needleColor,
                       ),
                     ),
+                    const SizedBox(height: 2),
                     Text(
-                      'Human $human%  ·  $verdict',
+                      'Human Score $human%  ·  $verdict',
                       style: GoogleFonts.plusJakartaSans(
-                        fontSize: 12,
+                        fontSize: 12.5,
                         fontWeight: FontWeight.w700,
                         color: theme.hintColor,
                       ),
                     ),
-                    if (confidence > 0)
+                    if (confidence > 0) ...[
+                      const SizedBox(height: 2),
                       Text(
                         'Confidence $confidence%',
                         style: GoogleFonts.plusJakartaSans(
@@ -80,6 +82,7 @@ class AiMeterGauge extends StatelessWidget {
                           color: theme.hintColor.withValues(alpha: 0.8),
                         ),
                       ),
+                    ],
                   ],
                 ),
               ),
@@ -106,17 +109,17 @@ class _MeterPainter extends CustomPainter {
     required this.isDark,
   });
 
-  static const double startAngle = 3 * math.pi / 4; // 135°
-  static const double sweepAngle = 3 * math.pi / 2; // 270°
+  static const double startAngle = 3 * math.pi / 4; // 135° (Bottom Left - 0% AI / 100% Human)
+  static const double sweepAngle = 3 * math.pi / 2; // 270° (Sweeps clockwise to Bottom Right - 100% AI / 0% Human)
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height * 0.56);
-    final radius = math.min(size.width / 2, size.height * 0.62) - 34;
+    final center = Offset(size.width / 2, size.height * 0.54);
+    final radius = math.min(size.width / 2, size.height * 0.60) - 34;
     if (radius <= 0) return;
     final rect = Rect.fromCircle(center: center, radius: radius);
 
-    // Track.
+    // Outer background track.
     final track = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 18
@@ -124,7 +127,8 @@ class _MeterPainter extends CustomPainter {
       ..color = trackColor;
     canvas.drawArc(rect, startAngle, sweepAngle, false, track);
 
-    // Rainbow segments.
+    // Rainbow colorful speedometer arc segments:
+    // Green (0% AI / 100% Human) → Lime → Yellow → Orange → Red (100% AI / 0% Human).
     const segments = 100;
     final segPaint = Paint()
       ..style = PaintingStyle.stroke
@@ -132,8 +136,8 @@ class _MeterPainter extends CustomPainter {
       ..strokeCap = StrokeCap.butt;
     for (var i = 0; i < segments; i++) {
       final t = i / (segments - 1);
-      final hue = 0.0 + 285.0 * t; // red → yellow → green → cyan → blue → violet
-      segPaint.color = HSVColor.fromAHSV(1, hue % 360, 0.82, 0.96).toColor();
+      final hue = 140.0 * (1.0 - t); // 140° (vibrant green) → 60° (yellow) → 30° (orange) → 0° (red)
+      segPaint.color = HSVColor.fromAHSV(1, hue, 0.86, 0.95).toColor();
       canvas.drawArc(
         rect,
         startAngle + sweepAngle * (i / segments),
@@ -143,7 +147,7 @@ class _MeterPainter extends CustomPainter {
       );
     }
 
-    // Ticks + labels.
+    // Ticks + Labels (0, 20, 40, 60, 80, 100).
     final tickPaint = Paint()
       ..color = labelColor.withValues(alpha: 0.75)
       ..strokeWidth = 1.4
@@ -181,19 +185,56 @@ class _MeterPainter extends CustomPainter {
       }
     }
 
-    // Inner glow arc up to the value.
+    // Arc End Labels: "HUMAN" at 0% (Left) and "AI" at 100% (Right).
+    final humanLabelPainter = TextPainter(
+      text: const TextSpan(
+        text: 'HUMAN',
+        style: TextStyle(
+          color: Color(0xFF34D399),
+          fontSize: 9.5,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 0.5,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final humanPos = Offset(
+      center.dx + math.cos(startAngle) * (radius - 22) - humanLabelPainter.width / 2,
+      center.dy + math.sin(startAngle) * (radius - 22) - humanLabelPainter.height / 2,
+    );
+    humanLabelPainter.paint(canvas, humanPos);
+
+    final aiLabelPainter = TextPainter(
+      text: const TextSpan(
+        text: 'AI',
+        style: TextStyle(
+          color: Color(0xFFFF5A5F),
+          fontSize: 9.5,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 0.5,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final aiPos = Offset(
+      center.dx + math.cos(startAngle + sweepAngle) * (radius - 22) - aiLabelPainter.width / 2,
+      center.dy + math.sin(startAngle + sweepAngle) * (radius - 22) - aiLabelPainter.height / 2,
+    );
+    aiLabelPainter.paint(canvas, aiPos);
+
+    // Inner glow arc up to the current needle value.
     final valueAngle = startAngle + sweepAngle * value.clamp(0.0, 1.0);
     final glowPaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 4
+      ..strokeWidth = 5
       ..strokeCap = StrokeCap.round
-      ..color = needleColor.withValues(alpha: 0.35)
+      ..color = needleColor.withValues(alpha: 0.40)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
     canvas.drawArc(rect, startAngle, sweepAngle * value.clamp(0.0, 1.0),
         false, glowPaint);
 
-    // Needle.
-    final needleLength = radius * 0.78;
+    // Speedometer Needle / Clock Hand.
+    final needleLength = radius * 0.80;
     final tip = Offset(
       center.dx + math.cos(valueAngle) * needleLength,
       center.dy + math.sin(valueAngle) * needleLength,
@@ -202,12 +243,16 @@ class _MeterPainter extends CustomPainter {
       center.dx - math.cos(valueAngle) * (radius * 0.18),
       center.dy - math.sin(valueAngle) * (radius * 0.18),
     );
+
+    // Needle drop shadow.
     final shadow = Paint()
-      ..color = Colors.black.withValues(alpha: isDark ? 0.55 : 0.22)
+      ..color = Colors.black.withValues(alpha: isDark ? 0.60 : 0.25)
       ..strokeWidth = 8
       ..strokeCap = StrokeCap.round
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
     canvas.drawLine(tail, tip, shadow);
+
+    // Metallic Gradient Needle Body.
     final needle = Paint()
       ..shader = LinearGradient(
         colors: [needleColor.withValues(alpha: 0.35), needleColor],
@@ -218,7 +263,7 @@ class _MeterPainter extends CustomPainter {
     canvas.drawCircle(
         tip, 4.2, Paint()..color = needleColor.withValues(alpha: 0.95));
 
-    // Hub.
+    // Center Hub (Car gauge style).
     canvas.drawCircle(center, 13, Paint()..color = needleColor.withValues(alpha: 0.22));
     canvas.drawCircle(center, 8, Paint()..color = isDark ? const Color(0xFF1C1B1A) : Colors.white);
     canvas.drawCircle(center, 8, Paint()
@@ -232,6 +277,8 @@ class _MeterPainter extends CustomPainter {
   bool shouldRepaint(covariant _MeterPainter old) =>
       old.value != value ||
       old.needleColor != needleColor ||
+      old.trackColor != trackColor ||
       old.isDark != isDark ||
       old.labelColor != labelColor;
 }
+

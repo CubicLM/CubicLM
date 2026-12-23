@@ -245,7 +245,7 @@ List<_ToolSpec> _toolSpecs() => [
         shortDescription:
             'Measure AI writing probability on a rainbow meter and humanize text.',
         fullDescription:
-            'Paste any essay, report, email or assignment. A rainbow analog 0–100 meter shows AI vs Human writing probability using an ensemble of stylometric signals and your configured AI model as a second judge. Humanize rewrites the text through your local or cloud model in up to two passes, preserves facts/numbers/citations/markdown, and re-checks the score after each pass. Includes a full “How this tool works” info sheet.',
+            'Paste any essay, report, email or assignment. A rainbow analog 0–100 meter shows AI vs Human writing probability using an ensemble of stylometric signals and your configured AI model as a second judge. Humanize rewrites the text through your local or cloud model in up to two passes, aims to preserve facts/numbers/citations/markdown, and re-checks the score after each pass. Includes a full “How this tool works” info sheet.',
         features: const [
           'Rainbow 0–100 analog meter with needle, AI% and Human%',
           'Ensemble detection: burstiness, AI phrases, transitions, model judge',
