@@ -1559,177 +1559,299 @@ Auto-detects **10 crash patterns**:
 
 ```text
 lib/
-├── main.dart                              # App entry point — critical path (Hive 5s + Settings), heavy services 2200ms deferred
-├── core/
-│   ├── app_translations.dart              # GetX Translations — ~160 keys × 15 languages
-│   ├── assets_data.dart                   # Embedded asset catalog helpers
-│   ├── colors.dart                        # App color palette (warm Claude-inspired)
-│   ├── constants.dart                     # Settings keys, model catalog, API endpoints
-│   ├── languages.dart                     # 15 supported languages (code, name, nativeName, flag, Locale)
-│   ├── routes.dart                        # Route definitions
-│   └── theme.dart                         # Light/dark theme with warm accent palette
-├── theme/
-│   └── design_tokens.dart                 # Claude APK-measured warm palette (canvas #F8F4ED, pill, accent, hairline)
-├── models/
-│   ├── ai_model.dart                      # AI model data class
-│   ├── chat_message.dart                  # Chat message (revision history + webSources + usedSkills)
-│   ├── chat_session.dart                  # Chat session model
-│   ├── cloud_provider_info.dart           # Cloud provider metadata (split from cloud_model_controller)
-│   ├── folder_model.dart                  # Chat folder/label model
-│   ├── notification_entry.dart            # Model-switch history entry
-│   ├── preview_step.dart                  # Preview-pipeline step value type (split from agent_controller)
-│   ├── project_model.dart                 # CubicWeb project model
-│   ├── skill_model.dart                   # Skill (name/description/content/enabled/isBuiltIn/source)
-│   ├── task_model.dart                    # Automated task model
-│   └── web_source.dart                    # Web source (url/domain/favicon/title/success)
-├── controllers/                           # Big controllers are split: main + `part` files (one per feature)
-│   ├── agent_runner_controller.dart      # Agent Workspace run lifecycle, slash commands, terminal bridge
-│   ├── file_watcher_controller.dart       # Directory watch → live reload + change list
-│   ├── agent_controller.dart              # Agent-IDE orchestrator (main: fields, lifecycle)
-│   │   ├── agent_controller_workspace.dart  # console, assets, symbols, attachments, mentions
-│   │   ├── agent_controller_chat.dart       # transcript, build steps, terminal buffer
-│   │   ├── agent_controller_streaming.dart  # streaming merge, fidelity checks, file ops
-│   │   ├── agent_controller_generation.dart # project generation, plan, repair
-│   │   └── agent_controller_runtime.dart    # preview serve, dev server, terminal, CLI
-│   ├── battle_arena_controller.dart       # Side-by-side model comparison
-│   ├── best_output_controller.dart        # Best Artificial Output council + helper fallback
-│   ├── chat_controller.dart               # Chat logic (main) + 7 part files
-│   │   ├── chat_controller_sessions.dart    # sessions, folders, model pins
-│   │   ├── chat_controller_messages.dart    # selection, revisions, compare, export
-│   │   ├── chat_controller_generation.dart  # send pipeline, context budget, web, skills
-│   │   ├── chat_controller_attachments.dart # image/photo/file picking, text extraction
-│   │   ├── chat_controller_voice.dart       # TTS playback, voice mode, speech-to-text
-│   │   ├── chat_controller_templates.dart   # prompt templates (built-ins + custom)
-│   │   └── chat_controller_find.dart        # find-in-page + history search
-│   ├── cloud_model_controller.dart        # Cloud selection (main) + 4 part files
-│   │   ├── cloud_providers.dart             # registry, ordering, filters, pins, key verify
-│   │   ├── cloud_models.dart                # per-provider models, custom profiles
-│   │   ├── cloud_health.dart                # health probes, test-all, persistence
-│   │   └── cloud_sync_parse.dart            # auto-sync + model-list sync/parse
-│   ├── home_controller.dart               # Tab navigation, model resume (520ms delay, async file check, 90s crash guard)
-│   ├── model_controller.dart              # Local models (main) + 4 part files
-│   │   ├── model_catalog.dart               # OTA/bundled catalog + custom URL models
-│   │   ├── model_downloads.dart             # downloads, pause/resume/cancel, delete
-│   │   ├── model_loading.dart               # load + file validation (SafeTensors/LiteRT)
-│   │   └── model_safety.dart                # RAM-guard confirmations + dialogs
-│   ├── server_controller.dart             # Local API server
-│   ├── settings_controller.dart           # Settings (main) + 5 part files
-│   │   ├── settings_loading.dart            # startup load, migration, persistence
-│   │   ├── settings_cloud.dart              # providers, API keys, sync, shared generation
-│   │   ├── settings_browser.dart            # parameters, browser opts, bookmarks, defaults
-│   │   ├── settings_media.dart              # SD/WebGPU, cameras, TTS/STT, vision, audio
-│   │   └── settings_appearance.dart         # fonts, themes, lock, export, reset, dev tools
-│   ├── slide_deck_controller.dart         # Slide Maker engine
-│   ├── task_controller.dart               # Automated task execution
-│   └── vision_live_controller.dart        # Live vision camera
-├── services/
-│   ├── agent_workspace.dart               # Skill/agent workspace persistence
-│   ├── agent_progress_service.dart        # Agent progress + notifications
+├── benchmark/
+│   └── benchmark_stats.dart
+├── controllers/
 │   ├── agent/
-│   │   ├── agent_loop.dart                 # General agent event loop (+ post-edit verification)
-│   │   ├── agent_diagnostics.dart          # Environment vs model-fixable failure classification
-│   │   ├── agent_memory.dart               # Session memory + auto context compaction
-│   │   ├── agent_runner.dart               # Cloud/local orchestration, plan mode, tool schemas
-│   │   └── edit_verifier.dart              # node/python/php/JSON syntax checks
-│   ├── runtime/                            # PRoot runtime + 6 toolchain bundles
-│   ├── documents/                          # CubicDocuments (PDF/Office/OCR/automata)
-│   ├── workspace/                          # checkpoint manager + directory file watcher
-│   ├── cache_auto_clean_service.dart       # Scheduled cache clearing (1/3/7/15/30 days)
-│   ├── app_log_service.dart               # App logging with categories & crash detection
-│   ├── chat_backup.dart                   # Chat backup/restore
-│   ├── cloud_service.dart                 # Multi-provider cloud API (delegates to providers) + usage tracking
-│   ├── code_interpreter_service.dart      # Sandboxed code execution
-│   ├── crash_reporting_service.dart       # Firebase Crashlytics
-│   ├── deploy_service.dart                # Vercel/Netlify deploy
-│   ├── device_info_native.dart            # Native device info (Android)
-│   ├── device_info_service.dart           # RAM/tier + SoC/GPU detection
-│   ├── device_info_web.dart               # Web device info stubs
-│   ├── document_extractor_service.dart    # PDF/text extraction
-│   ├── download_native.dart               # Resumable streaming downloader (HTTP Range)
-│   ├── download_service.dart              # Download orchestrator (native FGS + Dart fallback)
-│   ├── download_web.dart                  # Web stubs
-│   ├── execution_service.dart             # Task execution engine
-│   ├── hive_service.dart                  # Local persistence (7 boxes, per-box 3s timeout)
-│   ├── image_generation_notification_service.dart
-│   ├── inference_android.dart             # Android llama.cpp / LiteRT engine bridge
-│   ├── inference_gguf.dart                # GGUF inference backend
-│   ├── inference_litert.dart              # LiteRT-LM inference backend
-│   ├── inference_service.dart             # Cross-platform inference orchestrator
-│   ├── inference_stub.dart                # Web/no-ffi stub
-│   ├── inference_text.dart                # Text inference helpers
-│   ├── inference_types.dart               # Inference type definitions
-│   ├── local_image_service.dart           # Stable Diffusion inference
-│   ├── memory_service.dart                # Context memory management
-│   ├── notification_history_service.dart  # Model-switch history (Hive, max 100)
-│   ├── openai_server_service.dart         # Built-in OpenAI-compatible server
-│   ├── openai_server_service_io.dart      # IO platform implementation
-│   ├── openai_server_service_stub.dart    # Web stub
-│   ├── preview_server.dart                # CubicWeb preview server
-│   ├── sd_isolate_processor.dart          # SD processing in isolates
-│   ├── sd_isolate_worker.dart             # SD isolate worker
-│   ├── sd_isolate_worker_io.dart          # IO platform SD worker
-│   ├── sd_isolate_worker_web.dart         # Web platform SD worker
-│   ├── secure_key_store.dart              # Secure key storage
-│   ├── soc_family.dart                    # SoC family detection
-│   ├── stats_service.dart                 # Usage statistics
-│   ├── tts_service.dart                   # Text-to-speech
-│   ├── update_service.dart                # App update checker
-│   ├── usage_tracker_service.dart         # Per-provider/model token usage (Hive JSON, chars/4)
-│   ├── vector_service.dart                # Vector embedding service
-│   ├── web_fetch_service.dart             # URL fetching → clean text + WebSource
-│   ├── win_toast_io.dart                  # Windows toast notification (IO)
-│   ├── win_toast_notify.dart              # Windows toast notification
-│   ├── win_toast_stub.dart                # Windows toast stub
+│   │   ├── agent_controller_agent.dart
+│   │   ├── agent_controller_builds.dart
+│   │   ├── agent_controller_chat.dart
+│   │   ├── agent_controller_deps.dart
+│   │   ├── agent_controller_project_files.dart
+│   │   ├── agent_controller_repair.dart
+│   │   ├── agent_controller_research.dart
+│   │   ├── agent_controller_runtime.dart
+│   │   ├── agent_controller_streaming.dart
+│   │   ├── agent_controller_suggestions.dart
+│   │   ├── agent_controller_terminal.dart
+│   │   ├── agent_controller_verify.dart
+│   │   ├── agent_controller_workspace.dart
+│   │   ├── agent_runner_attachments.dart
+│   │   ├── agent_runner_chats.dart
+│   │   ├── agent_runner_commands.dart
+│   │   ├── agent_runner_files.dart
+│   │   ├── agent_runner_git.dart
+│   │   ├── agent_runner_projects.dart
+│   │   ├── agent_runner_run.dart
+│   │   └── agent_runner_terminal.dart
+│   ├── best_output/
+│   │   ├── best_output_calls.dart
+│   │   ├── best_output_finish.dart
+│   │   ├── best_output_models.dart
+│   │   ├── best_output_persistence.dart
+│   │   ├── best_output_rounds.dart
+│   │   └── best_output_setup.dart
+│   ├── chat/
+│   │   ├── chat_controller_attachments.dart
+│   │   ├── chat_controller_find.dart
+│   │   ├── chat_controller_generation.dart
+│   │   ├── chat_controller_messages.dart
+│   │   ├── chat_controller_oneshot.dart
+│   │   ├── chat_controller_outbox.dart
+│   │   ├── chat_controller_postturn.dart
+│   │   ├── chat_controller_send.dart
+│   │   ├── chat_controller_sessions.dart
+│   │   ├── chat_controller_templates.dart
+│   │   ├── chat_controller_tools.dart
+│   │   └── chat_controller_voice.dart
+│   ├── cloud/
+│   │   ├── cloud_health.dart
+│   │   ├── cloud_models.dart
+│   │   ├── cloud_providers.dart
+│   │   └── cloud_sync_parse.dart
+│   ├── file_manager/
+│   │   ├── file_manager_categories.dart
+│   │   ├── file_manager_files.dart
+│   │   ├── file_manager_prefs.dart
+│   │   ├── file_manager_roots.dart
+│   │   └── file_manager_zip.dart
+│   ├── model/
+│   │   ├── model_catalog.dart
+│   │   ├── model_downloads.dart
+│   │   ├── model_loading.dart
+│   │   └── model_safety.dart
+│   ├── settings/
+│   │   ├── settings_appearance.dart
+│   │   ├── settings_browser.dart
+│   │   ├── settings_cloud.dart
+│   │   ├── settings_loading.dart
+│   │   └── settings_media.dart
+│   ├── slides/
+│   │   ├── slide_deck_edit.dart
+│   │   ├── slide_deck_export.dart
+│   │   └── slide_deck_generate.dart
+│   ├── translator/
+│   │   ├── translator_actions.dart
+│   │   ├── translator_history.dart
+│   │   ├── translator_languages.dart
+│   │   └── translator_prompt.dart
+│   ├── agent_controller.dart
+│   ├── agent_runner_controller.dart
+│   ├── battle_arena_controller.dart
+│   ├── benchmark_controller.dart
+│   ├── best_output_controller.dart
+│   ├── browser_controller.dart
+│   ├── chat_controller.dart
+│   ├── cloud_model_controller.dart
+│   ├── cubic_ai_helper_controller.dart
+│   ├── device_info_controller.dart
+│   ├── file_manager_controller.dart
+│   ├── file_watcher_controller.dart
+│   ├── home_controller.dart
+│   ├── model_controller.dart
+│   ├── profile_controller.dart
+│   ├── server_controller.dart
+│   ├── settings_controller.dart
+│   ├── slide_deck_controller.dart
+│   ├── task_controller.dart
+│   ├── translator_controller.dart
+│   └── vision_live_controller.dart
+├── core/
+│   ├── app_translations_ar.dart
+│   ├── app_translations_bn.dart
+│   ├── app_translations_de.dart
+│   ├── app_translations_en.dart
+│   ├── app_translations_es.dart
+│   ├── app_translations_fr.dart
+│   ├── app_translations_hi.dart
+│   ├── app_translations_id.dart
+│   ├── app_translations_ja.dart
+│   ├── app_translations_ko.dart
+│   ├── app_translations_pt.dart
+│   ├── app_translations_ru.dart
+│   ├── app_translations_tr.dart
+│   ├── app_translations_ur.dart
+│   ├── app_translations_zh.dart
+│   ├── app_translations.dart
+│   ├── assets_data.dart
+│   ├── colors.dart
+│   ├── constants.dart
+│   ├── languages.dart
+│   ├── routes.dart
+│   └── theme.dart
+├── ffi/
+│   ├── sd_ffi_bindings_io.dart
+│   ├── sd_ffi_bindings_web.dart
+│   └── sd_ffi_bindings.dart
+├── models/
+│   ├── ai_model.dart
+│   ├── chat_message.dart
+│   ├── chat_session.dart
+│   ├── cloud_provider_info.dart
+│   ├── folder_model.dart
+│   ├── notification_entry.dart
+│   ├── preview_step.dart
+│   ├── project_model.dart
+│   ├── skill_model.dart
+│   ├── task_model.dart
+│   └── web_source.dart
+├── services/
+│   ├── agent/
+│   │   ├── agent_diagnostics.dart
+│   │   ├── agent_loop.dart
+│   │   ├── agent_memory.dart
+│   │   ├── agent_runner.dart
+│   │   ├── agent_types.dart
+│   │   ├── edit_verifier.dart
+│   │   └── workspace_capabilities.dart
+│   ├── agent_workspace/
+│   │   ├── agent_workspace_checkpoints.dart
+│   │   ├── agent_workspace_files.dart
+│   │   ├── agent_workspace_models.dart
+│   │   └── agent_workspace_projects.dart
+│   ├── applog/
+│   │   ├── app_log_export.dart
+│   │   ├── app_log_health.dart
+│   │   ├── app_log_persistence.dart
+│   │   └── app_log_writer.dart
 │   ├── browser/
-│   │   └── adblock_service.dart           # Privacy browser adblock (318 rules)
-│   ├── cloud/                             # Cloud provider plugin architecture
-│   │   ├── cloud_provider.dart            # Abstract CloudProvider interface
-│   │   ├── cloud_provider_config.dart     # Provider configuration
-│   │   ├── cloud_provider_registry.dart   # Provider registry (ID → instance)
-│   │   ├── model_health.dart              # Model health tracking
-│   │   └── providers/                     # 26 provider files
-│   │       ├── openai_compatible_provider.dart
-│   │       ├── openai_provider.dart
-│   │       ├── anthropic_provider.dart
-│   │       ├── google_provider.dart
-│   │       ├── deepseek_provider.dart
-│   │       ├── zai_provider.dart
-│   │       ├── groq_provider.dart
-│   │       ├── mistral_provider.dart
-│   │       ├── together_provider.dart
-│   │       ├── xai_provider.dart
-│   │       ├── perplexity_provider.dart
-│   │       ├── cerebras_provider.dart
-│   │       ├── fireworks_provider.dart
-│   │       ├── cohere_provider.dart
-│   │       ├── huggingface_provider.dart
-│   │       ├── xkiro_provider.dart
-│   │       ├── tokenrouter_provider.dart
-│   │       ├── agentrouter_provider.dart
-│   │       ├── orcarouter_provider.dart
-│   │       ├── apinex_provider.dart
-│   │       ├── opper_provider.dart
-│   │       ├── hopscotch_provider.dart
-│   │       ├── kimi_provider.dart
-│   │       ├── nvidia_provider.dart
-│   │       ├── openrouter_provider.dart
-│   │       ├── stability_provider.dart
-│   │       └── custom_provider.dart
-│   ├── cubicdata/                         # CubicDataSheet engine
+│   │   ├── adblock_service.dart
+│   │   ├── browser_download_service.dart
+│   │   ├── browser_sound_service.dart
+│   │   └── news_service.dart
+│   ├── chat/
+│   │   └── chat_attachments.dart
+│   ├── cloud/
+│   │   ├── providers/
+│   │   │   ├── agentrouter_provider.dart
+│   │   │   ├── anthropic_provider.dart
+│   │   │   ├── apinex_provider.dart
+│   │   │   ├── cerebras_provider.dart
+│   │   │   ├── cohere_provider.dart
+│   │   │   ├── custom_provider.dart
+│   │   │   ├── deepseek_provider.dart
+│   │   │   ├── fireworks_provider.dart
+│   │   │   ├── google_provider.dart
+│   │   │   ├── groq_provider.dart
+│   │   │   ├── hopscotch_provider.dart
+│   │   │   ├── huggingface_provider.dart
+│   │   │   ├── kimi_provider.dart
+│   │   │   ├── mistral_provider.dart
+│   │   │   ├── nvidia_provider.dart
+│   │   │   ├── openai_compatible_provider.dart
+│   │   │   ├── openai_provider.dart
+│   │   │   ├── openrouter_provider.dart
+│   │   │   ├── opper_provider.dart
+│   │   │   ├── orcarouter_provider.dart
+│   │   │   ├── perplexity_provider.dart
+│   │   │   ├── stability_provider.dart
+│   │   │   ├── together_provider.dart
+│   │   │   ├── tokenrouter_provider.dart
+│   │   │   ├── xai_provider.dart
+│   │   │   ├── xkiro_provider.dart
+│   │   │   └── zai_provider.dart
+│   │   ├── cloud_provider_config.dart
+│   │   ├── cloud_provider_registry.dart
+│   │   ├── cloud_provider.dart
+│   │   └── model_health.dart
+│   ├── cubicapp/
+│   │   ├── cubicapp_build_service.dart
+│   │   ├── cubicapp_dependency_updates.dart
+│   │   ├── cubicapp_project_store.dart
+│   │   ├── cubicapp_template_calc.dart
+│   │   ├── cubicapp_template_gradle.dart
+│   │   ├── cubicapp_template_notes.dart
+│   │   ├── cubicapp_template_quiz.dart
+│   │   ├── cubicapp_template_todo.dart
+│   │   ├── cubicapp_template_webview.dart
+│   │   └── cubicapp_templates.dart
+│   ├── cubicdata/
 │   │   ├── controller.dart
 │   │   ├── formulas.dart
 │   │   ├── models.dart
 │   │   ├── search.dart
 │   │   └── vault_store.dart
-│   ├── cubicweb/                          # CubicWeb event system
+│   ├── cubicweb/
 │   │   ├── cubicweb_event.dart
 │   │   └── cubicweb_logger.dart
-│   ├── mcp/                               # MCP (Model Context Protocol)
+│   ├── diff/
+│   │   └── lcs_diff.dart
+│   ├── documents/
+│   │   ├── automata_engine.dart
+│   │   ├── automata_types.dart
+│   │   ├── doc_models.dart
+│   │   ├── document_ai.dart
+│   │   ├── ocr_service.dart
+│   │   ├── office_convert.dart
+│   │   ├── office_docx.dart
+│   │   ├── office_io.dart
+│   │   ├── office_odt.dart
+│   │   ├── office_pptx.dart
+│   │   ├── office_text.dart
+│   │   ├── office_write.dart
+│   │   ├── office_xlsx.dart
+│   │   ├── pdf_coords.dart
+│   │   ├── pdf_core.dart
+│   │   ├── pdf_edit.dart
+│   │   ├── pdf_images.dart
+│   │   ├── pdf_ops.dart
+│   │   ├── pdf_raster.dart
+│   │   ├── pdf_text.dart
+│   │   ├── pdf_tools.dart
+│   │   └── regex_parser.dart
+│   ├── file_manager/
+│   │   ├── ai_file_helper.dart
+│   │   ├── archive_service.dart
+│   │   ├── batch_rename_service.dart
+│   │   ├── file_ops.dart
+│   │   ├── fs_entry.dart
+│   │   ├── junk_cleaner_service.dart
+│   │   ├── media_helpers.dart
+│   │   ├── media_probe_service.dart
+│   │   ├── music_player_service.dart
+│   │   ├── trash_service.dart
+│   │   ├── vault_service.dart
+│   │   └── wifi_transfer_service.dart
+│   ├── hive/
+│   │   ├── hive_backup.dart
+│   │   ├── hive_images.dart
+│   │   ├── hive_messages.dart
+│   │   ├── hive_notifications.dart
+│   │   ├── hive_offline.dart
+│   │   ├── hive_records.dart
+│   │   ├── hive_search.dart
+│   │   ├── hive_sessions.dart
+│   │   └── hive_settings.dart
+│   ├── inference/
+│   │   ├── inference_engine.dart
+│   │   ├── inference_generation.dart
+│   │   ├── inference_lifecycle.dart
+│   │   ├── inference_loading.dart
+│   │   └── inference_server.dart
+│   ├── inference_gguf/
+│   │   ├── gguf_control.dart
+│   │   ├── gguf_generate.dart
+│   │   ├── gguf_lifecycle.dart
+│   │   └── gguf_load.dart
+│   ├── mcp/
 │   │   ├── mcp_config.dart
 │   │   ├── mcp_connection.dart
 │   │   └── mcp_registry_service.dart
-│   ├── runtime/                           # CubicWeb dev-server + CLI manager
+│   ├── runtime/
+│   │   ├── frameworks/
+│   │   │   ├── angular.dart
+│   │   │   ├── astro.dart
+│   │   │   ├── framework.dart
+│   │   │   ├── nextjs.dart
+│   │   │   ├── node_generic.dart
+│   │   │   ├── nuxt.dart
+│   │   │   ├── php_site.dart
+│   │   │   ├── python_site.dart
+│   │   │   ├── static_site.dart
+│   │   │   ├── sveltekit.dart
+│   │   │   └── vite.dart
 │   │   ├── ansi.dart
+│   │   ├── browser_actions.dart
 │   │   ├── cli_manager.dart
 │   │   ├── cli_manifest.dart
 │   │   ├── cli_providers.dart
@@ -1737,173 +1859,689 @@ lib/
 │   │   ├── dev_server_manager.dart
 │   │   ├── dev_url_parser.dart
 │   │   ├── framework_runtime.dart
+│   │   ├── guest_rootfs.dart
 │   │   ├── preview_router.dart
 │   │   ├── process_runner.dart
 │   │   ├── project_detector.dart
 │   │   ├── project_validator.dart
+│   │   ├── proot_process_runner.dart
+│   │   ├── runtime_detect.dart
+│   │   ├── runtime_download.dart
+│   │   ├── runtime_install.dart
+│   │   ├── runtime_installer.dart
 │   │   ├── runtime_manager.dart
-│   │   └── frameworks/                    # Framework adapters
-│   │       ├── framework.dart
-│   │       ├── nextjs.dart
-│   │       ├── node_generic.dart
-│   │       ├── static_site.dart
-│   │       └── vite.dart
-│   └── skills/                            # Skills system
-│       ├── skill_registry_service.dart
-│       ├── skill_injector.dart
-│       ├── github_skill_source.dart
-│       └── url_skill_source.dart
+│   │   ├── runtime_repair.dart
+│   │   └── toolchain_catalog.dart
+│   ├── sandbox/
+│   │   ├── apk_installer_service.dart
+│   │   ├── host_backend.dart
+│   │   ├── proot_backend.dart
+│   │   ├── sandbox_backend.dart
+│   │   └── sandbox_manager.dart
+│   ├── security/
+│   │   ├── api_key_vault.dart
+│   │   └── sandbox_service.dart
+│   ├── skills/
+│   │   ├── github_skill_source.dart
+│   │   ├── skill_injector.dart
+│   │   ├── skill_registry_service.dart
+│   │   └── url_skill_source.dart
+│   ├── terminal/
+│   │   ├── ansi_parser.dart
+│   │   ├── shell_session.dart
+│   │   ├── terminal_emulator_keys.dart
+│   │   ├── terminal_emulator_models.dart
+│   │   ├── terminal_emulator.dart
+│   │   ├── terminal_parser.dart
+│   │   ├── terminal_run.dart
+│   │   ├── terminal_service.dart
+│   │   ├── terminal_sessions.dart
+│   │   ├── terminal_shell_service.dart
+│   │   ├── terminal_theme.dart
+│   │   └── terminal_transcript.dart
+│   ├── text_detector/
+│   │   ├── text_detector_detect.dart
+│   │   ├── text_detector_humanize.dart
+│   │   ├── text_detector_model_client.dart
+│   │   ├── text_detector_models.dart
+│   │   ├── text_detector_sentences.dart
+│   │   └── text_detector_stats.dart
+│   ├── tools/
+│   │   ├── file_tools/
+│   │   │   ├── file_tools_batch.dart
+│   │   │   ├── file_tools_edit.dart
+│   │   │   ├── file_tools_read.dart
+│   │   │   └── file_tools_rename.dart
+│   │   ├── approval_tool_gate.dart
+│   │   ├── build_tools.dart
+│   │   ├── document_tools.dart
+│   │   ├── file_tools.dart
+│   │   ├── git_tools.dart
+│   │   ├── local_tool_parser.dart
+│   │   ├── shell_tools.dart
+│   │   ├── todo_tools.dart
+│   │   ├── tool_interface.dart
+│   │   ├── tool_registry.dart
+│   │   └── web_tools.dart
+│   ├── workspace/
+│   │   ├── checkpoint_manager.dart
+│   │   ├── file_watcher.dart
+│   │   └── workspace_manager.dart
+│   ├── agent_progress_service.dart
+│   ├── agent_workspace.dart
+│   ├── app_log_service.dart
+│   ├── app_storage.dart
+│   ├── cache_auto_clean_service.dart
+│   ├── chat_backup.dart
+│   ├── chip_advice.dart
+│   ├── cloud_service.dart
+│   ├── code_interpreter_service.dart
+│   ├── crash_reporting_service.dart
+│   ├── deploy_service.dart
+│   ├── device_diagnostics.dart
+│   ├── device_extra_service.dart
+│   ├── device_info_native.dart
+│   ├── device_info_service.dart
+│   ├── device_info_web.dart
+│   ├── document_extractor_service.dart
+│   ├── download_native.dart
+│   ├── download_service.dart
+│   ├── download_web.dart
+│   ├── execution_service.dart
+│   ├── gguf_kv_estimate.dart
+│   ├── hive_service.dart
+│   ├── image_generation_notification_service.dart
+│   ├── inference_android.dart
+│   ├── inference_gguf.dart
+│   ├── inference_litert.dart
+│   ├── inference_service.dart
+│   ├── inference_stub.dart
+│   ├── inference_text.dart
+│   ├── inference_types.dart
+│   ├── local_image_service.dart
+│   ├── local_server_service.dart
+│   ├── log_route_observer.dart
+│   ├── memory_service.dart
+│   ├── notification_history_service.dart
+│   ├── openai_server_service_io.dart
+│   ├── openai_server_service_stub.dart
+│   ├── openai_server_service.dart
+│   ├── power_info_service.dart
+│   ├── preview_server.dart
+│   ├── screen_capture_service.dart
+│   ├── sd_isolate_processor.dart
+│   ├── sd_isolate_worker_io.dart
+│   ├── sd_isolate_worker_web.dart
+│   ├── sd_isolate_worker.dart
+│   ├── secure_key_store.dart
+│   ├── setup_checklist_service.dart
+│   ├── slide_deck_store.dart
+│   ├── soc_family.dart
+│   ├── stats_service.dart
+│   ├── stock_image_service.dart
+│   ├── storage_info_service.dart
+│   ├── text_detector_service.dart
+│   ├── tool_service.dart
+│   ├── traffic_service.dart
+│   ├── tts_service.dart
+│   ├── update_service.dart
+│   ├── usage_tracker_service.dart
+│   ├── vector_service.dart
+│   ├── web_fetch_service.dart
+│   ├── web_search_service.dart
+│   ├── win_toast_io.dart
+│   ├── win_toast_notify.dart
+│   └── win_toast_stub.dart
+├── shared/
+│   ├── constants/
+│   │   └── platform_links.dart
+│   └── theme/
+│       └── tokens.dart
+├── theme/
+│   └── design_tokens.dart
+├── utils/
+│   ├── slides/
+│   │   ├── slide_export.dart
+│   │   ├── slide_model.dart
+│   │   ├── slide_parse.dart
+│   │   ├── slide_prompts.dart
+│   │   └── slide_theme.dart
+│   ├── web_templates/
+│   │   ├── web_templates_dashboard.dart
+│   │   ├── web_templates_frameworks.dart
+│   │   ├── web_templates_portfolio.dart
+│   │   ├── web_templates_restaurant.dart
+│   │   └── web_templates_startup.dart
+│   ├── app_snackbar.dart
+│   ├── artifact_parser.dart
+│   ├── battle_scoring.dart
+│   ├── best_engine_models.dart
+│   ├── best_engine_names.dart
+│   ├── best_engine_parse.dart
+│   ├── best_engine_prompts.dart
+│   ├── best_engine_tally.dart
+│   ├── best_output_engine.dart
+│   ├── browser_utils.dart
+│   ├── code_format.dart
+│   ├── error_diagnostics.dart
+│   ├── export_file_model.dart
+│   ├── export_file.dart
+│   ├── greetings.dart
+│   ├── history_budget.dart
+│   ├── lucide_catalog_ab.dart
+│   ├── lucide_catalog_cd.dart
+│   ├── lucide_catalog_eg.dart
+│   ├── lucide_catalog_hk.dart
+│   ├── lucide_catalog_lo.dart
+│   ├── lucide_catalog_pr.dart
+│   ├── lucide_catalog_st.dart
+│   ├── lucide_catalog_uz.dart
+│   ├── lucide_catalog.dart
+│   ├── memory_extract.dart
+│   ├── paste_convert.dart
+│   ├── preview_guard.dart
+│   ├── prompt_export.dart
+│   ├── semantic_vectors.dart
+│   ├── sentence_splitter.dart
+│   ├── slide_deck.dart
+│   ├── slide_design.dart
+│   ├── slide_palette.dart
+│   ├── slide_pdf.dart
+│   ├── slide_pptx_export.dart
+│   ├── slide_pptx_notes.dart
+│   ├── slide_pptx_xml.dart
+│   ├── slide_pptx.dart
+│   ├── syntax_highlight.dart
+│   ├── text_sanitize.dart
+│   ├── thought_parser.dart
+│   ├── web_download_stub.dart
+│   ├── web_download_web.dart
+│   ├── web_download.dart
+│   ├── web_notify_stub.dart
+│   ├── web_notify_web.dart
+│   ├── web_notify.dart
+│   ├── web_project.dart
+│   ├── web_scaffold_angular.dart
+│   ├── web_scaffold_astro.dart
+│   ├── web_scaffold_next.dart
+│   ├── web_scaffold_nuxt.dart
+│   ├── web_scaffold_react.dart
+│   ├── web_scaffold_server.dart
+│   ├── web_scaffold_static.dart
+│   ├── web_scaffold_svelte.dart
+│   ├── web_scaffold_vue.dart
+│   ├── web_scaffold.dart
+│   └── web_templates.dart
 ├── views/
-│   ├── splash_view.dart                   # 1380ms shimmer + 760ms fade-out
-│   ├── onboarding_view.dart               # 3-page PageView + dots + Hive persist
-│   ├── home_view.dart                     # Main navigation scaffold (IndexedStack 4 tabs)
-│   ├── chat_view.dart                     # Chat interface
-│   ├── model_view.dart                    # Model Hub — 4-way toggle (Local/Online/Skills/MCP)
-│   ├── explore_skills_mcp_tabs.dart       # Explore Skills + MCP tabs
-│   ├── server_view.dart                   # Node manager (Settings → Nodes tab)
-│   ├── settings_view.dart                 # Config sections
-│   ├── app_settings_view.dart             # App Settings
-│   ├── language_picker_view.dart          # Full-page language picker
-│   ├── about_view.dart                    # About page
-│   ├── notification_history_view.dart     # Notification history page
-│   ├── log_view.dart                      # System diagnostics viewer (Live Logs + Saved Files)
-│   ├── system_logs_view.dart              # CubicWeb system logs
-│   ├── log_monitoring_tree.dart           # Animated feature-monitoring map for System Logs
-│   ├── task_view.dart                     # Automated tasks
-│   ├── toolkit_view.dart                  # Toolkit hub (Battle Arena, Best Artificial Output, Slide Maker, CubicWeb Builder)
-│   ├── battle_arena_view.dart             # Side-by-side model comparison
-│   ├── best_output/                       # Best Artificial Output council UI
-│   │   ├── best_output_view.dart          # setup, prompt, run/stop, ⓘ info
-│   │   ├── best_output_pipeline.dart      # animated wire, live feed, spotlight
-│   │   ├── best_output_picker.dart        # council + backup helper picker
-│   │   ├── best_output_ratings_card.dart  # pairwise peer rating matrix
-│   │   ├── best_output_votes_card.dart    # vote share percentages
-│   │   ├── best_output_final_card.dart    # consensus final answer
-│   │   ├── best_output_answers.dart       # per-model answers & debate
-│   │   ├── best_output_info.dart          # how-it-works sheet
-│   │   └── best_output_shared.dart        # shared cards/status/score helpers
-│   ├── agent_ide_view.dart                # Agent IDE (main) + 7 part files + markdown builders
-│   │   ├── agent_ide_mentions.dart          # @-mention overlay + picker
-│   │   ├── agent_ide_sheets.dart            # system prompt, assets, brand, voice sheets
-│   │   ├── agent_ide_command.dart           # command palette, ask-bar, bottom meter
-│   │   ├── agent_ide_panes.dart             # preview, dev-tools, terminal, status panes
-│   │   ├── agent_ide_chat.dart              # chat pane, actions, templates
-│   │   ├── agent_ide_dialogs.dart           # asset-gen + global-search dialogs, file tabs
-│   │   ├── agent_ide_files.dart             # files pane, tree, console, editor
-│   │   └── agent_ide_markdown.dart          # architecture/component markdown builders
-│   ├── gallery_view.dart                  # Image gallery
-│   ├── slide_deck_view.dart               # Slide Maker composer (main) + 3 part files
-│   │   ├── slide_deck_sheets.dart           # style/plus/theme/translate/data/URL sheets
-│   │   ├── slide_deck_browser.dart          # sorter, deck bar, carousel, slide cards
-│   │   └── slide_deck_canvas.dart           # slide canvases + image controls
-│   ├── update_view.dart                   # Update checker
-│   ├── update_settings_view.dart          # Update settings
-│   ├── chat/                              # Chat decomposition
+│   ├── agent/
+│   │   ├── agent_terminal_pane.dart
+│   │   ├── agent_terminal_session.dart
+│   │   ├── agent_terminal_widgets.dart
+│   │   ├── agent_workspace_bubbles.dart
+│   │   ├── agent_workspace_cards.dart
+│   │   ├── agent_workspace_chat.dart
+│   │   ├── agent_workspace_chrome.dart
+│   │   ├── agent_workspace_composer.dart
+│   │   ├── agent_workspace_dialogs2.dart
+│   │   ├── agent_workspace_diffs.dart
+│   │   ├── agent_workspace_preview.dart
+│   │   ├── agent_workspace_sidebar.dart
+│   │   ├── agent_workspace_switcher.dart
+│   │   ├── agent_workspace_terminal.dart
+│   │   ├── agent_workspace_tree.dart
+│   │   ├── agent_workspace_view.dart
+│   │   ├── agent_workspace_viewer.dart
+│   │   ├── diff_viewer.dart
+│   │   └── live_preview.dart
+│   ├── ai_text_detector/
+│   │   ├── ai_text_detector_actions.dart
+│   │   ├── ai_text_detector_humanized.dart
+│   │   ├── ai_text_detector_info.dart
+│   │   ├── ai_text_detector_input.dart
+│   │   ├── ai_text_detector_results.dart
+│   │   └── ai_text_meter.dart
+│   ├── best_output/
+│   │   ├── best_output_answers.dart
+│   │   ├── best_output_chrome.dart
+│   │   ├── best_output_council.dart
+│   │   ├── best_output_feed.dart
+│   │   ├── best_output_final_card.dart
+│   │   ├── best_output_info.dart
+│   │   ├── best_output_picker.dart
+│   │   ├── best_output_pipeline.dart
+│   │   ├── best_output_ratings_card.dart
+│   │   ├── best_output_shared.dart
+│   │   ├── best_output_view.dart
+│   │   └── best_output_votes_card.dart
+│   ├── chat/
+│   │   ├── artifact_layouts.dart
+│   │   ├── artifact_previews.dart
+│   │   ├── artifact_renderer.dart
+│   │   ├── chat_app_bar.dart
 │   │   ├── chat_bars.dart
+│   │   ├── chat_branch_timeline.dart
+│   │   ├── chat_bubble_actions.dart
+│   │   ├── chat_bubble_bars.dart
+│   │   ├── chat_bubble_helpers.dart
+│   │   ├── chat_bubble.dart
 │   │   ├── chat_dialogs.dart
 │   │   ├── chat_format.dart
+│   │   ├── chat_markdown_styles.dart
+│   │   ├── chat_sidebar_dialogs.dart
+│   │   ├── chat_sidebar_identity.dart
+│   │   ├── chat_sidebar_tiles.dart
 │   │   ├── chat_sidebar.dart
 │   │   ├── chat_widgets.dart
 │   │   ├── empty_state.dart
 │   │   ├── input_bar.dart
+│   │   ├── memory_management_view.dart
+│   │   ├── message_list.dart
 │   │   ├── project_context_view.dart
 │   │   ├── selection_bar.dart
-│   │   └── template_sheets.dart
-│   ├── cubicdata/                         # CubicDataSheet views
+│   │   ├── streaming_bubble.dart
+│   │   ├── streaming_markdown.dart
+│   │   ├── template_sheets.dart
+│   │   └── thought_disclosure.dart
+│   ├── cubicapp/
+│   │   ├── cubicapp_adb_manager.dart
+│   │   ├── cubicapp_ai_refactor.dart
+│   │   ├── cubicapp_api_generator.dart
+│   │   ├── cubicapp_asset_builder.dart
+│   │   ├── cubicapp_build_part.dart
+│   │   ├── cubicapp_chat_engine.dart
+│   │   ├── cubicapp_chat_input.dart
+│   │   ├── cubicapp_chat_widgets.dart
+│   │   ├── cubicapp_ci_dashboard.dart
+│   │   ├── cubicapp_crashlytics_view.dart
+│   │   ├── cubicapp_dependency_updates_view.dart
+│   │   ├── cubicapp_file_tree.dart
+│   │   ├── cubicapp_files_part.dart
+│   │   ├── cubicapp_firebase_setup.dart
+│   │   ├── cubicapp_git_manager.dart
+│   │   ├── cubicapp_home_part.dart
+│   │   ├── cubicapp_i18n_translator.dart
+│   │   ├── cubicapp_logcat_view.dart
+│   │   ├── cubicapp_manifest_editor.dart
+│   │   ├── cubicapp_module_generator.dart
+│   │   ├── cubicapp_preview_part.dart
+│   │   ├── cubicapp_privacy_generator.dart
+│   │   ├── cubicapp_property_inspector.dart
+│   │   ├── cubicapp_room_designer.dart
+│   │   ├── cubicapp_runtime_stream.dart
+│   │   ├── cubicapp_sensor_simulator.dart
+│   │   ├── cubicapp_test_generator.dart
+│   │   ├── cubicapp_vector_studio.dart
+│   │   └── cubicapp_widget_studio.dart
+│   ├── cubicdata/
 │   │   ├── dashboard_view.dart
+│   │   ├── datasheet_create.dart
+│   │   ├── datasheet_file_actions.dart
+│   │   ├── datasheet_folder_menu.dart
 │   │   ├── datasheet_home_view.dart
+│   │   ├── datasheet_import.dart
+│   │   ├── datasheet_trash.dart
+│   │   ├── datasheet_tree.dart
 │   │   ├── doc_view.dart
 │   │   ├── hybrid_view.dart
 │   │   ├── palette_view.dart
+│   │   ├── sheet_editing.dart
+│   │   ├── sheet_grid.dart
+│   │   ├── sheet_locking.dart
+│   │   ├── sheet_menu.dart
+│   │   ├── sheet_style.dart
 │   │   └── sheet_view.dart
-│   ├── cubicweb/                          # CubicWeb Builder views
+│   ├── cubicweb/
 │   │   ├── agent_preview.dart
+│   │   ├── browser_actions.dart
+│   │   ├── browser_ai_tools.dart
+│   │   ├── browser_bottombar.dart
+│   │   ├── browser_files_view.dart
+│   │   ├── browser_home.dart
+│   │   ├── browser_navigation.dart
+│   │   ├── browser_overlays.dart
+│   │   ├── browser_page_tools.dart
+│   │   ├── browser_reader.dart
+│   │   ├── browser_sheets_ai.dart
+│   │   ├── browser_sheets_engine.dart
+│   │   ├── browser_sheets_library.dart
+│   │   ├── browser_sheets_menu.dart
+│   │   ├── browser_tabs.dart
+│   │   ├── browser_topbar.dart
 │   │   ├── browser_view.dart
-│   │   ├── browser_sheets.dart              # bottom sheets + dialogs (split from browser_view)
-│   │   ├── browser_home.dart                # home-tab content (split from browser_view)
-│   │   ├── chat_cards.dart
+│   │   ├── browser_webview.dart
+│   │   ├── chat_activity_card.dart
+│   │   ├── chat_export.dart
+│   │   ├── chat_plan_diff.dart
 │   │   ├── component_card.dart
+│   │   ├── cubic_ai_helper_view.dart
+│   │   ├── dependency_updates_view.dart
 │   │   ├── diff_view.dart
-│   │   ├── file_cards.dart
+│   │   ├── file_card_models.dart
+│   │   ├── file_editor_card.dart
+│   │   ├── framework_icons.dart
 │   │   ├── knowledge_graph_view.dart
+│   │   ├── project_deploy_sheets.dart
+│   │   ├── project_setup_sheets.dart
 │   │   ├── project_sheets.dart
+│   │   ├── project_tools_sheets.dart
+│   │   ├── qr_scanner_view.dart
 │   │   ├── responsive_grid_view.dart
+│   │   ├── streaming_file_card.dart
+│   │   ├── templates_gallery_view.dart
 │   │   └── version_timeline.dart
-│   ├── agent/                              # Agent Workspace (chat / files / terminal / preview / diff)
-│   ├── documents/                          # CubicDocuments Converter (PDF / OCR / automata)
-│   ├── runtime/                            # Runtime & Toolchains setup
-│   ├── explore/                           # Explore tab components
+│   ├── documents/
+│   │   ├── automata_solver_screen.dart
+│   │   ├── doc_catalog.dart
+│   │   ├── doc_tool_actions.dart
+│   │   ├── doc_tool_runner.dart
+│   │   ├── doc_tool_screen.dart
+│   │   ├── doc_tool_widgets.dart
+│   │   ├── documents_home_view.dart
+│   │   ├── pdf_editor_screen.dart
+│   │   ├── pdf_page_grid_screen.dart
+│   │   └── pdf_signer_screen.dart
+│   ├── explore/
 │   │   ├── add_model_sheet.dart
+│   │   ├── explore_active.dart
+│   │   ├── explore_dashboard.dart
+│   │   ├── explore_downloaded.dart
+│   │   ├── explore_features.dart
+│   │   ├── explore_rings.dart
+│   │   ├── explore_tile.dart
+│   │   ├── local_model_card_load.dart
+│   │   ├── local_model_card_progress.dart
 │   │   ├── local_model_card.dart
+│   │   ├── provider_cards_chips.dart
+│   │   ├── provider_cards_main.dart
+│   │   ├── provider_cards_tile.dart
 │   │   ├── provider_cards.dart
 │   │   ├── provider_dialogs.dart
 │   │   ├── provider_theme.dart
 │   │   └── toolkit_tab.dart
-│   ├── settings/                          # Settings sub-sections
+│   ├── file_manager/
+│   │   ├── ai_file_result_view.dart
+│   │   ├── apk_manager_view.dart
+│   │   ├── batch_rename_dialog.dart
+│   │   ├── file_manager_actions.dart
+│   │   ├── file_manager_browser_section.dart
+│   │   ├── file_manager_browser.dart
+│   │   ├── file_manager_dialogs.dart
+│   │   ├── file_manager_open.dart
+│   │   ├── file_manager_tabs.dart
+│   │   ├── file_manager_view.dart
+│   │   ├── fm_dual_pane_view.dart
+│   │   ├── fm_operation_bar.dart
+│   │   ├── fm_tab_bar_widget.dart
+│   │   ├── fm_thumb.dart
+│   │   ├── image_gallery_viewer.dart
+│   │   ├── junk_cleaner_view.dart
+│   │   ├── music_player_view.dart
+│   │   ├── pdf_file_viewer.dart
+│   │   ├── quick_look_sheet.dart
+│   │   ├── storage_analyzer_painter.dart
+│   │   ├── storage_analyzer_view.dart
+│   │   ├── text_file_viewer.dart
+│   │   ├── trash_view.dart
+│   │   ├── vault_view.dart
+│   │   ├── video_player_view.dart
+│   │   └── wifi_transfer_view.dart
+│   ├── hub/
+│   │   └── hub_widgets.dart
+│   ├── runtime/
+│   │   ├── runtime_setup_view.dart
+│   │   └── toolchain_detail_view.dart
+│   ├── settings/
+│   │   ├── boot_anims/
+│   │   │   ├── boot_cube_animation.dart
+│   │   │   ├── boot_liquid_animation.dart
+│   │   │   └── boot_shimmer_animation.dart
+│   │   ├── chat_anims/
+│   │   │   ├── chat_cube_animation.dart
+│   │   │   ├── chat_liquid_animation.dart
+│   │   │   └── chat_shimmer_animation.dart
 │   │   ├── apple_widgets.dart
+│   │   ├── boot_animation_picker.dart
+│   │   ├── chat_response_style_picker.dart
+│   │   ├── cube_editor_view.dart
+│   │   ├── data_view.dart
+│   │   ├── dev_tools_view.dart
 │   │   ├── device_card.dart
 │   │   ├── model_params.dart
+│   │   ├── personalization_cards.dart
+│   │   ├── personalization_dynamic.dart
+│   │   ├── personalization_view.dart
+│   │   ├── personalization_widgets.dart
+│   │   ├── personalize_bold.dart
+│   │   ├── personalize_minimal.dart
+│   │   ├── personalize_signature.dart
+│   │   ├── runtime_sections.dart
+│   │   ├── skills_github.dart
+│   │   ├── skills_import.dart
+│   │   ├── skills_preview.dart
 │   │   └── skills_section.dart
-│   └── slides/                            # Slide Maker sub-views
-│       ├── slide_canvas.dart
-│       ├── slide_charts.dart
-│       ├── slide_dialogs.dart
-│       ├── slide_outline_view.dart
-│       ├── slide_painters.dart
-│       └── slide_present_view.dart
+│   ├── slides/
+│   │   ├── slide_canvas_hero.dart
+│   │   ├── slide_canvas_layouts.dart
+│   │   ├── slide_canvas.dart
+│   │   ├── slide_charts.dart
+│   │   ├── slide_dialogs.dart
+│   │   ├── slide_outline_view.dart
+│   │   ├── slide_painters.dart
+│   │   └── slide_present_view.dart
+│   ├── terminal/
+│   │   ├── terminal_actions.dart
+│   │   ├── terminal_appearance.dart
+│   │   ├── terminal_bars.dart
+│   │   ├── terminal_console.dart
+│   │   ├── terminal_input.dart
+│   │   ├── terminal_legacy.dart
+│   │   ├── terminal_painter.dart
+│   │   ├── terminal_round_button.dart
+│   │   ├── terminal_row.dart
+│   │   ├── terminal_sessions.dart
+│   │   ├── terminal_shell.dart
+│   │   ├── terminal_view.dart
+│   │   └── terminal_widgets.dart
+│   ├── translator/
+│   │   ├── translator_action_button.dart
+│   │   ├── translator_conversation_view.dart
+│   │   ├── translator_history_section.dart
+│   │   ├── translator_input_card.dart
+│   │   ├── translator_lang_bar.dart
+│   │   ├── translator_language_picker.dart
+│   │   ├── translator_model_notice.dart
+│   │   ├── translator_model_strip.dart
+│   │   ├── translator_output_card.dart
+│   │   ├── translator_script_font.dart
+│   │   └── translator_tone_bar.dart
+│   ├── about_view.dart
+│   ├── agent_ide_command.dart
+│   ├── agent_ide_dialogs.dart
+│   ├── agent_ide_markdown.dart
+│   ├── agent_ide_mentions.dart
+│   ├── agent_ide_sheets.dart
+│   ├── agent_ide_view.dart
+│   ├── ai_text_detector_view.dart
+│   ├── app_settings_cards.dart
+│   ├── app_settings_search.dart
+│   ├── app_settings_tiles.dart
+│   ├── app_settings_view.dart
+│   ├── battle_arena_view.dart
+│   ├── battle_banner.dart
+│   ├── battle_monitor.dart
+│   ├── battle_responses.dart
+│   ├── benchmark_view.dart
+│   ├── builder_building_pane.dart
+│   ├── builder_chat_actions.dart
+│   ├── builder_chat_activity.dart
+│   ├── builder_chat_pane.dart
+│   ├── builder_chat_switcher.dart
+│   ├── builder_chat_widgets.dart
+│   ├── builder_chrome.dart
+│   ├── builder_composer.dart
+│   ├── builder_console_pane.dart
+│   ├── builder_diagnosis.dart
+│   ├── builder_file_connections.dart
+│   ├── builder_file_editor.dart
+│   ├── builder_file_tree.dart
+│   ├── builder_files_console.dart
+│   ├── builder_files_pane.dart
+│   ├── builder_home_pane.dart
+│   ├── builder_live_write.dart
+│   ├── builder_preview_pane.dart
+│   ├── chat_view.dart
+│   ├── context_window_view.dart
+│   ├── cubicapp_builder_view.dart
+│   ├── data_usage_view.dart
+│   ├── device_info_android.dart
+│   ├── device_info_apps_detail.dart
+│   ├── device_info_apps_header.dart
+│   ├── device_info_apps_list.dart
+│   ├── device_info_apps_row.dart
+│   ├── device_info_apps.dart
+│   ├── device_info_battery_discharging_card.dart
+│   ├── device_info_battery_health_details.dart
+│   ├── device_info_battery_live_header.dart
+│   ├── device_info_camera_detail.dart
+│   ├── device_info_camera_header.dart
+│   ├── device_info_camera_list_item.dart
+│   ├── device_info_camera.dart
+│   ├── device_info_category_advice.dart
+│   ├── device_info_category_bench.dart
+│   ├── device_info_category_chart.dart
+│   ├── device_info_category_hero.dart
+│   ├── device_info_category_ladder.dart
+│   ├── device_info_category_widgets.dart
+│   ├── device_info_category.dart
+│   ├── device_info_connectivity_bluetooth.dart
+│   ├── device_info_connectivity_nfc.dart
+│   ├── device_info_connectivity_usb.dart
+│   ├── device_info_connectivity_uwb.dart
+│   ├── device_info_connectivity_wifi.dart
+│   ├── device_info_cpu_header.dart
+│   ├── device_info_cpu_live.dart
+│   ├── device_info_cpu_sparkline.dart
+│   ├── device_info_cpu_specs.dart
+│   ├── device_info_dash_ai.dart
+│   ├── device_info_dash_battery.dart
+│   ├── device_info_dash_cpu.dart
+│   ├── device_info_dash_diagnostics.dart
+│   ├── device_info_dash_overview.dart
+│   ├── device_info_dash_ram.dart
+│   ├── device_info_dash_storage.dart
+│   ├── device_info_dash_tools.dart
+│   ├── device_info_device_identity.dart
+│   ├── device_info_device_network.dart
+│   ├── device_info_device_permission.dart
+│   ├── device_info_display_header.dart
+│   ├── device_info_display_specs.dart
+│   ├── device_info_memory_ram.dart
+│   ├── device_info_memory_storage.dart
+│   ├── device_info_memory_swap.dart
+│   ├── device_info_network_link_details.dart
+│   ├── device_info_network_wifi_header.dart
+│   ├── device_info_report.dart
+│   ├── device_info_search.dart
+│   ├── device_info_sensors_banner.dart
+│   ├── device_info_sensors_detail.dart
+│   ├── device_info_sensors_row.dart
+│   ├── device_info_soc_table.dart
+│   ├── device_info_soc.dart
+│   ├── device_info_system_details.dart
+│   ├── device_info_system_drm.dart
+│   ├── device_info_tab_battery.dart
+│   ├── device_info_tab_category.dart
+│   ├── device_info_tab_connectivity.dart
+│   ├── device_info_tab_cpu.dart
+│   ├── device_info_tab_dashboard.dart
+│   ├── device_info_tab_device.dart
+│   ├── device_info_tab_display.dart
+│   ├── device_info_tab_memory.dart
+│   ├── device_info_tab_network.dart
+│   ├── device_info_tab_sensors.dart
+│   ├── device_info_tab_system.dart
+│   ├── device_info_tabs.dart
+│   ├── device_info_thermal_curve.dart
+│   ├── device_info_thermal_group.dart
+│   ├── device_info_thermal_header.dart
+│   ├── device_info_thermal_utils.dart
+│   ├── device_info_thermal.dart
+│   ├── device_info_view.dart
+│   ├── device_info_vulkan_compute_card.dart
+│   ├── device_info_widgets.dart
+│   ├── explore_mcp_tab.dart
+│   ├── explore_skills_mcp_tabs.dart
+│   ├── explore_skills_tab.dart
+│   ├── gallery_view.dart
+│   ├── github_browse_sheet.dart
+│   ├── home_view.dart
+│   ├── language_picker_view.dart
+│   ├── log_monitoring_tree.dart
+│   ├── log_saved_files_tab.dart
+│   ├── log_view_actions.dart
+│   ├── log_view.dart
+│   ├── mcp_server_sheet.dart
+│   ├── memory_view.dart
+│   ├── model_view_cloud.dart
+│   ├── model_view_local.dart
+│   ├── model_view_misc.dart
+│   ├── model_view_usage.dart
+│   ├── model_view.dart
+│   ├── notification_history_view.dart
+│   ├── onboarding_view.dart
+│   ├── profile_view.dart
+│   ├── prompt_library_view.dart
+│   ├── server_view.dart
+│   ├── settings_view.dart
+│   ├── setup_recommendations_view.dart
+│   ├── slide_deck_browser.dart
+│   ├── slide_deck_canvas.dart
+│   ├── slide_deck_sheets_create.dart
+│   ├── slide_deck_sheets_source.dart
+│   ├── slide_deck_sheets_theme.dart
+│   ├── slide_deck_view.dart
+│   ├── splash_view.dart
+│   ├── storage_details_view.dart
+│   ├── storage_status_bar.dart
+│   ├── system_logs_view.dart
+│   ├── task_view.dart
+│   ├── toolkit_view.dart
+│   ├── translator_view.dart
+│   ├── update_settings_view.dart
+│   └── update_view.dart
 ├── widgets/
-│   ├── app_ui.dart                        # Shared UI components
-│   ├── artifact_renderer.dart             # Markdown/artifact rendering
-│   ├── attachment_preview.dart            # Attachment preview chips
-│   ├── chat_branch_timeline.dart          # Branch history timeline
-│   ├── chat_bubble.dart                   # Message bubble (main) + 3 part files
-│   │   ├── chat_bubble_actions.dart         # action bar, branch picker, TTS controls
-│   │   ├── chat_bubble_bars.dart            # context menu, artifact/recall/skills/source bars
-│   │   └── chat_bubble_helpers.dart         # badges, time/cost formatting, text cleanup
-│   ├── citation_chip.dart                 # Source citation chip (favicon + domain)
-│   ├── citation_link_builder.dart         # Citation-link markdown builder (split from chat_bubble)
-│   ├── cli_sheets.dart                    # CLI terminal sheets
-│   ├── code_block.dart                    # Syntax-highlighted code blocks
-│   ├── image_viewer.dart                  # Full-screen image viewer
-│   ├── model_switcher_sheet.dart          # In-chat model switcher (main) + 3 part files
-│   │   ├── model_switcher_widgets.dart      # rows, headers, scope toggle
-│   │   ├── model_switcher_local.dart        # local-model tab
-│   │   └── model_switcher_cloud.dart        # cloud-model tab
-│   ├── thinking_orb.dart                  # 3D particle sphere animation (9 states)
-│   ├── thought_disclosure.dart            # Reasoning tag expansion
-│   ├── typing_indicator.dart              # Typing animation
-│   ├── typing_text.dart                   # Typewriter text animation
-│   └── voice_overlay.dart                 # Voice input overlay
-├── ffi/
-│   ├── sd_ffi_bindings.dart               # FFI bindings for SD native lib
-│   ├── sd_ffi_bindings_io.dart            # IO platform bindings
-│   └── sd_ffi_bindings_web.dart           # Web platform bindings
-├── utils/
-│   ├── app_snackbar.dart                  # Top spring-animated toast
-│   ├── artifact_parser.dart               # Markdown artifact extraction
-│   ├── battle_scoring.dart                # Battle Arena scoring
-│   ├── best_output_engine.dart            # Best Artificial Output prompts, JSON parsing, tally
-│   ├── export_file.dart                   # Log export (copy/share/save)
-│   ├── history_budget.dart                # Token budget trimming
-│   ├── prompt_export.dart                 # Chat export (Markdown/PDF/TXT)
-│   ├── slide_deck.dart                    # Slide deck data model + PPTX import
-│   ├── slide_palette.dart                 # Slide color palette derivation
-│   ├── slide_pptx.dart                    # PPTX generation
-│   ├── syntax_highlight.dart              # Code syntax highlighting
-│   ├── thought_parser.dart                # <thought> tag parser
-│   ├── web_download.dart                  # Cross-platform web download
-│   ├── web_download_stub.dart             # Web stub
-│   ├── web_download_web.dart              # Web platform download
-│   ├── web_notify.dart                    # Web notification
-│   ├── web_notify_stub.dart               # Web stub
-│   ├── web_notify_web.dart                # Web platform notification
-│   └── web_project.dart                   # Web project helpers
-└── shared/
-    ├── constants/
-    │   └── platform_links.dart            # Centralized platform URLs
-    └── theme/
-        └── tokens.dart                    # Breakpoints, Spacing, TypographyTokens
-
+│   ├── app_ui.dart
+│   ├── attachment_preview.dart
+│   ├── citation_chip.dart
+│   ├── citation_link_builder.dart
+│   ├── cli_sheets_catalog.dart
+│   ├── cli_sheets_detail.dart
+│   ├── cli_sheets_manager.dart
+│   ├── cli_sheets_op.dart
+│   ├── cli_sheets_recent.dart
+│   ├── cli_sheets.dart
+│   ├── code_block.dart
+│   ├── html_preview_page.dart
+│   ├── image_viewer.dart
+│   ├── model_switcher_cloud.dart
+│   ├── model_switcher_local.dart
+│   ├── model_switcher_sheet.dart
+│   ├── model_switcher_widgets.dart
+│   ├── site_favicon.dart
+│   ├── soc_brand_icon.dart
+│   ├── suggestion_chips.dart
+│   ├── thinking_orb_band.dart
+│   ├── thinking_orb_models.dart
+│   ├── thinking_orb_painter.dart
+│   ├── thinking_orb_shimmer.dart
+│   ├── thinking_orb.dart
+│   ├── tool_steps_widget.dart
+│   ├── typing_indicator.dart
+│   ├── typing_text.dart
+│   └── voice_overlay.dart
+├── main_app.dart
+├── main_boot.dart
+└── main.dart
 local_plugins/
 ├── llama_flutter_android/                 # llama.cpp Flutter plugin (GGUF inference)
 ├── flutter_litert_lm/                    # Google LiteRT-LM Flutter plugin
