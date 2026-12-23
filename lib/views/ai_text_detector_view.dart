@@ -7,8 +7,12 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
+import '../controllers/cloud_model_controller.dart';
 import '../controllers/settings_controller.dart';
+import '../services/cloud_service.dart';
 import '../services/document_extractor_service.dart';
+import '../services/inference_service.dart';
+import '../widgets/model_switcher_sheet.dart';
 import '../services/documents/office_io.dart';
 import '../services/text_detector_service.dart';
 import '../theme/design_tokens.dart';

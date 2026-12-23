@@ -1,11 +1,34 @@
 part of '../ai_text_detector_view.dart';
 
 extension _AiTextDetectorInput on _AiTextDetectorViewState {
+  /// Active-model strip with the SAME global switcher sheet as chat
+  /// (`showModelSwitcherSheet`). Tapping the name (or Switch model)
+  /// opens the Local/Cloud popup, so the judge/humanizer model can be
+  /// changed without leaving this screen.
   Widget _engineStrip() {
     try {
       final s = Get.find<SettingsController>();
       return Obx(() {
         final cloud = s.inferenceMode.value == 'cloud';
+        String name;
+        bool ready;
+        if (cloud) {
+          ready = Get.isRegistered<CloudService>() &&
+              Get.find<CloudService>().isConfigured;
+          name = 'Cloud model';
+          if (Get.isRegistered<CloudModelController>()) {
+            final cm = Get.find<CloudModelController>();
+            final m = cm.activeModelFor(cm.activeProvider);
+            if (m.isNotEmpty) name = m;
+          }
+        } else {
+          ready = Get.isRegistered<InferenceService>() &&
+              Get.find<InferenceService>().isModelLoaded.value;
+          name = Get.isRegistered<InferenceService>()
+              ? Get.find<InferenceService>().loadedModelName.value
+              : '';
+          if (name.isEmpty) name = 'Local model';
+        }
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
@@ -20,17 +43,85 @@ extension _AiTextDetectorInput on _AiTextDetectorViewState {
                 color: Dt.accent,
               ),
               const SizedBox(width: 8),
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: ready
+                      ? const Color(0xFF34D399)
+                      : Colors.orangeAccent,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  cloud
-                      ? 'Detection judge: configured cloud model'
-                      : 'Detection judge: local model + on-device heuristics',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
+                child: InkWell(
+                  onTap: () => showModelSwitcherSheet(context),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            ready
+                                ? name
+                                : (cloud
+                                    ? 'Cloud not configured — tap to switch'
+                                    : 'No local model loaded — tap to switch'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(LucideIcons.chevronDown,
+                            size: 14, color: Theme.of(context).hintColor),
+                      ],
+                    ),
                   ),
                 ),
               ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: cloud
+                      ? Dt.accent.withValues(alpha: 0.14)
+                      : Theme.of(context).dividerColor.withValues(alpha: 0.3),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(cloud ? 'CLOUD' : 'LOCAL',
+                    style: GoogleFonts.plusJakartaSans(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.5,
+                        color:
+                            cloud ? Dt.accent : Theme.of(context).hintColor)),
+              ),
+              if (!ready) ...[
+                const SizedBox(width: 8),
+                FilledButton(
+                  onPressed: () => showModelSwitcherSheet(context),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Dt.accent,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 10, vertical: 6),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10)),
+                    textStyle: GoogleFonts.plusJakartaSans(
+                        fontSize: 11, fontWeight: FontWeight.w700),
+                  ),
+                  child: const Text('Switch model'),
+                ),
+              ],
             ],
           ),
         );

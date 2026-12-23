@@ -59,6 +59,15 @@ extension _AiTextDetectorInfo on _AiTextDetectorViewState {
                 const Divider(),
                 const SizedBox(height: 12),
                 _infoCard(
+                  icon: LucideIcons.alertTriangle,
+                  color: Colors.redAccent,
+                  title: 'Honest Limitation — Please Read',
+                  body:
+                      'No detector can guarantee the same percentage as ZeroGPT, Turnitin, or any other detector. This tool gives an ensemble estimate and shows its reasoning (the signals below the meter), but every detector judges differently and they often disagree.\n\n'
+                      'Humanization quality depends on the model you have loaded or configured: a weak or small model may still leave a high AI score after both passes. Always review the rewritten text yourself before submitting it.',
+                ),
+                const SizedBox(height: 12),
+                _infoCard(
                   icon: LucideIcons.target,
                   color: Colors.amber,
                   title: 'Why This Tool Was Created',
