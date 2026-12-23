@@ -309,6 +309,11 @@ class CloudModelController extends GetxController {
       'deepseek-v4-pro',
       'kimi-k3',
     ],
+    'hopscotch': [
+      'z-ai/glm-5.3',
+      'google-aistudio/gemini-4-neon',
+      'google-aistudio/gemini-3.1-flash-lite',
+    ],
   };
 
   final allProviders = <CloudProviderInfo>[].obs;

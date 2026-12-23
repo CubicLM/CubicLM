@@ -698,6 +698,7 @@ Controlled by `AppConstants.keyAutoLoadLastModel`:
 | **OrcaRouter** | Cost-price gateway — `vendor/model` IDs, `orcarouter/auto` |
 | **APInex** | One-key gateway — OpenAI / Anthropic / Gemini / DeepSeek / Kimi / Zhipu / xAI |
 | **Opper** | European AI gateway, 700+ models behind one key, bare pool IDs like `claude-sonnet-4-6` |
+| **Hopscotch** | OpenAI-compatible LLM router, 500+ models behind one key, pinned `provider/model` IDs like `z-ai/glm-5.3` |
 
 </td>
 <td width="50%" valign="top">
@@ -1708,6 +1709,7 @@ lib/
 │   │       ├── orcarouter_provider.dart
 │   │       ├── apinex_provider.dart
 │   │       ├── opper_provider.dart
+│   │       ├── hopscotch_provider.dart
 │   │       ├── kimi_provider.dart
 │   │       ├── nvidia_provider.dart
 │   │       ├── openrouter_provider.dart

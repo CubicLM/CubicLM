@@ -60,6 +60,8 @@ extension SettingsControllerCloud on SettingsController {
         return apinexModel.value;
       case 'opper':
         return opperModel.value;
+      case 'hopscotch':
+        return hopscotchModel.value;
       case 'custom':
         return customCloudModel.value;
       default:
@@ -277,6 +279,11 @@ extension SettingsControllerCloud on SettingsController {
         opperKeyController.text = trimmed;
         await _keys.write(AppConstants.keyOpperKey, trimmed);
         break;
+      case 'hopscotch':
+        hopscotchKey.value = trimmed;
+        hopscotchKeyController.text = trimmed;
+        await _keys.write(AppConstants.keyHopscotchKey, trimmed);
+        break;
       case 'custom':
         customCloudKey.value = trimmed;
         customCloudKeyController.text = trimmed;
@@ -421,6 +428,11 @@ extension SettingsControllerCloud on SettingsController {
         opperModel.value = model;
         opperModelController.text = model;
         await _hive.setSetting(AppConstants.keyOpperModel, model);
+        break;
+      case 'hopscotch':
+        hopscotchModel.value = model;
+        hopscotchModelController.text = model;
+        await _hive.setSetting(AppConstants.keyHopscotchModel, model);
         break;
       case 'custom':
         customCloudModel.value = model;
