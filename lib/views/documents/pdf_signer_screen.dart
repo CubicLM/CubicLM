@@ -336,7 +336,7 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(LucideIcons.penTool, size: 44, color: DocInk.orange),
+              Icon(LucideIcons.penTool, size: 44, color: DocInk.of(context).orange),
               const SizedBox(height: 12),
               const DocHint(
                   'Draw a handwritten signature or use a .pfx digital ID.'),
@@ -344,19 +344,19 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
               TextField(
                 controller: _pdfPw,
                 obscureText: true,
-                style: GoogleFonts.firaCode(fontSize: 12, color: DocInk.text),
-                decoration: const InputDecoration(
+                style: GoogleFonts.firaCode(fontSize: 12, color: DocInk.of(context).text),
+                decoration: InputDecoration(
                   labelText: 'PDF password (optional)',
-                  labelStyle: TextStyle(color: DocInk.muted),
+                  labelStyle: TextStyle(color: DocInk.of(context).muted),
                   enabledBorder: OutlineInputBorder(
-                      borderSide: BorderSide(color: DocInk.border)),
+                      borderSide: BorderSide(color: DocInk.of(context).border)),
                   focusedBorder: OutlineInputBorder(
-                      borderSide: BorderSide(color: DocInk.green)),
+                      borderSide: BorderSide(color: DocInk.of(context).green)),
                 ),
               ),
               const SizedBox(height: 12),
               FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: DocInk.green),
+                style: FilledButton.styleFrom(backgroundColor: DocInk.of(context).green),
                 onPressed: _pickPdf,
                 child: const Text('Choose PDF'),
               ),
@@ -371,7 +371,7 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
           if (_error.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: DocHint(_error, color: DocInk.red),
+              child: DocHint(_error, color: DocInk.of(context).red),
             ),
           Row(
             children: [
@@ -401,8 +401,8 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
             const SizedBox(height: 12),
             Row(
               children: [
-                const Icon(LucideIcons.checkCircle2,
-                    size: 15, color: DocInk.green),
+                Icon(LucideIcons.checkCircle2,
+                    size: 15, color: DocInk.of(context).green),
                 const SizedBox(width: 8),
                 const Expanded(
                   child: DocHint('Signed PDF ready — use the download button.'),
@@ -412,8 +412,8 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
                   icon: const Icon(LucideIcons.share2, size: 14),
                   label: const Text('Share'),
                   style: OutlinedButton.styleFrom(
-                      foregroundColor: DocInk.text,
-                      side: const BorderSide(color: DocInk.border),
+                      foregroundColor: DocInk.of(context).text,
+                      side: BorderSide(color: DocInk.of(context).border),
                       textStyle: GoogleFonts.firaCode(fontSize: 11)),
                 ),
               ],
@@ -428,9 +428,9 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
           Container(
             height: 140,
             decoration: BoxDecoration(
-              color: DocInk.raised,
+              color: DocInk.of(context).raised,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: DocInk.border),
+              border: Border.all(color: DocInk.of(context).border),
             ),
             child: GestureDetector(
               onPanStart: (d) {
@@ -446,7 +446,9 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
                 _active = null;
                 setState(() {});
               },
-              child: CustomPaint(painter: _StrokePainter(_strokes, _active)),
+              child: CustomPaint(
+                  painter:
+                      _StrokePainter(_strokes, _active, DocInk.of(context))),
             ),
           ),
           const SizedBox(height: 8),
@@ -461,8 +463,8 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
                   icon: const Icon(LucideIcons.eraser, size: 14),
                   label: const Text('Clear'),
                   style: OutlinedButton.styleFrom(
-                      foregroundColor: DocInk.text,
-                      side: const BorderSide(color: DocInk.border),
+                      foregroundColor: DocInk.of(context).text,
+                      side: BorderSide(color: DocInk.of(context).border),
                       textStyle: GoogleFonts.firaCode(fontSize: 11)),
                 ),
               ),
@@ -470,8 +472,8 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
               Expanded(
                 child: FilledButton.icon(
                   style: FilledButton.styleFrom(
-                      backgroundColor: DocInk.orange,
-                      foregroundColor: DocInk.bg),
+                      backgroundColor: DocInk.of(context).orange,
+                      foregroundColor: DocInk.of(context).bg),
                   onPressed: () async {
                     final bytes = await _signaturePng();
                     if (mounted) {
@@ -499,8 +501,8 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
               if (_signature != null)
                 TextButton.icon(
                   onPressed: _saveSignaturePreset,
-                  icon: const Icon(LucideIcons.save, size: 12, color: DocInk.cyan),
-                  label: Text('Save Preset', style: GoogleFonts.firaCode(fontSize: 10.5, color: DocInk.cyan)),
+                  icon: Icon(LucideIcons.save, size: 12, color: DocInk.of(context).cyan),
+                  label: Text('Save Preset', style: GoogleFonts.firaCode(fontSize: 10.5, color: DocInk.of(context).cyan)),
                 ),
             ],
           ),
@@ -513,7 +515,7 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
                   min: 100,
                   max: 320,
                   divisions: 11,
-                  activeColor: DocInk.orange,
+                  activeColor: DocInk.of(context).orange,
                   onChanged: (v) => setState(() {
                         _width = v;
                         _result = null;
@@ -522,7 +524,7 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
               ),
               Text('${_width.round()}px',
                   style:
-                      GoogleFonts.firaCode(fontSize: 10, color: DocInk.muted)),
+                      GoogleFonts.firaCode(fontSize: 10, color: DocInk.of(context).muted)),
             ],
           ),
         ],
@@ -536,8 +538,8 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
             icon: const Icon(LucideIcons.key, size: 14),
             label: Text(_pfxName.isEmpty ? 'Choose .pfx / .p12' : _pfxName),
             style: OutlinedButton.styleFrom(
-                foregroundColor: DocInk.text,
-                side: const BorderSide(color: DocInk.border),
+                foregroundColor: DocInk.of(context).text,
+                side: BorderSide(color: DocInk.of(context).border),
                 textStyle: GoogleFonts.firaCode(fontSize: 11)),
           ),
           const SizedBox(height: 8),
@@ -557,15 +559,15 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
         child: TextField(
           controller: c,
           obscureText: obscure,
-          style: GoogleFonts.firaCode(fontSize: 11.5, color: DocInk.text),
+          style: GoogleFonts.firaCode(fontSize: 11.5, color: DocInk.of(context).text),
           decoration: InputDecoration(
             labelText: label,
-            labelStyle: GoogleFonts.firaCode(fontSize: 10, color: DocInk.muted),
+            labelStyle: GoogleFonts.firaCode(fontSize: 10, color: DocInk.of(context).muted),
             isDense: true,
-            enabledBorder: const OutlineInputBorder(
-                borderSide: BorderSide(color: DocInk.border)),
-            focusedBorder: const OutlineInputBorder(
-                borderSide: BorderSide(color: DocInk.green)),
+            enabledBorder: OutlineInputBorder(
+                borderSide: BorderSide(color: DocInk.of(context).border)),
+            focusedBorder: OutlineInputBorder(
+                borderSide: BorderSide(color: DocInk.of(context).green)),
           ),
         ),
       );
@@ -574,8 +576,8 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
     final png = _pagePng;
     if (png == null) {
       return _busy
-          ? const Center(
-              child: CircularProgressIndicator(color: DocInk.green))
+          ? Center(
+              child: CircularProgressIndicator(color: DocInk.of(context).green))
           : const DocHint('No page to display.');
     }
     return LayoutBuilder(builder: (context, cons) {
@@ -591,7 +593,7 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
               width: w,
               height: h,
               decoration:
-                  BoxDecoration(border: Border.all(color: DocInk.border)),
+                  BoxDecoration(border: Border.all(color: DocInk.of(context).border)),
               child: Image.memory(png, fit: BoxFit.fill),
             ),
           ),
@@ -601,14 +603,14 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
             children: [
               IconButton(
                 icon: const Icon(LucideIcons.chevronLeft, size: 16),
-                color: DocInk.text,
+                color: DocInk.of(context).text,
                 onPressed:
                     _page > 0 && !_busy ? () => _loadPage(_page - 1) : null,
               ),
               DocHint('${_page + 1} / $_pageCount'),
               IconButton(
                 icon: const Icon(LucideIcons.chevronRight, size: 16),
-                color: DocInk.text,
+                color: DocInk.of(context).text,
                 onPressed: _page + 1 < _pageCount && !_busy
                     ? () => _loadPage(_page + 1)
                     : null,
@@ -624,12 +626,13 @@ class _PdfSignerScreenState extends State<PdfSignerScreen> {
 class _StrokePainter extends CustomPainter {
   final List<List<ui.Offset>> strokes;
   final List<ui.Offset>? active;
-  const _StrokePainter(this.strokes, this.active);
+  final DocInk ink;
+  const _StrokePainter(this.strokes, this.active, this.ink);
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = ui.Paint()
-      ..color = const ui.Color(0xFFE6EDF3)
+      ..color = ink.text
       ..style = ui.PaintingStyle.stroke
       ..strokeWidth = 3
       ..strokeCap = ui.StrokeCap.round
@@ -644,5 +647,5 @@ class _StrokePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _StrokePainter old) =>
-      old.strokes != strokes || old.active != active;
+      old.strokes != strokes || old.active != active || old.ink != ink;
 }

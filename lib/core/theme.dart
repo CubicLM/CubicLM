@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'colors.dart';
 import '../theme/design_tokens.dart';
+import '../views/documents/doc_catalog.dart';
 
 class AppTheme {
   AppTheme._();
@@ -158,6 +159,7 @@ class AppTheme {
 
     return ThemeData(
       brightness: brightness,
+      extensions: [isDark ? DocInk.dark : DocInk.light],
       scaffoldBackgroundColor: bg,
       primaryColor: accent,
       cardColor: surface,

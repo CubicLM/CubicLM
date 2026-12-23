@@ -54,15 +54,15 @@ class _CubicDocumentsViewState extends State<CubicDocumentsView> {
           cat.contains(q);
     }).toList();
     return Scaffold(
-      backgroundColor: DocInk.bg,
+      backgroundColor: DocInk.of(context).bg,
       appBar: AppBar(
-        backgroundColor: DocInk.panel,
+        backgroundColor: DocInk.of(context).panel,
         surfaceTintColor: Colors.transparent,
-        iconTheme: const IconThemeData(color: DocInk.text),
+        iconTheme: IconThemeData(color: DocInk.of(context).text),
         title: Text(
           'CubicDocuments Converter',
           style: GoogleFonts.plusJakartaSans(
-              fontSize: 17, fontWeight: FontWeight.w800, color: DocInk.text),
+              fontSize: 17, fontWeight: FontWeight.w800, color: DocInk.of(context).text),
         ),
         actions: [
           Padding(
@@ -85,25 +85,25 @@ class _CubicDocumentsViewState extends State<CubicDocumentsView> {
               child: TextField(
                 controller: _search,
                 onChanged: (v) => setState(() => _query = v),
-                style: GoogleFonts.plusJakartaSans(fontSize: 13, color: DocInk.text),
-                cursorColor: DocInk.green,
+                style: GoogleFonts.plusJakartaSans(fontSize: 13, color: DocInk.of(context).text),
+                cursorColor: DocInk.of(context).green,
                 decoration: InputDecoration(
                   hintText: 'Search tools...',
                   hintStyle:
-                      GoogleFonts.plusJakartaSans(fontSize: 13, color: DocInk.muted),
-                  prefixIcon: const Icon(LucideIcons.search,
-                      size: 16, color: DocInk.muted),
+                      GoogleFonts.plusJakartaSans(fontSize: 13, color: DocInk.of(context).muted),
+                  prefixIcon: Icon(LucideIcons.search,
+                      size: 16, color: DocInk.of(context).muted),
                   filled: true,
-                  fillColor: DocInk.panel,
+                  fillColor: DocInk.of(context).panel,
                   contentPadding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: DocInk.border),
+                    borderSide: BorderSide(color: DocInk.of(context).border),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: DocInk.green),
+                    borderSide: BorderSide(color: DocInk.of(context).green),
                   ),
                 ),
               ),
@@ -114,7 +114,7 @@ class _CubicDocumentsViewState extends State<CubicDocumentsView> {
                       child: Text(
                         'No tools match "$_query"',
                         style: GoogleFonts.plusJakartaSans(
-                            fontSize: 13, color: DocInk.muted),
+                            fontSize: 13, color: DocInk.of(context).muted),
                       ),
                     )
                   : ListView.builder(
@@ -153,7 +153,7 @@ class _CubicDocumentsViewState extends State<CubicDocumentsView> {
                                     child: Text(
                                       meta.sub,
                                       style: GoogleFonts.plusJakartaSans(
-                                          fontSize: 11, color: DocInk.muted),
+                                          fontSize: 11, color: DocInk.of(context).muted),
                                     ),
                                   ),
                                 ],
@@ -212,9 +212,9 @@ class _CubicDocumentsViewState extends State<CubicDocumentsView> {
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 10),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: DocInk.panel,
+        color: DocInk.of(context).panel,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: DocInk.border),
+        border: Border.all(color: DocInk.of(context).border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -224,13 +224,13 @@ class _CubicDocumentsViewState extends State<CubicDocumentsView> {
             style: GoogleFonts.plusJakartaSans(
               fontSize: 14,
               fontWeight: FontWeight.w800,
-              color: DocInk.text,
+              color: DocInk.of(context).text,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             '$count tools · file processing on-device · PDF, Office, images & automata',
-            style: GoogleFonts.plusJakartaSans(fontSize: 12, color: DocInk.muted),
+            style: GoogleFonts.plusJakartaSans(fontSize: 12, color: DocInk.of(context).muted),
           ),
         ],
       ),
@@ -240,7 +240,7 @@ class _CubicDocumentsViewState extends State<CubicDocumentsView> {
   Widget _card(BuildContext context, DocToolSpec tool) {
     final meta = categoryNames[tool.category]!;
     return Material(
-      color: DocInk.panel,
+      color: DocInk.of(context).panel,
       borderRadius: BorderRadius.circular(12),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -249,7 +249,7 @@ class _CubicDocumentsViewState extends State<CubicDocumentsView> {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: DocInk.border),
+            border: Border.all(color: DocInk.of(context).border),
           ),
           child: Row(
             children: [
@@ -272,7 +272,7 @@ class _CubicDocumentsViewState extends State<CubicDocumentsView> {
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: DocInk.text,
+                        color: DocInk.of(context).text,
                       ),
                     ),
                     const SizedBox(height: 3),
@@ -281,15 +281,15 @@ class _CubicDocumentsViewState extends State<CubicDocumentsView> {
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 11,
                         height: 1.35,
-                        color: DocInk.muted,
+                        color: DocInk.of(context).muted,
                       ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 6),
-              const Icon(LucideIcons.chevronRight,
-                  size: 15, color: DocInk.muted),
+              Icon(LucideIcons.chevronRight,
+                  size: 15, color: DocInk.of(context).muted),
             ],
           ),
         ),
@@ -312,17 +312,17 @@ class DocShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: DocInk.bg,
+        backgroundColor: DocInk.of(context).bg,
         appBar: AppBar(
-          backgroundColor: DocInk.panel,
+          backgroundColor: DocInk.of(context).panel,
           surfaceTintColor: Colors.transparent,
-          iconTheme: const IconThemeData(color: DocInk.text),
+          iconTheme: IconThemeData(color: DocInk.of(context).text),
           title: Text(
             title,
             style: GoogleFonts.plusJakartaSans(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: DocInk.text,
+              color: DocInk.of(context).text,
             ),
           ),
           actions: actions,
@@ -340,6 +340,6 @@ class DocHint extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
         text,
-        style: GoogleFonts.plusJakartaSans(fontSize: 11.5, height: 1.45, color: color ?? DocInk.muted),
+        style: GoogleFonts.plusJakartaSans(fontSize: 11.5, height: 1.45, color: color ?? DocInk.of(context).muted),
       );
 }

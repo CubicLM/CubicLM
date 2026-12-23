@@ -128,12 +128,12 @@ class _PdfPageGridScreenState extends State<PdfPageGridScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(LucideIcons.layoutGrid, size: 44, color: DocInk.cyan),
+              Icon(LucideIcons.layoutGrid, size: 44, color: DocInk.of(context).cyan),
               const SizedBox(height: 14),
               const DocHint('Choose a PDF to visually reorder, rotate, or delete pages.'),
               const SizedBox(height: 14),
               FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: DocInk.green),
+                style: FilledButton.styleFrom(backgroundColor: DocInk.of(context).green),
                 onPressed: _pick,
                 child: const Text('Choose PDF'),
               ),
@@ -146,7 +146,7 @@ class _PdfPageGridScreenState extends State<PdfPageGridScreen> {
         children: [
           Container(
             padding: const EdgeInsets.all(12),
-            color: DocInk.panel,
+            color: DocInk.of(context).panel,
             child: Row(
               children: [
                 const Expanded(
@@ -161,8 +161,8 @@ class _PdfPageGridScreenState extends State<PdfPageGridScreen> {
                   icon: const Icon(LucideIcons.refreshCw, size: 13),
                   label: const Text('Change PDF'),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: DocInk.text,
-                    side: const BorderSide(color: DocInk.border),
+                    foregroundColor: DocInk.of(context).text,
+                    side: BorderSide(color: DocInk.of(context).border),
                     textStyle: GoogleFonts.plusJakartaSans(fontSize: 11),
                   ),
                 ),
@@ -172,11 +172,11 @@ class _PdfPageGridScreenState extends State<PdfPageGridScreen> {
           if (_error.isNotEmpty)
             Padding(
               padding: const EdgeInsets.all(8),
-              child: DocHint(_error, color: DocInk.red),
+              child: DocHint(_error, color: DocInk.of(context).red),
             ),
           Expanded(
             child: _busy
-                ? const Center(child: CircularProgressIndicator(color: DocInk.green))
+                ? Center(child: CircularProgressIndicator(color: DocInk.of(context).green))
                 : ReorderableListView.builder(
                     padding: const EdgeInsets.all(16),
                     itemCount: _pageIndices.length,
@@ -193,19 +193,19 @@ class _PdfPageGridScreenState extends State<PdfPageGridScreen> {
                         margin: const EdgeInsets.only(bottom: 12),
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: DocInk.panel,
+                          color: DocInk.of(context).panel,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: DocInk.border),
+                          border: Border.all(color: DocInk.of(context).border),
                         ),
                         child: Row(
                           children: [
-                            const Icon(LucideIcons.gripVertical, size: 16, color: DocInk.muted),
+                            Icon(LucideIcons.gripVertical, size: 16, color: DocInk.of(context).muted),
                             const SizedBox(width: 12),
                             Container(
                               width: 60,
                               height: 80,
                               decoration: BoxDecoration(
-                                border: Border.all(color: DocInk.border),
+                                border: Border.all(color: DocInk.of(context).border),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: ClipRRect(
@@ -226,7 +226,7 @@ class _PdfPageGridScreenState extends State<PdfPageGridScreen> {
                                     style: GoogleFonts.plusJakartaSans(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
-                                      color: DocInk.text,
+                                      color: DocInk.of(context).text,
                                     ),
                                   ),
                                   const SizedBox(height: 4),
@@ -239,8 +239,8 @@ class _PdfPageGridScreenState extends State<PdfPageGridScreen> {
                               icon: Icon(LucideIcons.rotateCw,
                                   size: 16,
                                   color: (_rotations[origIdx] ?? 0) == 0
-                                      ? DocInk.muted
-                                      : DocInk.cyan),
+                                      ? DocInk.of(context).muted
+                                      : DocInk.of(context).cyan),
                               onPressed: () {
                                 setState(() {
                                   final next =
@@ -255,7 +255,7 @@ class _PdfPageGridScreenState extends State<PdfPageGridScreen> {
                             ),
                             IconButton(
                               tooltip: 'Remove page',
-                              icon: const Icon(LucideIcons.trash2, size: 16, color: DocInk.red),
+                              icon: Icon(LucideIcons.trash2, size: 16, color: DocInk.of(context).red),
                               onPressed: () {
                                 setState(() {
                                   _pageIndices.removeAt(index);

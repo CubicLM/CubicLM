@@ -157,12 +157,12 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
                       child: ChoiceChip(
                         label: Text(e.$2),
                         selected: _mode == e.$1,
-                        selectedColor: DocInk.green.withValues(alpha: 0.2),
-                        backgroundColor: DocInk.panel,
-                        side: const BorderSide(color: DocInk.border),
+                        selectedColor: DocInk.of(context).green.withValues(alpha: 0.2),
+                        backgroundColor: DocInk.of(context).panel,
+                        side: BorderSide(color: DocInk.of(context).border),
                         labelStyle: GoogleFonts.plusJakartaSans(
                             fontSize: 11,
-                            color: _mode == e.$1 ? DocInk.green : DocInk.text),
+                            color: _mode == e.$1 ? DocInk.of(context).green : DocInk.of(context).text),
                         onSelected: (_) => setState(() => _mode = e.$1),
                       ),
                     ),
@@ -177,8 +177,8 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
                 Expanded(
                   child: FilledButton.icon(
                     style: FilledButton.styleFrom(
-                        backgroundColor: DocInk.green,
-                        foregroundColor: DocInk.bg),
+                        backgroundColor: DocInk.of(context).green,
+                        foregroundColor: DocInk.of(context).bg),
                     onPressed: _runTool,
                     icon: const Icon(LucideIcons.play, size: 15),
                     label: Text(
@@ -198,15 +198,15 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
                   icon: const Icon(LucideIcons.fileText, size: 14),
                   label: const Text('Sample'),
                   style: OutlinedButton.styleFrom(
-                      foregroundColor: DocInk.text,
-                      side: const BorderSide(color: DocInk.border),
+                      foregroundColor: DocInk.of(context).text,
+                      side: BorderSide(color: DocInk.of(context).border),
                       textStyle: GoogleFonts.plusJakartaSans(fontSize: 11)),
                 ),
               ],
             ),
             if (_error.isNotEmpty) ...[
               const SizedBox(height: 10),
-              DocHint(_error, color: DocInk.red),
+              DocHint(_error, color: DocInk.of(context).red),
             ],
             if (_result != null) ...[
               const SizedBox(height: 16),
@@ -216,7 +216,7 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
                 decoration: BoxDecoration(
                   color: const Color(0xFF0B0F14),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: DocInk.border),
+                  border: Border.all(color: DocInk.of(context).border),
                 ),
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
@@ -226,7 +226,7 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
                       width: _graphWidth(_result!),
                       height: _graphHeight(_result!),
                       child: CustomPaint(
-                        painter: _GraphPainter(_result!),
+                        painter: _GraphPainter(_result!, DocInk.of(context)),
                         size:
                             Size(_graphWidth(_result!), _graphHeight(_result!)),
                       ),
@@ -241,17 +241,17 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
                 controller: _table,
                 minLines: 6,
                 maxLines: 12,
-                style: GoogleFonts.plusJakartaSans(fontSize: 10.5, color: DocInk.text),
+                style: GoogleFonts.plusJakartaSans(fontSize: 10.5, color: DocInk.of(context).text),
                 decoration: InputDecoration(
                   filled: true,
-                  fillColor: DocInk.panel,
+                  fillColor: DocInk.of(context).panel,
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
-                    borderSide: const BorderSide(color: DocInk.border),
+                    borderSide: BorderSide(color: DocInk.of(context).border),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
-                    borderSide: const BorderSide(color: DocInk.green),
+                    borderSide: BorderSide(color: DocInk.of(context).green),
                   ),
                 ),
               ),
@@ -267,8 +267,8 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
                     icon: const Icon(LucideIcons.copy, size: 13),
                     label: const Text('Copy table'),
                     style: OutlinedButton.styleFrom(
-                        foregroundColor: DocInk.text,
-                        side: const BorderSide(color: DocInk.border),
+                        foregroundColor: DocInk.of(context).text,
+                        side: BorderSide(color: DocInk.of(context).border),
                         textStyle: GoogleFonts.plusJakartaSans(fontSize: 10.5)),
                   ),
                   const SizedBox(width: 8),
@@ -281,8 +281,8 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
                     icon: const Icon(LucideIcons.code, size: 13),
                     label: const Text('Copy DOT'),
                     style: OutlinedButton.styleFrom(
-                        foregroundColor: DocInk.text,
-                        side: const BorderSide(color: DocInk.border),
+                        foregroundColor: DocInk.of(context).text,
+                        side: BorderSide(color: DocInk.of(context).border),
                         textStyle: GoogleFonts.plusJakartaSans(fontSize: 10.5)),
                   ),
                   const SizedBox(width: 8),
@@ -295,8 +295,8 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
                     icon: const Icon(LucideIcons.fileCode, size: 13),
                     label: const Text('Copy TikZ'),
                     style: OutlinedButton.styleFrom(
-                        foregroundColor: DocInk.text,
-                        side: const BorderSide(color: DocInk.border),
+                        foregroundColor: DocInk.of(context).text,
+                        side: BorderSide(color: DocInk.of(context).border),
                         textStyle: GoogleFonts.plusJakartaSans(fontSize: 10.5)),
                   ),
                 ],
@@ -309,10 +309,10 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: DocInk.panel,
+                  color: DocInk.of(context).panel,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                    color: _run!.accepted ? DocInk.green : DocInk.red,
+                    color: _run!.accepted ? DocInk.of(context).green : DocInk.of(context).red,
                   ),
                 ),
                 child: Column(
@@ -323,7 +323,7 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
                       style: GoogleFonts.firaCode(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: _run!.accepted ? DocInk.green : DocInk.red,
+                        color: _run!.accepted ? DocInk.of(context).green : DocInk.of(context).red,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -331,8 +331,8 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
                       DocHint(
                         '${i == 0 ? "start" : "read ${_input.text[i - 1]}"} → {${_run!.trace[i]}}',
                         color: i == _run!.trace.length - 1
-                            ? DocInk.text
-                            : DocInk.muted,
+                            ? DocInk.of(context).text
+                            : DocInk.of(context).muted,
                       ),
                   ],
                 ),
@@ -347,7 +347,7 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
         style: GoogleFonts.plusJakartaSans(
             fontSize: 10.5,
             letterSpacing: 1.2,
-            color: DocInk.cyan,
+            color: DocInk.of(context).cyan,
             fontWeight: FontWeight.w700),
       );
 
@@ -371,18 +371,18 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
 
   Widget _field(String label, TextEditingController c) => TextField(
         controller: c,
-        style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: DocInk.green),
+        style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: DocInk.of(context).green),
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: GoogleFonts.plusJakartaSans(fontSize: 10.5, color: DocInk.muted),
+          labelStyle: GoogleFonts.plusJakartaSans(fontSize: 10.5, color: DocInk.of(context).muted),
           filled: true,
-          fillColor: DocInk.panel,
+          fillColor: DocInk.of(context).panel,
           enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: DocInk.border)),
+              borderSide: BorderSide(color: DocInk.of(context).border)),
           focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: DocInk.green)),
+              borderSide: BorderSide(color: DocInk.of(context).green)),
         ),
       );
 
@@ -402,7 +402,8 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
 
 class _GraphPainter extends CustomPainter {
   final Automaton a;
-  _GraphPainter(this.a);
+  final DocInk ink;
+  _GraphPainter(this.a, this.ink);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -431,7 +432,7 @@ class _GraphPainter extends CustomPainter {
         final p0 = pos(from);
         final p1 = pos(target);
         final paint = ui.Paint()
-          ..color = DocInk.cyan
+          ..color = ink.cyan
           ..strokeWidth = 1.6
           ..style = ui.PaintingStyle.stroke;
         if (target == from) {
@@ -451,7 +452,7 @@ class _GraphPainter extends CustomPainter {
           final end = p1 - unit * (r + 7);
           canvas.drawLine(start, end, paint);
           final arrow = ui.Paint()
-            ..color = DocInk.cyan
+            ..color = ink.cyan
             ..style = ui.PaintingStyle.fill;
           final path = ui.Path()
             ..moveTo(end.dx, end.dy)
@@ -472,10 +473,10 @@ class _GraphPainter extends CustomPainter {
         ui.Offset(start.dx - 62, start.dy),
         ui.Offset(start.dx - r - 3, start.dy),
         ui.Paint()
-          ..color = DocInk.green
+          ..color = ink.green
           ..strokeWidth = 2);
     _label(canvas, 'start', ui.Offset(start.dx - 62, start.dy - 14),
-        color: DocInk.green);
+        color: ink.green);
     // States.
     for (final s in a.states) {
       final p = pos(s);
@@ -484,13 +485,13 @@ class _GraphPainter extends CustomPainter {
           p,
           r,
           ui.Paint()
-            ..color = const ui.Color(0xFF161B22)
+            ..color = ink.raised
             ..style = ui.PaintingStyle.fill);
       canvas.drawCircle(
           p,
           r,
           ui.Paint()
-            ..color = accept ? DocInk.green : DocInk.text
+            ..color = accept ? ink.green : ink.text
             ..style = ui.PaintingStyle.stroke
             ..strokeWidth = 2);
       if (accept) {
@@ -498,15 +499,15 @@ class _GraphPainter extends CustomPainter {
             p,
             r - 4,
             ui.Paint()
-              ..color = DocInk.green
+              ..color = ink.green
               ..style = ui.PaintingStyle.stroke
               ..strokeWidth = 1.4);
       }
       final tp = TextPainter(
         text: TextSpan(
           text: s,
-          style: const TextStyle(
-              color: DocInk.text, fontSize: 12, fontFamily: 'monospace'),
+          style: TextStyle(
+              color: ink.text, fontSize: 12, fontFamily: 'monospace'),
         ),
         textAlign: TextAlign.center,
         textDirection: TextDirection.ltr,
@@ -516,17 +517,21 @@ class _GraphPainter extends CustomPainter {
   }
 
   void _label(Canvas canvas, String text, ui.Offset p,
-      {Color color = DocInk.yellow}) {
+      {Color? color}) {
     final tp = TextPainter(
       text: TextSpan(
           text: text,
           style:
-              TextStyle(color: color, fontSize: 11, fontFamily: 'monospace')),
+              TextStyle(
+                  color: color ?? ink.yellow,
+                  fontSize: 11,
+                  fontFamily: 'monospace')),
       textDirection: TextDirection.ltr,
     )..layout();
     tp.paint(canvas, p);
   }
 
   @override
-  bool shouldRepaint(covariant _GraphPainter old) => old.a != a;
+  bool shouldRepaint(covariant _GraphPainter old) =>
+      old.a != a || old.ink != ink;
 }

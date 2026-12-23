@@ -7,7 +7,7 @@ extension _DocToolWidgets on _DocToolScreenState {
           fontSize: 10.5,
           letterSpacing: 1.2,
           fontWeight: FontWeight.w700,
-          color: DocInk.cyan,
+          color: DocInk.of(context).cyan,
         ),
       );
 
@@ -21,8 +21,8 @@ extension _DocToolWidgets on _DocToolScreenState {
         icon: Icon(icon, size: 14),
         label: Text(label),
         style: OutlinedButton.styleFrom(
-          foregroundColor: DocInk.text,
-          side: const BorderSide(color: DocInk.border),
+          foregroundColor: DocInk.of(context).text,
+          side: BorderSide(color: DocInk.of(context).border),
           padding: const EdgeInsets.symmetric(vertical: 8),
           textStyle: GoogleFonts.firaCode(fontSize: 11),
         ),
@@ -313,22 +313,22 @@ extension _DocToolWidgets on _DocToolScreenState {
         onChanged: onChanged,
         obscureText: obscure,
         keyboardType: number ? TextInputType.number : null,
-        style: GoogleFonts.firaCode(fontSize: 12, color: DocInk.text),
-        cursorColor: DocInk.green,
+        style: GoogleFonts.firaCode(fontSize: 12, color: DocInk.of(context).text),
+        cursorColor: DocInk.of(context).green,
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: GoogleFonts.firaCode(fontSize: 10.5, color: DocInk.muted),
+          labelStyle: GoogleFonts.firaCode(fontSize: 10.5, color: DocInk.of(context).muted),
           filled: true,
-          fillColor: DocInk.panel,
+          fillColor: DocInk.of(context).panel,
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
-            borderSide: const BorderSide(color: DocInk.border),
+            borderSide: BorderSide(color: DocInk.of(context).border),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
-            borderSide: const BorderSide(color: DocInk.green),
+            borderSide: BorderSide(color: DocInk.of(context).green),
           ),
         ),
       );
@@ -343,12 +343,12 @@ extension _DocToolWidgets on _DocToolScreenState {
               Icon(
                 value ? LucideIcons.checkSquare : LucideIcons.square,
                 size: 16,
-                color: value ? DocInk.green : DocInk.muted,
+                color: value ? DocInk.of(context).green : DocInk.of(context).muted,
               ),
               const SizedBox(width: 8),
               Text(label,
                   style:
-                      GoogleFonts.firaCode(fontSize: 11.5, color: DocInk.text)),
+                      GoogleFonts.firaCode(fontSize: 11.5, color: DocInk.of(context).text)),
             ],
           ),
         ),
@@ -360,26 +360,26 @@ extension _DocToolWidgets on _DocToolScreenState {
       InputDecorator(
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: GoogleFonts.firaCode(fontSize: 10.5, color: DocInk.muted),
+          labelStyle: GoogleFonts.firaCode(fontSize: 10.5, color: DocInk.of(context).muted),
           filled: true,
-          fillColor: DocInk.panel,
+          fillColor: DocInk.of(context).panel,
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
-            borderSide: const BorderSide(color: DocInk.border),
+            borderSide: BorderSide(color: DocInk.of(context).border),
           ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
-            borderSide: const BorderSide(color: DocInk.border),
+            borderSide: BorderSide(color: DocInk.of(context).border),
           ),
         ),
         child: DropdownButton<String>(
           value: values.contains(value) ? value : values.first,
-          dropdownColor: DocInk.panel,
+          dropdownColor: DocInk.of(context).panel,
           isExpanded: true,
           underline: const SizedBox.shrink(),
-          style: GoogleFonts.firaCode(fontSize: 12, color: DocInk.text),
+          style: GoogleFonts.firaCode(fontSize: 12, color: DocInk.of(context).text),
           items: [
             for (var i = 0; i < values.length; i++)
               DropdownMenuItem(
@@ -411,12 +411,12 @@ extension _DocToolWidgets on _DocToolScreenState {
                     onPressed: () => onChanged(i),
                     style: OutlinedButton.styleFrom(
                       backgroundColor: selected == i
-                          ? DocInk.green.withValues(alpha: 0.15)
+                          ? DocInk.of(context).green.withValues(alpha: 0.15)
                           : null,
                       foregroundColor:
-                          selected == i ? DocInk.green : DocInk.text,
+                          selected == i ? DocInk.of(context).green : DocInk.of(context).text,
                       side: BorderSide(
-                          color: selected == i ? DocInk.green : DocInk.border),
+                          color: selected == i ? DocInk.of(context).green : DocInk.of(context).border),
                       textStyle: GoogleFonts.firaCode(fontSize: 11),
                       padding: const EdgeInsets.symmetric(vertical: 8),
                     ),

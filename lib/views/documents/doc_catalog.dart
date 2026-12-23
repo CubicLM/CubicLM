@@ -1,21 +1,133 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
-/// Termux/ANSI-inspired dark ink used throughout the converter workspace.
-abstract final class DocInk {
-  static const bg = Color(0xFF0D1117);
-  static const panel = Color(0xFF161B22);
-  static const raised = Color(0xFF1C2128);
-  static const border = Color(0xFF30363D);
-  static const text = Color(0xFFE6EDF3);
-  static const muted = Color(0xFF8B949E);
-  static const green = Color(0xFF3FB950);
-  static const cyan = Color(0xFF39C5CF);
-  static const blue = Color(0xFF58A6FF);
-  static const purple = Color(0xFFBC8CFF);
-  static const yellow = Color(0xFFD29922);
-  static const orange = Color(0xFFF0883E);
-  static const red = Color(0xFFF85149);
+/// Converter palette as a [ThemeExtension], so CubicDocuments follows
+/// the app light/dark theme instead of always rendering dark.
+/// Access via `DocInk.of(context).bg` etc.; registered on the app
+/// ThemeData (see core/theme.dart), with a brightness fallback.
+class DocInk extends ThemeExtension<DocInk> {
+  final Color bg;
+  final Color panel;
+  final Color raised;
+  final Color border;
+  final Color text;
+  final Color muted;
+  final Color green;
+  final Color cyan;
+  final Color blue;
+  final Color purple;
+  final Color yellow;
+  final Color orange;
+  final Color red;
+
+  const DocInk({
+    required this.bg,
+    required this.panel,
+    required this.raised,
+    required this.border,
+    required this.text,
+    required this.muted,
+    required this.green,
+    required this.cyan,
+    required this.blue,
+    required this.purple,
+    required this.yellow,
+    required this.orange,
+    required this.red,
+  });
+
+  /// Original GitHub-dark inspired palette (dark app theme).
+  static const dark = DocInk(
+    bg: Color(0xFF0D1117),
+    panel: Color(0xFF161B22),
+    raised: Color(0xFF1C2128),
+    border: Color(0xFF30363D),
+    text: Color(0xFFE6EDF3),
+    muted: Color(0xFF8B949E),
+    green: Color(0xFF3FB950),
+    cyan: Color(0xFF39C5CF),
+    blue: Color(0xFF58A6FF),
+    purple: Color(0xFFBC8CFF),
+    yellow: Color(0xFFD29922),
+    orange: Color(0xFFF0883E),
+    red: Color(0xFFF85149),
+  );
+
+  /// Warm light counterpart (matches the app's light canvas).
+  static const light = DocInk(
+    bg: Color(0xFFF8F4ED),
+    panel: Color(0xFFFFFFFF),
+    raised: Color(0xFFF3EDE2),
+    border: Color(0xFFDCD4C6),
+    text: Color(0xFF26221C),
+    muted: Color(0xFF6F6A5E),
+    green: Color(0xFF1E8A46),
+    cyan: Color(0xFF0B7B8C),
+    blue: Color(0xFF0969DA),
+    purple: Color(0xFF8250DF),
+    yellow: Color(0xFF9A6700),
+    orange: Color(0xFFC2571B),
+    red: Color(0xFFCF222E),
+  );
+
+  factory DocInk.of(BuildContext context) {
+    final ext = Theme.of(context).extension<DocInk>();
+    if (ext != null) return ext;
+    return Theme.of(context).brightness == Brightness.dark ? dark : light;
+  }
+
+  @override
+  DocInk copyWith({
+    Color? bg,
+    Color? panel,
+    Color? raised,
+    Color? border,
+    Color? text,
+    Color? muted,
+    Color? green,
+    Color? cyan,
+    Color? blue,
+    Color? purple,
+    Color? yellow,
+    Color? orange,
+    Color? red,
+  }) =>
+      DocInk(
+        bg: bg ?? this.bg,
+        panel: panel ?? this.panel,
+        raised: raised ?? this.raised,
+        border: border ?? this.border,
+        text: text ?? this.text,
+        muted: muted ?? this.muted,
+        green: green ?? this.green,
+        cyan: cyan ?? this.cyan,
+        blue: blue ?? this.blue,
+        purple: purple ?? this.purple,
+        yellow: yellow ?? this.yellow,
+        orange: orange ?? this.orange,
+        red: red ?? this.red,
+      );
+
+  @override
+  ThemeExtension<DocInk> lerp(ThemeExtension<DocInk>? other, double t) {
+    if (other is! DocInk) return this;
+    Color? mix(Color a, Color b) => Color.lerp(a, b, t);
+    return DocInk(
+      bg: mix(bg, other.bg)!,
+      panel: mix(panel, other.panel)!,
+      raised: mix(raised, other.raised)!,
+      border: mix(border, other.border)!,
+      text: mix(text, other.text)!,
+      muted: mix(muted, other.muted)!,
+      green: mix(green, other.green)!,
+      cyan: mix(cyan, other.cyan)!,
+      blue: mix(blue, other.blue)!,
+      purple: mix(purple, other.purple)!,
+      yellow: mix(yellow, other.yellow)!,
+      orange: mix(orange, other.orange)!,
+      red: mix(red, other.red)!,
+    );
+  }
 }
 
 enum DocCategory { organize, convert, edit, security, ai, automata }
@@ -387,35 +499,35 @@ const docTools = <DocToolSpec>[
   ),
 ];
 
-const categoryNames = <DocCategory, ({String label, String sub, Color color})>{
+final categoryNames = <DocCategory, ({String label, String sub, Color color})>{
   DocCategory.organize: (
     label: 'Organize',
     sub: 'rearrange documents',
-    color: DocInk.cyan
+    color: DocInk.dark.cyan
   ),
   DocCategory.convert: (
     label: 'Convert',
     sub: 'between formats',
-    color: DocInk.blue
+    color: DocInk.dark.blue
   ),
   DocCategory.edit: (
     label: 'Edit',
     sub: 'change content',
-    color: DocInk.purple
+    color: DocInk.dark.purple
   ),
   DocCategory.security: (
     label: 'Security',
     sub: 'protect & sign',
-    color: DocInk.orange
+    color: DocInk.dark.orange
   ),
   DocCategory.ai: (
     label: 'AI Magic',
     sub: 'understand documents',
-    color: DocInk.green
+    color: DocInk.dark.green
   ),
   DocCategory.automata: (
     label: 'Automata Theory',
     sub: 'formal language solver',
-    color: DocInk.yellow
+    color: DocInk.dark.yellow
   ),
 };

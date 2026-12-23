@@ -119,14 +119,14 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: DocInk.panel,
+        backgroundColor: DocInk.of(context).panel,
         title: Text('Add text',
-            style: GoogleFonts.plusJakartaSans(fontSize: 13, color: DocInk.text)),
+            style: GoogleFonts.plusJakartaSans(fontSize: 13, color: DocInk.of(context).text)),
         content: TextField(
           controller: controller,
           autofocus: true,
           maxLines: 4,
-          style: GoogleFonts.plusJakartaSans(fontSize: 12, color: DocInk.text),
+          style: GoogleFonts.plusJakartaSans(fontSize: 12, color: DocInk.of(context).text),
           decoration: const InputDecoration(hintText: 'Type text…'),
         ),
         actions: [
@@ -293,14 +293,14 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(LucideIcons.fileText, size: 44, color: DocInk.cyan),
+              Icon(LucideIcons.fileText, size: 44, color: DocInk.of(context).cyan),
               const SizedBox(height: 14),
               DocHint(_redact
                   ? 'Choose a PDF, then drag black boxes over the content to remove. Saving rasterizes affected pages, so hidden text cannot be recovered.'
                   : 'Choose a PDF, then tap the page to place text or drag to draw.'),
               const SizedBox(height: 14),
               FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: DocInk.green),
+                style: FilledButton.styleFrom(backgroundColor: DocInk.of(context).green),
                 onPressed: _pick,
                 child: const Text('Choose PDF'),
               ),
@@ -315,12 +315,12 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
           if (_error.isNotEmpty)
             Padding(
               padding: const EdgeInsets.all(8),
-              child: DocHint(_error, color: DocInk.red),
+              child: DocHint(_error, color: DocInk.of(context).red),
             ),
           Expanded(
             child: _busy
-                ? const Center(
-                    child: CircularProgressIndicator(color: DocInk.green))
+                ? Center(
+                    child: CircularProgressIndicator(color: DocInk.of(context).green))
                 : _canvas(),
           ),
           _pageBar(),
@@ -328,7 +328,7 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
       );
 
   Widget _toolbar() => Container(
-        color: DocInk.panel,
+        color: DocInk.of(context).panel,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -351,12 +351,12 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
                   child: IconButton(
                     tooltip: e.$3,
                     icon: Icon(e.$2, size: 17),
-                    color: _tool == e.$1 ? DocInk.green : DocInk.muted,
+                    color: _tool == e.$1 ? DocInk.of(context).green : DocInk.of(context).muted,
                     onPressed: () => setState(() => _tool = e.$1),
                   ),
                 ),
               if (!_redact) ...[
-                const VerticalDivider(color: DocInk.border, width: 12),
+                VerticalDivider(color: DocInk.of(context).border, width: 12),
                 for (final c in _colors)
                   GestureDetector(
                     onTap: () => setState(() => _color = c),
@@ -368,18 +368,18 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
                         color: ui.Color(c),
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: _color == c ? DocInk.text : DocInk.border,
+                          color: _color == c ? DocInk.of(context).text : DocInk.of(context).border,
                           width: 2,
                         ),
                       ),
                     ),
                   ),
-                const VerticalDivider(color: DocInk.border, width: 12),
+                VerticalDivider(color: DocInk.of(context).border, width: 12),
               ],
               IconButton(
                 tooltip: 'Undo',
                 icon: const Icon(LucideIcons.undo2, size: 17),
-                color: DocInk.text,
+                color: DocInk.of(context).text,
                 onPressed: () {
                   final list = _shapes[_page];
                   if (list != null && list.isNotEmpty) {
@@ -394,7 +394,7 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
               IconButton(
                 tooltip: 'Redo',
                 icon: const Icon(LucideIcons.redo2, size: 17),
-                color: DocInk.text,
+                color: DocInk.of(context).text,
                 onPressed: () {
                   final redoList = _redoShapes[_page];
                   if (redoList != null && redoList.isNotEmpty) {
@@ -409,7 +409,7 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
               IconButton(
                 tooltip: 'Clear page',
                 icon: const Icon(LucideIcons.eraser, size: 17),
-                color: DocInk.text,
+                color: DocInk.of(context).text,
                 onPressed: () => setState(() {
                       _shapes[_page] = [];
                       _redoShapes[_page] = [];
@@ -419,7 +419,7 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
               IconButton(
                 tooltip: 'Save',
                 icon: const Icon(LucideIcons.check, size: 18),
-                color: DocInk.green,
+                color: DocInk.of(context).green,
                 onPressed: _save,
               ),
             ],
@@ -457,7 +457,7 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
               width: w,
               height: hh,
               decoration: BoxDecoration(
-                border: Border.all(color: DocInk.border),
+                border: Border.all(color: DocInk.of(context).border),
                 boxShadow: const [
                   BoxShadow(color: Color(0x66000000), blurRadius: 16)
                 ],
@@ -495,7 +495,7 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
   }
 
   Widget _pageBar() => Container(
-        color: DocInk.panel,
+        color: DocInk.of(context).panel,
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: SizedBox(
           height: 58,
@@ -510,7 +510,7 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
                 padding: const EdgeInsets.all(2),
                 decoration: BoxDecoration(
                   border: Border.all(
-                    color: i == _page ? DocInk.green : DocInk.border,
+                    color: i == _page ? DocInk.of(context).green : DocInk.of(context).border,
                     width: i == _page ? 2 : 1,
                   ),
                   borderRadius: BorderRadius.circular(4),

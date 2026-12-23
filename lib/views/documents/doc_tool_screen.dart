@@ -49,7 +49,7 @@ class _DocToolScreenState extends State<DocToolScreen> {
           children: [
             Row(
               children: [
-                Icon(widget.tool.icon, size: 16, color: DocInk.cyan),
+                Icon(widget.tool.icon, size: 16, color: DocInk.of(context).cyan),
                 const SizedBox(width: 8),
                 Expanded(
                   child: DocHint(widget.tool.description),
@@ -68,8 +68,8 @@ class _DocToolScreenState extends State<DocToolScreen> {
                       _outputs = [];
                       _error = '';
                     }),
-                    icon: const Icon(LucideIcons.trash2, size: 13, color: DocInk.muted),
-                    label: Text('Clear all', style: GoogleFonts.firaCode(fontSize: 10.5, color: DocInk.muted)),
+                    icon: Icon(LucideIcons.trash2, size: 13, color: DocInk.of(context).muted),
+                    label: Text('Clear all', style: GoogleFonts.firaCode(fontSize: 10.5, color: DocInk.of(context).muted)),
                   ),
               ],
             ),
@@ -84,25 +84,25 @@ class _DocToolScreenState extends State<DocToolScreen> {
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
                     color: _dragging
-                        ? DocInk.green.withValues(alpha: 0.08)
-                        : DocInk.panel,
+                        ? DocInk.of(context).green.withValues(alpha: 0.08)
+                        : DocInk.of(context).panel,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: _dragging ? DocInk.green : DocInk.border,
+                      color: _dragging ? DocInk.of(context).green : DocInk.of(context).border,
                       width: _dragging ? 2 : 1,
                     ),
                   ),
                   child: Column(
                     children: [
-                      const Icon(LucideIcons.folderOpen,
-                          size: 26, color: DocInk.cyan),
+                      Icon(LucideIcons.folderOpen,
+                          size: 26, color: DocInk.of(context).cyan),
                       const SizedBox(height: 8),
                       Text(
                         widget.tool.multiple
                             ? 'Tap to add files or drop them here'
                             : 'Tap to choose a file or drop it here',
                         style: GoogleFonts.firaCode(
-                            fontSize: 12, color: DocInk.text),
+                            fontSize: 12, color: DocInk.of(context).text),
                       ),
                       const SizedBox(height: 4),
                       DocHint(widget.tool.fileHint),
@@ -136,13 +136,13 @@ class _DocToolScreenState extends State<DocToolScreen> {
                       margin: const EdgeInsets.only(bottom: 6),
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                       decoration: BoxDecoration(
-                        color: DocInk.raised,
+                        color: DocInk.of(context).raised,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: DocInk.border),
+                        border: Border.all(color: DocInk.of(context).border),
                       ),
                       child: Row(
                         children: [
-                          const Icon(LucideIcons.gripVertical, size: 14, color: DocInk.muted),
+                          Icon(LucideIcons.gripVertical, size: 14, color: DocInk.of(context).muted),
                           const SizedBox(width: 8),
                           Icon(
                             f.ext == 'pdf'
@@ -151,7 +151,7 @@ class _DocToolScreenState extends State<DocToolScreen> {
                                     ? LucideIcons.image
                                     : LucideIcons.file,
                             size: 15,
-                            color: DocInk.green,
+                            color: DocInk.of(context).green,
                           ),
                           const SizedBox(width: 8),
                           Expanded(
@@ -160,17 +160,17 @@ class _DocToolScreenState extends State<DocToolScreen> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.firaCode(
-                                  fontSize: 11.5, color: DocInk.text),
+                                  fontSize: 11.5, color: DocInk.of(context).text),
                             ),
                           ),
                           Text(formatBytes(f.size),
                               style: GoogleFonts.firaCode(
-                                  fontSize: 10, color: DocInk.muted)),
+                                  fontSize: 10, color: DocInk.of(context).muted)),
                           if (!_running)
                             IconButton(
                               visualDensity: VisualDensity.compact,
-                              icon: const Icon(LucideIcons.x,
-                                  size: 14, color: DocInk.muted),
+                              icon: Icon(LucideIcons.x,
+                                  size: 14, color: DocInk.of(context).muted),
                               onPressed: () => setState(() => _files.remove(f)),
                             ),
                         ],
@@ -185,9 +185,9 @@ class _DocToolScreenState extends State<DocToolScreen> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                       decoration: BoxDecoration(
-                        color: DocInk.raised,
+                        color: DocInk.of(context).raised,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: DocInk.border),
+                        border: Border.all(color: DocInk.of(context).border),
                       ),
                       child: Row(
                         children: [
@@ -198,7 +198,7 @@ class _DocToolScreenState extends State<DocToolScreen> {
                                     ? LucideIcons.image
                                     : LucideIcons.file,
                             size: 15,
-                            color: DocInk.green,
+                            color: DocInk.of(context).green,
                           ),
                           const SizedBox(width: 8),
                           Expanded(
@@ -207,17 +207,17 @@ class _DocToolScreenState extends State<DocToolScreen> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.firaCode(
-                                  fontSize: 11.5, color: DocInk.text),
+                                  fontSize: 11.5, color: DocInk.of(context).text),
                             ),
                           ),
                           Text(formatBytes(f.size),
                               style: GoogleFonts.firaCode(
-                                  fontSize: 10, color: DocInk.muted)),
+                                  fontSize: 10, color: DocInk.of(context).muted)),
                           if (!_running)
                             IconButton(
                               visualDensity: VisualDensity.compact,
-                              icon: const Icon(LucideIcons.x,
-                                  size: 14, color: DocInk.muted),
+                              icon: Icon(LucideIcons.x,
+                                  size: 14, color: DocInk.of(context).muted),
                               onPressed: () => setState(() => _files.remove(f)),
                             ),
                         ],
@@ -235,8 +235,8 @@ class _DocToolScreenState extends State<DocToolScreen> {
               height: 46,
               child: FilledButton(
                 style: FilledButton.styleFrom(
-                  backgroundColor: DocInk.green,
-                  foregroundColor: DocInk.bg,
+                  backgroundColor: DocInk.of(context).green,
+                  foregroundColor: DocInk.of(context).bg,
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10)),
                 ),
@@ -245,11 +245,11 @@ class _DocToolScreenState extends State<DocToolScreen> {
                     ? Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const SizedBox(
+                          SizedBox(
                             width: 15,
                             height: 15,
                             child: CircularProgressIndicator(
-                                strokeWidth: 2, color: DocInk.bg),
+                                strokeWidth: 2, color: DocInk.of(context).bg),
                           ),
                           const SizedBox(width: 10),
                           Text(_stage,
@@ -269,8 +269,8 @@ class _DocToolScreenState extends State<DocToolScreen> {
                 value: _progress!.$2 > 0
                     ? (_progress!.$1 / _progress!.$2).clamp(0.0, 1.0)
                     : null,
-                color: DocInk.green,
-                backgroundColor: DocInk.border,
+                color: DocInk.of(context).green,
+                backgroundColor: DocInk.of(context).border,
               ),
             ],
             if (_error.isNotEmpty) ...[
@@ -278,17 +278,17 @@ class _DocToolScreenState extends State<DocToolScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: DocInk.red.withValues(alpha: 0.08),
+                  color: DocInk.of(context).red.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: DocInk.red.withValues(alpha: 0.4)),
+                  border: Border.all(color: DocInk.of(context).red.withValues(alpha: 0.4)),
                 ),
                 child: Row(
                   children: [
-                    const Icon(LucideIcons.alertCircle,
-                        size: 16, color: DocInk.red),
+                    Icon(LucideIcons.alertCircle,
+                        size: 16, color: DocInk.of(context).red),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: DocHint(_error, color: DocInk.red),
+                      child: DocHint(_error, color: DocInk.of(context).red),
                     ),
                   ],
                 ),
@@ -306,8 +306,8 @@ class _DocToolScreenState extends State<DocToolScreen> {
                       icon: const Icon(LucideIcons.archive, size: 13),
                       label: const Text('Save All (ZIP)'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: DocInk.green,
-                        side: const BorderSide(color: DocInk.green),
+                        foregroundColor: DocInk.of(context).green,
+                        side: BorderSide(color: DocInk.of(context).green),
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         textStyle: GoogleFonts.firaCode(fontSize: 11, fontWeight: FontWeight.w700),
                       ),
@@ -321,29 +321,29 @@ class _DocToolScreenState extends State<DocToolScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: DocInk.panel,
+                      color: DocInk.of(context).panel,
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
-                          color: DocInk.green.withValues(alpha: 0.3)),
+                          color: DocInk.of(context).green.withValues(alpha: 0.3)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            const Icon(LucideIcons.checkCircle2,
-                                size: 15, color: DocInk.green),
+                            Icon(LucideIcons.checkCircle2,
+                                size: 15, color: DocInk.of(context).green),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 out.name,
                                 style: GoogleFonts.firaCode(
-                                    fontSize: 11.5, color: DocInk.text),
+                                    fontSize: 11.5, color: DocInk.of(context).text),
                               ),
                             ),
                             Text(formatBytes(out.bytes.length),
                                 style: GoogleFonts.firaCode(
-                                    fontSize: 10, color: DocInk.muted)),
+                                    fontSize: 10, color: DocInk.of(context).muted)),
                           ],
                         ),
                         const SizedBox(height: 10),
