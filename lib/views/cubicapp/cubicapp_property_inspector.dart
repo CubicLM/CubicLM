@@ -65,7 +65,7 @@ class _CubicAppPropertyInspectorSheetState
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.sliders, color: Dt.accent, size: 22),
+              Icon(LucideIcons.sliders, color: Dt.accent, size: 22),
               const SizedBox(width: 10),
               Text(
                 'Live UI Property Inspector',

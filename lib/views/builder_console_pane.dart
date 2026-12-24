@@ -79,7 +79,7 @@ extension _AgentIdeConsolePane on _AgentIdeViewState {
             const SizedBox(width: 6),
             Text(
               label,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 11,
                 fontWeight: active ? FontWeight.bold : FontWeight.w500,
                 color: active ? Colors.white : Colors.grey,
@@ -122,7 +122,7 @@ extension _AgentIdeConsolePane on _AgentIdeViewState {
                 final symbol = c.activeCliId.value != null ? '›' : r'$';
                 return Text(
                   symbol,
-                  style: const TextStyle(color: Dt.accent, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: Dt.accent, fontWeight: FontWeight.bold),
                 );
               }),
               const SizedBox(width: 8),

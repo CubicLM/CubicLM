@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import 'device_info_widgets.dart';
+import '../theme/design_tokens.dart';
 
 /// Connectivity tab: NFC section (header + card).
 /// Static snapshot — plain params only, no rebuilds on the timer.
@@ -27,7 +27,7 @@ class NfcSection extends StatelessWidget {
                       .onSurface),
               const SizedBox(width: 10),
               Text('NFC',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 20,
                       fontWeight: FontWeight.w800)),
             ],

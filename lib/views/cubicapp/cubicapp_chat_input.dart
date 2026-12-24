@@ -50,7 +50,7 @@ extension _CubicAppChatInput on _CubicAppBuilderViewState {
                         ),
                         child: Text(
                           s,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                             fontSize: 11,
                             color: isDark ? Colors.white70 : Colors.black87,
                           ),
@@ -68,11 +68,11 @@ extension _CubicAppChatInput on _CubicAppBuilderViewState {
               return Container(
                 margin: const EdgeInsets.only(bottom: 6),
                 child: Row(children: [
-                  const Icon(Icons.queue_rounded,
+                  Icon(Icons.queue_rounded,
                       size: 14, color: Dt.accent),
                   const SizedBox(width: 6),
                   Text('${_queue.length} queued — will run next',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
                           color: Dt.accent)),
@@ -106,12 +106,12 @@ extension _CubicAppChatInput on _CubicAppBuilderViewState {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(LucideIcons.paperclip,
+                          Icon(LucideIcons.paperclip,
                               size: 11, color: Dt.accent),
                           const SizedBox(width: 4),
                           Text(
                             f,
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
                               color: Dt.accent,
@@ -161,7 +161,7 @@ extension _CubicAppChatInput on _CubicAppBuilderViewState {
                       minLines: 1,
                       maxLines: 6,
                       textInputAction: TextInputAction.newline,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 16,
                         height: 1.35,
                         fontWeight: FontWeight.w500,
@@ -172,7 +172,7 @@ extension _CubicAppChatInput on _CubicAppBuilderViewState {
                         hintText: _project.value == null
                             ? 'Describe what to build…'
                             : 'Ask AI to change anything…',
-                        hintStyle: GoogleFonts.plusJakartaSans(
+                        hintStyle: appFont(
                           fontSize: 16,
                           fontWeight: FontWeight.w500,
                           color: Dt.textPlaceholder,
@@ -230,7 +230,7 @@ extension _CubicAppChatInput on _CubicAppBuilderViewState {
                           ),
                           child: Text(
                             label,
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
                                 color: Dt.accent),

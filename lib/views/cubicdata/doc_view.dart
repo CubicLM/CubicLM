@@ -7,7 +7,6 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../services/cubicdata/controller.dart';
@@ -216,7 +215,7 @@ class _DocEditorViewState extends State<DocEditorView> {
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
           title: Text(f.name,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontWeight: FontWeight.w800, fontSize: 17)),
           actions: [
             IconButton(
@@ -264,7 +263,7 @@ class _DocEditorViewState extends State<DocEditorView> {
             child: Row(children: [
               Text(
                   '${m['words']} words · ${m['chars']} chars · ${m['read']} min',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11,
                       color: Theme.of(context).hintColor)),
               const Spacer(),
@@ -531,12 +530,12 @@ class _DocEditorViewState extends State<DocEditorView> {
   TextStyle _textStyle(DocumentBlock b) {
     switch (b.type) {
       case 'heading1':
-        return GoogleFonts.plusJakartaSans(
+        return appFont(
             fontSize: 24,
             fontWeight: FontWeight.w800,
             color: Colors.cyan.shade300);
       case 'heading2':
-        return GoogleFonts.plusJakartaSans(
+        return appFont(
             fontSize: 19,
             fontWeight: FontWeight.w700,
             color: const Color(0xFF6EE7B7));

@@ -3,7 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show Ticker;
-import 'package:google_fonts/google_fonts.dart';
+import '../theme/design_tokens.dart';
 
 part 'thinking_orb_band.dart';
 part 'thinking_orb_models.dart';

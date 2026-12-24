@@ -55,7 +55,7 @@ class ProjectContextView extends StatelessWidget {
                   children: [
                     Text(
                       fileName,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontWeight: FontWeight.w700,
                         fontSize: 14,
                         color: isDark ? Colors.white : Dt.textPrimary,
@@ -65,7 +65,7 @@ class ProjectContextView extends StatelessWidget {
                     ),
                     Text(
                       '$fileCount files detected',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 11,
                         color: Theme.of(context).hintColor,
                         fontWeight: FontWeight.w600,

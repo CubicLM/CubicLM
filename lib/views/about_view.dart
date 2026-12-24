@@ -3,7 +3,6 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -79,7 +78,7 @@ class AboutView extends StatelessWidget {
           onPressed: () => Navigator.pop(context),
         ),
         title: Text('about_title'.tr,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
                 color: Theme.of(context).colorScheme.onSurface)),
@@ -105,7 +104,7 @@ class AboutView extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 Text('CubicLM',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 24,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.5,
@@ -119,7 +118,7 @@ class AboutView extends StatelessWidget {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(version,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: isDark
@@ -138,7 +137,7 @@ class AboutView extends StatelessWidget {
                         color: Dt.accent.withValues(alpha: 0.15)),
                   ),
                   child: Text('$_currentPlatformLabel • $version',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.3,
@@ -148,7 +147,7 @@ class AboutView extends StatelessWidget {
                 Text(
                   'about_description'.tr,
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 13.5,
                       height: 1.55,
                       fontWeight: FontWeight.w500,
@@ -174,7 +173,7 @@ class AboutView extends StatelessWidget {
                   children: [
                     OutlinedButton.icon(
                       icon: checking
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 16,
                               height: 16,
                               child: CircularProgressIndicator(
@@ -195,7 +194,7 @@ class AboutView extends StatelessWidget {
                                 ? svc.checkStepText.value
                                 : 'Checking…')
                             : 'Check for updates',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 13, fontWeight: FontWeight.w700),
                       ),
                       style: OutlinedButton.styleFrom(
@@ -239,7 +238,7 @@ class AboutView extends StatelessWidget {
                         width: 180,
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(4),
-                          child: const LinearProgressIndicator(
+                          child: LinearProgressIndicator(
                             minHeight: 4,
                             backgroundColor: Colors.transparent,
                             valueColor:
@@ -255,7 +254,7 @@ class AboutView extends StatelessWidget {
                             size: 16, color: Colors.white),
                         label: Text(
                           'Install v${svc.lastKnownVersion.value}',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
                               color: Colors.white),
@@ -274,7 +273,7 @@ class AboutView extends StatelessWidget {
                       const SizedBox(height: 10),
                       Text(
                         'Downloading... ${(svc.downloadProgress.value * 100).toInt()}%',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: Dt.accent),
@@ -291,7 +290,7 @@ class AboutView extends StatelessWidget {
                             minHeight: 4,
                             backgroundColor: Dt.accent.withValues(alpha: 0.15),
                             valueColor:
-                                const AlwaysStoppedAnimation<Color>(Dt.accent),
+                                AlwaysStoppedAnimation<Color>(Dt.accent),
                           ),
                         ),
                       ),
@@ -302,7 +301,7 @@ class AboutView extends StatelessWidget {
                       const SizedBox(height: 8),
                       Text(
                         svc.lastCheckLabel.value,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 11,
                             fontWeight: FontWeight.w500,
                             color: Theme.of(context).hintColor),
@@ -451,7 +450,7 @@ class AboutView extends StatelessWidget {
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(t,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: Theme.of(context).colorScheme.onSurfaceVariant)),
@@ -509,11 +508,11 @@ class AboutView extends StatelessWidget {
                   Container(
                     width: 44,
                     height: 44,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                         color: Dt.accent, shape: BoxShape.circle),
                     alignment: Alignment.center,
                     child: Text('A',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
                             color: Colors.white)),
@@ -524,7 +523,7 @@ class AboutView extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text('Abir Hasan Siam',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w700,
                                   color: isDark
@@ -532,7 +531,7 @@ class AboutView extends StatelessWidget {
                                       : Dt.textPrimary)),
                           const SizedBox(height: 2),
                           Text('CodeCraftedStudio',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                   color: Dt.accent.withValues(alpha: 0.8))),
@@ -545,7 +544,7 @@ class AboutView extends StatelessWidget {
             Center(
               child: Text(
                 'about_footer'.tr,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
                     color: isDark ? AppColors.textMuted : Dt.textMuted),
@@ -557,7 +556,7 @@ class AboutView extends StatelessWidget {
               child: Text(
                 '$_currentPlatformLabel • $version • shared/constants/platform_links.dart',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 10,
                     fontWeight: FontWeight.w500,
                     color: isDark ? AppColors.textMuted : Dt.textMuted),
@@ -572,7 +571,7 @@ class AboutView extends StatelessWidget {
                 child: Text(
                   'All product names, logos, and brands are property of their respective owners.',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 10,
                       height: 1.5,
                       fontWeight: FontWeight.w500,
@@ -592,7 +591,7 @@ class AboutView extends StatelessWidget {
   Widget _sectionLabel(String text, bool isDark) => Padding(
         padding: const EdgeInsets.only(left: 4, bottom: 8),
         child: Text(text,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 11,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 1.0,
@@ -636,13 +635,13 @@ class AboutView extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                         color: Theme.of(context).colorScheme.onSurface)),
                 const SizedBox(height: 2),
                 Text(subtitle,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 12,
                         height: 1.4,
                         fontWeight: FontWeight.w500,
@@ -690,7 +689,7 @@ class AboutView extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: highlight
@@ -701,7 +700,7 @@ class AboutView extends StatelessWidget {
                       isPlaceholder ? 'Configure in platform_links.dart' : subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w500,
                           color: isPlaceholder
@@ -738,7 +737,7 @@ class AboutView extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: Theme.of(context).colorScheme.onSurface)),
@@ -746,7 +745,7 @@ class AboutView extends StatelessWidget {
                   Text(subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w500,
                           color: isDark

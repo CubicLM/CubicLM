@@ -198,9 +198,9 @@ class LogSavedFilesTabState extends State<LogSavedFilesTab> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(files.length == 1 ? 'Delete file?' : 'Delete ${files.length} files?',
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+            style: appFont(fontWeight: FontWeight.w800)),
         content: Text('$label will be permanently removed from the device.',
-            style: GoogleFonts.plusJakartaSans(fontSize: 13, height: 1.5)),
+            style: appFont(fontSize: 13, height: 1.5)),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -455,7 +455,7 @@ class LogSavedFilesTabState extends State<LogSavedFilesTab> {
                 color: Theme.of(context).hintColor.withValues(alpha: 0.4)),
             const SizedBox(height: 12),
             Text('No saved files yet',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: Theme.of(context).hintColor)),
@@ -465,7 +465,7 @@ class LogSavedFilesTabState extends State<LogSavedFilesTab> {
               child: Text(
                 'Exports, downloads, generated and cached files from every tool appear here with their folder paths',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12,
                     height: 1.5,
                     color: Theme.of(context).hintColor.withValues(alpha: 0.7)),
@@ -521,10 +521,10 @@ class LogSavedFilesTabState extends State<LogSavedFilesTab> {
       child: TextField(
         controller: _searchCtrl,
         onChanged: (v) => setState(() => _query = v),
-        style: GoogleFonts.plusJakartaSans(fontSize: 13),
+        style: appFont(fontSize: 13),
         decoration: InputDecoration(
           hintText: 'Search name, folder, type…',
-          hintStyle: GoogleFonts.plusJakartaSans(
+          hintStyle: appFont(
               fontSize: 13,
               color: Theme.of(context).hintColor.withValues(alpha: 0.7)),
           prefixIcon: Icon(LucideIcons.search,
@@ -557,7 +557,7 @@ class LogSavedFilesTabState extends State<LogSavedFilesTab> {
                       : Colors.black.withValues(alpha: 0.05))),
           focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Dt.accent, width: 1.5)),
+              borderSide: BorderSide(color: Dt.accent, width: 1.5)),
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         ),
@@ -575,7 +575,7 @@ class LogSavedFilesTabState extends State<LogSavedFilesTab> {
               color: Theme.of(context).hintColor.withValues(alpha: 0.4)),
           const SizedBox(height: 12),
           Text('No files match “${_query.trim()}”',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: Theme.of(context).hintColor)),
@@ -614,7 +614,7 @@ class LogSavedFilesTabState extends State<LogSavedFilesTab> {
               _selected.isEmpty
                   ? 'Tap files to select'
                   : '${_selected.length} · ${_fmtBytes(totalBytes)}',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12, fontWeight: FontWeight.w700, color: Dt.accent),
             ),
             const Spacer(),
@@ -653,7 +653,7 @@ class LogSavedFilesTabState extends State<LogSavedFilesTab> {
                     ),
                     const SizedBox(width: 6),
                     Text('Mark all',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 12, fontWeight: FontWeight.w700)),
                   ],
                 ),
@@ -671,7 +671,7 @@ class LogSavedFilesTabState extends State<LogSavedFilesTab> {
                     value: s,
                     child: Row(children: [
                       if (_sort == s)
-                        const Icon(Icons.check_rounded,
+                        Icon(Icons.check_rounded,
                             size: 16, color: Dt.accent)
                       else
                         const SizedBox(width: 16),
@@ -686,7 +686,7 @@ class LogSavedFilesTabState extends State<LogSavedFilesTab> {
               _query.trim().isEmpty
                   ? '${_files.length} files · ${_fmtBytes(allBytes)}'
                   : '${visible.length} of ${_files.length} files',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 11,
                   color: Theme.of(context).hintColor,
                   fontWeight: FontWeight.w600),
@@ -748,7 +748,7 @@ class LogSavedFilesTabState extends State<LogSavedFilesTab> {
                           Text(folder.isEmpty ? 'CubicLM (root)' : folder,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w800)),
                           const SizedBox(height: 2),
@@ -798,7 +798,7 @@ class LogSavedFilesTabState extends State<LogSavedFilesTab> {
                       }),
                     ),
                     Text('${files.length} · ${_fmtBytes(totalBytes)}',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w700,
                             color: Theme.of(context).hintColor)),
@@ -826,14 +826,14 @@ class LogSavedFilesTabState extends State<LogSavedFilesTab> {
           Icon(_iconForKind(kind), size: 12, color: _colorForKind(kind)),
           const SizedBox(width: 6),
           Text(_labelForKind(kind),
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.4,
                   color: Theme.of(context).hintColor)),
           const SizedBox(width: 6),
           Text('${files.length}',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 10.5, color: Theme.of(context).hintColor)),
         ],
       ),
@@ -912,7 +912,7 @@ class LogSavedFilesTabState extends State<LogSavedFilesTab> {
                 ),
               ),
               Text('${f.sizeLabel} · ${f.dateLabel}',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 10,
                       color: Theme.of(context).hintColor,
                       fontWeight: FontWeight.w600)),

@@ -49,11 +49,11 @@ class ComponentPromotionCard extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       child: Row(
         children: [
-          const Icon(LucideIcons.component, size: 18, color: Dt.accent),
+          Icon(LucideIcons.component, size: 18, color: Dt.accent),
           const SizedBox(width: 10),
           Text(
             name,
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, fontSize: 14),
+            style: appFont(fontWeight: FontWeight.w800, fontSize: 14),
           ),
           const Spacer(),
           const Text('Reusable Component', style: TextStyle(fontSize: 10, color: Colors.grey)),
@@ -77,7 +77,7 @@ class ComponentPromotionCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               'Interactive Preview Ready',
-              style: GoogleFonts.plusJakartaSans(fontSize: 12, color: Colors.grey),
+              style: appFont(fontSize: 12, color: Colors.grey),
             ),
           ],
         ),

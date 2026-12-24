@@ -423,7 +423,7 @@ class _ChatBubbleState extends State<ChatBubble> {
                                     _settings.inferenceMode.value == 'local'
                                         ? 'Local GGUF'
                                         : 'Cloud API',
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: appFont(
                                       fontSize: 9.5,
                                       fontWeight: FontWeight.w700,
                                       color: AppColors.primary,
@@ -480,7 +480,7 @@ class _ChatBubbleState extends State<ChatBubble> {
                                       const SizedBox(width: 4),
                                       Text(
                                         'chat_queued'.tr,
-                                        style: GoogleFonts.plusJakartaSans(
+                                        style: appFont(
                                           fontSize: 9,
                                           color: Colors.orange,
                                           fontWeight: FontWeight.w800,
@@ -502,7 +502,7 @@ class _ChatBubbleState extends State<ChatBubble> {
                               ),
                             Text(
                               _formatTime(widget.message.timestamp),
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                 fontSize: 10,
                                 color: isUser
                                     ? Dt.textMuted.withValues(alpha: 0.8)
@@ -625,7 +625,7 @@ class _ChatBubbleState extends State<ChatBubble> {
             const SizedBox(width: 8),
             Text(
               'Which response do you prefer?',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: AppColors.primary,
@@ -712,7 +712,7 @@ class _ChatBubbleState extends State<ChatBubble> {
         children: [
           Text(
             'Response ${index + 1}',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 11,
               fontWeight: FontWeight.w800,
               color: isDark ? Colors.white54 : Colors.black54,
@@ -738,7 +738,7 @@ class _ChatBubbleState extends State<ChatBubble> {
               ),
               child: Text(
                 'I prefer this',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: AppColors.primary,
@@ -796,7 +796,7 @@ void _showLatexDialog(BuildContext context, String latex) {
           const Icon(LucideIcons.sigma, size: 20, color: AppColors.primary),
           const SizedBox(width: 8),
           Text('LaTeX Equation',
-              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+              style: appFont(fontWeight: FontWeight.w700)),
         ],
       ),
       content: Column(

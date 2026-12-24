@@ -4,7 +4,6 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../controllers/cloud_model_controller.dart';
@@ -68,7 +67,7 @@ class _AiTextDetectorViewState extends State<AiTextDetectorView> {
         title: Text(
           'AI Detector & Humanizer',
           overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
             fontWeight: FontWeight.w800,
             fontSize: 17,
           ),
@@ -104,7 +103,7 @@ class _AiTextDetectorViewState extends State<AiTextDetectorView> {
                 Expanded(
                   child: Text(
                     _stage.isEmpty ? 'Working…' : _stage,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: theme.hintColor,
@@ -125,7 +124,7 @@ class _AiTextDetectorViewState extends State<AiTextDetectorView> {
               ),
               child: Text(
                 _error,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 12,
                   color: Colors.redAccent,
                   fontWeight: FontWeight.w600,
@@ -154,7 +153,7 @@ class _AiTextDetectorViewState extends State<AiTextDetectorView> {
               const SizedBox(height: 8),
               Text(
                 'Model judge unavailable — using local heuristics only.\n${active.modelError}',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 10.5,
                   color: theme.hintColor,
                 ),

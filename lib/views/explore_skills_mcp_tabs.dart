@@ -1,4 +1,4 @@
-﻿/// Barrel for the Explore Skills/MCP tabs (split by feature).
+/// Barrel for the Explore Skills/MCP tabs (split by feature).
 ///
 /// - `explore_skills_tab.dart` — Skills list, preview, import, delete
 /// - `github_browse_sheet.dart` — GitHub skill browser sheet

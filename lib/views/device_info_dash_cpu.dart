@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../controllers/device_info_controller.dart';
 import '../core/colors.dart';
@@ -42,7 +41,7 @@ class DashCpuCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text('CPU Status · $cores Cores',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 14, fontWeight: FontWeight.w800)),
                   ),
                   Container(
@@ -54,7 +53,7 @@ class DashCpuCard extends StatelessWidget {
                     ),
                     child: Text(
                       'Live Wave Monitor',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
                           color: Dt.accent),
@@ -65,7 +64,7 @@ class DashCpuCard extends StatelessWidget {
               const SizedBox(height: 12),
               if (cores <= 0)
                 Text('—',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         color: Theme.of(context).hintColor))
               else
                 GridView.builder(
@@ -125,13 +124,13 @@ class DashCpuCard extends StatelessWidget {
                               ),
                               const SizedBox(width: 5),
                               Text('Core $i',
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w800,
                                       color: textPrimary)),
                               const Spacer(),
                               Text(freqFmt(mhz),
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w800,
                                       color: textPrimary)),
@@ -155,14 +154,14 @@ class DashCpuCard extends StatelessWidget {
                             children: [
                               Text(
                                 '${freqFmt(coreMin)} - ${freqFmt(coreMax)}',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                     fontSize: 9.5,
                                     fontWeight: FontWeight.w600,
                                     color: Theme.of(context).hintColor),
                               ),
                               Text(
                                 loadPct != null ? '$loadPct%' : '—',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                     fontSize: 9.5,
                                     fontWeight: FontWeight.w800,
                                     color: waveColor),

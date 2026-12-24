@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../controllers/device_info_controller.dart';
@@ -34,12 +33,12 @@ class BatteryDischargingCard extends StatelessWidget {
                   color: Dt.accent.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(LucideIcons.zap, size: 16, color: Dt.accent),
+                child: Icon(LucideIcons.zap, size: 16, color: Dt.accent),
               ),
               const SizedBox(width: 8),
               Text(
                 'Live Power Flow & Wattage',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w800,
                 ),
@@ -103,7 +102,7 @@ class BatteryDischargingCard extends StatelessWidget {
                           children: [
                             Text(
                               chg ? 'Charge Current' : 'Discharge Rate',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                 fontSize: 11,
                                 color: Theme.of(context).hintColor,
                                 fontWeight: FontWeight.w600,
@@ -112,7 +111,7 @@ class BatteryDischargingCard extends StatelessWidget {
                             const SizedBox(height: 4),
                             Text(
                               ma > 0 ? '${ma.round()} mA' : '—',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,
                                 color: chg ? const Color(0xFF10B981) : const Color(0xFFEF4444),
@@ -135,7 +134,7 @@ class BatteryDischargingCard extends StatelessWidget {
                           children: [
                             Text(
                               'Instant Power',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                 fontSize: 11,
                                 color: Theme.of(context).hintColor,
                                 fontWeight: FontWeight.w600,
@@ -144,7 +143,7 @@ class BatteryDischargingCard extends StatelessWidget {
                             const SizedBox(height: 4),
                             Text(
                               watts > 0 ? '${watts.toStringAsFixed(2)} W' : '—',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,
                                 color: Dt.accent,
@@ -176,7 +175,7 @@ class BatteryDischargingCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           speedTier,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w700,
                             color: speedColor,

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:get/get.dart';
 import '../controllers/chat_controller.dart';
 import '../core/colors.dart';
+import '../theme/design_tokens.dart';
 
 class SuggestionChips extends StatelessWidget {
   final List<String> suggestions;
@@ -27,7 +27,7 @@ class SuggestionChips extends StatelessWidget {
             padding: const EdgeInsets.only(left: 4, bottom: 8),
             child: Text(
               'Suggested next steps',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: isDark ? Colors.white54 : Colors.black54,
@@ -75,7 +75,7 @@ class SuggestionChips extends StatelessWidget {
           ),
           child: Text(
             text,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 13,
               fontWeight: FontWeight.w600,
               color: isDark ? Colors.white : Colors.black87,

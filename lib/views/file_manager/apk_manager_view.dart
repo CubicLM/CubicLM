@@ -17,6 +17,7 @@ import '../../services/file_manager/file_ops.dart';
 import '../../services/file_manager/fs_entry.dart';
 import '../../utils/app_snackbar.dart';
 import 'fm_thumb.dart';
+import '../../theme/design_tokens.dart';
 
 class ApkManagerView extends StatefulWidget {
   final Future<void> Function(List<String> paths)? onTrashPaths;
@@ -166,7 +167,7 @@ class _ApkManagerViewState extends State<ApkManagerView> {
             const CircularProgressIndicator(),
             const SizedBox(height: 16),
             Text('Scanning for APK files…',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     color: Theme.of(context).hintColor)),
           ],
         ),
@@ -200,7 +201,7 @@ class _ApkManagerViewState extends State<ApkManagerView> {
             const SizedBox(height: 12),
             Text('No APK files found',
                 style:
-                    GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+                    appFont(fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
             Text('Packages you download will appear here.',
                 style: TextStyle(color: Theme.of(context).hintColor)),
@@ -217,7 +218,7 @@ class _ApkManagerViewState extends State<ApkManagerView> {
             leading: const Icon(LucideIcons.package, color: Color(0xFF10B981)),
             title: Text('${_apks.length} package(s)',
                 style:
-                    GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+                    appFont(fontWeight: FontWeight.w700)),
             subtitle: Text(
                 '${formatBytes(_totalBytes)} total · sorted by ${_sortBySize ? 'size' : 'date'}'),
           ),

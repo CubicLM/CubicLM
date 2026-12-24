@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../controllers/battle_arena_controller.dart';
@@ -56,7 +55,7 @@ class _BattleArenaViewState extends State<BattleArenaView> {
     return Scaffold(
       appBar: AppBar(
         title: Text('Battle Arena',
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+            style: appFont(fontWeight: FontWeight.w800)),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 6),
@@ -67,7 +66,7 @@ class _BattleArenaViewState extends State<BattleArenaView> {
                 icon: const Icon(LucideIcons.sparkles, size: 16),
                 label: Text(
                   'Best Artificial Output',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w800,
                   ),

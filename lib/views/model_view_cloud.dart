@@ -21,7 +21,7 @@ extension ModelViewCloud on ModelView {
         children: [
           TextField(
             onChanged: (v) => cloudModels.globalModelSearchQuery.value = v,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 13, fontWeight: FontWeight.w500),
             decoration: InputDecoration(
               hintText: 'Search all cloud models (e.g. Claude 3.5, DeepSeek R1)...',
@@ -62,7 +62,7 @@ extension ModelViewCloud on ModelView {
                         const SizedBox(width: 6),
                         Text(
                           cat['label'] as String,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                             fontSize: 11.5,
                             fontWeight:
                                 isSelected ? FontWeight.w700 : FontWeight.w500,
@@ -160,7 +160,7 @@ extension ModelViewCloud on ModelView {
               children: [
                 Text(
                   'Global Search Results (${results.length})',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
                     color: accent,
@@ -172,7 +172,7 @@ extension ModelViewCloud on ModelView {
                     cloudModels.globalCategoryFilter.value = 'all';
                   },
                   child: Text('Clear Filters',
-                      style: GoogleFonts.plusJakartaSans(fontSize: 11)),
+                      style: appFont(fontSize: 11)),
                 ),
               ],
             ),
@@ -183,7 +183,7 @@ extension ModelViewCloud on ModelView {
                 child: Center(
                   child: Text(
                     'No models match your search & category filters.',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 12,
                       color: Theme.of(context).hintColor,
                     ),
@@ -228,7 +228,7 @@ extension ModelViewCloud on ModelView {
                             ),
                             child: Text(
                               p.name,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,
                                 color: accent,
@@ -258,7 +258,7 @@ extension ModelViewCloud on ModelView {
                               ),
                               child: Text(
                                 'FREE',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                   fontSize: 8,
                                   fontWeight: FontWeight.w800,
                                   color: AppColors.success,
@@ -295,7 +295,7 @@ extension ModelViewCloud on ModelView {
                                     : configured
                                         ? 'Select'
                                         : 'Add Key',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
                                   color: Colors.white,
@@ -330,7 +330,7 @@ extension ModelViewCloud on ModelView {
             Expanded(
               child: Text(
                 'model_cloud_providers'.tr,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   color: Theme.of(context).colorScheme.primary,
@@ -382,7 +382,7 @@ extension ModelViewCloud on ModelView {
                         children: [
                           Text(
                             'ADD API KEY',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               color:
@@ -393,7 +393,7 @@ extension ModelViewCloud on ModelView {
                           const SizedBox(height: 4),
                           Text(
                             'Set a key to unlock these providers',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                               fontSize: 12,
                               color: Theme.of(context)
                                   .colorScheme
@@ -413,7 +413,7 @@ extension ModelViewCloud on ModelView {
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Text(
                       'No provider matches “${cloudModels.providerSearchQuery.value.trim()}”.',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 12,
                         color: Theme.of(context).hintColor,
                       ),
@@ -450,7 +450,7 @@ extension ModelViewCloud on ModelView {
           Expanded(
             child: Text(
               cloudModels.autoSyncLabel(),
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 11.5,
                   color: Theme.of(context).colorScheme.onSurface,
                   fontWeight: FontWeight.w600),
@@ -466,7 +466,7 @@ extension ModelViewCloud on ModelView {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text('Every ${hours}h',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
                       color: Theme.of(context).primaryColor)),
@@ -485,7 +485,7 @@ extension ModelViewCloud on ModelView {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text('Sync now',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: Theme.of(context).hintColor)),
@@ -554,7 +554,7 @@ extension ModelViewCloud on ModelView {
                   : Colors.transparent),
         ),
         child: Text(label,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: selected ? Theme.of(context).primaryColor : Theme.of(context).hintColor)),

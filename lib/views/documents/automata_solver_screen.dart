@@ -13,6 +13,7 @@ import '../../utils/app_snackbar.dart';
 import '../../utils/export_file.dart';
 import 'doc_catalog.dart';
 import 'documents_home_view.dart';
+import '../../theme/design_tokens.dart';
 
 enum _Mode { regex, nfaToDfa, minimize, test }
 
@@ -160,7 +161,7 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
                         selectedColor: DocInk.of(context).green.withValues(alpha: 0.2),
                         backgroundColor: DocInk.of(context).panel,
                         side: BorderSide(color: DocInk.of(context).border),
-                        labelStyle: GoogleFonts.plusJakartaSans(
+                        labelStyle: appFont(
                             fontSize: 11,
                             color: _mode == e.$1 ? DocInk.of(context).green : DocInk.of(context).text),
                         onSelected: (_) => setState(() => _mode = e.$1),
@@ -188,7 +189,7 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
                         _Mode.minimize => 'Minimize',
                         _Mode.test => 'Run',
                       },
-                      style: GoogleFonts.plusJakartaSans(fontSize: 12),
+                      style: appFont(fontSize: 12),
                     ),
                   ),
                 ),
@@ -200,7 +201,7 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
                   style: OutlinedButton.styleFrom(
                       foregroundColor: DocInk.of(context).text,
                       side: BorderSide(color: DocInk.of(context).border),
-                      textStyle: GoogleFonts.plusJakartaSans(fontSize: 11)),
+                      textStyle: appFont(fontSize: 11)),
                 ),
               ],
             ),
@@ -241,7 +242,7 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
                 controller: _table,
                 minLines: 6,
                 maxLines: 12,
-                style: GoogleFonts.plusJakartaSans(fontSize: 10.5, color: DocInk.of(context).text),
+                style: appFont(fontSize: 10.5, color: DocInk.of(context).text),
                 decoration: InputDecoration(
                   filled: true,
                   fillColor: DocInk.of(context).panel,
@@ -269,7 +270,7 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
                     style: OutlinedButton.styleFrom(
                         foregroundColor: DocInk.of(context).text,
                         side: BorderSide(color: DocInk.of(context).border),
-                        textStyle: GoogleFonts.plusJakartaSans(fontSize: 10.5)),
+                        textStyle: appFont(fontSize: 10.5)),
                   ),
                   const SizedBox(width: 8),
                   OutlinedButton.icon(
@@ -283,7 +284,7 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
                     style: OutlinedButton.styleFrom(
                         foregroundColor: DocInk.of(context).text,
                         side: BorderSide(color: DocInk.of(context).border),
-                        textStyle: GoogleFonts.plusJakartaSans(fontSize: 10.5)),
+                        textStyle: appFont(fontSize: 10.5)),
                   ),
                   const SizedBox(width: 8),
                   OutlinedButton.icon(
@@ -297,7 +298,7 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
                     style: OutlinedButton.styleFrom(
                         foregroundColor: DocInk.of(context).text,
                         side: BorderSide(color: DocInk.of(context).border),
-                        textStyle: GoogleFonts.plusJakartaSans(fontSize: 10.5)),
+                        textStyle: appFont(fontSize: 10.5)),
                   ),
                 ],
               ),
@@ -344,7 +345,7 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
 
   Widget _label(String s) => Text(
         s,
-        style: GoogleFonts.plusJakartaSans(
+        style: appFont(
             fontSize: 10.5,
             letterSpacing: 1.2,
             color: DocInk.of(context).cyan,
@@ -371,10 +372,10 @@ class _AutomataSolverScreenState extends State<AutomataSolverScreen> {
 
   Widget _field(String label, TextEditingController c) => TextField(
         controller: c,
-        style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: DocInk.of(context).green),
+        style: appFont(fontSize: 12.5, color: DocInk.of(context).green),
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: GoogleFonts.plusJakartaSans(fontSize: 10.5, color: DocInk.of(context).muted),
+          labelStyle: appFont(fontSize: 10.5, color: DocInk.of(context).muted),
           filled: true,
           fillColor: DocInk.of(context).panel,
           enabledBorder: OutlineInputBorder(

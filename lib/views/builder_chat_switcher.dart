@@ -39,14 +39,14 @@ extension _AgentIdeChatSwitcher on _AgentIdeViewState {
                     child: Text(title.isEmpty ? 'Chat' : title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: Theme.of(context).hintColor)),
                   ),
                   Text(
                     '${c.projectChats.length} chat${c.projectChats.length == 1 ? '' : 's'}',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 10, color: Theme.of(context).hintColor),
                   ),
                   const SizedBox(width: 4),
@@ -111,7 +111,7 @@ extension _AgentIdeChatSwitcher on _AgentIdeViewState {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('Chats in this project',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 14, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 8),
                   if (chats.isEmpty)
@@ -119,7 +119,7 @@ extension _AgentIdeChatSwitcher on _AgentIdeViewState {
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       child: Text(
                           'No saved chats yet — your first prompt creates one.',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 12,
                               color: Theme.of(sheetCtx).hintColor)),
                     )
@@ -280,10 +280,10 @@ extension _AgentIdeChatSwitcher on _AgentIdeViewState {
             child: TextField(
               controller: _chatSearchCtrl,
               autofocus: true,
-              style: GoogleFonts.plusJakartaSans(fontSize: 13),
+              style: appFont(fontSize: 13),
               decoration: InputDecoration(
                 hintText: 'Search conversation…',
-                hintStyle: GoogleFonts.plusJakartaSans(
+                hintStyle: appFont(
                     fontSize: 13, color: Theme.of(context).hintColor),
                 prefixIcon: const Icon(LucideIcons.search, size: 15),
                 prefixIconConstraints:
@@ -314,7 +314,7 @@ extension _AgentIdeChatSwitcher on _AgentIdeViewState {
           Padding(
             padding: const EdgeInsets.only(left: 8),
             child: Text('$matches match${matches == 1 ? '' : 'es'}',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: matches > 0 ? Dt.accent : Theme.of(context).hintColor)),

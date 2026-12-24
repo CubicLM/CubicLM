@@ -52,7 +52,7 @@ extension _AgentIdeFilesPane on _AgentIdeViewState {
                     const SizedBox(width: 8),
                     Text(
                       name,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 12,
                         fontWeight: active ? FontWeight.w700 : FontWeight.w500,
                         color: active
@@ -90,7 +90,7 @@ extension _AgentIdeFilesPane on _AgentIdeViewState {
             Text(
               'Start a template or describe a site — its files will land here.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 13,
                   height: 1.5,
                   color: Theme.of(context).hintColor),
@@ -130,7 +130,7 @@ extension _AgentIdeFilesPane on _AgentIdeViewState {
                 const Spacer(),
                 Text(
                   extra > 0 ? '$total files ($extra writing…)' : '$total files',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: Theme.of(context).hintColor),
@@ -174,7 +174,7 @@ extension _AgentIdeFilesPane on _AgentIdeViewState {
                           color: Dt.accent.withValues(alpha: 0.25)),
                     ),
                     child: Row(children: [
-                      const Icon(LucideIcons.folderOpen,
+                      Icon(LucideIcons.folderOpen,
                           size: 15, color: Dt.accent),
                       const SizedBox(width: 8),
                       Expanded(
@@ -182,7 +182,7 @@ extension _AgentIdeFilesPane on _AgentIdeViewState {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text('Stored on this device',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w800,
                                     color: Dt.accent)),
@@ -196,7 +196,7 @@ extension _AgentIdeFilesPane on _AgentIdeViewState {
                           ],
                         ),
                       ),
-                      const Icon(LucideIcons.externalLink,
+                      Icon(LucideIcons.externalLink,
                           size: 13, color: Dt.accent),
                     ]),
                   ),
@@ -212,7 +212,7 @@ extension _AgentIdeFilesPane on _AgentIdeViewState {
                   extra > 0 ? '$total files ($extra writing…)' : '$total files',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
                       color: Theme.of(context).hintColor)),
@@ -275,7 +275,7 @@ extension _AgentIdeFilesPane on _AgentIdeViewState {
           const SizedBox(height: 12),
           Text(
             'Tap a file (or its ⋮ menu → Edit) to open the editor.',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 11, color: Theme.of(context).hintColor),
           ),
           const SizedBox(height: 8),

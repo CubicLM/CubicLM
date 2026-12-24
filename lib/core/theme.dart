@@ -220,9 +220,9 @@ class AppTheme {
         type: BottomNavigationBarType.fixed,
         elevation: 0,
         enableFeedback: false,
-        selectedLabelStyle: GoogleFonts.plusJakartaSans(
+        selectedLabelStyle: appFont(
             fontSize: 11, fontWeight: FontWeight.w800),
-        unselectedLabelStyle: GoogleFonts.plusJakartaSans(
+        unselectedLabelStyle: appFont(
             fontSize: 11, fontWeight: FontWeight.w600),
       ),
 

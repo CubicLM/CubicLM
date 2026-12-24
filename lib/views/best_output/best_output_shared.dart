@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../core/colors.dart';
@@ -35,8 +34,9 @@ Widget boHeader(
   required String title,
   String? subtitle,
   Widget? trailing,
-  Color color = Dt.accent,
+  Color? color,
 }) {
+  final effectiveColor = color ?? Dt.accent;
   return Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -44,10 +44,10 @@ Widget boHeader(
         width: 30,
         height: 30,
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.14),
+          color: effectiveColor.withValues(alpha: 0.14),
           borderRadius: BorderRadius.circular(9),
         ),
-        child: Icon(icon, size: 17, color: color),
+        child: Icon(icon, size: 17, color: effectiveColor),
       ),
       const SizedBox(width: 10),
       Expanded(
@@ -56,7 +56,7 @@ Widget boHeader(
           children: [
             Text(
               title,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 15,
                 fontWeight: FontWeight.w800,
               ),
@@ -66,7 +66,7 @@ Widget boHeader(
                 padding: const EdgeInsets.only(top: 2),
                 child: Text(
                   subtitle,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontSize: 11.5,
                     height: 1.35,
                     color: Theme.of(context).hintColor,

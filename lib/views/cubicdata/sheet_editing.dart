@@ -228,7 +228,7 @@ extension _SheetEditing on _SheetEditorViewState {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('Notes — $addr',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontWeight: FontWeight.w800, fontSize: 15)),
                 const SizedBox(height: 8),
                 TextField(
@@ -248,7 +248,7 @@ extension _SheetEditing on _SheetEditorViewState {
                 ),
                 const SizedBox(height: 12),
                 Text('History',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontWeight: FontWeight.w800, fontSize: 13)),
                 const SizedBox(height: 4),
                 if (cell?.history == null || cell!.history!.isEmpty)

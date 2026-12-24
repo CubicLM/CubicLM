@@ -260,8 +260,8 @@ class _AddModelUrlSheetState extends State<_AddModelUrlSheet> {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Dt.accent, Color(0xFF009B7D)],
+                      gradient: LinearGradient(
+                        colors: [Dt.accent, const Color(0xFF009B7D)],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
@@ -284,7 +284,7 @@ class _AddModelUrlSheetState extends State<_AddModelUrlSheet> {
                       children: [
                         Text(
                           'model_add_url_title'.tr,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
                             color: isDark ? Colors.white : Colors.black87,
@@ -293,7 +293,7 @@ class _AddModelUrlSheetState extends State<_AddModelUrlSheet> {
                         const SizedBox(height: 2),
                         Text(
                           'model_url_desc'.tr,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                             fontSize: 12,
                             color: isDark
                                 ? AppColors.textSecondary
@@ -341,7 +341,7 @@ class _AddModelUrlSheetState extends State<_AddModelUrlSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const _SectionLabel(label: 'MODEL URL', color: Dt.accent),
+                    _SectionLabel(label: 'MODEL URL', color: Dt.accent),
                     const SizedBox(height: 8),
                     _SheetTextField(
                       controller: widget.urlController,
@@ -363,7 +363,7 @@ class _AddModelUrlSheetState extends State<_AddModelUrlSheet> {
                               Expanded(
                                 child: Text(
                                   _urlError.value,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                     fontSize: 11,
                                     color: AppColors.error,
                                     fontWeight: FontWeight.w500,
@@ -384,7 +384,7 @@ class _AddModelUrlSheetState extends State<_AddModelUrlSheet> {
                               Expanded(
                                 child: Text(
                                   _urlWarning.value,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                     fontSize: 11,
                                     color: Colors.orange,
                                     fontWeight: FontWeight.w500,
@@ -476,7 +476,7 @@ class _AddModelUrlSheetState extends State<_AddModelUrlSheet> {
                                   borderRadius: BorderRadius.circular(14)),
                             ),
                             child: Text('common_cancel'.tr,
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                     fontWeight: FontWeight.w600, fontSize: 14)),
                           ),
                         ),
@@ -485,8 +485,8 @@ class _AddModelUrlSheetState extends State<_AddModelUrlSheet> {
                           flex: 3,
                           child: DecoratedBox(
                             decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Dt.accent, Color(0xFF009B7D)],
+                              gradient: LinearGradient(
+                                colors: [Dt.accent, const Color(0xFF009B7D)],
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                               ),
@@ -515,7 +515,7 @@ class _AddModelUrlSheetState extends State<_AddModelUrlSheet> {
                                       const SizedBox(width: 8),
                                       Text(
                                         'Add Model',
-                                        style: GoogleFonts.plusJakartaSans(
+                                        style: appFont(
                                           color: Colors.white,
                                           fontWeight: FontWeight.w700,
                                           fontSize: 14,
@@ -556,7 +556,7 @@ class _SectionLabel extends StatelessWidget {
         : color;
     return Text(
       label,
-      style: GoogleFonts.plusJakartaSans(
+      style: appFont(
         fontSize: 10,
         fontWeight: FontWeight.w700,
         letterSpacing: 1.4,
@@ -597,13 +597,13 @@ class _SheetTextField extends StatelessWidget {
         controller: controller,
         keyboardType: keyboardType,
         maxLines: 1,
-        style: GoogleFonts.plusJakartaSans(
+        style: appFont(
             fontSize: 14,
             color: isDark ? Colors.white : Colors.black87,
             fontWeight: FontWeight.w400),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: GoogleFonts.plusJakartaSans(
+          hintStyle: appFont(
               fontSize: 13, color: isDark ? AppColors.textMuted : Dt.textMuted),
           prefixIcon: Icon(prefixIcon,
               color: isDark ? AppColors.textMuted : Dt.textMuted, size: 18),
@@ -644,13 +644,13 @@ class _DetectSizeButton extends StatelessWidget {
         ),
         child: Center(
           child: isLoading
-              ? const SizedBox(
+              ? SizedBox(
                   width: 18,
                   height: 18,
                   child: CircularProgressIndicator(
                       strokeWidth: 2, color: Dt.accent),
                 )
-              : const Icon(LucideIcons.radar, color: Dt.accent, size: 22),
+              : Icon(LucideIcons.radar, color: Dt.accent, size: 22),
         ),
       ),
     );
@@ -785,7 +785,7 @@ class _VisionToggle extends StatelessWidget {
                 children: [
                   Text(
                     'Vision Model',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: titleColor,
@@ -793,7 +793,7 @@ class _VisionToggle extends StatelessWidget {
                   ),
                   Text(
                     'Supports image input (multimodal)',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 11,
                       color: isDark ? AppColors.textMuted : Dt.textMuted,
                     ),

@@ -78,7 +78,7 @@ class _SystemLogsViewState extends State<SystemLogsView> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text('CubicWeb System Logs',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontWeight: FontWeight.w800,
                     fontSize: 18,
                     color: Theme.of(context).colorScheme.onSurface)),
@@ -88,7 +88,7 @@ class _SystemLogsViewState extends State<SystemLogsView> {
                   n == 0
                       ? 'No system events'
                       : '$n event${n == 1 ? '' : 's'} (newest first)',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: Theme.of(context).colorScheme.onSurfaceVariant));
@@ -102,10 +102,10 @@ class _SystemLogsViewState extends State<SystemLogsView> {
             child: TextField(
               controller: _searchCtrl,
               onChanged: (v) => setState(() => _query = v),
-              style: GoogleFonts.plusJakartaSans(fontSize: 13),
+              style: appFont(fontSize: 13),
               decoration: InputDecoration(
                 hintText: 'Search code, message, project, command…',
-                hintStyle: GoogleFonts.plusJakartaSans(fontSize: 13, color: Theme.of(context).hintColor.withValues(alpha: 0.7)),
+                hintStyle: appFont(fontSize: 13, color: Theme.of(context).hintColor.withValues(alpha: 0.7)),
                 prefixIcon: Icon(LucideIcons.search, size: 18, color: Theme.of(context).hintColor),
                 suffixIcon: _query.isEmpty
                     ? null
@@ -127,7 +127,7 @@ class _SystemLogsViewState extends State<SystemLogsView> {
                     borderSide: BorderSide(color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.05))),
                 focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Dt.accent, width: 1.5)),
+                    borderSide: BorderSide(color: Dt.accent, width: 1.5)),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               ),
             ),
@@ -139,19 +139,19 @@ class _SystemLogsViewState extends State<SystemLogsView> {
             icon: const Icon(LucideIcons.trash2, size: 20),
             onPressed: () async {
               final ok = await Get.dialog<bool>(AlertDialog(
-                title: Text('Clear System Logs?', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
+                title: Text('Clear System Logs?', style: appFont(fontWeight: FontWeight.bold)),
                 content: Text(
                     'Removes all stored diagnostics (in-memory + persisted).',
-                    style: GoogleFonts.plusJakartaSans()),
+                    style: appFont()),
                 actions: [
                   TextButton(
                       onPressed: () => Get.back(result: false),
-                      child: Text('Cancel', style: GoogleFonts.plusJakartaSans())),
+                      child: Text('Cancel', style: appFont())),
                   FilledButton(
                     style: FilledButton.styleFrom(
                         backgroundColor: AppColors.error),
                     onPressed: () => Get.back(result: true),
-                    child: Text('Clear', style: GoogleFonts.plusJakartaSans()),
+                    child: Text('Clear', style: appFont()),
                   ),
                 ],
               ));
@@ -210,7 +210,7 @@ class _SystemLogsViewState extends State<SystemLogsView> {
                             ? 'No system events yet.\nRuntime and platform failures will appear here — code errors stay with the AI debugger.'
                             : 'No events match this filter.',
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 13,
                             height: 1.5,
                             color: Theme.of(context).hintColor),
@@ -263,7 +263,7 @@ class _SystemLogsViewState extends State<SystemLogsView> {
               const SizedBox(width: 6),
             ],
             Text(label,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12,
                     fontWeight: selected ? FontWeight.bold : FontWeight.w600,
                     color: selected ? chipColor : Theme.of(context).hintColor)),
@@ -334,7 +334,7 @@ class _SystemLogsViewState extends State<SystemLogsView> {
                                 child: Text(e.title,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: appFont(
                                         fontSize: 13.5,
                                         fontWeight: FontWeight.w700,
                                         color: Theme.of(context).colorScheme.onSurface)),
@@ -363,13 +363,13 @@ class _SystemLogsViewState extends State<SystemLogsView> {
                                     '${e.component} · ${e.category.name.toUpperCase()}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: appFont(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w500,
                                         color: Theme.of(context).hintColor)),
                               ),
                               Text(_fmtTime(e.lastAtMs),
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w500,
                                       color: Theme.of(context).hintColor)),
@@ -379,7 +379,7 @@ class _SystemLogsViewState extends State<SystemLogsView> {
                           Text(e.message,
                               maxLines: 3,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 12.5,
                                   height: 1.4,
                                   color: isDark ? Colors.white70 : const Color(0xFF475569))),
@@ -398,7 +398,7 @@ class _SystemLogsViewState extends State<SystemLogsView> {
                                   const Icon(LucideIcons.alertTriangle, size: 12, color: AppColors.error),
                                   const SizedBox(width: 4),
                                   Text("Environment Issue — AI can't fix automatically",
-                                      style: GoogleFonts.plusJakartaSans(
+                                      style: appFont(
                                           fontSize: 10,
                                           fontWeight: FontWeight.bold,
                                           color: AppColors.error)),
@@ -459,7 +459,7 @@ class _SystemLogsViewState extends State<SystemLogsView> {
                 ),
               ),
               Text(e.title,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 18, fontWeight: FontWeight.w800, height: 1.3)),
               const SizedBox(height: 16),
               Container(
@@ -492,16 +492,16 @@ class _SystemLogsViewState extends State<SystemLogsView> {
                 ),
               ),
               const SizedBox(height: 16),
-              Text('Log Message', style: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.bold)),
+              Text('Log Message', style: appFont(fontSize: 14, fontWeight: FontWeight.bold)),
               const SizedBox(height: 6),
               SelectableText(e.message,
-                  style: GoogleFonts.plusJakartaSans(fontSize: 13, height: 1.5, color: Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha: 0.85))),
+                  style: appFont(fontSize: 13, height: 1.5, color: Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha: 0.85))),
               if (e.technicalDetails.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 ExpansionTile(
                   tilePadding: EdgeInsets.zero,
                   title: Text('Technical details & evidence',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w700)),
                   children: [
@@ -572,14 +572,14 @@ class _SystemLogsViewState extends State<SystemLogsView> {
         SizedBox(
           width: 115,
           child: Text(k,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12, color: Dt.textSecondary, fontWeight: FontWeight.w500)),
         ),
         Expanded(
           child: SelectableText(v,
               style: mono
                   ? GoogleFonts.firaCode(fontSize: 11.5, color: Dt.accent)
-                  : GoogleFonts.plusJakartaSans(
+                  : appFont(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600)),
         ),

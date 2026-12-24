@@ -1,8 +1,8 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import '../core/colors.dart';
+import '../theme/design_tokens.dart';
 
 /// A full-screen overlay for the immersive voice mode.
 class VoiceOverlay extends StatefulWidget {
@@ -97,7 +97,7 @@ class _VoiceOverlayState extends State<VoiceOverlay>
                           : widget.text,
                       key: ValueKey(widget.text + widget.isListening.toString()),
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         color: Colors.white,
                         fontSize: 22,
                         fontWeight: FontWeight.w700,

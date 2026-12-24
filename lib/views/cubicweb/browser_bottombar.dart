@@ -91,7 +91,7 @@ extension _BrowserBottomBar on _BrowserViewState {
             ),
             child: Text(
               '${_browser.tabs.length}',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
                   color: finalIconColor),
@@ -210,7 +210,7 @@ extension _BrowserBottomBar on _BrowserViewState {
               const SizedBox(width: 3),
               Text(
                 '${(pct * 100).toStringAsFixed(0)}%',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 10,
                   fontWeight: FontWeight.w900,
                   color: color,

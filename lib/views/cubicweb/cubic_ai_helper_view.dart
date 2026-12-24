@@ -9,7 +9,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../controllers/cubic_ai_helper_controller.dart';
@@ -44,7 +43,7 @@ class CubicAiHelperView extends StatelessWidget {
                 color: Dt.accent.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(LucideIcons.sparkles, size: 16, color: Dt.accent),
+              child: Icon(LucideIcons.sparkles, size: 16, color: Dt.accent),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -53,12 +52,12 @@ class CubicAiHelperView extends StatelessWidget {
                 children: [
                   Text(
                     'CubicAi Helper',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 16, fontWeight: FontWeight.w800),
                   ),
                   Text(
                     'Chat with your current browser tab',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 10, color: Theme.of(context).hintColor),
                   ),
                 ],
@@ -199,7 +198,7 @@ class _CubicAiHelperPanelState extends State<CubicAiHelperPanel> {
                   color: Dt.accent.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(LucideIcons.globe, size: 16, color: Dt.accent),
+                child: Icon(LucideIcons.globe, size: 16, color: Dt.accent),
               ),
             const SizedBox(width: 10),
             Expanded(
@@ -210,7 +209,7 @@ class _CubicAiHelperPanelState extends State<CubicAiHelperPanel> {
                     attached && title.isNotEmpty ? title : 'No page attached',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 12, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 2),
@@ -220,7 +219,7 @@ class _CubicAiHelperPanelState extends State<CubicAiHelperPanel> {
                         : 'Open a website in CubicWeb to give CubicAi context.',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 10, color: Theme.of(context).hintColor),
                   ),
                 ],
@@ -234,7 +233,7 @@ class _CubicAiHelperPanelState extends State<CubicAiHelperPanel> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text('READING',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 8,
                         fontWeight: FontWeight.w900,
                         color: Colors.green)),
@@ -282,7 +281,7 @@ class _CubicAiHelperPanelState extends State<CubicAiHelperPanel> {
                           c.modelLabel,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 11, fontWeight: FontWeight.w600),
                         ),
                       ),
@@ -313,7 +312,7 @@ class _CubicAiHelperPanelState extends State<CubicAiHelperPanel> {
             Icon(icon, size: 12, color: active ? Colors.white : null),
             const SizedBox(width: 4),
             Text(label,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: active ? Colors.white : null)),
@@ -336,13 +335,13 @@ class _CubicAiHelperPanelState extends State<CubicAiHelperPanel> {
                 color: Dt.accent.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(LucideIcons.sparkles, size: 30, color: Dt.accent),
+              child: Icon(LucideIcons.sparkles, size: 30, color: Dt.accent),
             ),
             const SizedBox(height: 16),
             Text(
               'Ask anything about this page',
               textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 15, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 8),
@@ -350,7 +349,7 @@ class _CubicAiHelperPanelState extends State<CubicAiHelperPanel> {
               'CubicAi Helper reads the tab you are browsing and answers using '
               'its content — powered by your chosen local model or API.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12, color: Theme.of(context).hintColor),
             ),
           ],
@@ -405,7 +404,7 @@ class _CubicAiHelperPanelState extends State<CubicAiHelperPanel> {
                         m.pageTitle!,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 10, color: fg ?? Dt.accent),
                       ),
                     ),
@@ -415,7 +414,7 @@ class _CubicAiHelperPanelState extends State<CubicAiHelperPanel> {
             if (m.content.isNotEmpty)
               SelectableText(
                 m.content + (m.streaming ? '▍' : ''),
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 13,
                   height: 1.45,
                   color: fg ?? (m.isError ? Colors.red : null),
@@ -425,7 +424,7 @@ class _CubicAiHelperPanelState extends State<CubicAiHelperPanel> {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const SizedBox(
+                  SizedBox(
                     width: 12,
                     height: 12,
                     child: CircularProgressIndicator(
@@ -433,7 +432,7 @@ class _CubicAiHelperPanelState extends State<CubicAiHelperPanel> {
                   ),
                   const SizedBox(width: 8),
                   Text('Thinking…',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 12, color: Theme.of(context).hintColor)),
                 ],
               ),
@@ -442,7 +441,7 @@ class _CubicAiHelperPanelState extends State<CubicAiHelperPanel> {
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
                   '${m.modelLabel} · ${_time(m.at)}',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 9, color: Theme.of(context).hintColor),
                 ),
               ),
@@ -476,9 +475,9 @@ class _CubicAiHelperPanelState extends State<CubicAiHelperPanel> {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: ActionChip(
-        avatar: const Icon(LucideIcons.sparkles, size: 12, color: Dt.accent),
+        avatar: Icon(LucideIcons.sparkles, size: 12, color: Dt.accent),
         label: Text(label,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 11, fontWeight: FontWeight.w600)),
         onPressed: c.isBusy.value ? null : () => _submit(prompt),
         visualDensity: VisualDensity.compact,
@@ -503,10 +502,10 @@ class _CubicAiHelperPanelState extends State<CubicAiHelperPanel> {
               minLines: 1,
               textInputAction: TextInputAction.send,
               onSubmitted: (_) => _submit(),
-              style: GoogleFonts.plusJakartaSans(fontSize: 13),
+              style: appFont(fontSize: 13),
               decoration: InputDecoration(
                 hintText: 'Ask about this page…',
-                hintStyle: GoogleFonts.plusJakartaSans(
+                hintStyle: appFont(
                     fontSize: 13, color: Theme.of(context).hintColor),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),

@@ -20,7 +20,7 @@ extension _AgentWorkspaceTree on _AgentWorkspaceViewState {
           child: Text(
             'Import a folder (sidebar on desktop, Project card above on mobile) —\nits files will appear here and the agent will be jailed to it.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 13, height: 1.6, color: Theme.of(context).hintColor),
           ),
         ),
@@ -121,7 +121,7 @@ extension _AgentWorkspaceTree on _AgentWorkspaceViewState {
         children: [
           Text(
             '${controller.files.length} files',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
                 color: Theme.of(context).hintColor),

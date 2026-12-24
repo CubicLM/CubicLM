@@ -75,7 +75,7 @@ extension _CubicAppPreview on _CubicAppBuilderViewState {
         Icon(done ? Icons.check_circle_rounded : icon, size: 20, color: color),
         const SizedBox(height: 4),
         Text(label,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 11, fontWeight: FontWeight.w700, color: color)),
       ]),
     );
@@ -102,10 +102,10 @@ extension _CubicAppPreview on _CubicAppBuilderViewState {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            const Icon(LucideIcons.smartphone, size: 16, color: Dt.accent),
+            Icon(LucideIcons.smartphone, size: 16, color: Dt.accent),
             const SizedBox(width: 8),
             Text('On-device preview',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 14, fontWeight: FontWeight.w800)),
           ]),
           const SizedBox(height: 8),
@@ -113,7 +113,7 @@ extension _CubicAppPreview on _CubicAppBuilderViewState {
             future: ScreenCaptureService.deviceInfo(),
             builder: (context, snap) {
               final info = snap.data ?? const {};
-              TextStyle s(bool strong) => GoogleFonts.plusJakartaSans(
+              TextStyle s(bool strong) => appFont(
                     fontSize: 11.5,
                     fontWeight: strong ? FontWeight.w700 : FontWeight.w500,
                     color: strong
@@ -190,7 +190,7 @@ extension _CubicAppPreview on _CubicAppBuilderViewState {
                                       ? 'Launched app will appear here.\nTap Capture screenshot.'
                                       : 'Build & install the APK,\nthen capture a screenshot.',
                                   textAlign: TextAlign.center,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                       fontSize: 11,
                                       color: Theme.of(context).hintColor),
                                 ),
@@ -207,7 +207,7 @@ extension _CubicAppPreview on _CubicAppBuilderViewState {
             const LinearProgressIndicator(minHeight: 2),
             const SizedBox(height: 6),
             Text('Capturing from this phone…',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11, color: Theme.of(context).hintColor)),
           ],
           const SizedBox(height: 12),
@@ -236,7 +236,7 @@ extension _CubicAppPreview on _CubicAppBuilderViewState {
               child: Text(
                 "When Android asks to record the screen, choose "
                 "\"Entire screen\" so the launched app is captured.",
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 10.5, color: Theme.of(context).hintColor),
               ),
             ),
@@ -259,7 +259,7 @@ extension _CubicAppPreview on _CubicAppBuilderViewState {
               const SizedBox(height: 16),
               Text(
                 'No project yet',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: Theme.of(context).hintColor),
@@ -268,7 +268,7 @@ extension _CubicAppPreview on _CubicAppBuilderViewState {
               Text(
                 'Pick a starter template, or describe your app below and AI will generate the Android project.',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12.5,
                     height: 1.45,
                     color: Theme.of(context).hintColor),
@@ -343,7 +343,7 @@ extension _CubicAppPreview on _CubicAppBuilderViewState {
                     Text(p?.name ?? 'Android project',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 15, fontWeight: FontWeight.w800)),
                     Text(p?.appId ?? '',
                         maxLines: 1,
@@ -359,7 +359,7 @@ extension _CubicAppPreview on _CubicAppBuilderViewState {
           const SizedBox(height: 10),
           Text(
             '${t?.name ?? 'Custom'} · ${_generatedFiles.length} files · Android (Kotlin, API 34)',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 11.5, color: Theme.of(context).hintColor),
           ),
           const SizedBox(height: 14),
@@ -410,7 +410,7 @@ extension _CubicAppPreview on _CubicAppBuilderViewState {
             const SizedBox(width: 8),
             Expanded(
               child: Text(isApk ? 'APK built on this device' : 'AAB built',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 13, fontWeight: FontWeight.w800)),
             ),
           ]),
@@ -468,14 +468,14 @@ extension _CubicAppPreview on _CubicAppBuilderViewState {
                   size: 18, color: Dt.accent),
               const SizedBox(width: 8),
               Text(t?.name ?? 'Project',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 14, fontWeight: FontWeight.w800)),
             ],
           ),
           const SizedBox(height: 8),
           Text(
             'Build the APK right here (Gradle runs on-device), or push the exported ZIP to GitHub — the included Actions workflow builds it there too.',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 12, height: 1.45, color: Theme.of(context).hintColor),
           ),
           const SizedBox(height: 12),
@@ -528,19 +528,19 @@ extension _CubicAppPreview on _CubicAppBuilderViewState {
         Container(
           width: 18,
           height: 18,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: Dt.accent,
             shape: BoxShape.circle,
           ),
           child: Center(
             child: Text(num,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 9, fontWeight: FontWeight.w800, color: Colors.white)),
           ),
         ),
         const SizedBox(width: 4),
         Text(label,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 10, fontWeight: FontWeight.w600)),
       ],
     );
@@ -626,10 +626,10 @@ extension _CubicAppPreview on _CubicAppBuilderViewState {
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.folderOpen, size: 16, color: Dt.accent),
+              Icon(LucideIcons.folderOpen, size: 16, color: Dt.accent),
               const SizedBox(width: 8),
               Text('${files.length} files',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 13, fontWeight: FontWeight.w800)),
               const Spacer(),
               TextButton.icon(

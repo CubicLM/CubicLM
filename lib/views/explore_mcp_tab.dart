@@ -7,7 +7,6 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../core/colors.dart';
@@ -45,9 +44,9 @@ class _ExploreMcpTabState extends State<ExploreMcpTab> {
       backgroundColor: isDark ? Dt.cardDark : Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Text('Remove server?',
-          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+          style: appFont(fontWeight: FontWeight.w700)),
       content: Text('This deletes "${cfg.name}" and its token.',
-          style: GoogleFonts.plusJakartaSans(fontSize: 13)),
+          style: appFont(fontSize: 13)),
       actions: [
         TextButton(
             onPressed: () => Get.back(result: false),
@@ -72,10 +71,10 @@ class _ExploreMcpTabState extends State<ExploreMcpTab> {
       Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Ask before running tools',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 13, fontWeight: FontWeight.w700)),
         Text('Model shows Deny / Allow once / Always',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 11, color: Theme.of(context).hintColor)),
       ])),
       Switch.adaptive(
@@ -126,17 +125,17 @@ class _ExploreMcpTabState extends State<ExploreMcpTab> {
                   height: 38,
                   decoration:
                       BoxDecoration(color: Dt.accent.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(10)),
-                  child: const Icon(LucideIcons.plug, size: 18, color: Dt.accent)),
+                  child: Icon(LucideIcons.plug, size: 18, color: Dt.accent)),
               const SizedBox(width: 12),
               Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('MCP Servers',
-                    style: GoogleFonts.plusJakartaSans(fontSize: 15, fontWeight: FontWeight.w800)),
+                    style: appFont(fontSize: 15, fontWeight: FontWeight.w800)),
                 Text(
                     servers.isEmpty
                         ? 'Connect remote HTTP/SSE servers â€” no marketplace'
                         : '${servers.length} server${servers.length == 1 ? '' : 's'} Â· ${tools.length} tools',
-                    style: GoogleFonts.plusJakartaSans(fontSize: 12, color: Theme.of(context).hintColor)),
+                    style: appFont(fontSize: 12, color: Theme.of(context).hintColor)),
               ])),
               _statusDot(status),
             ]),
@@ -154,7 +153,7 @@ class _ExploreMcpTabState extends State<ExploreMcpTab> {
             onPressed: () => _openSheet(),
             icon: const Icon(LucideIcons.plus, size: 16),
             label: Text('Add server',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 13, fontWeight: FontWeight.w700)),
             style: OutlinedButton.styleFrom(
               foregroundColor: Dt.accent,
@@ -175,7 +174,7 @@ class _ExploreMcpTabState extends State<ExploreMcpTab> {
                 borderRadius: BorderRadius.circular(12)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Exposed tools â€” model will see these',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12, fontWeight: FontWeight.w700, color: Theme.of(context).hintColor)),
               const SizedBox(height: 8),
               for (final t in tools)
@@ -187,18 +186,18 @@ class _ExploreMcpTabState extends State<ExploreMcpTab> {
                           height: 28,
                           decoration: BoxDecoration(
                               color: Dt.accent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
-                          child: const Icon(LucideIcons.wrench, size: 14, color: Dt.accent)),
+                          child: Icon(LucideIcons.wrench, size: 14, color: Dt.accent)),
                       const SizedBox(width: 10),
                       Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(t.name,
-                            style: GoogleFonts.plusJakartaSans(fontSize: 13, fontWeight: FontWeight.w700)),
+                            style: appFont(fontSize: 13, fontWeight: FontWeight.w700)),
                         if (t.description.isNotEmpty)
                           Text(t.description,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style:
-                                  GoogleFonts.plusJakartaSans(fontSize: 11, color: Theme.of(context).hintColor)),
+                                  appFont(fontSize: 11, color: Theme.of(context).hintColor)),
                       ])),
                     ])),
             ]),
@@ -234,7 +233,7 @@ class _ExploreMcpTabState extends State<ExploreMcpTab> {
                   child: Text(cfg.name.isEmpty ? 'MCP Server' : cfg.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 14, fontWeight: FontWeight.w800)),
                 ),
                 if (toolCount > 0) ...[
@@ -246,7 +245,7 @@ class _ExploreMcpTabState extends State<ExploreMcpTab> {
                           color: AppColors.success.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(6)),
                       child: Text('$toolCount tools',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 10,
                               fontWeight: FontWeight.w800,
                               color: AppColors.success))),
@@ -256,13 +255,13 @@ class _ExploreMcpTabState extends State<ExploreMcpTab> {
               Text(cfg.url,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11, color: Theme.of(context).hintColor)),
               if (st == McpStatus.error && err.isNotEmpty)
                 Text(err,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 11, color: AppColors.error)),
             ])),
         Switch(
@@ -331,7 +330,7 @@ class _ExploreMcpTabState extends State<ExploreMcpTab> {
               size: 16,
               color: color),
           const SizedBox(width: 8),
-          Expanded(child: Text(text, style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w600, color: color))),
+          Expanded(child: Text(text, style: appFont(fontSize: 12, fontWeight: FontWeight.w600, color: color))),
         ]));
   }
 
@@ -339,24 +338,24 @@ class _ExploreMcpTabState extends State<ExploreMcpTab> {
     return Get.dialog<bool>(AlertDialog(
       backgroundColor: isDark ? Dt.cardDark : Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: Text('Enable MCP tools?', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+      title: Text('Enable MCP tools?', style: appFont(fontWeight: FontWeight.w800)),
       content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
         Text('The model will be able to call these tools. Review them before enabling.',
-            style: GoogleFonts.plusJakartaSans(fontSize: 12, color: Theme.of(context).hintColor)),
+            style: appFont(fontSize: 12, color: Theme.of(context).hintColor)),
         const SizedBox(height: 12),
         for (final t in tools)
           Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Icon(LucideIcons.wrench, size: 14, color: Dt.accent),
+                Icon(LucideIcons.wrench, size: 14, color: Dt.accent),
                 const SizedBox(width: 8),
                 Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(t.name, style: GoogleFonts.plusJakartaSans(fontSize: 13, fontWeight: FontWeight.w700)),
+                  Text(t.name, style: appFont(fontSize: 13, fontWeight: FontWeight.w700)),
                   if (t.description.isNotEmpty)
                     Text(t.description,
-                        style: GoogleFonts.plusJakartaSans(fontSize: 11, color: Theme.of(context).hintColor)),
+                        style: appFont(fontSize: 11, color: Theme.of(context).hintColor)),
                 ])),
               ])),
       ])),

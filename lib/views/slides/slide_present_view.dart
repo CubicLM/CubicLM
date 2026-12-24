@@ -12,13 +12,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../utils/slide_deck.dart';
 import '../../utils/slide_palette.dart';
 import 'slide_canvas.dart';
+import '../../theme/design_tokens.dart';
 
 class SlidePresentView extends StatefulWidget {
   final List<Slide> slides;
@@ -303,7 +303,7 @@ class _SlidePresentViewState extends State<SlidePresentView> {
                     ),
                     const SizedBox(width: 4),
                     Text('${_page + 1} / $total',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                             color: Colors.white)),
@@ -316,7 +316,7 @@ class _SlidePresentViewState extends State<SlidePresentView> {
                       ),
                       child: Text(
                         _elapsedTime,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white),
                       ),
                     ),
@@ -450,7 +450,7 @@ class _SlidePresentViewState extends State<SlidePresentView> {
         ),
         child: Text(
           notes.isEmpty ? 'No notes for this slide.' : notes,
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 13, height: 1.5, color: Colors.white),
         ),
       ),
@@ -481,14 +481,14 @@ class _SlidePresentViewState extends State<SlidePresentView> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text('SPEAKER NOTES',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 10, fontWeight: FontWeight.w800, color: _pal.accent, letterSpacing: 1.2)),
                   const SizedBox(height: 6),
                   Text(
                     currentSlide.speakerNotes.isNotEmpty
                         ? currentSlide.speakerNotes
                         : (currentSlide.notes.isNotEmpty ? currentSlide.notes : 'No notes available.'),
-                    style: GoogleFonts.plusJakartaSans(fontSize: 12, height: 1.4, color: Colors.white),
+                    style: appFont(fontSize: 12, height: 1.4, color: Colors.white),
                     maxLines: 4,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -505,7 +505,7 @@ class _SlidePresentViewState extends State<SlidePresentView> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text('NEXT SLIDE',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 10, fontWeight: FontWeight.w800, color: Colors.white60, letterSpacing: 1.2)),
                   const SizedBox(height: 6),
                   if (nextSlide != null)
@@ -528,7 +528,7 @@ class _SlidePresentViewState extends State<SlidePresentView> {
                   if (nextSlide != null) const SizedBox(height: 6),
                   Text(
                     nextSlide != null ? nextSlide.title : 'End of presentation',
-                    style: GoogleFonts.plusJakartaSans(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white),
+                    style: appFont(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),

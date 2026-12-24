@@ -264,7 +264,7 @@ class ToolRegistry {
                     fontSize: 13, fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
             Text(tool.description,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11, color: Colors.grey)),
             const SizedBox(height: 8),
             Container(

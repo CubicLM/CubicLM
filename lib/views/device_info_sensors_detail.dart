@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../theme/design_tokens.dart';
 import 'device_info_sensors_row.dart';
@@ -56,7 +55,7 @@ class SensorDetailDialog extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(name,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 15,
                     fontWeight: FontWeight.w800)),
           ),

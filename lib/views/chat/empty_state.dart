@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/chat_controller.dart';
 import '../../controllers/home_controller.dart';
 import '../../controllers/model_controller.dart';
@@ -73,7 +72,7 @@ Widget emptyState(BuildContext context, bool isDark) {
         final label = seg.name;
         // Stable key per (name, segment): parent rebuilds must never
         // recreate this state, or the typewriter restarts every frame.
-        final greetingStyle = GoogleFonts.plusJakartaSans(
+        final greetingStyle = appFont(
             fontSize: 22,
             fontWeight: FontWeight.w600,
             letterSpacing: -0.3,
@@ -87,7 +86,7 @@ Widget emptyState(BuildContext context, bool isDark) {
       }),
       const SizedBox(height: 8),
       Text('chat_empty_subtitle'.tr,
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 14,
               color: isDark ? AppColors.textSecondary : Dt.textSecondary,
               fontWeight: FontWeight.w500)),
@@ -137,7 +136,7 @@ Widget emptyState(BuildContext context, bool isDark) {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text('chat_no_local_models_title'.tr,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 14.5,
                               fontWeight: FontWeight.w800,
                               height: 1.3,
@@ -146,7 +145,7 @@ Widget emptyState(BuildContext context, bool isDark) {
                                   .onSurface)),
                       const SizedBox(height: 4),
                       Text('chat_no_local_models_desc'.tr,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 12.5,
                               color: Theme.of(context).hintColor,
                               height: 1.45)),
@@ -157,7 +156,7 @@ Widget emptyState(BuildContext context, bool isDark) {
                         icon: const Icon(Icons.arrow_right_alt_rounded,
                             size: 16),
                         label: Text('chat_go_to_hub'.tr,
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700)),
                         style: FilledButton.styleFrom(
@@ -249,7 +248,7 @@ Widget suggestionCard(BuildContext context, String text, IconData icon,
             child: Icon(icon, color: color, size: 20),
           ),
           Text(text,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 13,
                   color: Theme.of(context).colorScheme.onSurface,
                   fontWeight: FontWeight.w700,
@@ -371,7 +370,7 @@ class _TypedGreetingState extends State<TypedGreeting>
     }
 
     final color = Theme.of(context).colorScheme.onSurface;
-    final style = (widget.style ?? GoogleFonts.plusJakartaSans(
+    final style = (widget.style ?? appFont(
       fontSize: 20,
       fontWeight: FontWeight.w600,
       height: 1.3,

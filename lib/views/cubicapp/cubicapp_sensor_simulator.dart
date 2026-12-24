@@ -33,7 +33,7 @@ class _CubicAppSensorSimulatorSheetState
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.compass, color: Dt.accent, size: 22),
+              Icon(LucideIcons.compass, color: Dt.accent, size: 22),
               const SizedBox(width: 10),
               Text(
                 'Virtual Hardware & Sensor Simulator',

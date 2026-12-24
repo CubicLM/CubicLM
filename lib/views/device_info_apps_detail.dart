@@ -36,16 +36,16 @@ void showAppAnalyzeDialog(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('${all.length} apps · $users user',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
           Text('APKs total ${formatAppSize(total)}',
-              style: GoogleFonts.plusJakartaSans()),
+              style: appFont()),
           if (biggest != null) ...[
             const SizedBox(height: 6),
             Text(
                 'Biggest: ${biggest['label']} (${formatAppSize((biggest['apkBytes'] as num?)?.toInt() ?? 0)})',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     color: Theme.of(context).hintColor)),
           ],
         ],
@@ -134,13 +134,13 @@ Future<void> showAppDetailSheet(
                       CrossAxisAlignment.start,
                   children: [
                     Text('${a['label'] ?? pkg}',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 15,
                             fontWeight: FontWeight.w800)),
                     Text(pkg,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 11.5,
                             color:
                                 Theme.of(context).hintColor)),
@@ -155,7 +155,7 @@ Future<void> showAppDetailSheet(
                             BorderRadius.circular(8),
                       ),
                       child: Text('API $target',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 10.5,
                               fontWeight: FontWeight.w800,
                               color: Dt.accent)),
@@ -238,13 +238,13 @@ Widget _dRow(String k, String v) {
         SizedBox(
           width: 110,
           child: Text(k,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12.5,
                   color: Colors.grey[700])),
         ),
         Expanded(
           child: Text(v,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600)),
         ),
@@ -271,7 +271,7 @@ Widget _compChip(BuildContext context, String label,
                 .withValues(alpha: 0.8)),
       ),
       child: Text('$label (${items.length})',
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 12, fontWeight: FontWeight.w700)),
     ),
   );
@@ -315,7 +315,7 @@ Widget _actBtn(BuildContext context, IconData icon,
     onPressed: onTap,
     icon: Icon(icon, size: 15),
     label: Text(label,
-        style: GoogleFonts.plusJakartaSans(
+        style: appFont(
             fontSize: 12, fontWeight: FontWeight.w700)),
     style: OutlinedButton.styleFrom(
       padding: const EdgeInsets.symmetric(

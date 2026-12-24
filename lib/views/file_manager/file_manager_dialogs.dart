@@ -206,7 +206,7 @@ extension _FileManagerDialogs on _FileManagerViewState {
           SizedBox(
             width: 82,
             child: Text(label,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
                     color: Theme.of(context).hintColor)),

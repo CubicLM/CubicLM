@@ -8,7 +8,6 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../controllers/chat_controller.dart';
@@ -48,7 +47,7 @@ class DataView extends GetView<SettingsController> {
               appleListTile(
                 context,
                 isDark,
-                leading: const Icon(LucideIcons.download,
+                leading: Icon(LucideIcons.download,
                     size: 20, color: Dt.accent),
                 title: 'Export all chats',
                 subtitle: 'Save every conversation as a JSON backup',
@@ -57,7 +56,7 @@ class DataView extends GetView<SettingsController> {
               appleListTile(
                 context,
                 isDark,
-                leading: const Icon(LucideIcons.upload,
+                leading: Icon(LucideIcons.upload,
                     size: 20, color: Dt.accent),
                 title: 'Import chats',
                 subtitle: 'Restore from a CubicLM backup file',
@@ -70,7 +69,7 @@ class DataView extends GetView<SettingsController> {
                 return appleListTile(
                   context,
                   isDark,
-                  leading: const Icon(LucideIcons.history,
+                  leading: Icon(LucideIcons.history,
                       size: 20, color: Dt.accent),
                   title: 'Auto backup',
                   subtitle: chat.autoBackupEnabled.value
@@ -93,7 +92,7 @@ class DataView extends GetView<SettingsController> {
                 return appleListTile(
                   context,
                   isDark,
-                  leading: const Icon(LucideIcons.calendarClock,
+                  leading: Icon(LucideIcons.calendarClock,
                       size: 20, color: Dt.accent),
                   title: 'Backup every',
                   subtitle:
@@ -116,7 +115,7 @@ class DataView extends GetView<SettingsController> {
                 return appleListTile(
                   context,
                   isDark,
-                  leading: const Icon(LucideIcons.lock,
+                  leading: Icon(LucideIcons.lock,
                       size: 20, color: Dt.accent),
                   title: 'Encrypt auto-backups',
                   subtitle: enc
@@ -150,7 +149,7 @@ class DataView extends GetView<SettingsController> {
               appleListTile(
                 context,
                 isDark,
-                leading: const Icon(LucideIcons.settings2,
+                leading: Icon(LucideIcons.settings2,
                     size: 20, color: Dt.accent),
                 title: 'Export settings',
                 subtitle: 'Preferences without API keys',
@@ -159,7 +158,7 @@ class DataView extends GetView<SettingsController> {
               appleListTile(
                 context,
                 isDark,
-                leading: const Icon(LucideIcons.settings,
+                leading: Icon(LucideIcons.settings,
                     size: 20, color: Dt.accent),
                 title: 'Import settings',
                 subtitle: 'Restore preferences (keys never transfer)',
@@ -176,7 +175,7 @@ class DataView extends GetView<SettingsController> {
                   return appleListTile(
                     context,
                     isDark,
-                    leading: const Icon(LucideIcons.folderOutput,
+                    leading: Icon(LucideIcons.folderOutput,
                         size: 20, color: Dt.accent),
                     title: 'Export folder',
                     subtitle: ExportFile.exportLocationLabel(),
@@ -201,7 +200,7 @@ class DataView extends GetView<SettingsController> {
                   return appleListTile(
                     context,
                     isDark,
-                    leading: const Icon(LucideIcons.cpu,
+                    leading: Icon(LucideIcons.cpu,
                         size: 20, color: Dt.accent),
                     title: 'Model files location',
                     subtitle: '$short (app-private, cannot move)',
@@ -236,7 +235,7 @@ class DataView extends GetView<SettingsController> {
                 return appleListTile(
                   context,
                   isDark,
-                  leading: const Icon(LucideIcons.barChart3,
+                  leading: Icon(LucideIcons.barChart3,
                       size: 20, color: Dt.accent),
                   title: 'Usage statistics',
                   subtitle: !on
@@ -256,7 +255,7 @@ class DataView extends GetView<SettingsController> {
               appleListTile(
                 context,
                 isDark,
-                leading: const Icon(LucideIcons.graduationCap,
+                leading: Icon(LucideIcons.graduationCap,
                     size: 20, color: Dt.accent),
                 title: 'Replay onboarding',
                 subtitle: 'Walk through setup again',
@@ -400,29 +399,29 @@ class DataView extends GetView<SettingsController> {
         backgroundColor: isDark ? AppColors.surface : Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text('Usage statistics',
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+            style: appFont(fontWeight: FontWeight.w800)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Counted on this device only. Nothing leaves the app.',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12, color: Theme.of(ctx).hintColor)),
             const SizedBox(height: 12),
             if (entries.isEmpty)
               Text('No events yet.',
-                  style: GoogleFonts.plusJakartaSans(fontSize: 14)),
+                  style: appFont(fontSize: 14)),
             for (final e in entries)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Row(children: [
                   Expanded(
                     child: Text(StatsService.label(e.key),
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 14, fontWeight: FontWeight.w600)),
                   ),
                   Text('${e.value}',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
                           color: Dt.accent)),
@@ -437,7 +436,7 @@ class DataView extends GetView<SettingsController> {
               if (ctx.mounted) Navigator.pop(ctx);
             },
             child: Text('Reset',
-                style: GoogleFonts.plusJakartaSans(color: AppColors.error)),
+                style: appFont(color: AppColors.error)),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx),
@@ -485,11 +484,11 @@ class DataView extends GetView<SettingsController> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(title,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 13, fontWeight: FontWeight.w800)),
           const SizedBox(height: 2),
           Text(body,
-              style: GoogleFonts.plusJakartaSans(fontSize: 12.5, height: 1.45)),
+              style: appFont(fontSize: 12.5, height: 1.45)),
         ],
       ),
     );
@@ -548,7 +547,7 @@ class DataView extends GetView<SettingsController> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Current:\n${ExportFile.exportLocationLabel()}',
-                  style: GoogleFonts.plusJakartaSans(fontSize: 13)),
+                  style: appFont(fontSize: 13)),
               const SizedBox(height: 12),
               if (isAndroid) ...[
                 SizedBox(
@@ -568,7 +567,7 @@ class DataView extends GetView<SettingsController> {
                 const SizedBox(height: 4),
                 Text(
                     'Opens the system file manager — browse, create or select any folder.',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 11, color: Dt.textSecondary)),
               ] else ...[
                 TextField(
@@ -756,7 +755,7 @@ class DataView extends GetView<SettingsController> {
         return appleListTile(
           context,
           isDark,
-          leading: const Icon(LucideIcons.trash2, size: 20, color: Dt.accent),
+          leading: Icon(LucideIcons.trash2, size: 20, color: Dt.accent),
           title: 'Auto clear cached data',
           subtitle: cleaner.enabled.value
               ? 'Runs automatically ${cleaner.intervalLabel(cleaner.days.value)} · last ${cleaner.lastCleanLabel}'
@@ -774,7 +773,7 @@ class DataView extends GetView<SettingsController> {
         return appleListTile(
           context,
           isDark,
-          leading: const Icon(LucideIcons.calendarClock,
+          leading: Icon(LucideIcons.calendarClock,
               size: 20, color: Dt.accent),
           title: 'Clear every',
           subtitle: cleaner.intervalLabel(cleaner.days.value),
@@ -791,7 +790,7 @@ class DataView extends GetView<SettingsController> {
                   width: 20,
                   height: 20,
                   child: CircularProgressIndicator(strokeWidth: 2))
-              : const Icon(LucideIcons.database,
+              : Icon(LucideIcons.database,
                   size: 20, color: Dt.accent),
           title: 'Cached data size',
           subtitle:
@@ -819,7 +818,7 @@ class DataView extends GetView<SettingsController> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
               child: Text('Auto-clear interval',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 15, fontWeight: FontWeight.w800)),
             ),
             for (final d in CacheAutoCleanService.intervalOptions)
@@ -830,7 +829,7 @@ class DataView extends GetView<SettingsController> {
                         : Icons.radio_button_unchecked,
                     color: d == cleaner.days.value ? Dt.accent : null),
                 title: Text(cleaner.intervalLabel(d),
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                         color: d == cleaner.days.value ? Dt.accent : null)),

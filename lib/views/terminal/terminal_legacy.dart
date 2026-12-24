@@ -59,7 +59,7 @@ extension _TerminalLegacy on _TerminalViewState {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           'Run this command?',
-          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800),
+          style: appFont(fontWeight: FontWeight.w800),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -82,7 +82,7 @@ extension _TerminalLegacy on _TerminalViewState {
             const SizedBox(height: 8),
             Text(
               'High-risk commands always ask first. Catastrophic ones stay blocked.',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 11.5, color: const Color(0xFF9AA0A6)),
             ),
           ],

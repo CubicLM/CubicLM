@@ -9,7 +9,6 @@ import 'package:uuid/uuid.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:open_file/open_file.dart';
@@ -548,11 +547,11 @@ class UpdateService extends GetxService {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(LucideIcons.download, size: 36, color: Dt.accent),
+            Icon(LucideIcons.download, size: 36, color: Dt.accent),
             const SizedBox(height: 16),
             Text(
               'Downloading update...',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
               ),
@@ -560,7 +559,7 @@ class UpdateService extends GetxService {
             const SizedBox(height: 4),
             Text(
               _apkFileName.isNotEmpty ? _apkFileName : _latestTag,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 13,
                 color: Colors.grey,
               ),
@@ -572,13 +571,13 @@ class UpdateService extends GetxService {
                 value: downloadProgress.value,
                 minHeight: 6,
                 backgroundColor: Colors.grey.withValues(alpha: 0.2),
-                valueColor: const AlwaysStoppedAnimation(Dt.accent),
+                valueColor: AlwaysStoppedAnimation(Dt.accent),
               ),
             ),
             const SizedBox(height: 8),
             Text(
               '${(downloadProgress.value * 100).toInt()}%',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: Colors.grey,

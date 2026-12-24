@@ -27,7 +27,7 @@ class _StatusBadge extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             label,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 9.5,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.5,
@@ -109,7 +109,7 @@ class _PhaseStrip extends StatelessWidget {
                     const SizedBox(width: 4),
                     Text(
                       '${i + 1}. ${steps[i].$2}',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w700,
                         color: done || active
@@ -225,7 +225,7 @@ class _LiveCommunicationHeader extends StatelessWidget {
                 message,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w800,
                   color: color,
@@ -314,7 +314,7 @@ class _ThoughtBubble extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 8,
                   fontWeight: FontWeight.w800,
                   color: color,

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../controllers/cloud_model_controller.dart';
@@ -14,6 +13,7 @@ import '../../services/inference_service.dart';
 import '../../theme/design_tokens.dart';
 import 'provider_dialogs.dart';
 import 'provider_theme.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 part 'provider_cards_main.dart';
 part 'provider_cards_chips.dart';

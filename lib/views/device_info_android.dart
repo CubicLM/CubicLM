@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../services/app_log_service.dart';
 import '../theme/design_tokens.dart';
@@ -175,18 +174,18 @@ class AndroidVersionHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(meta.label,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 19,
                         fontWeight: FontWeight.w800,
                         color: onSurface)),
                 Text(meta.codename,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                         color: onSurface)),
                 const SizedBox(height: 2),
                 Text('Released : ${meta.released}',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
                         color: Theme.of(context).hintColor)),
@@ -215,7 +214,7 @@ class AndroidVersionHeader extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(s,
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 10.5,
               fontWeight: FontWeight.w800,
               color: Dt.accent)),

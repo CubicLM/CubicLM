@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../theme/design_tokens.dart';
@@ -41,11 +40,11 @@ class SwapCard extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(label,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12.5)),
           ),
           Text('${_mfmt(bytes)} · ${pct.toStringAsFixed(1)}%',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: Theme.of(context).hintColor)),
@@ -66,7 +65,7 @@ class SwapCard extends StatelessWidget {
               .dividerColor
               .withValues(alpha: 0.35),
           valueColor:
-              const AlwaysStoppedAnimation<Color>(
+              AlwaysStoppedAnimation<Color>(
                   Dt.accent),
         ),
       ),
@@ -93,7 +92,7 @@ class SwapCard extends StatelessWidget {
                 Expanded(
                   child: Text('Swap/ Zram',
                       style:
-                          GoogleFonts.plusJakartaSans(
+                          appFont(
                               fontSize: 14,
                               fontWeight:
                                   FontWeight.w800)),
@@ -109,7 +108,7 @@ class SwapCard extends StatelessWidget {
                 swapTotal > 0
                     ? '${(swapFrac * 100).toStringAsFixed(1)}%'
                     : '0.0%',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 28,
                     fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
@@ -117,7 +116,7 @@ class SwapCard extends StatelessWidget {
                 swapTotal > 0
                     ? '${_mfmt(swapUsed)} / ${_mfmt(swapTotal)}'
                     : 'Not available',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12.5,
                     color:
                         Theme.of(context).hintColor)),

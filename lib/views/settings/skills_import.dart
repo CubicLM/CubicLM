@@ -58,11 +58,11 @@ void showImportOptions(BuildContext context) {
           ),
           const SizedBox(height: 16),
           Text('Import Skill',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
           Text('Choose a source — all imports show a preview before saving.',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12,
                   color: Theme.of(context).hintColor,
                   height: 1.4)),
@@ -131,11 +131,11 @@ Widget importOptionTile(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 14, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 Text(subtitle,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 12,
                         color: Theme.of(context).hintColor,
                         height: 1.3)),
@@ -176,13 +176,13 @@ Future<void> _importFromUrl(BuildContext context) async {
       backgroundColor: isDark ? Dt.cardDark : Dt.card,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Text('Import from URL',
-          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+          style: appFont(fontWeight: FontWeight.w800)),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Paste a direct link to a raw markdown file.',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12, color: Theme.of(context).hintColor)),
           const SizedBox(height: 12),
           TextField(
@@ -226,10 +226,10 @@ Future<void> _importFromUrl(BuildContext context) async {
           borderRadius: BorderRadius.circular(16),
         ),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const CircularProgressIndicator(color: Dt.accent),
+          CircularProgressIndicator(color: Dt.accent),
           const SizedBox(height: 16),
           Text('Fetching…',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 13, fontWeight: FontWeight.w600)),
         ]),
       ),

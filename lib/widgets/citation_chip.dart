@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../core/colors.dart';
+import '../theme/design_tokens.dart';
 
 class CitationChip extends StatelessWidget {
   final int index;
@@ -42,7 +42,7 @@ class CitationChip extends StatelessWidget {
         ),
         child: Text(
           '[$index]',
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
             fontSize: 10,
             fontWeight: FontWeight.w800,
             color: AppColors.primary,
@@ -59,7 +59,7 @@ class CitationChip extends StatelessWidget {
         backgroundColor: isDark ? const Color(0xFF1E1E2E) : Colors.white,
         title: Text(
           'Source [$index]',
-          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+          style: appFont(fontWeight: FontWeight.w700),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -67,13 +67,13 @@ class CitationChip extends StatelessWidget {
           children: [
             Text(
               url != null ? 'Source: $source' : 'File: $source',
-              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
+              style: appFont(fontWeight: FontWeight.w600),
             ),
             if (url != null) ...[
               const SizedBox(height: 8),
               Text(
                 url!,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12, color: Colors.blue),
               ),
             ],
@@ -81,7 +81,7 @@ class CitationChip extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 'Page: $page',
-                style: GoogleFonts.plusJakartaSans(fontSize: 13),
+                style: appFont(fontSize: 13),
               ),
             ],
           ],

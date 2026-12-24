@@ -35,7 +35,7 @@ extension _TerminalAppearance on _TerminalViewState {
                   ),
                   Text(
                     'Terminal appearance',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
                       color: Colors.white,
@@ -51,7 +51,7 @@ extension _TerminalAppearance on _TerminalViewState {
                   _palettePreview(theme),
                   const SizedBox(height: 16),
                   Text('Palette',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: const Color(0xFFC8C8C8))),
@@ -62,7 +62,7 @@ extension _TerminalAppearance on _TerminalViewState {
                   Row(
                     children: [
                       Text('Font size',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                               color: const Color(0xFFC8C8C8))),
@@ -86,7 +86,7 @@ extension _TerminalAppearance on _TerminalViewState {
                   ),
                   const SizedBox(height: 6),
                   Text('Cursor',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: const Color(0xFFC8C8C8))),
@@ -109,7 +109,7 @@ extension _TerminalAppearance on _TerminalViewState {
                                 : const Color(0xFF2A2A2A),
                           ),
                           backgroundColor: const Color(0xFF141414),
-                          labelStyle: GoogleFonts.plusJakartaSans(
+                          labelStyle: appFont(
                             fontSize: 11.5,
                             color: _cursorStyle == entry.key
                                 ? _accent
@@ -129,7 +129,7 @@ extension _TerminalAppearance on _TerminalViewState {
                   Row(
                     children: [
                       Text('Scrollback',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                               color: const Color(0xFFC8C8C8))),
@@ -269,7 +269,7 @@ extension _TerminalAppearance on _TerminalViewState {
             Expanded(
               child: Text(
                 t.name,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 12.5,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   color: selected ? Colors.white : const Color(0xFFC8C8C8),

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../controllers/translator_controller.dart';
@@ -44,7 +43,7 @@ class TranslatorLangBar extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(label,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 10.5, color: Theme.of(context).hintColor)),
             const SizedBox(height: 2),
             Row(
@@ -71,7 +70,7 @@ class TranslatorLangBar extends StatelessWidget {
               Text(valueLabel,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 10.5, color: Theme.of(context).hintColor)),
           ],
         ),
@@ -138,7 +137,7 @@ class TranslatorLangBar extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 8, left: 2),
                 child: Text(
                   'Detected: ${TranslatorController.labelOf(detected)}',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
                       color: Dt.accent),
@@ -149,7 +148,7 @@ class TranslatorLangBar extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 8, left: 2),
                 child: Text(
                   'Same language on both sides — swap or pick another target.',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11.5, color: Theme.of(context).hintColor),
                 ),
               ),

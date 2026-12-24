@@ -26,7 +26,7 @@ extension _FileManagerBrowser on _FileManagerViewState {
             child: Row(
               children: [
                 if (c.sortField.value == field)
-                  const Icon(Icons.check_rounded, size: 16, color: Dt.accent)
+                  Icon(Icons.check_rounded, size: 16, color: Dt.accent)
                 else
                   const SizedBox(width: 16),
                 const SizedBox(width: 6),
@@ -60,13 +60,13 @@ extension _FileManagerBrowser on _FileManagerViewState {
                   padding: const EdgeInsets.all(14),
                   child: Row(
                     children: [
-                      const Icon(LucideIcons.database,
+                      Icon(LucideIcons.database,
                           size: 22, color: Dt.accent),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           c.storageLabel.value,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 12.5, fontWeight: FontWeight.w600),
                         ),
                       ),
@@ -114,7 +114,7 @@ extension _FileManagerBrowser on _FileManagerViewState {
                               children: [
                                 Row(children: [
                                   Text('CubicLM',
-                                      style: GoogleFonts.plusJakartaSans(
+                                      style: appFont(
                                           fontSize: 15,
                                           fontWeight: FontWeight.w900)),
                                   const SizedBox(width: 8),
@@ -126,7 +126,7 @@ extension _FileManagerBrowser on _FileManagerViewState {
                                       borderRadius: BorderRadius.circular(999),
                                     ),
                                     child: Text('APP HOME · PINNED',
-                                        style: GoogleFonts.plusJakartaSans(
+                                        style: appFont(
                                             fontSize: 9,
                                             fontWeight: FontWeight.w900,
                                             color: Colors.white)),
@@ -139,7 +139,7 @@ extension _FileManagerBrowser on _FileManagerViewState {
                               ],
                             ),
                           ),
-                          const Icon(Icons.chevron_right_rounded,
+                          Icon(Icons.chevron_right_rounded,
                               color: Dt.accent),
                         ]),
                         const SizedBox(height: 10),
@@ -151,7 +151,7 @@ extension _FileManagerBrowser on _FileManagerViewState {
                           'and Trash, each in its own feature folder. '
                           'Open it to see or manage anything the app '
                           'stored, in one place.',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 12,
                               height: 1.45,
                               color: Theme.of(context).hintColor),
@@ -165,9 +165,9 @@ extension _FileManagerBrowser on _FileManagerViewState {
               margin: const EdgeInsets.only(bottom: 8),
               child: ListTile(
                 dense: true,
-                leading: const Icon(LucideIcons.database, color: Dt.accent),
+                leading: Icon(LucideIcons.database, color: Dt.accent),
                 title: Text('Storage Analyzer',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontWeight: FontWeight.w700, fontSize: 13)),
                 subtitle:
                     const Text('Usage by type · largest files · duplicates'),
@@ -185,9 +185,9 @@ extension _FileManagerBrowser on _FileManagerViewState {
                 margin: const EdgeInsets.only(bottom: 8),
                 child: ListTile(
                   dense: true,
-                  leading: const Icon(LucideIcons.trash2, color: Dt.accent),
+                  leading: Icon(LucideIcons.trash2, color: Dt.accent),
                   title: Text('Trash',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontWeight: FontWeight.w700, fontSize: 13)),
                   subtitle: Text(count == 0
                       ? 'Recycle bin is empty'
@@ -204,7 +204,7 @@ extension _FileManagerBrowser on _FileManagerViewState {
                 leading:
                     const Icon(LucideIcons.package, color: Color(0xFF10B981)),
                 title: Text('APK Files',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontWeight: FontWeight.w700, fontSize: 13)),
                 subtitle: const Text(
                     'Install, share or remove packages on this device'),
@@ -221,7 +221,7 @@ extension _FileManagerBrowser on _FileManagerViewState {
                 leading:
                     const Icon(LucideIcons.folderLock, color: Color(0xFF8B5CF6)),
                 title: Text('Vault',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontWeight: FontWeight.w700, fontSize: 13)),
                 subtitle: const Text(
                     'Password-protected encrypted folder for private files'),
@@ -236,7 +236,7 @@ extension _FileManagerBrowser on _FileManagerViewState {
                 leading:
                     const Icon(LucideIcons.sparkles, color: Color(0xFFEC4899)),
                 title: Text('Junk Cleaner',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontWeight: FontWeight.w700, fontSize: 13)),
                 subtitle: const Text(
                     'Find cache, junk and leftover files taking space'),
@@ -251,7 +251,7 @@ extension _FileManagerBrowser on _FileManagerViewState {
                 leading:
                     const Icon(LucideIcons.wifi, color: Color(0xFF0EA5E9)),
                 title: Text('Wi-Fi Transfer',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontWeight: FontWeight.w700, fontSize: 13)),
                 subtitle: const Text(
                     'Send and receive files over your local Wi-Fi'),
@@ -266,7 +266,7 @@ extension _FileManagerBrowser on _FileManagerViewState {
                 leading:
                     const Icon(LucideIcons.layoutGrid, color: Color(0xFF14B8A6)),
                 title: Text('Dual Pane',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontWeight: FontWeight.w700, fontSize: 13)),
                 subtitle: const Text(
                     'Two folders side by side — drag between panes to move'),
@@ -281,7 +281,7 @@ extension _FileManagerBrowser on _FileManagerViewState {
                 leading: const Icon(LucideIcons.folderArchive,
                     color: Color(0xFFF59E0B)),
                 title: Text('Saved Files',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontWeight: FontWeight.w700, fontSize: 13)),
                 subtitle: const Text(
                     'System Logs · every export & download with its folder path'),
@@ -294,7 +294,7 @@ extension _FileManagerBrowser on _FileManagerViewState {
             _sectionTitle('Categories'),
             Text(
               'Whole-device media scan — tap to browse matching files',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 11.5, color: Theme.of(context).hintColor),
             ),
             const SizedBox(height: 10),
@@ -345,7 +345,7 @@ extension _FileManagerBrowser on _FileManagerViewState {
                               children: [
                                 Text(
                                   kindLabel(kind),
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                       fontWeight: FontWeight.w700, fontSize: 13),
                                 ),
                                 Text(
@@ -378,9 +378,9 @@ extension _FileManagerBrowser on _FileManagerViewState {
                   margin: const EdgeInsets.only(bottom: 8),
                   child: ListTile(
                     dense: true,
-                    leading: const Icon(Icons.folder_rounded, color: Dt.accent),
+                    leading: Icon(Icons.folder_rounded, color: Dt.accent),
                     title: Text(root.label,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontWeight: FontWeight.w700, fontSize: 13)),
                     subtitle: Text(root.path,
                         maxLines: 1,
@@ -415,7 +415,7 @@ extension _FileManagerBrowser on _FileManagerViewState {
                   margin: const EdgeInsets.only(bottom: 8),
                   child: ListTile(
                     dense: true,
-                    leading: const Icon(Icons.bookmark_rounded,
+                    leading: Icon(Icons.bookmark_rounded,
                         color: Dt.accent, size: 20),
                     title: Text(_basename(path)),
                     subtitle: Text(path,
@@ -478,7 +478,7 @@ extension _FileManagerBrowser on _FileManagerViewState {
   Widget _sectionTitle(String text) => Padding(
         padding: const EdgeInsets.fromLTRB(4, 6, 4, 8),
         child: Text(text,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 12, fontWeight: FontWeight.w800)),
       );
 
@@ -535,7 +535,7 @@ extension _FileManagerBrowser on _FileManagerViewState {
                         child: Center(
                           child: Text(
                             c.loading.value ? 'Loading…' : 'Empty folder',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 color: Theme.of(context).hintColor),
                           ),
                         ),
@@ -622,7 +622,7 @@ extension _FileManagerBrowser on _FileManagerViewState {
           title: Text(e.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 13, fontWeight: FontWeight.w600)),
           subtitle: Text(
             e.isDir
@@ -694,7 +694,7 @@ extension _FileManagerBrowser on _FileManagerViewState {
                           Text(e.name,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 11.5, fontWeight: FontWeight.w600)),
                           const SizedBox(height: 2),
                           Text(

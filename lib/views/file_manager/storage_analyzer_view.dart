@@ -171,7 +171,7 @@ class _StorageAnalyzerViewState extends State<StorageAnalyzerView> {
     return Scaffold(
       appBar: AppBar(
         title: Text('Storage Analytics',
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+            style: appFont(fontWeight: FontWeight.w700)),
         actions: [
           IconButton(
             tooltip: 'Rescan Storage',
@@ -193,7 +193,7 @@ class _StorageAnalyzerViewState extends State<StorageAnalyzerView> {
             const CircularProgressIndicator(),
             const SizedBox(height: 18),
             Text('Scanning storage breakdown…',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     color: Theme.of(context).hintColor,
                     fontWeight: FontWeight.w500)),
           ],
@@ -285,7 +285,7 @@ class _StorageAnalyzerViewState extends State<StorageAnalyzerView> {
           size: 16,
           color: active ? theme.colorScheme.onPrimary : theme.hintColor),
       label: Text(label,
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 12.5,
               fontWeight: active ? FontWeight.w700 : FontWeight.w500,
               color: active ? theme.colorScheme.onPrimary : null)),
@@ -320,14 +320,14 @@ class _StorageAnalyzerViewState extends State<StorageAnalyzerView> {
           children: [
             Row(
               children: [
-                const Icon(LucideIcons.pieChart, size: 20, color: Dt.accent),
+                Icon(LucideIcons.pieChart, size: 20, color: Dt.accent),
                 const SizedBox(width: 8),
                 Text('Storage Distribution Diagram',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 15, fontWeight: FontWeight.w700)),
                 const Spacer(),
                 Text('Tap chart to inspect',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 11, color: theme.hintColor)),
               ],
             ),
@@ -387,12 +387,12 @@ class _StorageAnalyzerViewState extends State<StorageAnalyzerView> {
                           Text(
                             selectedCategory.key[0].toUpperCase() +
                                 selectedCategory.key.substring(1),
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontSize: 13, fontWeight: FontWeight.w700),
                           ),
                           Text(
                             formatBytes(selectedCategory.value),
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,
                                 color: Dt.accent),
@@ -403,15 +403,15 @@ class _StorageAnalyzerViewState extends State<StorageAnalyzerView> {
                                 fontSize: 11, color: theme.hintColor),
                           ),
                         ] else ...[
-                          const Icon(LucideIcons.hardDrive,
+                          Icon(LucideIcons.hardDrive,
                               size: 24, color: Dt.accent),
                           const SizedBox(height: 4),
                           Text('Total Scanned',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 11, color: theme.hintColor)),
                           Text(
                             formatBytes(analysis.totalBytes),
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontSize: 17, fontWeight: FontWeight.w800),
                           ),
                           Text(
@@ -469,7 +469,7 @@ class _StorageAnalyzerViewState extends State<StorageAnalyzerView> {
                           Text(
                             kinds[i].key[0].toUpperCase() +
                                 kinds[i].key.substring(1),
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontSize: 11.5,
                                 fontWeight: _selectedCategoryIndex == i
                                     ? FontWeight.w700
@@ -510,16 +510,16 @@ class _StorageAnalyzerViewState extends State<StorageAnalyzerView> {
           children: [
             Row(
               children: [
-                const Icon(LucideIcons.layoutGrid, size: 20, color: Dt.accent),
+                Icon(LucideIcons.layoutGrid, size: 20, color: Dt.accent),
                 const SizedBox(width: 8),
                 Text('Storage Proportion Map (Treemap)',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 15, fontWeight: FontWeight.w700)),
               ],
             ),
             const SizedBox(height: 6),
             Text('Proportional visualization of memory footprint',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11.5, color: theme.hintColor)),
             const SizedBox(height: 16),
 
@@ -543,7 +543,7 @@ class _StorageAnalyzerViewState extends State<StorageAnalyzerView> {
                               ? Text(
                                   '${entry.key[0].toUpperCase()}${entry.key.substring(1)}\n${((entry.value / totalBytes) * 100).toStringAsFixed(0)}%',
                                   textAlign: TextAlign.center,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                       color: Colors.white,
                                       fontSize: 10,
                                       fontWeight: FontWeight.w800,
@@ -579,7 +579,7 @@ class _StorageAnalyzerViewState extends State<StorageAnalyzerView> {
                 shape: BoxShape.circle,
               ),
               child:
-                  const Icon(LucideIcons.database, size: 24, color: Dt.accent),
+                  Icon(LucideIcons.database, size: 24, color: Dt.accent),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -587,7 +587,7 @@ class _StorageAnalyzerViewState extends State<StorageAnalyzerView> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('Storage Health & Footprint',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 13, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 2),
                   Text(
@@ -643,7 +643,7 @@ class _StorageAnalyzerViewState extends State<StorageAnalyzerView> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(e.key[0].toUpperCase() + e.key.substring(1),
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                     fontWeight: FontWeight.w700, fontSize: 14)),
                             Text(
                               '${analysis.countByKind[e.key] ?? 0} items',
@@ -661,7 +661,7 @@ class _StorageAnalyzerViewState extends State<StorageAnalyzerView> {
                                   fontSize: 13, fontWeight: FontWeight.w700)),
                           Text(
                             '${((e.value / totalBytes) * 100).toStringAsFixed(1)}%',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                                 color: Dt.accent),
@@ -740,7 +740,7 @@ class _StorageAnalyzerViewState extends State<StorageAnalyzerView> {
                 title: Text(file.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontWeight: FontWeight.w600, fontSize: 13)),
                 subtitle: Text(file.path,
                     maxLines: 1,
@@ -775,7 +775,7 @@ class _StorageAnalyzerViewState extends State<StorageAnalyzerView> {
               children: [
                 Row(
                   children: [
-                    const Icon(LucideIcons.sparkles,
+                    Icon(LucideIcons.sparkles,
                         size: 22, color: Dt.accent),
                     const SizedBox(width: 10),
                     Expanded(
@@ -783,7 +783,7 @@ class _StorageAnalyzerViewState extends State<StorageAnalyzerView> {
                         _duplicates.isEmpty
                             ? 'Detect duplicate files (MD5 verification) & recover space safely.'
                             : '${_duplicates.length} duplicate set(s) found · ${formatBytes(wasted)} recoverable',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontWeight: FontWeight.w700, fontSize: 13.5),
                       ),
                     ),
@@ -822,7 +822,7 @@ class _StorageAnalyzerViewState extends State<StorageAnalyzerView> {
                       Expanded(
                         child: Text(
                           '${group.files.length} copies × ${formatBytes(group.sizeBytes)} · Recover ${formatBytes(group.wastedBytes)}',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontWeight: FontWeight.w700,
                               fontSize: 12.5,
                               color: Dt.accent),
@@ -861,7 +861,7 @@ class _StorageAnalyzerViewState extends State<StorageAnalyzerView> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       child: Text(title,
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 14, fontWeight: FontWeight.w800)),
     );
   }

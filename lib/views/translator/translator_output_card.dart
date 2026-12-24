@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../controllers/translator_controller.dart';
@@ -36,7 +35,7 @@ class TranslatorOutputCard extends StatelessWidget {
               children: [
                 Text(
                   TranslatorController.labelOf(c.targetId.value),
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.6,
@@ -93,7 +92,7 @@ class TranslatorOutputCard extends StatelessWidget {
                 // Script-aware font: PlusJakartaSans has no Bengali /
                 // Arabic / CJK glyphs (tofu boxes) — Noto covers them.
                 style: out.isEmpty
-                    ? GoogleFonts.plusJakartaSans(
+                    ? appFont(
                         fontSize: 14, height: 1.55, color: hint)
                     : translatorTextStyle(
                         context,

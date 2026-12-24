@@ -95,7 +95,7 @@ class _CouncilNode extends StatelessWidget {
                         ),
                         child: Text(
                           boInitial(p.name),
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
                             color: Colors.white,
@@ -180,7 +180,7 @@ class _CouncilNode extends StatelessWidget {
                             ),
                             child: Text(
                               scoreLabel,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                 fontSize: 7.5,
                                 fontWeight: FontWeight.w800,
                                 color: color,
@@ -196,7 +196,7 @@ class _CouncilNode extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 8.8,
                       fontWeight: FontWeight.w700,
                       height: 1.08,
@@ -208,7 +208,7 @@ class _CouncilNode extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 7,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.3,
@@ -269,7 +269,7 @@ class _CenterBadge extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               info.label,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 8,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 0.4,
@@ -280,7 +280,7 @@ class _CenterBadge extends StatelessWidget {
             Text(
               '$active/$total ready',
               maxLines: 1,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 7.5,
                 fontWeight: FontWeight.w600,
                 color: Theme.of(context).hintColor,
@@ -482,7 +482,7 @@ class _LiveExchangeSpotlight extends StatelessWidget {
                     from.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
                       color: from.color,
@@ -505,7 +505,7 @@ class _LiveExchangeSpotlight extends StatelessWidget {
                         const SizedBox(width: 4),
                         Text(
                           badge,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                             fontSize: 8.5,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 0.4,
@@ -525,7 +525,7 @@ class _LiveExchangeSpotlight extends StatelessWidget {
                     to.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
                       color: to.color,
@@ -540,7 +540,7 @@ class _LiveExchangeSpotlight extends StatelessWidget {
                 snippet,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 11,
                   height: 1.35,
                   color: Theme.of(context)
@@ -553,7 +553,7 @@ class _LiveExchangeSpotlight extends StatelessWidget {
               const SizedBox(height: 3),
               Text(
                 'Live council exchange in progress…',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 10.5,
                   color: hint,
                 ),
@@ -576,7 +576,7 @@ class _LiveExchangeSpotlight extends StatelessWidget {
       ),
       child: Text(
         boInitial(p.name),
-        style: GoogleFonts.plusJakartaSans(
+        style: appFont(
           fontSize: 9,
           fontWeight: FontWeight.w800,
           color: Colors.white,
@@ -603,7 +603,7 @@ class _FlowLegend extends StatelessWidget {
             const SizedBox(width: 5),
             Text(
               label,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 10,
                 fontWeight: FontWeight.w700,
                 color: hint,

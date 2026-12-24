@@ -83,7 +83,7 @@ class BestOutputFinalCard extends StatelessWidget {
                   const SizedBox(width: 4),
                   Text(
                     badgeLabel,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 9,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.4,
@@ -110,7 +110,7 @@ class BestOutputFinalCard extends StatelessWidget {
             child: text.trim().isEmpty
                 ? Row(
                     children: [
-                      const SizedBox(
+                      SizedBox(
                         width: 15,
                         height: 15,
                         child: CircularProgressIndicator(
@@ -124,7 +124,7 @@ class BestOutputFinalCard extends StatelessWidget {
                           by.isNotEmpty
                               ? '$by is merging every model’s best points…'
                               : 'The top-rated model is writing the merged answer…',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                             fontSize: 12.5,
                             height: 1.4,
                             color: hint,
@@ -151,7 +151,7 @@ class BestOutputFinalCard extends StatelessWidget {
                         'By $by',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
                         ),
@@ -160,7 +160,7 @@ class BestOutputFinalCard extends StatelessWidget {
                       streaming
                           ? 'Streaming final answer…'
                           : 'Merged from every answer, critique and vote.',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 10.5,
                         color: hint,
                       ),
@@ -234,7 +234,7 @@ class BestOutputFinalCard extends StatelessWidget {
         color: isDark
             ? Colors.white.withValues(alpha: 0.03)
             : Colors.black.withValues(alpha: 0.03),
-        border: const Border(
+        border: Border(
           left: BorderSide(color: Dt.accent, width: 3),
         ),
         borderRadius: const BorderRadius.horizontal(right: Radius.circular(8)),

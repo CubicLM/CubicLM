@@ -13,7 +13,7 @@ Future<void> _showUrlPreview(BuildContext context, String content,
       backgroundColor: isDark ? Dt.cardDark : Dt.card,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Text('Import Skill',
-          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+          style: appFont(fontWeight: FontWeight.w800)),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -50,7 +50,7 @@ Future<void> _showUrlPreview(BuildContext context, String content,
             ),
             const SizedBox(height: 14),
             Text('Preview — ${content.length} chars (untrusted text)',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: Theme.of(context).hintColor)),
@@ -73,7 +73,7 @@ Future<void> _showUrlPreview(BuildContext context, String content,
                   content.length > 4000
                       ? '${content.substring(0, 4000)}\n…(truncated)'
                       : content,
-                  style: GoogleFonts.plusJakartaSans(fontSize: 12, height: 1.4),
+                  style: appFont(fontSize: 12, height: 1.4),
                 ),
               ),
             ),
@@ -132,7 +132,7 @@ Future<void> _showImportPreview(BuildContext context, String content,
       backgroundColor: isDark ? Dt.cardDark : Dt.card,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Text('Import Skill',
-          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+          style: appFont(fontWeight: FontWeight.w800)),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -169,7 +169,7 @@ Future<void> _showImportPreview(BuildContext context, String content,
             ),
             const SizedBox(height: 14),
             Text('Preview — ${content.length} chars',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: Theme.of(context).hintColor)),
@@ -192,7 +192,7 @@ Future<void> _showImportPreview(BuildContext context, String content,
                   content.length > 4000
                       ? '${content.substring(0, 4000)}\n…(truncated)'
                       : content,
-                  style: GoogleFonts.plusJakartaSans(fontSize: 12, height: 1.4),
+                  style: appFont(fontSize: 12, height: 1.4),
                 ),
               ),
             ),
@@ -241,18 +241,18 @@ void showSkillPreview(BuildContext context, bool isDark, SkillModel skill) {
       backgroundColor: isDark ? Dt.cardDark : Dt.card,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Text(skill.name,
-          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+          style: appFont(fontWeight: FontWeight.w800)),
       content: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
             Text('${skill.author} · v${skill.version} · ${skill.source}',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12, color: Theme.of(context).hintColor)),
             const SizedBox(height: 4),
             Text(skill.description,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12,
                     fontStyle: FontStyle.italic,
                     color: Theme.of(context).hintColor)),
@@ -269,7 +269,7 @@ void showSkillPreview(BuildContext context, bool isDark, SkillModel skill) {
               child: SingleChildScrollView(
                 child: Text(skill.content,
                     style:
-                        GoogleFonts.plusJakartaSans(fontSize: 12, height: 1.4)),
+                        appFont(fontSize: 12, height: 1.4)),
               ),
             ),
           ],
@@ -288,9 +288,9 @@ void confirmDeleteSkill(BuildContext context, bool isDark, SkillModel skill) {
       backgroundColor: isDark ? Dt.cardDark : Dt.card,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Text('Delete skill?',
-          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+          style: appFont(fontWeight: FontWeight.w700)),
       content: Text('Delete "${skill.name}"? This cannot be undone.',
-          style: GoogleFonts.plusJakartaSans(fontSize: 13)),
+          style: appFont(fontSize: 13)),
       actions: [
         TextButton(
             onPressed: () => Get.back(), child: Text('common_cancel'.tr)),

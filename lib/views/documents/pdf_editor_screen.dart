@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:image/image.dart' as img;
 import 'package:lucide_icons/lucide_icons.dart';
 
@@ -13,6 +12,7 @@ import '../../services/documents/pdf_ops.dart';
 import '../../utils/export_file.dart';
 import 'doc_catalog.dart';
 import 'documents_home_view.dart';
+import '../../theme/design_tokens.dart';
 
 const double _dpi = 120.0;
 
@@ -121,12 +121,12 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
       builder: (context) => AlertDialog(
         backgroundColor: DocInk.of(context).panel,
         title: Text('Add text',
-            style: GoogleFonts.plusJakartaSans(fontSize: 13, color: DocInk.of(context).text)),
+            style: appFont(fontSize: 13, color: DocInk.of(context).text)),
         content: TextField(
           controller: controller,
           autofocus: true,
           maxLines: 4,
-          style: GoogleFonts.plusJakartaSans(fontSize: 12, color: DocInk.of(context).text),
+          style: appFont(fontSize: 12, color: DocInk.of(context).text),
           decoration: const InputDecoration(hintText: 'Type text…'),
         ),
         actions: [

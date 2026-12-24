@@ -4,7 +4,6 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
@@ -83,7 +82,7 @@ class _SlideDeckViewState extends State<SlideDeckView> {
     return Scaffold(
       appBar: AppBar(
         title: Text('CubicSlide Maker',
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+            style: appFont(fontWeight: FontWeight.w800)),
         actions: [
           Obx(() => c.hasDeck
               ? Row(
@@ -111,7 +110,7 @@ class _SlideDeckViewState extends State<SlideDeckView> {
                           PopupMenuItem(
                             value: s,
                             child: Text(s,
-                                style: GoogleFonts.plusJakartaSans(fontSize: 13)),
+                                style: appFont(fontSize: 13)),
                           ),
                       ],
                     ),
@@ -196,8 +195,8 @@ class _SlideDeckViewState extends State<SlideDeckView> {
                     const SizedBox(height: 12),
                     _deckBar(context, isDark),
                     if (c.generating.value) ...[
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 8),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
                         child: LinearProgressIndicator(
                           backgroundColor: Dt.pillMuted,
                           color: Dt.accent,
@@ -209,7 +208,7 @@ class _SlideDeckViewState extends State<SlideDeckView> {
                           : Padding(
                               padding: const EdgeInsets.only(bottom: 8),
                               child: Text(c.genStage.value,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
                                       color: Dt.accent)),
@@ -226,7 +225,7 @@ class _SlideDeckViewState extends State<SlideDeckView> {
                           c.genStage.value.isEmpty
                               ? 'Designing your slides…'
                               : c.genStage.value,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                               color: Dt.accent))),
@@ -239,7 +238,7 @@ class _SlideDeckViewState extends State<SlideDeckView> {
                         'Visual slides always reserve an image box, even when '
                         'the model can only write text.',
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 13,
                             height: 1.5,
                             color: Theme.of(context).hintColor),
@@ -249,7 +248,7 @@ class _SlideDeckViewState extends State<SlideDeckView> {
                     Center(
                       child: Text(
                         'Or start with a structured template:',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: Theme.of(context).hintColor),
@@ -271,7 +270,7 @@ class _SlideDeckViewState extends State<SlideDeckView> {
                                     : Dt.hairline),
                             label: Text(
                               tName,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                   color:
@@ -289,7 +288,7 @@ class _SlideDeckViewState extends State<SlideDeckView> {
                               const SizedBox(height: 24),
                               Text(
                                 'Recent decks',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
                                     color: Theme.of(context).hintColor),
@@ -306,19 +305,19 @@ class _SlideDeckViewState extends State<SlideDeckView> {
                                     borderRadius: BorderRadius.circular(12),
                                     child: ListTile(
                                       dense: true,
-                                      leading: const Icon(
+                                      leading: Icon(
                                           LucideIcons.presentation,
                                           size: 18,
                                           color: Dt.accent),
                                       title: Text(d.name,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: GoogleFonts.plusJakartaSans(
+                                          style: appFont(
                                               fontSize: 13,
                                               fontWeight: FontWeight.w700)),
                                       subtitle: Text(
                                           '${d.slideCount} slides · ${d.updatedAt.month}/${d.updatedAt.day}/${d.updatedAt.year}',
-                                          style: GoogleFonts.plusJakartaSans(
+                                          style: appFont(
                                               fontSize: 11)),
                                       trailing: IconButton(
                                         icon: const Icon(LucideIcons.trash2,
@@ -356,7 +355,7 @@ class _SlideDeckViewState extends State<SlideDeckView> {
   PopupMenuItem<String> _exportItem(String value, String label) {
     return PopupMenuItem(
       value: value,
-      child: Text(label, style: GoogleFonts.plusJakartaSans(fontSize: 14)),
+      child: Text(label, style: appFont(fontSize: 14)),
     );
   }
 
@@ -396,11 +395,11 @@ class _SlideDeckViewState extends State<SlideDeckView> {
                     maxLines: 4,
                     minLines: 1,
                     onChanged: (v) => c.topic.value = v,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 16, height: 1.35, fontWeight: FontWeight.w500),
                     decoration: InputDecoration(
                       hintText: 'e.g. How photosynthesis works (class 8)',
-                      hintStyle: GoogleFonts.plusJakartaSans(
+                      hintStyle: appFont(
                           fontSize: 16, color: Dt.textPlaceholder),
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,

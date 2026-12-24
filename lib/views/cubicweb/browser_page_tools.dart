@@ -269,7 +269,7 @@ extension _BrowserPageTools on _BrowserViewState {
           mainAxisSize: MainAxisSize.min,
           children: [
             _sheetHandle(),
-            Text('AI Rules for $host', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
+            Text('AI Rules for $host', style: appFont(fontWeight: FontWeight.bold)),
             const SizedBox(height: 16),
             ListTile(
               leading: const Icon(LucideIcons.list),

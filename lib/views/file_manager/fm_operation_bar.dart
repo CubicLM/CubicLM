@@ -8,6 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../controllers/file_manager_controller.dart';
 import '../../services/file_manager/fs_entry.dart';
+import '../../theme/design_tokens.dart';
 
 class FmOperationBar extends StatelessWidget {
   final FileManagerController controller;
@@ -39,7 +40,7 @@ class FmOperationBar extends StatelessWidget {
                     Text('$label$pct',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 12.5, fontWeight: FontWeight.w700)),
                     if (detail.isNotEmpty)
                       Text(detail,

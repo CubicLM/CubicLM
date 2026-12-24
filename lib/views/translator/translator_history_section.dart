@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../controllers/translator_controller.dart';
@@ -33,7 +32,7 @@ class TranslatorHistorySection extends StatelessWidget {
           item.sourceText,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.plusJakartaSans(fontSize: 13),
+          style: appFont(fontSize: 13),
         ),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 2),
@@ -62,7 +61,7 @@ class TranslatorHistorySection extends StatelessWidget {
                 '${TranslatorController.labelOf(item.sourceId)} → '
                 '${TranslatorController.labelOf(item.targetId)}'
                 '${item.tone != 'natural' ? ' · ${item.tone}' : ''}',
-                style: GoogleFonts.plusJakartaSans(fontSize: 11, color: hint),
+                style: appFont(fontSize: 11, color: hint),
               ),
             ],
           ),
@@ -102,7 +101,7 @@ class TranslatorHistorySection extends StatelessWidget {
       child: Row(
         children: [
           Text(title,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.6,
@@ -117,7 +116,7 @@ class TranslatorHistorySection extends StatelessWidget {
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               child: Text('Clear',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: Dt.accent)),

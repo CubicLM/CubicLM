@@ -21,7 +21,7 @@ extension AppSettingsCards on AppSettingsView {
             Icon(LucideIcons.type, size: 16, color: Theme.of(context).primaryColor),
             const SizedBox(width: 10),
             Text('typography_scale'.tr,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 15, fontWeight: FontWeight.w700)),
             const Spacer(),
             Container(
@@ -30,7 +30,7 @@ extension AppSettingsCards on AppSettingsView {
                   color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8)),
               child: Text(scaleLabel(controller.fontScale.value),
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 13,
                       color: Theme.of(context).primaryColor,
                       fontWeight: FontWeight.w800)),
@@ -89,7 +89,7 @@ extension AppSettingsCards on AppSettingsView {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(title,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                             color: isDark
@@ -97,7 +97,7 @@ extension AppSettingsCards on AppSettingsView {
                                 : Dt.textPrimary)),
                     const SizedBox(height: 3),
                     Text(subtitle,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
                             color: Theme.of(context).hintColor)),
@@ -217,14 +217,14 @@ extension AppSettingsCards on AppSettingsView {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(name,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                           color:
                               isDark ? AppColors.textPrimary : Dt.textPrimary)),
                   const SizedBox(height: 2),
                   Text(description,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
                           color: Theme.of(sheetCtx).hintColor)),

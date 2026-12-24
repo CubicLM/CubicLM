@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import '../../controllers/settings_controller.dart';
 import '../../core/colors.dart';
@@ -79,7 +78,7 @@ Widget buildLiteRtCard(BuildContext context, bool isDark) {
         title: modes[i].title,
         subtitle: modes[i].subtitle,
         trailing: _c.liteRtPerformanceMode.value == modes[i].value
-            ? const Icon(LucideIcons.checkCircle, size: 20, color: Dt.accent)
+            ? Icon(LucideIcons.checkCircle, size: 20, color: Dt.accent)
             : null,
         showDivider: i < modes.length - 1,
         onTap: () => _c.setLiteRtPerformanceMode(modes[i].value),
@@ -120,7 +119,7 @@ Widget buildGgufAccelCard(BuildContext context, bool isDark) {
         title: modes[i].title,
         subtitle: modes[i].subtitle,
         trailing: _c.ggufAccelMode.value == modes[i].value
-            ? const Icon(LucideIcons.checkCircle, size: 20, color: Dt.accent)
+            ? Icon(LucideIcons.checkCircle, size: 20, color: Dt.accent)
             : null,
         showDivider: i < modes.length - 1,
         onTap: () => _c.setGgufAccelMode(modes[i].value),
@@ -223,7 +222,7 @@ Widget buildModelParametersCard(BuildContext context, bool isDark) {
               size: 20, color: auto ? Dt.accent : Theme.of(context).hintColor),
           title: Row(children: [
             Text('settings_auto_tune'.tr,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 15, fontWeight: FontWeight.w700)),
             const SizedBox(width: 8),
             Flexible(
@@ -237,7 +236,7 @@ Widget buildModelParametersCard(BuildContext context, bool isDark) {
                   fit: BoxFit.scaleDown,
                   child: Text('RECOMMENDED',
                       maxLines: 1,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 9,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.4,
@@ -259,7 +258,7 @@ Widget buildModelParametersCard(BuildContext context, bool isDark) {
                     ? 'Context ${_fmtTokens(_c.effectiveContextSize)} · '
                         'Output ${_fmtTokens(_c.effectiveMaxTokens)} · tuned to RAM'
                     : 'Manual limits — extended ranges up to 1M context',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                     color: Theme.of(context).hintColor)),
@@ -355,10 +354,10 @@ void showAutoTuneInfoDialog(BuildContext context, bool isDark) {
       backgroundColor: Theme.of(context).cardColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       title: Row(children: [
-        const Icon(LucideIcons.sparkles, color: Dt.accent),
+        Icon(LucideIcons.sparkles, color: Dt.accent),
         const SizedBox(width: 10),
         Text('settings_auto_tune'.tr,
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+            style: appFont(fontWeight: FontWeight.w800)),
       ]),
       content: SingleChildScrollView(
         child: Column(
@@ -384,7 +383,7 @@ void showAutoTuneInfoDialog(BuildContext context, bool isDark) {
             const SizedBox(height: 4),
             Text(
               'Turn it off only if you want manual control of every limit.',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12,
                   fontStyle: FontStyle.italic,
                   color: Theme.of(context).hintColor),
@@ -410,7 +409,7 @@ Widget infoPoint(String emoji, String text) {
       const SizedBox(width: 8),
       Expanded(
         child: Text(text,
-            style: GoogleFonts.plusJakartaSans(fontSize: 13, height: 1.35)),
+            style: appFont(fontSize: 13, height: 1.35)),
       ),
     ]),
   );
@@ -444,7 +443,7 @@ Widget ladderSlider(
         Icon(icon, size: 16, color: accent),
         const SizedBox(width: 10),
         Text(label,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 15, fontWeight: FontWeight.w700)),
         const Spacer(),
         Container(
@@ -453,7 +452,7 @@ Widget ladderSlider(
               color: accent.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8)),
           child: Text(_fmtTokens(display),
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 13, color: accent, fontWeight: FontWeight.w800)),
         ),
       ]),
@@ -485,7 +484,7 @@ Widget ladderSlider(
                   child: Text(
                       extraWarning ??
                           'Above this device\'s recommended limit — may cause OOM on low RAM.',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 12,
                           color: accent,
                           fontWeight: FontWeight.w600))),
@@ -511,7 +510,7 @@ Widget buildImageGenerationCard(BuildContext context, bool isDark) {
           Icon(LucideIcons.sparkles, size: 16, color: accent),
           const SizedBox(width: 10),
           Text('settings_sampling_steps'.tr,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 15, fontWeight: FontWeight.w700)),
           const Spacer(),
           Container(
@@ -520,7 +519,7 @@ Widget buildImageGenerationCard(BuildContext context, bool isDark) {
                 color: accent.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8)),
             child: Text(_c.imageSteps.value.toString(),
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 13, color: accent, fontWeight: FontWeight.w800)),
           ),
         ]),
@@ -545,7 +544,7 @@ Widget buildImageGenerationCard(BuildContext context, bool isDark) {
                 Expanded(
                     child: Text(
                         'Higher steps improve fidelity but increase latency.',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 12,
                             color: accent,
                             fontWeight: FontWeight.w600))),
@@ -557,10 +556,10 @@ Widget buildImageGenerationCard(BuildContext context, bool isDark) {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(LucideIcons.image, size: 16, color: Dt.accent),
+          Icon(LucideIcons.image, size: 16, color: Dt.accent),
           const SizedBox(width: 10),
           Text('settings_synthesis_resolution'.tr,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 15, fontWeight: FontWeight.w700)),
           const Spacer(),
           Container(
@@ -572,7 +571,7 @@ Widget buildImageGenerationCard(BuildContext context, bool isDark) {
                 _c.imageGenSize.value == 0
                     ? 'Automatic'
                     : '${_c.imageGenSize.value}px',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 13,
                     color: Dt.accent,
                     fontWeight: FontWeight.w800)),
@@ -594,7 +593,7 @@ Widget buildImageGenerationCard(BuildContext context, bool isDark) {
                 label: Text(option.label),
                 selected: _c.imageGenSize.value == option.value,
                 onSelected: (_) => _c.setImageGenSize(option.value),
-                labelStyle: GoogleFonts.plusJakartaSans(
+                labelStyle: appFont(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: _c.imageGenSize.value == option.value
@@ -617,10 +616,10 @@ Widget buildImageGenerationCard(BuildContext context, bool isDark) {
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(LucideIcons.ban, size: 16, color: Dt.accent),
+          Icon(LucideIcons.ban, size: 16, color: Dt.accent),
           const SizedBox(width: 10),
           Text('Negative prompt',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 15, fontWeight: FontWeight.w700)),
         ]),
         const SizedBox(height: 12),
@@ -629,10 +628,10 @@ Widget buildImageGenerationCard(BuildContext context, bool isDark) {
           onSubmitted: (v) => _c.setImageGenNegative(v),
           onEditingComplete: () =>
               _c.setImageGenNegative(_c.imageGenNegativeController.text),
-          style: GoogleFonts.plusJakartaSans(fontSize: 14),
+          style: appFont(fontSize: 14),
           decoration: InputDecoration(
             hintText: 'blurry, watermark, extra fingers… (empty = none)',
-            hintStyle: GoogleFonts.plusJakartaSans(
+            hintStyle: appFont(
                 fontSize: 13, color: Theme.of(context).hintColor),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
             contentPadding: const EdgeInsets.all(12),
@@ -645,10 +644,10 @@ Widget buildImageGenerationCard(BuildContext context, bool isDark) {
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(LucideIcons.gauge, size: 16, color: Dt.accent),
+          Icon(LucideIcons.gauge, size: 16, color: Dt.accent),
           const SizedBox(width: 10),
           Text('Guidance (CFG)',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 15, fontWeight: FontWeight.w700)),
           const Spacer(),
           Container(
@@ -657,7 +656,7 @@ Widget buildImageGenerationCard(BuildContext context, bool isDark) {
                 color: Dt.accent.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8)),
             child: Obx(() => Text(_c.imageGenCfg.value.toStringAsFixed(1),
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 13,
                     color: Dt.accent,
                     fontWeight: FontWeight.w800))),
@@ -678,17 +677,17 @@ Widget buildImageGenerationCard(BuildContext context, bool isDark) {
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(LucideIcons.dices, size: 16, color: Dt.accent),
+          Icon(LucideIcons.dices, size: 16, color: Dt.accent),
           const SizedBox(width: 10),
           Text('Seed',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 15, fontWeight: FontWeight.w700)),
           const Spacer(),
           Obx(() => Text(
               _c.imageGenSeed.value < 0
                   ? 'Random'
                   : _c.imageGenSeed.value.toString(),
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 13,
                   color: Dt.accent,
                   fontWeight: FontWeight.w800))),
@@ -704,7 +703,7 @@ Widget buildImageGenerationCard(BuildContext context, bool isDark) {
         ]),
         Text(
           'Fixed seed reproduces a generation. Auto picks a fresh one each time.',
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 12,
               color: Theme.of(context).hintColor,
               fontWeight: FontWeight.w600),
@@ -726,11 +725,11 @@ Widget buildImageGenerationCard(BuildContext context, bool isDark) {
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('settings_compute_backend'.tr,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 15, fontWeight: FontWeight.w700)),
               const SizedBox(height: 2),
               Text(_c.imageGpuLabel(),
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: Theme.of(context).hintColor)),
@@ -809,7 +808,7 @@ Widget modelParameterSlider(
         Icon(icon, size: 16, color: accent),
         const SizedBox(width: 10),
         Text(label,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 15, fontWeight: FontWeight.w700)),
         const Spacer(),
         Container(
@@ -818,7 +817,7 @@ Widget modelParameterSlider(
               color: accent.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8)),
           child: Text(displayValue ?? value.toStringAsFixed(2),
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 13, color: accent, fontWeight: FontWeight.w800)),
         ),
       ]),
@@ -855,7 +854,7 @@ Widget modelParameterSlider(
               const SizedBox(width: 10),
               Expanded(
                   child: Text(warning,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 12,
                           color: accent,
                           fontWeight: FontWeight.w600))),

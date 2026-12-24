@@ -95,7 +95,7 @@ class _DiffViewState extends State<DiffView> {
               icon: const Icon(LucideIcons.arrowLeft, size: 20),
               onPressed: () => Get.back(),
             ),
-          const Icon(LucideIcons.gitCompare, size: 20, color: Dt.accent),
+          Icon(LucideIcons.gitCompare, size: 20, color: Dt.accent),
           const SizedBox(width: 12),
           Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -103,11 +103,11 @@ class _DiffViewState extends State<DiffView> {
             children: [
               Text(
                 'Review Changes',
-                style: GoogleFonts.plusJakartaSans(fontSize: 15, fontWeight: FontWeight.w800),
+                style: appFont(fontSize: 15, fontWeight: FontWeight.w800),
               ),
               Text(
                 '${c.pendingChanges.length} files modified',
-                style: GoogleFonts.plusJakartaSans(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.w600),
+                style: appFont(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.w600),
               ),
             ],
           ),
@@ -149,7 +149,7 @@ class _DiffViewState extends State<DiffView> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: Text('MODIFIED FILES', style: GoogleFonts.plusJakartaSans(fontSize: 10, fontWeight: FontWeight.w800, color: Colors.grey, letterSpacing: 0.5)),
+            child: Text('MODIFIED FILES', style: appFont(fontSize: 10, fontWeight: FontWeight.w800, color: Colors.grey, letterSpacing: 0.5)),
           ),
           Expanded(
             child: ListView.builder(
@@ -178,7 +178,7 @@ class _DiffViewState extends State<DiffView> {
                             children: [
                               Text(
                                 fileName,
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                   fontSize: 13,
                                   fontWeight: active ? FontWeight.w700 : FontWeight.w600,
                                   color: active ? Dt.accent : (widget.isDark ? Colors.white70 : Colors.black87),
@@ -187,7 +187,7 @@ class _DiffViewState extends State<DiffView> {
                               if (dirPath.isNotEmpty)
                                 Text(
                                   dirPath,
-                                  style: GoogleFonts.plusJakartaSans(fontSize: 10, color: Colors.grey),
+                                  style: appFont(fontSize: 10, color: Colors.grey),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -249,7 +249,7 @@ class _DiffViewState extends State<DiffView> {
             color: bg.withValues(alpha: 0.2),
             border: Border(bottom: BorderSide(color: widget.isDark ? Colors.white10 : Colors.black12)),
           ),
-          child: Text(label, style: GoogleFonts.plusJakartaSans(fontSize: 10, fontWeight: FontWeight.w800, color: label == 'ORIGINAL' ? Colors.redAccent : Colors.greenAccent)),
+          child: Text(label, style: appFont(fontSize: 10, fontWeight: FontWeight.w800, color: label == 'ORIGINAL' ? Colors.redAccent : Colors.greenAccent)),
         ),
         Expanded(
           child: Container(

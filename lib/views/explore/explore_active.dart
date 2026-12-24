@@ -53,7 +53,7 @@ extension _ExploreActive on _ExploreDashboardState {
             Expanded(
               child: Text(
                 loaded ? name : 'No local model loaded',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 15, fontWeight: FontWeight.w700),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -111,7 +111,7 @@ extension _ExploreActive on _ExploreDashboardState {
               Expanded(
                 child: Text(
                   '${advice.chipLabel} · ${advice.quantLine} · ${advice.sizeLine}',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w500,
                       color: Theme.of(context).hintColor),
@@ -138,7 +138,7 @@ extension _ExploreActive on _ExploreDashboardState {
                           size: 11, color: primary),
                       const SizedBox(width: 4),
                       Text('Details',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 10,
                               fontWeight: FontWeight.w800,
                               color: primary)),
@@ -154,7 +154,7 @@ extension _ExploreActive on _ExploreDashboardState {
             const Icon(LucideIcons.memoryStick, size: 15),
             const SizedBox(width: 8),
             Text('RAM Status',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12.5, fontWeight: FontWeight.w800)),
             const Spacer(),
             const SizedBox(width: 4),
@@ -202,7 +202,7 @@ extension _ExploreActive on _ExploreDashboardState {
               const SizedBox(width: 10),
               Expanded(
                 child: Text('Reading device memory…',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
                         color: Theme.of(context).hintColor)),
@@ -227,14 +227,14 @@ extension _ExploreActive on _ExploreDashboardState {
             const SizedBox(height: 8),
             Row(children: [
               Text('${usedRam.toStringAsFixed(1)} GB used',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: Theme.of(context).hintColor)),
               const Spacer(),
               Text(
                   '${availRam.toStringAsFixed(1)} GB free of ${totalRam.toStringAsFixed(1)} GB',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: availRam < 1.5 ? AppColors.warning : null)),
@@ -244,7 +244,7 @@ extension _ExploreActive on _ExploreDashboardState {
               roomMb > 0
                   ? 'Room for ≈$roomMb MB${quant != null ? ' · $quant' : ''}${best != null ? ' · ⚡ $best' : ''}'
                   : 'Memory critically low — close other apps before loading',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 11,
                   fontWeight: roomMb > 0 ? FontWeight.w500 : FontWeight.w600,
                   color: roomMb > 0
@@ -257,7 +257,7 @@ extension _ExploreActive on _ExploreDashboardState {
               const SizedBox(height: 4),
               Text(
                 'Load impact: ${snapBefore.toStringAsFixed(1)} → ${snapAfter.toStringAsFixed(1)} GB free (${impactDelta >= 0 ? '−' : '+'}${impactDelta.abs().toStringAsFixed(1)} by this model)',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: Theme.of(context).primaryColor),
@@ -282,7 +282,7 @@ extension _ExploreActive on _ExploreDashboardState {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
-                textStyle: GoogleFonts.plusJakartaSans(
+                textStyle: appFont(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
                 ),
@@ -367,12 +367,12 @@ extension _ExploreActive on _ExploreDashboardState {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(title,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 13, fontWeight: FontWeight.w800)),
           const SizedBox(height: 2),
           Text(body,
               style:
-                  GoogleFonts.plusJakartaSans(fontSize: 12.5, height: 1.45)),
+                  appFont(fontSize: 12.5, height: 1.45)),
         ],
       ),
     );

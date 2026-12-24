@@ -8,7 +8,6 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../services/cubicdata/controller.dart';
@@ -118,7 +117,7 @@ class _SheetEditorViewState extends State<SheetEditorView> {
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
           title: Text(f.name,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontWeight: FontWeight.w800, fontSize: 17)),
           actions: [
             IconButton(
@@ -160,7 +159,7 @@ class _SheetEditorViewState extends State<SheetEditorView> {
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(sel ?? '—',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontWeight: FontWeight.w800,
                         fontSize: 13,
                         color: Dt.accent)),

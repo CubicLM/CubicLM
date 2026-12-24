@@ -127,7 +127,7 @@ extension _TerminalBars on _TerminalViewState {
             ),
             child: Text(
               'Restart',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
                 color: theme.colors[2],
@@ -170,7 +170,7 @@ extension _TerminalBars on _TerminalViewState {
             },
             child: Text(
               'Open',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
                 color: theme.colors[2],
@@ -211,7 +211,7 @@ extension _TerminalBars on _TerminalViewState {
               'Link detected — tap Open to continue',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
                   color: theme.colors[2]),
@@ -221,7 +221,7 @@ extension _TerminalBars on _TerminalViewState {
             onTap: () => unawaited(_openLink(url)),
             child: Text(
               'Open',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
                 color: theme.colors[2],

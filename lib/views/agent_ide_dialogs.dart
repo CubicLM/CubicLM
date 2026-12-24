@@ -11,11 +11,11 @@ extension _AgentIdeDialogs on _AgentIdeViewState {
 
     Get.dialog(
       AlertDialog(
-        title: const Row(
+        title: Row(
           children: [
             Icon(LucideIcons.sparkles, size: 20, color: Dt.accent),
-            SizedBox(width: 10),
-            Text('AI Asset Generation'),
+            const SizedBox(width: 10),
+            const Text('AI Asset Generation'),
           ],
         ),
         content: Column(
@@ -68,11 +68,11 @@ extension _AgentIdeDialogs on _AgentIdeViewState {
 
     Get.dialog(
       AlertDialog(
-        title: const Row(
+        title: Row(
           children: [
             Icon(LucideIcons.search, size: 20, color: Dt.accent),
-            SizedBox(width: 10),
-            Text('Global Project Search'),
+            const SizedBox(width: 10),
+            const Text('Global Project Search'),
           ],
         ),
         content: SizedBox(

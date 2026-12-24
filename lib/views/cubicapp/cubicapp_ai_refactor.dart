@@ -42,7 +42,7 @@ class _CubicAppAiRefactorSheetState extends State<CubicAppAiRefactorSheet> {
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.wand2, color: Dt.accent, size: 22),
+              Icon(LucideIcons.wand2, color: Dt.accent, size: 22),
               const SizedBox(width: 10),
               Text(
                 'AI Kotlin Refactoring Agent',

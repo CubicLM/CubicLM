@@ -269,9 +269,9 @@ class _AgentPreviewState extends State<AgentPreview> {
                 children: [
                   Row(
                     children: [
-                      const Icon(LucideIcons.sparkles, size: 14, color: Dt.accent),
+                      Icon(LucideIcons.sparkles, size: 14, color: Dt.accent),
                       const SizedBox(width: 8),
-                      Text('Edit <$tag>', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.bold)),
+                      Text('Edit <$tag>', style: appFont(fontSize: 12, fontWeight: FontWeight.bold)),
                       const Spacer(),
                       IconButton(
                         visualDensity: VisualDensity.compact,
@@ -371,7 +371,7 @@ class _AgentPreviewState extends State<AgentPreview> {
             child: Text(
               'Preview squeezed — collapse the panels above or below to expand it.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 11,
                 color: Theme.of(context).hintColor,
               ),
@@ -572,7 +572,7 @@ class _AgentPreviewState extends State<AgentPreview> {
                       ),
                       child: Text(
                         '${currentWidth.round()}px',
-                        style: GoogleFonts.plusJakartaSans(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                        style: appFont(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
                       ),
                     ),
                   ),
@@ -615,7 +615,7 @@ class _AgentPreviewState extends State<AgentPreview> {
                   const Icon(LucideIcons.alertCircle, size: 18, color: Colors.red),
                   const SizedBox(width: 10),
                   Text('Runtime Error Detected',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 13, fontWeight: FontWeight.w800, color: Colors.red)),
                   const Spacer(),
                   IconButton(
@@ -713,7 +713,7 @@ class _AgentPreviewState extends State<AgentPreview> {
                       widget.url,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.plusJakartaSans(fontSize: 11, color: isDark ? Colors.white70 : Colors.black87),
+                      style: appFont(fontSize: 11, color: isDark ? Colors.white70 : Colors.black87),
                     ),
                   ),
                 ],

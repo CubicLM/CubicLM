@@ -22,7 +22,7 @@ extension _AgentIdeComposer on _AgentIdeViewState {
                 // Explicit label color: the inherited chip label color
                 // rendered near-invisible on the light background.
                 label: Text(s,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
                         color: isDark
@@ -164,7 +164,7 @@ extension _AgentIdeComposer on _AgentIdeViewState {
                               focusNode: _askFocus,
                               minLines: 1,
                               maxLines: 6,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 16,
                                   height: 1.35,
                                   color: isDark
@@ -175,7 +175,7 @@ extension _AgentIdeComposer on _AgentIdeViewState {
                                 hintText: hasProj
                                     ? 'Ask AI to change anything… (@ files, / commands)'
                                     : 'Describe what to build… (@ files, / commands)',
-                                hintStyle: GoogleFonts.plusJakartaSans(
+                                hintStyle: appFont(
                                     fontSize: 16,
                                     color: Dt.textPlaceholder,
                                     fontWeight: FontWeight.w500),
@@ -234,17 +234,17 @@ extension _AgentIdeComposer on _AgentIdeViewState {
                                       fit: BoxFit.cover,
                                       gaplessPlayback: true,
                                     )
-                                  : const Icon(LucideIcons.image,
+                                  : Icon(LucideIcons.image,
                                       size: 13, color: Dt.accent),
                             ),
                             const SizedBox(width: 6),
                             Text('Screenshot attached · tap to preview',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                     fontSize: 11, color: Dt.accent)),
                             const SizedBox(width: 6),
                             GestureDetector(
                               onTap: () => c.clearAttachment(),
-                              child: const Icon(LucideIcons.x,
+                              child: Icon(LucideIcons.x,
                                   size: 12, color: Dt.accent),
                             ),
                           ]),
@@ -264,21 +264,21 @@ extension _AgentIdeComposer on _AgentIdeViewState {
                             ),
                             child:
                                 Row(mainAxisSize: MainAxisSize.min, children: [
-                              const Icon(LucideIcons.crosshair,
+                              Icon(LucideIcons.crosshair,
                                   size: 13, color: Dt.accent),
                               const SizedBox(width: 6),
                               Flexible(
                                 child: Text(
                                   _pickedLabel(c.pickedElement.value!),
                                   overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                       fontSize: 11, color: Dt.accent),
                                 ),
                               ),
                               const SizedBox(width: 6),
                               GestureDetector(
                                 onTap: () => c.clearPickedElement(),
-                                child: const Icon(LucideIcons.x,
+                                child: Icon(LucideIcons.x,
                                     size: 12, color: Dt.accent),
                               ),
                             ]),
@@ -348,7 +348,7 @@ extension _AgentIdeComposer on _AgentIdeViewState {
                                             ),
                                             child: Text(
                                               '${frameworkShort(c.framework.value)} · ${c.selectedLibrary.value} · ${c.selectedDesignSystem.value}',
-                                              style: GoogleFonts.plusJakartaSans(
+                                              style: appFont(
                                                   fontSize: 11.5,
                                                   fontWeight: FontWeight.w700,
                                                   color: Dt.accent),

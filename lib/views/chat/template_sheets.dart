@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../controllers/chat_controller.dart';
@@ -85,7 +84,7 @@ void showTemplateSheet(BuildContext context, bool isDark) {
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12)),
                         title: Text(t['name'] ?? '',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontWeight: FontWeight.w700)),
                         subtitle: Text(
                             (t['body'] ?? '').replaceAll('\n', ' ').trim(),

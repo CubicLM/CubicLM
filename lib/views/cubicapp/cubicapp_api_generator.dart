@@ -118,7 +118,7 @@ interface $serviceName {
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.globe, color: Dt.accent, size: 22),
+              Icon(LucideIcons.globe, color: Dt.accent, size: 22),
               const SizedBox(width: 10),
               Text(
                 'JSON to Retrofit API Converter',

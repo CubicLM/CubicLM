@@ -66,7 +66,7 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
       appBar: AppBar(
         title: Text(
           'Runtime & Toolchains',
-          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800),
+          style: appFont(fontWeight: FontWeight.w800),
         ),
         actions: [
           IconButton(
@@ -153,7 +153,7 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
                 ? const Icon(Icons.check_rounded, size: 12, color: Colors.white)
                 : Text(
                     '${i + 1}',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
                       color: active ? Colors.white : Theme.of(context).hintColor,
@@ -164,7 +164,7 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
         const SizedBox(width: 6),
         Text(
           label,
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
             fontSize: 11,
             fontWeight: active ? FontWeight.w800 : FontWeight.w500,
             color: active ? null : Theme.of(context).hintColor,
@@ -209,18 +209,18 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
                     .withValues(alpha: 0.25)),
           ),
           child: Row(children: [
-            const Icon(Icons.storage_rounded, size: 18, color: Dt.accent),
+            Icon(Icons.storage_rounded, size: 18, color: Dt.accent),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('Storage',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 13, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 2),
                   Text(detail,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 11.5,
                         height: 1.4,
                         color: Theme.of(context).hintColor,
@@ -300,7 +300,7 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
           Text(
             'Mobile-Harness-style setup, CubicLM edition: one core Linux '
             'runtime, then pick only the stacks your projects need.',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 12.5,
               height: 1.5,
               color: Theme.of(context).hintColor,
@@ -330,13 +330,13 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
                       children: [
                         Text(
                           r.title,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 13, fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           r.detail,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                             fontSize: 11.5,
                             height: 1.4,
                             color: Theme.of(context).hintColor,
@@ -389,7 +389,7 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(LucideIcons.info, size: 16, color: Dt.accent),
+          Icon(LucideIcons.info, size: 16, color: Dt.accent),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -400,7 +400,7 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
                       'rescan; install the rest with your package manager '
                       '(winget, brew, apt) and tap Rescan. Android additionally '
                       'supports the isolated ARM64 runtime.',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 11.5,
                 height: 1.45,
                 color: Theme.of(context).hintColor,
@@ -474,7 +474,7 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
       ),
       child: Text(
         label,
-        style: GoogleFonts.plusJakartaSans(
+        style: appFont(
           fontSize: label.length > 2 ? 11 : 13,
           fontWeight: FontWeight.w800,
           color: fg,
@@ -520,12 +520,12 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
                   children: [
                     Text(
                       s.title,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 13, fontWeight: FontWeight.w800),
                     ),
                     Text(
                       s.subtitle,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 11,
                         color: Theme.of(context).hintColor,
                       ),
@@ -539,7 +539,7 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
           const SizedBox(height: 4),
           Text(
             s.downloadNote,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 11,
               height: 1.4,
               color: Theme.of(context).hintColor,
@@ -565,7 +565,7 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
             const SizedBox(height: 6),
             Text(
               st.error!,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 11,
                 height: 1.4,
                 color: AppColors.error,
@@ -613,7 +613,7 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
               padding: const EdgeInsets.only(bottom: 4),
               child: Text(
                 'Web build is cloud-only — installs need Android or desktop.',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 11,
                   fontStyle: FontStyle.italic,
                   color: Theme.of(context).hintColor,
@@ -625,7 +625,7 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
               padding: const EdgeInsets.only(bottom: 4),
               child: Text(
                 'Bundle not published yet — coming soon.',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 11,
                   fontStyle: FontStyle.italic,
                   color: Theme.of(context).hintColor,
@@ -675,7 +675,7 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
                   ),
                   child: Text(
                     'Coming soon',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: Theme.of(context).hintColor,
@@ -716,7 +716,7 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
       ),
       child: Text(
         label,
-        style: GoogleFonts.plusJakartaSans(
+        style: appFont(
           fontSize: 10,
           fontWeight: FontWeight.w700,
           color: color,
@@ -835,7 +835,7 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
                 ? 'Isolated runtime ready — agent + terminal run inside Ubuntu.'
                 : 'Setup saved — install the Core runtime any time to unlock isolation.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 13, fontWeight: FontWeight.w700, height: 1.5),
           ),
           const SizedBox(height: 8),
@@ -844,7 +844,7 @@ class _RuntimeSetupViewState extends State<RuntimeSetupView> {
                 ? 'No stacks installed yet.'
                 : 'Installed: ${ready.map((s) => s.title).join(', ')}',
             textAlign: TextAlign.center,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 12,
               color: Theme.of(context).hintColor,
             ),

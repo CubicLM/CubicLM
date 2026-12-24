@@ -1,13 +1,13 @@
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../controllers/device_info_controller.dart';
 import 'device_info_android.dart';
 import 'device_info_system_details.dart';
 import 'device_info_system_drm.dart';
 import 'device_info_vulkan_compute_card.dart';
+import '../theme/design_tokens.dart';
 
 /// System tab: version header card + rows + Vulkan/Compute card + DRM card.
 /// "Released With" is skipped — the factory-shipped OS is not
@@ -96,7 +96,7 @@ class _SystemTabState extends State<SystemTab> {
               const VulkanComputeCard(),
               const SizedBox(height: 18),
               Text('DRM',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 19,
                       fontWeight: FontWeight.w800)),
               const SizedBox(height: 10),

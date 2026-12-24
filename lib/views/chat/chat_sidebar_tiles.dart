@@ -24,21 +24,21 @@ extension _ChatSidebarTiles on _ChatSidebarState {
             backgroundColor: Theme.of(context).cardColor,
             title: Text('chat_delete_chat_title'.tr,
                 style:
-                    GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+                    appFont(fontWeight: FontWeight.w700)),
             content: Text('chat_delete_chat_desc'.tr,
-                style: GoogleFonts.plusJakartaSans(fontSize: 14)),
+                style: appFont(fontSize: 14)),
             actions: [
               TextButton(
                   onPressed: () => Navigator.pop(ctx, false),
                   child: Text('common_cancel'.tr,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           color: AppColors.textMuted))),
               FilledButton(
                   style:
                       FilledButton.styleFrom(backgroundColor: AppColors.error),
                   onPressed: () => Navigator.pop(ctx, true),
                   child: Text('common_delete'.tr,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontWeight: FontWeight.w600))),
             ],
           ),
@@ -89,7 +89,7 @@ extension _ChatSidebarTiles on _ChatSidebarState {
                     Text(s.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 13,
                             fontWeight:
                                 active ? FontWeight.w700 : FontWeight.w600,
@@ -98,7 +98,7 @@ extension _ChatSidebarTiles on _ChatSidebarState {
                                 : Dt.textPrimary)),
                     const SizedBox(height: 2),
                     Text(fmtDate(s.updatedAt),
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 11,
                             fontWeight: FontWeight.w500,
                             color: AppColors.textMuted)),
@@ -134,7 +134,7 @@ extension _ChatSidebarTiles on _ChatSidebarState {
                       ),
                       const SizedBox(width: 10),
                       Text(s.pinned ? 'Unpin' : 'Pin to top',
-                          style: GoogleFonts.plusJakartaSans(fontSize: 14)),
+                          style: appFont(fontSize: 14)),
                     ]),
                   ),
                   PopupMenuItem(
@@ -143,7 +143,7 @@ extension _ChatSidebarTiles on _ChatSidebarState {
                       const Icon(LucideIcons.share2, size: 16),
                       const SizedBox(width: 10),
                       Text('Export',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 13, fontWeight: FontWeight.w600)),
                     ]),
                   ),
@@ -159,7 +159,7 @@ extension _ChatSidebarTiles on _ChatSidebarState {
                           s.persona.isNotEmpty
                               ? 'Edit persona'
                               : 'Set persona…',
-                          style: GoogleFonts.plusJakartaSans(fontSize: 14)),
+                          style: appFont(fontSize: 14)),
                     ]),
                   ),
                   PopupMenuItem(
@@ -172,7 +172,7 @@ extension _ChatSidebarTiles on _ChatSidebarState {
                           size: 16),
                       const SizedBox(width: 10),
                       Text(s.archived ? 'Unarchive' : 'Archive',
-                          style: GoogleFonts.plusJakartaSans(fontSize: 14)),
+                          style: appFont(fontSize: 14)),
                     ]),
                   ),
                   PopupMenuItem(
@@ -185,7 +185,7 @@ extension _ChatSidebarTiles on _ChatSidebarState {
                           size: 16),
                       const SizedBox(width: 10),
                       Text(s.hidden ? 'Unhide' : 'Hide',
-                          style: GoogleFonts.plusJakartaSans(fontSize: 14)),
+                          style: appFont(fontSize: 14)),
                     ]),
                   ),
                   PopupMenuItem(
@@ -194,7 +194,7 @@ extension _ChatSidebarTiles on _ChatSidebarState {
                       const Icon(LucideIcons.tag, size: 16),
                       const SizedBox(width: 10),
                       Text(s.label.isEmpty ? 'Set label…' : 'Label: ${s.label}',
-                          style: GoogleFonts.plusJakartaSans(fontSize: 14)),
+                          style: appFont(fontSize: 14)),
                     ]),
                   ),
                   PopupMenuItem(
@@ -207,7 +207,7 @@ extension _ChatSidebarTiles on _ChatSidebarState {
                           size: 16),
                       const SizedBox(width: 10),
                       Text(s.locked ? 'Unlock chat' : 'Lock chat',
-                          style: GoogleFonts.plusJakartaSans(fontSize: 14)),
+                          style: appFont(fontSize: 14)),
                     ]),
                   ),
                   PopupMenuItem(
@@ -217,7 +217,7 @@ extension _ChatSidebarTiles on _ChatSidebarState {
                           size: 16, color: AppColors.error),
                       const SizedBox(width: 10),
                       Text('common_delete'.tr,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                               color: AppColors.error)),
@@ -260,7 +260,7 @@ extension _ChatSidebarTiles on _ChatSidebarState {
                   p.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontSize: 14,
                     fontWeight: active ? FontWeight.w700 : FontWeight.w600,
                     color: isDark ? AppColors.textPrimary : Dt.textPrimary,
@@ -304,7 +304,7 @@ extension _ChatSidebarTiles on _ChatSidebarState {
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 16, 12, 8),
         child: Text(title,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 10,
                 fontWeight: FontWeight.w800,
                 color: AppColors.textMuted.withValues(alpha: 0.5),
@@ -325,7 +325,7 @@ extension _ChatSidebarTiles on _ChatSidebarState {
       leading: const Icon(LucideIcons.folder,
           size: 18, color: AppColors.textMuted),
       title: Text(f.name,
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 13,
               fontWeight: FontWeight.w700,
               color: isDark ? AppColors.textPrimary : Dt.textPrimary)),

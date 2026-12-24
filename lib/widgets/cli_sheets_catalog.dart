@@ -30,7 +30,7 @@ void showCliCatalogSheet(BuildContext context) {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
                       child: Text(cat,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 12,
                               fontWeight: FontWeight.w800,
                               color: Theme.of(sheetCtx).hintColor)),
@@ -69,12 +69,12 @@ Widget _catalogRow(BuildContext context, BuildContext sheetCtx,
         child:
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(m.displayName,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 14, fontWeight: FontWeight.w700)),
           Text(m.description,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 11.5,
                   color: Theme.of(sheetCtx).hintColor)),
           const SizedBox(height: 2),
@@ -87,7 +87,7 @@ Widget _catalogRow(BuildContext context, BuildContext sheetCtx,
       const SizedBox(width: 8),
       if (registered)
         Text(cliStatusLabel(st),
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 color: _statusColor(st)))

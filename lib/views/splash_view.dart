@@ -50,14 +50,14 @@ class _SplashViewState extends State<SplashView>
     // jank on first paint (google_fonts ships no bundled assets).
     // Fire-and-forget — navigation never waits on the network.
     unawaited(GoogleFonts.pendingFonts([
-      GoogleFonts.plusJakartaSans(),
-      GoogleFonts.plusJakartaSans(
+      appFont(),
+      appFont(
           fontWeight: FontWeight.w500),
-      GoogleFonts.plusJakartaSans(
+      appFont(
           fontWeight: FontWeight.w600),
-      GoogleFonts.plusJakartaSans(
+      appFont(
           fontWeight: FontWeight.w700),
-      GoogleFonts.plusJakartaSans(
+      appFont(
           fontWeight: FontWeight.w800),
       GoogleFonts.firaCode(),
       GoogleFonts.firaCode(
@@ -216,7 +216,7 @@ class _Cube3DSplash extends StatelessWidget {
               children: [
                 Text(
                   'Think • Create • Explore',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 2.2,
@@ -515,7 +515,7 @@ class _ShimmerSplash extends StatelessWidget {
           opacity: tagIn,
           child: Text(
             'Think • Create • Explore',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 13,
               fontWeight: FontWeight.w600,
               letterSpacing: 2.0,
@@ -705,7 +705,7 @@ class _LiquidWaveSplash extends StatelessWidget {
           ),
           child: Text(
             'Think • Create • Explore',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 13,
               fontWeight: FontWeight.w600,
               letterSpacing: 2.0,

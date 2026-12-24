@@ -69,7 +69,7 @@ class _CubicAppVectorStudioSheetState extends State<CubicAppVectorStudioSheet> {
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.penTool, color: Dt.accent, size: 22),
+              Icon(LucideIcons.penTool, color: Dt.accent, size: 22),
               const SizedBox(width: 10),
               Text(
                 'SVG to Vector Drawable Studio',

@@ -36,7 +36,7 @@ class _CubicAppAdbManagerSheetState extends State<CubicAppAdbManagerSheet> {
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.wifi, color: Dt.accent, size: 22),
+              Icon(LucideIcons.wifi, color: Dt.accent, size: 22),
               const SizedBox(width: 10),
               Text(
                 'Wireless ADB & Live Logcat',

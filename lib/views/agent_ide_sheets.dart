@@ -27,7 +27,7 @@ extension _AgentIdeSheets on _AgentIdeViewState {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text('builder_edit_instructions'.tr,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 18, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 16),
                 TextField(
@@ -161,7 +161,7 @@ extension _AgentIdeSheets on _AgentIdeViewState {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('Brand Identity',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 18, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 8),
                 const Text('Define your brand styles to keep the AI consistent.',

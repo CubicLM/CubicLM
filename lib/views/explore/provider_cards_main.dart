@@ -57,7 +57,7 @@ Widget buildProviderCard(BuildContext context, CloudProviderInfo provider) {
       ),
       title: Text(
         provider.name,
-        style: GoogleFonts.plusJakartaSans(
+        style: appFont(
           fontSize: 15,
           fontWeight: FontWeight.w700,
           color: textColor,
@@ -65,7 +65,7 @@ Widget buildProviderCard(BuildContext context, CloudProviderInfo provider) {
       ),
       subtitle: Text(
         provider.description,
-        style: GoogleFonts.plusJakartaSans(
+        style: appFont(
           fontSize: 12,
           color: Theme.of(context).hintColor,
         ),
@@ -94,7 +94,7 @@ Widget buildProviderCard(BuildContext context, CloudProviderInfo provider) {
                     children: [
                       Text(
                         'Models',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: Theme.of(context).hintColor,
@@ -108,7 +108,7 @@ Widget buildProviderCard(BuildContext context, CloudProviderInfo provider) {
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text('${switcher.length}/${all.length} enabled',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
                                 color: Dt.accent)),
@@ -122,7 +122,7 @@ Widget buildProviderCard(BuildContext context, CloudProviderInfo provider) {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text('$freeCount free',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w800,
                                   color: AppColors.success)),
@@ -139,7 +139,7 @@ Widget buildProviderCard(BuildContext context, CloudProviderInfo provider) {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text('$online online · $failed failed',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w800,
                                   color: failed > 0
@@ -182,7 +182,7 @@ Widget buildProviderCard(BuildContext context, CloudProviderInfo provider) {
                 TextField(
                   onChanged: (v) =>
                       cloudModels.searchByProvider[provider.id] = v,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 13, fontWeight: FontWeight.w500),
                   decoration: InputDecoration(
                     hintText: 'model_search_hint'.tr,
@@ -272,7 +272,7 @@ Widget buildProviderCard(BuildContext context, CloudProviderInfo provider) {
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 24),
                           child: Text('model_no_matching'.tr,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 12,
                                   color: Theme.of(context).hintColor)),
                         ),
@@ -535,7 +535,7 @@ Widget buildAddKeyCard(BuildContext context, CloudProviderInfo provider,
             children: [
               Text(
                 provider.name,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: Theme.of(context).colorScheme.onSurface,
@@ -543,7 +543,7 @@ Widget buildAddKeyCard(BuildContext context, CloudProviderInfo provider,
               ),
               Text(
                 provider.description,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 11,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
@@ -580,7 +580,7 @@ Widget buildAddKeyCard(BuildContext context, CloudProviderInfo provider,
           ),
           child: Text(
             provider.id == 'custom' ? 'Configure' : 'Add Key',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 12, fontWeight: FontWeight.w700),
           ),
         ),

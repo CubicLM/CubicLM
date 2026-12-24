@@ -1,7 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../controllers/settings_controller.dart';
 import '../controllers/home_controller.dart';
 import '../core/colors.dart';
@@ -44,7 +43,7 @@ class SettingsView extends GetView<SettingsController> {
           ),
         ),
         title: Text('nodes_config'.tr,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontWeight: FontWeight.w800, fontSize: 28, letterSpacing: -1)),
         toolbarHeight: 70,
         centerTitle: false,
@@ -87,7 +86,7 @@ class SettingsView extends GetView<SettingsController> {
                 title: 'settings_local_privacy'.tr,
                 subtitle: localSubtitle(),
                 trailing: controller.inferenceMode.value == 'local'
-                    ? const Icon(LucideIcons.check, size: 20, color: Dt.accent)
+                    ? Icon(LucideIcons.check, size: 20, color: Dt.accent)
                     : null,
                 showDivider: true,
                 onTap: () => controller.setInferenceMode('local'),
@@ -99,7 +98,7 @@ class SettingsView extends GetView<SettingsController> {
                 title: 'settings_cloud_assistant'.tr,
                 subtitle: controller.cloudProvider.value.toUpperCase(),
                 trailing: controller.inferenceMode.value == 'cloud'
-                    ? const Icon(LucideIcons.check, size: 20, color: Dt.accent)
+                    ? Icon(LucideIcons.check, size: 20, color: Dt.accent)
                     : null,
                 showDivider: false,
                 onTap: () => controller.setInferenceMode('cloud'),
@@ -113,7 +112,7 @@ class SettingsView extends GetView<SettingsController> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('settings_prompt_desc'.tr,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                               color: Theme.of(context).hintColor)),
@@ -122,7 +121,7 @@ class SettingsView extends GetView<SettingsController> {
                         controller: controller.globalSystemPromptController,
                         minLines: 3,
                         maxLines: 8,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 14, fontWeight: FontWeight.w500),
                         decoration: InputDecoration(
                           hintText: AppConstants.systemPrompt,
@@ -266,7 +265,7 @@ class _McpSectionState extends State<_McpSection> {
                         color: Dt.accent.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(LucideIcons.plug,
+                      child: Icon(LucideIcons.plug,
                           size: 18, color: Dt.accent),
                     ),
                     const SizedBox(width: 12),
@@ -275,7 +274,7 @@ class _McpSectionState extends State<_McpSection> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text('MCP Servers',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w700,
                                   color: Theme.of(context).colorScheme.onSurface)),
@@ -284,7 +283,7 @@ class _McpSectionState extends State<_McpSection> {
                             servers.isEmpty
                                 ? 'Connect remote HTTP/SSE servers'
                                 : '${servers.length} server${servers.length == 1 ? '' : 's'} · ${tools.length} tools',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontSize: 12,
                                 color: Theme.of(context).hintColor),
                           ),
@@ -310,7 +309,7 @@ class _McpSectionState extends State<_McpSection> {
                 padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
                 child: Text(
                   'No servers yet. Add one to give the model tools.',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 13, color: Theme.of(context).hintColor),
                 ),
               ),
@@ -328,14 +327,14 @@ class _McpSectionState extends State<_McpSection> {
                           s.name.isEmpty ? 'MCP Server' : s.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 14, fontWeight: FontWeight.w700),
                         ),
                         Text(
                           s.url,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 11, color: Theme.of(context).hintColor),
                         ),
                       ],
@@ -357,7 +356,7 @@ class _McpSectionState extends State<_McpSection> {
                   icon: const Icon(LucideIcons.settings2, size: 16),
                   label: Text(
                       servers.isEmpty ? 'Add MCP server' : 'Manage servers',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 13, fontWeight: FontWeight.w700)),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Dt.accent,
@@ -384,7 +383,7 @@ class _McpSectionState extends State<_McpSection> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Exposed tools — model will see these',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                               color: Theme.of(context).hintColor)),
@@ -402,7 +401,7 @@ class _McpSectionState extends State<_McpSection> {
                                   color: Dt.accent.withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
-                                child: const Icon(LucideIcons.wrench,
+                                child: Icon(LucideIcons.wrench,
                                     size: 14, color: Dt.accent),
                               ),
                               const SizedBox(width: 10),
@@ -410,7 +409,7 @@ class _McpSectionState extends State<_McpSection> {
                                 child: Text(t.name,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: appFont(
                                         fontSize: 13,
                                         fontWeight: FontWeight.w700)),
                               ),
@@ -419,7 +418,7 @@ class _McpSectionState extends State<_McpSection> {
                         ),
                       if (tools.length > 12)
                         Text('+${tools.length - 12} more',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontSize: 11,
                                 color: Theme.of(context).hintColor)),
                     ],
@@ -489,7 +488,7 @@ class _McpSectionState extends State<_McpSection> {
         const SizedBox(width: 8),
         Expanded(
           child: Text(text,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12, fontWeight: FontWeight.w600, color: color)),
         ),
       ]),
@@ -503,7 +502,7 @@ class _McpSectionState extends State<_McpSection> {
         backgroundColor: isDark ? Dt.cardDark : Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text('Enable MCP tools?',
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+            style: appFont(fontWeight: FontWeight.w800)),
         content: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -511,7 +510,7 @@ class _McpSectionState extends State<_McpSection> {
             children: [
               Text(
                 'The model will be able to call these tools. Review them before enabling.',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12, color: Theme.of(context).hintColor),
               ),
               const SizedBox(height: 12),
@@ -521,7 +520,7 @@ class _McpSectionState extends State<_McpSection> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(LucideIcons.wrench,
+                      Icon(LucideIcons.wrench,
                           size: 14, color: Dt.accent),
                       const SizedBox(width: 8),
                       Expanded(
@@ -529,11 +528,11 @@ class _McpSectionState extends State<_McpSection> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(t.name,
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                     fontSize: 13, fontWeight: FontWeight.w700)),
                             if (t.description.isNotEmpty)
                               Text(t.description,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                       fontSize: 11,
                                       color: Theme.of(context).hintColor)),
                           ],

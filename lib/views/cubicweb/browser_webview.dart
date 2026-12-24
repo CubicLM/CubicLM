@@ -245,7 +245,7 @@ extension _BrowserWebView on _BrowserViewState {
                 minHeight: 2,
                 backgroundColor: Colors.transparent,
                 valueColor:
-                    const AlwaysStoppedAnimation<Color>(Dt.accent),
+                    AlwaysStoppedAnimation<Color>(Dt.accent),
               )
             : const SizedBox.shrink()),
       ],
@@ -263,19 +263,19 @@ extension _BrowserWebView on _BrowserViewState {
                 size: 56, color: Dt.accent.withValues(alpha: 0.4)),
             const SizedBox(height: 16),
             Text('Could not load page',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
             Obx(() => Text(tab.errorDesc.value,
                 textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 13, color: Theme.of(context).hintColor))),
             const SizedBox(height: 8),
             Text(tab.url.value,
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12, color: Theme.of(context).hintColor)),
             const SizedBox(height: 20),
             Row(
@@ -313,10 +313,10 @@ extension _BrowserWebView on _BrowserViewState {
           ),
           child: Row(
             children: [
-              const Icon(LucideIcons.sparkles, color: Dt.accent, size: 14),
+              Icon(LucideIcons.sparkles, color: Dt.accent, size: 14),
               const SizedBox(width: 8),
               Text('CubicAi Helper',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12, fontWeight: FontWeight.bold)),
               const Spacer(),
               IconButton(

@@ -46,7 +46,7 @@ Future<String?> showToolApprovalDialog({
           const SizedBox(width: 8),
           Text(
             'Allow tool call?',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 16, fontWeight: FontWeight.w700),
           ),
         ],
@@ -72,7 +72,7 @@ Future<String?> showToolApprovalDialog({
           // Description
           Text(
             toolDescription,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 11, color: Colors.grey, height: 1.4),
           ),
           const SizedBox(height: 10),
@@ -105,13 +105,13 @@ Future<String?> showToolApprovalDialog({
         TextButton(
           onPressed: () => Get.back(result: 'deny'),
           child: Text('Deny',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   color: AppColors.error, fontWeight: FontWeight.w600)),
         ),
         TextButton(
           onPressed: () => Get.back(result: 'always'),
           child: Text('Always allow',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   color: AppColors.warning, fontWeight: FontWeight.w600)),
         ),
         FilledButton(
@@ -120,7 +120,7 @@ Future<String?> showToolApprovalDialog({
           ),
           onPressed: () => Get.back(result: 'once'),
           child: Text('Allow once',
-              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+              style: appFont(fontWeight: FontWeight.w600)),
         ),
       ],
     ),

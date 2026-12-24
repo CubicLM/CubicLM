@@ -22,7 +22,7 @@ class _IdentityAvatar extends StatelessWidget {
         decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
         alignment: Alignment.center,
         child: Text(label,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: hasProfile ? 16 : 14,
                 fontWeight: FontWeight.w800,
                 color: Colors.white)),
@@ -48,7 +48,7 @@ class _IdentityName extends StatelessWidget {
       return Text(display,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 14,
               fontWeight: FontWeight.w600,
               color: isDark ? AppColors.textPrimary : Dt.textPrimary));

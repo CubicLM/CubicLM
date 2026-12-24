@@ -8,6 +8,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import '../../services/file_manager/fs_entry.dart';
 import '../../services/file_manager/vault_service.dart';
 import '../../utils/app_snackbar.dart';
+import '../../theme/design_tokens.dart';
 
 class VaultView extends StatefulWidget {
   final VaultService? service;
@@ -79,7 +80,7 @@ class _VaultViewState extends State<VaultView> {
     return Scaffold(
       appBar: AppBar(
         title: Text('Safe Vault',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontWeight: FontWeight.w700, fontSize: 16)),
         actions: [
           if (_unlocked)
@@ -112,13 +113,13 @@ class _VaultViewState extends State<VaultView> {
           ),
           const SizedBox(height: 20),
           Text('Encrypted Safe Vault',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 20, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           Text(
             'Enter the PIN used when encrypting your private files. Keep it safe: a forgotten PIN cannot be recovered.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 13, color: theme.hintColor),
           ),
           const SizedBox(height: 28),
@@ -164,11 +165,11 @@ class _VaultViewState extends State<VaultView> {
           Icon(LucideIcons.shieldCheck, size: 64, color: theme.hintColor),
           const SizedBox(height: 16),
           Text('Safe Vault is Empty',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 16, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
           Text('Choose "Encrypt to Vault" in a file menu to add a file.',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12, color: theme.hintColor)),
         ]),
       );
@@ -187,10 +188,10 @@ class _VaultViewState extends State<VaultView> {
             title: Text(entry.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontWeight: FontWeight.w600, fontSize: 14)),
             subtitle: Text(formatBytes(entry.sizeBytes),
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12, color: theme.hintColor)),
             trailing: IconButton(
               icon: const Icon(LucideIcons.unlock, size: 18),

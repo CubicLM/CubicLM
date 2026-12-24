@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../controllers/best_output_controller.dart';
@@ -62,13 +61,13 @@ class _BestOutputViewState extends State<BestOutputView> {
                 color: Dt.accent.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(9),
               ),
-              child: const Icon(LucideIcons.sparkles,
+              child: Icon(LucideIcons.sparkles,
                   size: 16, color: Dt.accent),
             ),
             const SizedBox(width: 9),
             Text(
               'Best Artificial Output',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 19,
                 fontWeight: FontWeight.w800,
               ),
@@ -161,7 +160,7 @@ class _BestOutputViewState extends State<BestOutputView> {
             children: [
               Text(
                 'COUNCIL MODELS',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.7,
@@ -178,7 +177,7 @@ class _BestOutputViewState extends State<BestOutputView> {
                 ),
                 child: Text(
                   '${picks.length}/${BestOutputController.maxParticipants}',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontSize: 9.5,
                     fontWeight: FontWeight.w800,
                     color: Dt.accent,
@@ -200,7 +199,7 @@ class _BestOutputViewState extends State<BestOutputView> {
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   minimumSize: const Size(0, 32),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  textStyle: GoogleFonts.plusJakartaSans(
+                  textStyle: appFont(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
                   ),
@@ -249,14 +248,14 @@ class _BestOutputViewState extends State<BestOutputView> {
                         color: Dt.accent.withValues(alpha: 0.14),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(LucideIcons.plus,
+                      child: Icon(LucideIcons.plus,
                           size: 15, color: Dt.accent),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         'Add 2–4 cloud models. Each one answers, reads every other answer, critiques by name and votes.',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                           fontSize: 11.8,
                           height: 1.4,
                           color: hint,
@@ -299,7 +298,7 @@ class _BestOutputViewState extends State<BestOutputView> {
             children: [
               Text(
                 'PROMPT',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.7,
@@ -318,7 +317,7 @@ class _BestOutputViewState extends State<BestOutputView> {
                         horizontal: 4, vertical: 2),
                     child: Text(
                       'Clear',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w700,
                         color: hint,
@@ -336,10 +335,10 @@ class _BestOutputViewState extends State<BestOutputView> {
             minLines: 3,
             textInputAction: TextInputAction.newline,
             onChanged: (v) => c.prompt.value = v,
-            style: GoogleFonts.plusJakartaSans(fontSize: 13.5, height: 1.45),
+            style: appFont(fontSize: 13.5, height: 1.45),
             decoration: InputDecoration(
               hintText: 'Ask the council anything…',
-              hintStyle: GoogleFonts.plusJakartaSans(
+              hintStyle: appFont(
                 fontSize: 13.5,
                 color: hint.withValues(alpha: 0.8),
               ),
@@ -390,7 +389,7 @@ class _BestOutputViewState extends State<BestOutputView> {
                     children: [
                       Text(
                         'Debate & revise round',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                         ),
@@ -400,7 +399,7 @@ class _BestOutputViewState extends State<BestOutputView> {
                         debating
                             ? 'Each model replies to its critics by name and may submit a revised answer.'
                             : 'Off — skips the debate round for fewer calls and a faster result.',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                           fontSize: 10.3,
                           height: 1.32,
                           color: hint,
@@ -427,7 +426,7 @@ class _BestOutputViewState extends State<BestOutputView> {
           if (running) ...[
             Row(
               children: [
-                const SizedBox(
+                SizedBox(
                   width: 14,
                   height: 14,
                   child: CircularProgressIndicator(
@@ -444,7 +443,7 @@ class _BestOutputViewState extends State<BestOutputView> {
                         c.stepLabel.value.isEmpty
                             ? 'Council running…'
                             : c.stepLabel.value,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
                         ),
@@ -452,7 +451,7 @@ class _BestOutputViewState extends State<BestOutputView> {
                       const SizedBox(height: 1),
                       Text(
                         'Watch the live wire, peer ratings and debate log below.',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                           fontSize: 10.5,
                           color: hint,
                         ),
@@ -478,7 +477,7 @@ class _BestOutputViewState extends State<BestOutputView> {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  textStyle: GoogleFonts.plusJakartaSans(
+                  textStyle: appFont(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
                   ),
@@ -507,7 +506,7 @@ class _BestOutputViewState extends State<BestOutputView> {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  textStyle: GoogleFonts.plusJakartaSans(
+                  textStyle: appFont(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
                   ),
@@ -528,7 +527,7 @@ class _BestOutputViewState extends State<BestOutputView> {
                     Expanded(
                       child: Text(
                         reason,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                           fontSize: 10.8,
                           height: 1.35,
                           color: hint,
@@ -555,7 +554,7 @@ class _BestOutputViewState extends State<BestOutputView> {
                         'configured cloud providers only · expect more tokens '
                         'and time than a single chat. Tap the ⓘ button for the '
                         'full flow.',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                           fontSize: 10.4,
                           height: 1.35,
                           color: hint,
@@ -578,7 +577,7 @@ class _BestOutputViewState extends State<BestOutputView> {
                         horizontal: 8, vertical: 4),
                     minimumSize: const Size(0, 30),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    textStyle: GoogleFonts.plusJakartaSans(
+                    textStyle: appFont(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
                     ),
@@ -622,7 +621,7 @@ class _BestOutputViewState extends State<BestOutputView> {
                 name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w800,
                 ),
@@ -694,7 +693,7 @@ class _BestOutputViewState extends State<BestOutputView> {
               children: [
                 Text(
                   'BACKUP MODEL (HELPER)',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontSize: 9.2,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.6,
@@ -705,7 +704,7 @@ class _BestOutputViewState extends State<BestOutputView> {
                 if (!hasHelper)
                   Text(
                     'Required — if a model fails or goes offline, the backup takes over its work and continues every later step.',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 11.2,
                       height: 1.35,
                       color: hint,
@@ -716,7 +715,7 @@ class _BestOutputViewState extends State<BestOutputView> {
                     helperName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 12.3,
                       fontWeight: FontWeight.w800,
                     ),
@@ -726,7 +725,7 @@ class _BestOutputViewState extends State<BestOutputView> {
                     c.pickLabel(helper),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 9.8,
                       color: hint,
                     ),
@@ -743,7 +742,7 @@ class _BestOutputViewState extends State<BestOutputView> {
                             backing,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                               fontSize: 9.8,
                               fontWeight: FontWeight.w700,
                               color: AppColors.warning,
@@ -771,7 +770,7 @@ class _BestOutputViewState extends State<BestOutputView> {
               padding: const EdgeInsets.symmetric(horizontal: 8),
               minimumSize: const Size(0, 30),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              textStyle: GoogleFonts.plusJakartaSans(
+              textStyle: appFont(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w800,
               ),

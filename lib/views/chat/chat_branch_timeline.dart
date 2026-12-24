@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../core/colors.dart';
 import '../../models/chat_message.dart';
 import '../../theme/design_tokens.dart';
@@ -49,7 +48,7 @@ class ChatBranchTimeline extends StatelessWidget {
                 child: Center(
                   child: Text(
                     '${i + 1}',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
                       color: active ? Colors.white : AppColors.primary,
@@ -81,7 +80,7 @@ class ChatBranchTimeline extends StatelessWidget {
                     const SizedBox(width: 4),
                     Text(
                       'Tree View',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: AppColors.primary,
@@ -127,7 +126,7 @@ void showBranchTreeModal(
                 const SizedBox(width: 10),
                 Text(
                   'Message Revision History (${revisions.length + 1} branches)',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                     color: isDark ? AppColors.textPrimary : Dt.textPrimary,
@@ -195,7 +194,7 @@ void showBranchTreeModal(
                             child: Center(
                               child: Text(
                                 '${index + 1}',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w800,
                                   color: active
@@ -212,7 +211,7 @@ void showBranchTreeModal(
                               children: [
                                 Text(
                                   'Revision #${index + 1}',
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
                                     color: active
@@ -227,7 +226,7 @@ void showBranchTreeModal(
                                   content,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                     fontSize: 13,
                                     color: isDark
                                         ? AppColors.textPrimary

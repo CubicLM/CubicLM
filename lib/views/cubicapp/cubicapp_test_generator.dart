@@ -109,7 +109,7 @@ class MainViewModelTest {
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.checkSquare, color: Dt.accent, size: 22),
+              Icon(LucideIcons.checkSquare, color: Dt.accent, size: 22),
               const SizedBox(width: 10),
               Text(
                 'Automated Test Suite Generator',

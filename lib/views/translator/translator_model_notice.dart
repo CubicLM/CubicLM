@@ -22,7 +22,7 @@ void showTranslatorModelNotice(
                   TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
           Expanded(
             child: Text(text,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12.5,
                     height: 1.45,
                     fontWeight:
@@ -43,7 +43,7 @@ void showTranslatorModelNotice(
           const SizedBox(width: 8),
           Expanded(
             child: Text(name,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12.5, fontWeight: FontWeight.w700)),
           ),
           Text(size,
@@ -62,11 +62,11 @@ void showTranslatorModelNotice(
           borderRadius: BorderRadius.circular(20)),
       title: Row(
         children: [
-          const Icon(LucideIcons.info, size: 18, color: Dt.accent),
+          Icon(LucideIcons.info, size: 18, color: Dt.accent),
           const SizedBox(width: 8),
           Expanded(
             child: Text('You need an all-language model',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 15, fontWeight: FontWeight.w800)),
           ),
         ],

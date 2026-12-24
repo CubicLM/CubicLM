@@ -75,7 +75,7 @@ android {
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.boxes, color: Dt.accent, size: 22),
+              Icon(LucideIcons.boxes, color: Dt.accent, size: 22),
               const SizedBox(width: 10),
               Text(
                 'Multi-Module Clean Architecture Generator',

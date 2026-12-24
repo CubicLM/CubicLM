@@ -7,7 +7,6 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../core/colors.dart';
@@ -161,7 +160,7 @@ class _McpServerSheetState extends State<McpServerSheet> {
                 ),
               ),
               Text(editing ? 'Edit MCP server' : 'Add MCP server',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 17, fontWeight: FontWeight.w800)),
               const SizedBox(height: 16),
               TextField(
@@ -208,7 +207,7 @@ class _McpServerSheetState extends State<McpServerSheet> {
                       isDense: true)),
               const SizedBox(height: 4),
               Text('Token stored in secure storage, never in Hive.',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11,
                       color: Theme.of(context).hintColor)),
               const SizedBox(height: 14),
@@ -226,7 +225,7 @@ class _McpServerSheetState extends State<McpServerSheet> {
                                     color: Colors.white))
                             : const Icon(LucideIcons.save, size: 16),
                         label: Text(_saving ? 'Savingâ€¦' : 'Save',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700)),
                         style: FilledButton.styleFrom(
@@ -244,7 +243,7 @@ class _McpServerSheetState extends State<McpServerSheet> {
                         : () => _save(andTest: true),
                     icon: const Icon(LucideIcons.activity, size: 16),
                     label: Text(_testing ? 'Testingâ€¦' : 'Test',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 13,
                             fontWeight: FontWeight.w700)),
                     style: OutlinedButton.styleFrom(

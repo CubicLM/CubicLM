@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import '../../core/colors.dart';
 import '../../services/device_info_service.dart';
@@ -66,12 +65,12 @@ Widget buildDeviceCard(BuildContext context, bool isDark) {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                   Text(device.tierDescription,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 16, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 4),
                   Text(
                       '${device.availableRamGB.value.toStringAsFixed(1)}GB RAM · Context ${device.recommendedContextSize}',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
                           color: Theme.of(context).hintColor)),
@@ -97,7 +96,7 @@ Widget buildDeviceCard(BuildContext context, bool isDark) {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(storage,
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
                                 color: storageColor ??
@@ -133,7 +132,7 @@ Widget buildDeviceCard(BuildContext context, bool isDark) {
                     device.processorName.value.isNotEmpty
                         ? device.processorName.value
                         : soc.displayName,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 15, fontWeight: FontWeight.w700)),
                 if (device.gpuName.value.isNotEmpty) ...[
                   const SizedBox(height: 2),
@@ -143,7 +142,7 @@ Widget buildDeviceCard(BuildContext context, bool isDark) {
                     const SizedBox(width: 5),
                     Flexible(
                       child: Text(device.gpuName.value,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
                               color: Theme.of(context).hintColor)),
@@ -154,14 +153,14 @@ Widget buildDeviceCard(BuildContext context, bool isDark) {
                     device.socHardware.value != device.processorName.value) ...[
                   const SizedBox(height: 2),
                   Text(device.socHardware.value,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
                           color: Theme.of(context).hintColor)),
                 ],
                 const SizedBox(height: 4),
                 Text('Recommendation: ${soc.recommendedQuant}',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: quantWarning != null
@@ -188,7 +187,7 @@ Widget buildDeviceCard(BuildContext context, bool isDark) {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(quantWarning,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 12,
                       color: AppColors.warning,
                       fontWeight: FontWeight.w600,
@@ -208,7 +207,7 @@ Widget buildDeviceCard(BuildContext context, bool isDark) {
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 6),
         child: Row(children: [
           Text('SPECIFICATION',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.8,
@@ -251,7 +250,7 @@ Widget buildDeviceCard(BuildContext context, bool isDark) {
                 : 0,
             backgroundColor:
                 (isDark ? Colors.white : Colors.black).withValues(alpha: 0.08),
-            valueColor: const AlwaysStoppedAnimation<Color>(Dt.accent),
+            valueColor: AlwaysStoppedAnimation<Color>(Dt.accent),
           ),
         ),
       ),
@@ -282,14 +281,14 @@ Widget specRow(BuildContext context, bool isDark, IconData icon, String label,
       SizedBox(
         width: 64,
         child: Text(label,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: Theme.of(context).hintColor)),
       ),
       Expanded(
         child: Text(value,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 12.5, fontWeight: FontWeight.w700)),
       ),
     ]),

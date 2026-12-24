@@ -6,7 +6,6 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../services/cubicdata/controller.dart';
@@ -98,7 +97,7 @@ class _DataSheetPaletteViewState extends State<DataSheetPaletteView> {
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(r.matchType,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
                         color: Dt.accent)),

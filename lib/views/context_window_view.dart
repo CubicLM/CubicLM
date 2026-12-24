@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../controllers/chat_controller.dart';
@@ -11,6 +10,7 @@ import '../services/inference_service.dart';
 import '../services/usage_tracker_service.dart';
 import '../theme/design_tokens.dart';
 import '../views/hub/hub_widgets.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// Full Context Window page (opens from the chat context bar/ring and
 /// from the Dashboard). OpenCode-desktop style details — session,
@@ -55,7 +55,7 @@ class _ContextWindowViewState extends State<ContextWindowView> {
           onPressed: () => Get.back(),
         ),
         title: Text('Context Window',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontWeight: FontWeight.w800, fontSize: 20)),
       ),
       body: Column(
@@ -121,7 +121,7 @@ class _ContextWindowViewState extends State<ContextWindowView> {
           ),
         ),
         child: Text(s,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: sel
@@ -172,10 +172,10 @@ class _ContextWindowViewState extends State<ContextWindowView> {
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20)),
         title: Text(title,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 15, fontWeight: FontWeight.w800)),
         content: Text(body,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 13, height: 1.55)),
         actions: [
           TextButton(
@@ -197,7 +197,7 @@ class _ContextWindowViewState extends State<ContextWindowView> {
           children: [
             Flexible(
               child: Text(label,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11.5,
                       color: Theme.of(context).hintColor)),
             ),
@@ -219,7 +219,7 @@ class _ContextWindowViewState extends State<ContextWindowView> {
         Text(value,
             maxLines: wide ? 3 : 1,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 14.5,
                 fontWeight: FontWeight.w800)),
       ],
@@ -275,7 +275,7 @@ class _ContextWindowViewState extends State<ContextWindowView> {
     if (cc.currentSessionId.value.isEmpty || msgs.isEmpty) {
       return Center(
           child: Text('No active session — start chatting first.',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   color: Theme.of(context).hintColor)));
     }
     final total = inf.contextTokensTotal.value > 0
@@ -331,19 +331,19 @@ class _ContextWindowViewState extends State<ContextWindowView> {
                       Text(model,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 14,
                               fontWeight: FontWeight.w800)),
                       const SizedBox(height: 4),
                       Text(title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 12,
                               color: Theme.of(context)
                                   .hintColor)),
                       Text('${msgs.length} messages',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 12,
                               color: Theme.of(context)
                                   .hintColor)),
@@ -360,7 +360,7 @@ class _ContextWindowViewState extends State<ContextWindowView> {
                   CrossAxisAlignment.start,
               children: [
                 Text('Context Breakdown',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 13,
                         fontWeight: FontWeight.w800)),
                 const SizedBox(height: 10),
@@ -512,7 +512,7 @@ class _ContextWindowViewState extends State<ContextWindowView> {
                     CrossAxisAlignment.start,
                 children: [
                   Text('Raw messages',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 13,
                           fontWeight: FontWeight.w800)),
                   const SizedBox(height: 6),
@@ -583,7 +583,7 @@ class _ContextWindowViewState extends State<ContextWindowView> {
                 BoxDecoration(color: c, shape: BoxShape.circle)),
         const SizedBox(width: 5),
         Text('$s $v',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 11.5,
                 color: Theme.of(context).hintColor)),
       ],
@@ -601,7 +601,7 @@ class _ContextWindowViewState extends State<ContextWindowView> {
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(role,
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 10,
               fontWeight: FontWeight.w800,
               color: user ? Dt.accent : AppColors.success)),
@@ -677,7 +677,7 @@ class _ContextWindowViewState extends State<ContextWindowView> {
                     color: Dt.accent.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(LucideIcons.cloud,
+                  child: Icon(LucideIcons.cloud,
                       size: 22, color: Dt.accent),
                 ),
                 const SizedBox(width: 12),
@@ -687,19 +687,19 @@ class _ContextWindowViewState extends State<ContextWindowView> {
                         CrossAxisAlignment.start,
                     children: [
                       Text(providerLabel,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 14,
                               fontWeight: FontWeight.w800)),
                       Text(model,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 12,
                               color: Theme.of(context)
                                   .hintColor)),
                       Text(
                           '${fmtK(sessTok)} session tokens · ${msgs.length} messages',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 12,
                               color: Theme.of(context)
                                   .hintColor)),
@@ -784,13 +784,13 @@ class _ContextWindowViewState extends State<ContextWindowView> {
                   CrossAxisAlignment.start,
               children: [
                 Text('Usage by provider',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 13,
                         fontWeight: FontWeight.w800)),
                 const SizedBox(height: 8),
                 if (providers.isEmpty)
                   Text('No cloud calls yet.',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 12,
                           color:
                               Theme.of(context).hintColor))

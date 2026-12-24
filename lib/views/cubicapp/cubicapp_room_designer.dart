@@ -148,7 +148,7 @@ abstract class AppDatabase : RoomDatabase() {
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.database, color: Dt.accent, size: 22),
+              Icon(LucideIcons.database, color: Dt.accent, size: 22),
               const SizedBox(width: 10),
               Text(
                 'Visual Room Database Designer',

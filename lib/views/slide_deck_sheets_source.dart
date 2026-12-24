@@ -22,7 +22,7 @@ extension _SlideDeckSheetsSource on _SlideDeckViewState {
             const SizedBox(height: 8),
             Text(
               'The sheet must be shared by link or published to the web. First column = labels, first numeric column = values. Refresh re-reads the sheet.',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 11.5, color: Dt.textSecondary),
             ),
           ],
@@ -73,7 +73,7 @@ extension _SlideDeckSheetsSource on _SlideDeckViewState {
                 const SizedBox(height: 8),
                 Text(
                   'Tip: put --- between sections for slide-by-slide control.',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11.5, color: Dt.textSecondary),
                 ),
                 const SizedBox(height: 12),
@@ -96,7 +96,7 @@ extension _SlideDeckSheetsSource on _SlideDeckViewState {
                       'Keep your wording exactly, one slide per --- block.',
                     _ => 'Turn rough notes into a structured outline first.',
                   },
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11.5, color: Dt.textSecondary),
                 ),
               ],
@@ -158,7 +158,7 @@ extension _SlideDeckSheetsSource on _SlideDeckViewState {
             ),
           ),
           Text('${c.slideCount.value}',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 11.5, fontWeight: FontWeight.w800)),
           InkWell(
             onTap: disabled ? null : () => c.setCount(c.slideCount.value + 1),

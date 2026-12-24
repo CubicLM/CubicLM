@@ -9,6 +9,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import '../../services/file_manager/batch_rename_service.dart';
 import '../../services/file_manager/fs_entry.dart';
 import '../../utils/app_snackbar.dart';
+import '../../theme/design_tokens.dart';
 
 class BatchRenameDialog extends StatefulWidget {
   final List<String> paths;
@@ -107,7 +108,7 @@ class _BatchRenameDialogState extends State<BatchRenameDialog> {
         const SizedBox(width: 10),
         Expanded(
           child: Text('Batch Rename (${widget.paths.length} items)',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontWeight: FontWeight.w700, fontSize: 16)),
         ),
       ]),
@@ -146,7 +147,7 @@ class _BatchRenameDialogState extends State<BatchRenameDialog> {
               _updatePreview();
             }),
             title: Text('Append counter (001, 002)',
-                style: GoogleFonts.plusJakartaSans(fontSize: 13)),
+                style: appFont(fontSize: 13)),
             contentPadding: EdgeInsets.zero,
           ),
           if (_addIndex)
@@ -160,7 +161,7 @@ class _BatchRenameDialogState extends State<BatchRenameDialog> {
           Align(
             alignment: Alignment.centerLeft,
             child: Text('Preview',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12, fontWeight: FontWeight.w700)),
           ),
           const SizedBox(height: 5),

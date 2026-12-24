@@ -86,7 +86,7 @@ If you have any questions about this Privacy Policy, please contact us.
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.shieldAlert, color: Dt.accent, size: 22),
+              Icon(LucideIcons.shieldAlert, color: Dt.accent, size: 22),
               const SizedBox(width: 10),
               Text(
                 'Play Store Privacy Policy Generator',

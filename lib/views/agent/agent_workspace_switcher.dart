@@ -34,14 +34,14 @@ extension _AgentWorkspaceSwitcher on _AgentWorkspaceViewState {
                     chat.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontWeight: FontWeight.w700, fontSize: 13),
                   ),
                   subtitle: Text(
                     _chatSubtitle(chat),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(fontSize: 11),
+                    style: appFont(fontSize: 11),
                   ),
                   trailing: IconButton(
                     tooltip: 'Delete chat',

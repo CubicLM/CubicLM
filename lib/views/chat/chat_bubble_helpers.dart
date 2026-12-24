@@ -25,7 +25,7 @@ extension _ChatBubbleHelpers on _ChatBubbleState {
           ],
           Text(
             label,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 9,
               color: isUser ? Dt.textSecondary : Theme.of(context).primaryColor,
               fontWeight: FontWeight.w700,

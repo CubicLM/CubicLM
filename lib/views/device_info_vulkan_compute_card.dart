@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../controllers/device_info_controller.dart';
@@ -68,12 +67,12 @@ class VulkanComputeCard extends StatelessWidget {
                     color: Dt.accent.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Icon(LucideIcons.cpu, size: 16, color: Dt.accent),
+                  child: Icon(LucideIcons.cpu, size: 16, color: Dt.accent),
                 ),
                 const SizedBox(width: 8),
                 Text(
                   'Vulkan & AI Compute Engine',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
                   ),

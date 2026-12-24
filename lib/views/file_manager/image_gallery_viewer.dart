@@ -19,6 +19,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../controllers/file_manager_controller.dart';
 import '../../services/file_manager/fs_entry.dart';
 import '../../utils/app_snackbar.dart';
+import '../../theme/design_tokens.dart';
 
 class ImageGalleryViewer extends StatefulWidget {
   final List<FsEntry> images;
@@ -230,7 +231,7 @@ class _ImageGalleryViewerState extends State<ImageGalleryViewer> {
                   const SizedBox(height: 10),
                   Text('Cannot preview this image',
                       style:
-                          GoogleFonts.plusJakartaSans(color: Colors.white70)),
+                          appFont(color: Colors.white70)),
                   const SizedBox(height: 12),
                   FilledButton.icon(
                     onPressed: _openExternal,
@@ -299,7 +300,7 @@ class _ImageGalleryViewerState extends State<ImageGalleryViewer> {
                             Text(entry.name,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                     color: Colors.white,
                                     fontWeight: FontWeight.w700,
                                     fontSize: 14)),

@@ -2,7 +2,6 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../controllers/chat_controller.dart';
@@ -76,7 +75,7 @@ PreferredSizeWidget chatAppBar(BuildContext context, bool isDark) {
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(title,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontWeight: FontWeight.w800,
                   fontSize: 18,
                   letterSpacing: -0.5,
@@ -103,7 +102,7 @@ PreferredSizeWidget chatAppBar(BuildContext context, bool isDark) {
                     maxLines: 1,
                     softWrap: false,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 12,
                         color: Theme.of(context).hintColor,
                         fontWeight: FontWeight.w600))),
@@ -153,7 +152,7 @@ PreferredSizeWidget chatAppBar(BuildContext context, bool isDark) {
                         : (controller.responseMode.value == 1
                             ? 'Dual Mode'
                             : 'Triple Mode'),
-                    style: GoogleFonts.plusJakartaSans(fontSize: 14)),
+                    style: appFont(fontSize: 14)),
               ]),
             ),
             PopupMenuItem(
@@ -164,7 +163,7 @@ PreferredSizeWidget chatAppBar(BuildContext context, bool isDark) {
                     size: 16, color: hasSession ? null : muted),
                 const SizedBox(width: 10),
                 Text('Find in chat',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 14, color: hasSession ? null : muted)),
               ]),
             ),
@@ -176,7 +175,7 @@ PreferredSizeWidget chatAppBar(BuildContext context, bool isDark) {
                     size: 16, color: hasSession ? null : muted),
                 const SizedBox(width: 10),
                 Text('Export chat',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 14, color: hasSession ? null : muted)),
               ]),
             ),
@@ -194,7 +193,7 @@ PreferredSizeWidget chatAppBar(BuildContext context, bool isDark) {
                         : (hasSession ? null : muted)),
                 const SizedBox(width: 10),
                 Text(selecting ? 'Done selecting' : 'Select messages',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 14, color: hasSession ? null : muted)),
               ]),
             ),

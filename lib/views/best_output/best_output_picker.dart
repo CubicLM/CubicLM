@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../controllers/best_output_controller.dart';
@@ -79,7 +78,7 @@ class _BestOutputPickerSheetState extends State<_BestOutputPickerSheet> {
                           forHelper
                               ? 'Pick a backup model'
                               : 'Pick council models',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                             fontSize: 17,
                             fontWeight: FontWeight.w800,
                           ),
@@ -89,7 +88,7 @@ class _BestOutputPickerSheetState extends State<_BestOutputPickerSheet> {
                           forHelper
                               ? 'If a council model errors, this helper takes over its work and continues.'
                               : 'Choose ${BestOutputController.minParticipants}–${BestOutputController.maxParticipants} models. Every model reads and rates every other.',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                             fontSize: 11.5,
                             height: 1.35,
                             color: Theme.of(context).hintColor,
@@ -117,7 +116,7 @@ class _BestOutputPickerSheetState extends State<_BestOutputPickerSheet> {
               child: TextField(
                 controller: _search,
                 onChanged: (_) => setState(() {}),
-                style: GoogleFonts.plusJakartaSans(fontSize: 13.5),
+                style: appFont(fontSize: 13.5),
                 decoration: InputDecoration(
                   hintText: 'Search models or providers…',
                   isDense: true,
@@ -186,7 +185,7 @@ class _BestOutputPickerSheetState extends State<_BestOutputPickerSheet> {
                               child: ChoiceChip(
                                 label: Text(
                                   'All',
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -204,7 +203,7 @@ class _BestOutputPickerSheetState extends State<_BestOutputPickerSheet> {
                                 child: ChoiceChip(
                                   label: Text(
                                     c.providerName(pid),
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: appFont(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w800,
                                     ),
@@ -229,7 +228,7 @@ class _BestOutputPickerSheetState extends State<_BestOutputPickerSheet> {
                           ChoiceChip(
                             label: Text(
                               'FREE',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -243,7 +242,7 @@ class _BestOutputPickerSheetState extends State<_BestOutputPickerSheet> {
                           const SizedBox(width: 8),
                           Text(
                             '$count model${count == 1 ? '' : 's'}',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                               fontSize: 11,
                               color: Theme.of(context).hintColor,
                             ),
@@ -252,7 +251,7 @@ class _BestOutputPickerSheetState extends State<_BestOutputPickerSheet> {
                           if (!forHelper)
                             Text(
                               '${c.picks.length}/${BestOutputController.maxParticipants} selected',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                                 color: Dt.accent,
@@ -276,7 +275,7 @@ class _BestOutputPickerSheetState extends State<_BestOutputPickerSheet> {
                                     Text(
                                       'No configured provider has models yet.\nAdd an API key in Explore → Online first.',
                                       textAlign: TextAlign.center,
-                                      style: GoogleFonts.plusJakartaSans(
+                                      style: appFont(
                                         fontSize: 13,
                                         height: 1.5,
                                         color: Theme.of(context).hintColor,
@@ -299,7 +298,7 @@ class _BestOutputPickerSheetState extends State<_BestOutputPickerSheet> {
                                         top: 12, bottom: 2),
                                     child: Text(
                                       c.providerName(entry.provider),
-                                      style: GoogleFonts.plusJakartaSans(
+                                      style: appFont(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w800,
                                         letterSpacing: 0.6,
@@ -340,7 +339,7 @@ class _BestOutputPickerSheetState extends State<_BestOutputPickerSheet> {
       ),
       child: Text(
         'FREE',
-        style: GoogleFonts.plusJakartaSans(
+        style: appFont(
           fontSize: 8.5,
           fontWeight: FontWeight.w800,
           color: AppColors.success,
@@ -365,7 +364,7 @@ class _BestOutputPickerSheetState extends State<_BestOutputPickerSheet> {
               m,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
               ),
@@ -380,7 +379,7 @@ class _BestOutputPickerSheetState extends State<_BestOutputPickerSheet> {
             : 'Speaks as $speaksAs${selected ? ' · selected backup' : ''}',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: GoogleFonts.plusJakartaSans(
+        style: appFont(
           fontSize: 11,
           color: picked
               ? AppColors.warning
@@ -388,7 +387,7 @@ class _BestOutputPickerSheetState extends State<_BestOutputPickerSheet> {
         ),
       ),
       trailing: selected
-          ? const Icon(LucideIcons.checkCircle2, size: 20, color: Dt.accent)
+          ? Icon(LucideIcons.checkCircle2, size: 20, color: Dt.accent)
           : Icon(
               picked ? LucideIcons.lock : LucideIcons.shieldCheck,
               size: 18,
@@ -420,7 +419,7 @@ class _BestOutputPickerSheetState extends State<_BestOutputPickerSheet> {
               m,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
               ),
@@ -437,7 +436,7 @@ class _BestOutputPickerSheetState extends State<_BestOutputPickerSheet> {
               ),
               child: Text(
                 'BACKUP',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 8.5,
                   fontWeight: FontWeight.w800,
                   color: Dt.accent,
@@ -452,7 +451,7 @@ class _BestOutputPickerSheetState extends State<_BestOutputPickerSheet> {
             : 'Speaks as $speaksAs',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: GoogleFonts.plusJakartaSans(
+        style: appFont(
           fontSize: 11,
           color: isBackup ? Dt.accent : Theme.of(context).hintColor,
         ),

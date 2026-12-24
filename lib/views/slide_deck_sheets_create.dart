@@ -16,7 +16,7 @@ extension _SlideDeckSheetsCreate on _SlideDeckViewState {
                 unselectedLabelColor: Theme.of(context).hintColor,
                 indicatorColor: Dt.accent,
                 labelStyle:
-                    GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800),
+                    appFont(fontWeight: FontWeight.w800),
                 tabs: const [
                   Tab(text: 'Slide Style'),
                   Tab(text: 'Target Audience'),
@@ -112,14 +112,14 @@ extension _SlideDeckSheetsCreate on _SlideDeckViewState {
         child: Row(children: [
           Expanded(
             child: Text(label,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 14,
                     fontWeight:
                         selected ? FontWeight.w800 : FontWeight.w500,
                     color: selected ? Dt.accent : Dt.textPrimary)),
           ),
           if (selected)
-            const Icon(LucideIcons.check, size: 18, color: Dt.accent),
+            Icon(LucideIcons.check, size: 18, color: Dt.accent),
         ]),
       ),
     );
@@ -145,7 +145,7 @@ extension _SlideDeckSheetsCreate on _SlideDeckViewState {
                   file != null
                       ? file.path.split('/').last
                       : 'Add Source (PDF/Docx/Pptx)',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 14, fontWeight: FontWeight.w600),
                 ),
                 subtitle: file != null
@@ -169,7 +169,7 @@ extension _SlideDeckSheetsCreate on _SlideDeckViewState {
                       : Dt.textSecondary,
                 ),
                 title: Text('AI Research',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 14, fontWeight: FontWeight.w600)),
                 subtitle:
                     const Text('Fetch live sources before generating'),
@@ -190,7 +190,7 @@ extension _SlideDeckSheetsCreate on _SlideDeckViewState {
                       c.inputImage.value != null
                           ? 'Sketch attached'
                           : 'Attach Sketch for Vision',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 14, fontWeight: FontWeight.w600),
                     )),
                 subtitle: c.inputImage.value != null
@@ -207,9 +207,9 @@ extension _SlideDeckSheetsCreate on _SlideDeckViewState {
                 onTap: () => _pickInputImage(),
               ),
               ListTile(
-                leading: const Icon(LucideIcons.mic, color: Dt.accent),
+                leading: Icon(LucideIcons.mic, color: Dt.accent),
                 title: Text('Voice outline',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 14, fontWeight: FontWeight.w600)),
                 subtitle: const Text(
                     'Speak your idea — an outline is generated from it'),
@@ -219,12 +219,12 @@ extension _SlideDeckSheetsCreate on _SlideDeckViewState {
                 },
               ),
               ListTile(
-                leading: const Icon(LucideIcons.barChart2, color: Dt.accent),
+                leading: Icon(LucideIcons.barChart2, color: Dt.accent),
                 title: Text(
                     c.csvChartPath.value == null
                         ? 'CSV chart…'
                         : 'Refresh CSV chart',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 14, fontWeight: FontWeight.w600)),
                 subtitle: Text(
                   c.csvChartPath.value == null
@@ -237,9 +237,9 @@ extension _SlideDeckSheetsCreate on _SlideDeckViewState {
                 },
               ),
               ListTile(
-                leading: const Icon(LucideIcons.imagePlus, color: Dt.accent),
+                leading: Icon(LucideIcons.imagePlus, color: Dt.accent),
                 title: Text('Image to slide…',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 14, fontWeight: FontWeight.w600)),
                 subtitle: const Text(
                     'Photo of a chart, table or flowchart becomes an editable slide'),
@@ -249,9 +249,9 @@ extension _SlideDeckSheetsCreate on _SlideDeckViewState {
                 },
               ),
               ListTile(
-                leading: const Icon(LucideIcons.table2, color: Dt.accent),
+                leading: Icon(LucideIcons.table2, color: Dt.accent),
                 title: Text('Google Sheet chart…',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 14, fontWeight: FontWeight.w600)),
                 subtitle: const Text(
                     'Paste a shared/published sheet link — chart stays linked'),
@@ -261,10 +261,10 @@ extension _SlideDeckSheetsCreate on _SlideDeckViewState {
                 },
               ),
               ListTile(
-                leading: const Icon(LucideIcons.clipboardList,
+                leading: Icon(LucideIcons.clipboardList,
                     color: Dt.accent),
                 title: Text('Paste text…',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 14, fontWeight: FontWeight.w600)),
                 subtitle: const Text(
                     'Notes or an outline — use --- between slides'),
@@ -278,7 +278,7 @@ extension _SlideDeckSheetsCreate on _SlideDeckViewState {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Text('Slide size',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
                           color: Dt.textSecondary)),
@@ -316,7 +316,7 @@ extension _SlideDeckSheetsCreate on _SlideDeckViewState {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Text('Amount of text',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
                           color: Dt.textSecondary)),

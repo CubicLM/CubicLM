@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../theme/design_tokens.dart';
 import 'device_info_category_widgets.dart';
 import 'device_info_widgets.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// SoC tier ladder card (S → D) with your band ticked.
 /// Fully static — [tier] is a plain value.
@@ -24,7 +24,7 @@ class CategoryLadderCard extends StatelessWidget {
             Row(
               children: [
                 Text('SoC tier ladder',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 13,
                         fontWeight: FontWeight.w800)),
                 const CatInfoBtn('SoC tier ladder',
@@ -34,14 +34,14 @@ class CategoryLadderCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
                 'SoC sets the speed class — for on-device AI, RAM sets the headroom.',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11.5,
                     color:
                         Theme.of(context).hintColor)),
             if (detected != null) ...[
               const SizedBox(height: 4),
               Text('Your chip: $detected.',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: Dt.accent)),
@@ -98,7 +98,7 @@ class CategoryLadderCard extends StatelessWidget {
                     ),
                     if (catLadderHit(
                         tier, t[0] as String))
-                      const Icon(
+                      Icon(
                           LucideIcons.checkCircle2,
                           size: 15,
                           color: Dt.accent),

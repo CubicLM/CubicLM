@@ -74,7 +74,7 @@ class _CubicAppI18nTranslatorSheetState
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.languages, color: Dt.accent, size: 22),
+              Icon(LucideIcons.languages, color: Dt.accent, size: 22),
               const SizedBox(width: 10),
               Text(
                 'Multi-Language Localization Studio',

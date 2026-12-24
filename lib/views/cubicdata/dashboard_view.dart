@@ -5,7 +5,6 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../services/cubicdata/controller.dart';
@@ -28,7 +27,7 @@ class DataSheetDashboardView extends StatelessWidget {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text('Dashboard',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontWeight: FontWeight.w800, fontSize: 19)),
       ),
       body: Obx(() {
@@ -125,7 +124,7 @@ class DataSheetDashboardView extends StatelessWidget {
                           child: Text(f.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 13)),
                         ),
@@ -152,7 +151,7 @@ class DataSheetDashboardView extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(cp.type,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w800,
                                   color: Theme.of(context).hintColor)),
@@ -196,7 +195,7 @@ class DataSheetDashboardView extends StatelessWidget {
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(a.type,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 10,
                               fontWeight: FontWeight.w800,
                               color: _activityColor(a.type))),
@@ -250,7 +249,7 @@ class DataSheetDashboardView extends StatelessWidget {
 
   Widget _sectionTitle(BuildContext context, String title) {
     return Text(title,
-        style: GoogleFonts.plusJakartaSans(
+        style: appFont(
             fontSize: 13,
             fontWeight: FontWeight.w800,
             letterSpacing: 0.6,
@@ -286,10 +285,10 @@ class DataSheetDashboardView extends StatelessWidget {
           Icon(icon, size: 18, color: color),
           const SizedBox(height: 6),
           Text(value,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 17, fontWeight: FontWeight.w800)),
           Text(label,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 10, color: Theme.of(context).hintColor)),
         ]),
       ),

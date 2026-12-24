@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../controllers/device_info_controller.dart';
 import '../core/colors.dart';
@@ -56,7 +55,7 @@ class DashRamCard extends StatelessWidget {
                           total > 0
                               ? 'RAM · ${total.toStringAsFixed(1)} GB Total'
                               : 'RAM',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 14,
                               fontWeight: FontWeight.w800),
                         ),
@@ -81,7 +80,7 @@ class DashRamCard extends StatelessWidget {
                               ),
                               const SizedBox(width: 4),
                               Text('Live',
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w700,
                                       color: Dt.accent)),
@@ -95,7 +94,7 @@ class DashRamCard extends StatelessWidget {
                     total > 0
                         ? '${used.toStringAsFixed(1)} GB Used'
                         : '—',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: Dt.accent),
@@ -137,7 +136,7 @@ class DashRamCard extends StatelessWidget {
                               right: 4,
                               child: Text(
                                 'Peak: ${peakGb.toStringAsFixed(1)} GB (${(maxFrac * 100).round()}%)',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                     fontSize: 9.5,
                                     fontWeight: FontWeight.w700,
                                     color: Theme.of(context)
@@ -151,7 +150,7 @@ class DashRamCard extends StatelessWidget {
                               right: 4,
                               child: Text(
                                 'Min: ${minGb.toStringAsFixed(1)} GB (${(minFrac * 100).round()}%)',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                     fontSize: 9.5,
                                     fontWeight: FontWeight.w700,
                                     color: Theme.of(context)
@@ -173,7 +172,7 @@ class DashRamCard extends StatelessWidget {
                     total > 0
                         ? 'Buffer: ${((total - used) * 1024).round()} MB'
                         : '—',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
                         color: Theme.of(context).hintColor),
@@ -182,7 +181,7 @@ class DashRamCard extends StatelessWidget {
                     total > 0
                         ? '${avail.toStringAsFixed(1)} GB Free (${((1 - frac) * 100).round()}%)'
                         : '—',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
                         color: Theme.of(context).hintColor),
@@ -200,13 +199,13 @@ class DashRamCard extends StatelessWidget {
                 Row(
                   children: [
                     Text('ZRAM / Swap',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w700)),
                     const Spacer(),
                     Text(
                       '${(swapUsedKb / 1024).round()} MB / ${(swapTotalKb / 1024).round()} MB (${(swapFrac * 100).round()}%)',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                           color: Theme.of(context).hintColor),
@@ -222,7 +221,7 @@ class DashRamCard extends StatelessWidget {
                     backgroundColor: Theme.of(context)
                         .dividerColor
                         .withValues(alpha: 0.3),
-                    valueColor: const AlwaysStoppedAnimation<Color>(Dt.accent),
+                    valueColor: AlwaysStoppedAnimation<Color>(Dt.accent),
                   ),
                 ),
               ],

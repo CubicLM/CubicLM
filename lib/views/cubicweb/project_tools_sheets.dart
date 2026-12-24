@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import '../../controllers/agent_controller.dart';
@@ -75,11 +74,11 @@ void showBuilderToolsSheet(BuildContext context, bool isDark, bool hasProject,
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
           child: Row(children: [
             Text('Builder tools',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 16, fontWeight: FontWeight.w800)),
             const Spacer(),
             Text('All options here',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12, color: Theme.of(context).hintColor)),
           ]),
         ),
@@ -89,7 +88,7 @@ void showBuilderToolsSheet(BuildContext context, bool isDark, bool hasProject,
               ListTile(
                 leading: const Icon(LucideIcons.layers, size: 22),
                 title: Text('Framework — ${frameworkShort(_c.framework.value)}',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 15, fontWeight: FontWeight.w600)),
                 onTap: () {
                   Navigator.pop(sheetCtx);
@@ -100,7 +99,7 @@ void showBuilderToolsSheet(BuildContext context, bool isDark, bool hasProject,
               Obx(() => SwitchListTile(
                     secondary: const Icon(LucideIcons.map, size: 22),
                     title: Text('Plan mode',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 15, fontWeight: FontWeight.w600)),
                     value: _c.planMode.value,
                     onChanged: (v) => _c.planMode.value = v,
@@ -108,7 +107,7 @@ void showBuilderToolsSheet(BuildContext context, bool isDark, bool hasProject,
             Obx(() => SwitchListTile(
                   secondary: const Icon(LucideIcons.brain, size: 22),
                   title: Text('Extended thinking',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 15, fontWeight: FontWeight.w600)),
                   value: _c.extendedThinking.value,
                   onChanged: (v) => _c.extendedThinking.value = v,
@@ -116,7 +115,7 @@ void showBuilderToolsSheet(BuildContext context, bool isDark, bool hasProject,
             Obx(() => SwitchListTile(
                   secondary: const Icon(LucideIcons.globe, size: 22),
                   title: Text('Web search',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 15, fontWeight: FontWeight.w600)),
                   value: _c.webSearch.value,
                   onChanged: (v) => _c.webSearch.value = v,
@@ -124,7 +123,7 @@ void showBuilderToolsSheet(BuildContext context, bool isDark, bool hasProject,
             ListTile(
               leading: const Icon(LucideIcons.puzzle, size: 22),
               title: Text('Component library',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 15, fontWeight: FontWeight.w600)),
               onTap: () {
                 Navigator.pop(sheetCtx);
@@ -135,7 +134,7 @@ void showBuilderToolsSheet(BuildContext context, bool isDark, bool hasProject,
             ListTile(
               leading: const Icon(LucideIcons.image, size: 22),
               title: Text('Attach screenshot',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 15, fontWeight: FontWeight.w600)),
               onTap: () {
                 Navigator.pop(sheetCtx);
@@ -146,7 +145,7 @@ void showBuilderToolsSheet(BuildContext context, bool isDark, bool hasProject,
               ListTile(
                 leading: const Icon(LucideIcons.shieldCheck, size: 22),
                 title: Text('Auto-test project',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 15, fontWeight: FontWeight.w600)),
                 onTap: () {
                   Navigator.pop(sheetCtx);
@@ -156,10 +155,10 @@ void showBuilderToolsSheet(BuildContext context, bool isDark, bool hasProject,
             ListTile(
               leading: const Icon(LucideIcons.box, size: 22),
               title: Text('Switch model',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 15, fontWeight: FontWeight.w600)),
               subtitle: Text(builderModelLabel(),
-                  style: GoogleFonts.plusJakartaSans(fontSize: 12)),
+                  style: appFont(fontSize: 12)),
               onTap: () {
                 Navigator.pop(sheetCtx);
                 showModelSwitcherSheet(context);
@@ -182,7 +181,7 @@ void showRenameDialog(BuildContext context, bool isDark, String path,
       backgroundColor: isDark ? AppColors.surface : Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text('Rename file',
-          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+          style: appFont(fontWeight: FontWeight.w800)),
       content: TextField(
         controller: pathCtrl,
         autofocus: true,
@@ -231,22 +230,22 @@ Future<void> showSearchResults(BuildContext context, bool isDark, String query,
         shrinkWrap: true,
         children: [
           Text('“$query” — ${hits.length} file(s)',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 15, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           if (hits.isEmpty)
             Text('No matches.',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 13, color: Theme.of(context).hintColor)),
           for (final e in hits.entries)
             ListTile(
               dense: true,
               contentPadding: EdgeInsets.zero,
               title: Text(e.key,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 13, fontWeight: FontWeight.w700)),
               subtitle: Text('lines ${e.value.join(', ')}',
-                  style: GoogleFonts.plusJakartaSans(fontSize: 12)),
+                  style: appFont(fontSize: 12)),
               onTap: () {
                 Navigator.pop(context);
                 onPickFile(e.key);
@@ -267,7 +266,7 @@ void showAddDialog(BuildContext context, bool isDark,
       backgroundColor: isDark ? AppColors.surface : Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text('Add file',
-          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+          style: appFont(fontWeight: FontWeight.w800)),
       content: TextField(
         controller: pathCtrl,
         autofocus: true,

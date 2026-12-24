@@ -46,7 +46,7 @@ extension _AgentIdeFilesConsole on _AgentIdeViewState {
                         c.consoleError.value = log['message'];
                         c.repairFromError();
                       },
-                      child: const Icon(LucideIcons.sparkles, size: 14, color: Dt.accent),
+                      child: Icon(LucideIcons.sparkles, size: 14, color: Dt.accent),
                     ),
                   ),
               ],

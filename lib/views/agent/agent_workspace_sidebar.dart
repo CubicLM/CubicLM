@@ -30,10 +30,10 @@ extension _AgentWorkspaceSidebar on _AgentWorkspaceViewState {
           children: [
             Row(
               children: [
-                const Icon(LucideIcons.folderOpen, size: 15, color: Dt.accent),
+                Icon(LucideIcons.folderOpen, size: 15, color: Dt.accent),
                 const SizedBox(width: 8),
                 Text('Project',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 12, fontWeight: FontWeight.w800)),
                 const Spacer(),
                 if (controller.importing.value)
@@ -92,7 +92,7 @@ extension _AgentWorkspaceSidebar on _AgentWorkspaceViewState {
               key: ValueKey('proj-dd-$pid-${projects.length}'),
               initialValue: pid,
               isDense: true,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12.5,
                   color: Theme.of(context).colorScheme.onSurface),
               decoration: InputDecoration(

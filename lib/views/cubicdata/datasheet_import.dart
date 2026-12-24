@@ -136,11 +136,11 @@ extension _DataSheetImport on _DataSheetHomeViewState {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(title,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 13, fontWeight: FontWeight.w800)),
           const SizedBox(height: 2),
           Text(body,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12.5, height: 1.45)),
         ],
       ),

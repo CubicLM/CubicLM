@@ -41,7 +41,7 @@ extension _BrowserTopBar on _BrowserViewState {
                 child: TextField(
                   controller: _urlCtrl,
                   focusNode: _suggestFocus,
-                  style: GoogleFonts.plusJakartaSans(fontSize: 13),
+                  style: appFont(fontSize: 13),
                   decoration: const InputDecoration(
                     hintText: 'Search or enter address',
                     border: InputBorder.none,
@@ -78,7 +78,7 @@ extension _BrowserTopBar on _BrowserViewState {
           ),
         ),
         IconButton(
-          icon: const Icon(LucideIcons.sparkles,
+          icon: Icon(LucideIcons.sparkles,
               size: 19, color: Dt.accent),
           tooltip: 'CubicAi Helper',
           onPressed: () => _openCubicAiHelper(),
@@ -171,7 +171,7 @@ extension _BrowserTopBar on _BrowserViewState {
             title: Text(s,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.plusJakartaSans(fontSize: 13)),
+                style: appFont(fontSize: 13)),
             trailing: Icon(LucideIcons.arrowUpLeft,
                 size: 15, color: Theme.of(context).hintColor),
             onTap: () {
@@ -216,7 +216,7 @@ extension _BrowserTopBar on _BrowserViewState {
                   padding: const EdgeInsets.only(right: 4),
                   child: Text(
                     '${tab.findActive.value}/${tab.findTotal.value}',
-                    style: GoogleFonts.plusJakartaSans(fontSize: 12),
+                    style: appFont(fontSize: 12),
                   ),
                 )
               : const SizedBox.shrink()),

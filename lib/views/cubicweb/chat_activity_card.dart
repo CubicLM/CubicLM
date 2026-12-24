@@ -306,10 +306,10 @@ class _ActivityCardState extends State<_ActivityCard> {
                 ),
                 const SizedBox(width: 8),
               ] else
-                const Icon(LucideIcons.terminal, size: 14, color: Dt.accent),
+                Icon(LucideIcons.terminal, size: 14, color: Dt.accent),
               const SizedBox(width: 6),
               Text(live ? 'BUILDING...' : 'BUILD ACTIVITY',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.8,
@@ -322,7 +322,7 @@ class _ActivityCardState extends State<_ActivityCard> {
                       '${formatStepSpan(cleaned).isEmpty ? '' : ' · ${formatStepSpan(cleaned)}'}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 10, color: Theme.of(context).hintColor)),
                 ),
               ],
@@ -330,13 +330,13 @@ class _ActivityCardState extends State<_ActivityCard> {
               if (!live && (d.ins > 0 || d.del > 0)) ...[
                 const SizedBox(width: 10),
                 Text('+${d.ins}',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 10,
                         color: const Color(0xFF4ADE80),
                         fontWeight: FontWeight.w900)),
                 const SizedBox(width: 5),
                 Text('-${d.del}',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 10,
                         color: AppColors.error,
                         fontWeight: FontWeight.w900)),
@@ -351,7 +351,7 @@ class _ActivityCardState extends State<_ActivityCard> {
                         const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     child: Text(
                         _showAll ? 'Show recent' : '+$hiddenCount earlier',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
                             color: Dt.accent)),
@@ -399,7 +399,7 @@ class _ActivityCardState extends State<_ActivityCard> {
                       child: Text(t,
                           maxLines: 10,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 11.5,
                               height: 1.5,
                               fontStyle: FontStyle.italic,
@@ -416,7 +416,7 @@ class _ActivityCardState extends State<_ActivityCard> {
               child: Text(shown.last['text'] ?? '',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12, color: Theme.of(context).hintColor)),
             ),
           if (_expanded)
@@ -499,7 +499,7 @@ class _ActivityCardState extends State<_ActivityCard> {
                       (step['kind'] == 'working'
                           ? 'Working'
                           : step['text'] ?? ''),
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 12,
                           height: 1.4,
                           color: isDark
@@ -510,13 +510,13 @@ class _ActivityCardState extends State<_ActivityCard> {
                     (step['del'] ?? '').isNotEmpty) ...[
                   const SizedBox(width: 6),
                   Text('+${step['ins'] ?? '0'}',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 10,
                           fontWeight: FontWeight.w800,
                           color: const Color(0xFF4ADE80))),
                   const SizedBox(width: 4),
                   Text('-${step['del'] ?? '0'}',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 10,
                           fontWeight: FontWeight.w800,
                           color: AppColors.error)),
@@ -584,7 +584,7 @@ class _ActivityCardState extends State<_ActivityCard> {
                               onPressed: () =>
                                   widget.onOpenFile!(step['path'] ?? ''),
                               child: Text('Open',
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,
                                       color: Dt.accent)),
@@ -601,7 +601,7 @@ class _ActivityCardState extends State<_ActivityCard> {
                               onPressed: () =>
                                   c.revertSingleFile(step['path'] ?? ''),
                               label: Text('Revert',
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,
                                       color: AppColors.error)),
@@ -610,7 +610,7 @@ class _ActivityCardState extends State<_ActivityCard> {
                       ),
                     if ((step['detail'] ?? '').isNotEmpty)
                       SelectableText(step['detail'] ?? '',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 11.5,
                               height: 1.55,
                               color: Colors.white.withValues(alpha: 0.9))),

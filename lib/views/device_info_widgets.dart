@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../theme/design_tokens.dart';
 
@@ -26,12 +25,12 @@ Widget devRow(BuildContext context, String label, String value,
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(label,
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 14.5,
               fontWeight: FontWeight.w800)),
       const SizedBox(height: 3),
       SelectableText(value,
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 13.5, color: Dt.accent)),
       Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),

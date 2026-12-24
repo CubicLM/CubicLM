@@ -6,7 +6,6 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../controllers/home_controller.dart';
 import '../controllers/model_controller.dart';
 import '../core/colors.dart';
@@ -83,7 +82,7 @@ class LocalModelListState extends State<LocalModelList> {
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
             child: TextField(
               onChanged: (v) => setState(() => _query = v),
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
                 color:
@@ -91,7 +90,7 @@ class LocalModelListState extends State<LocalModelList> {
               ),
               decoration: InputDecoration(
                 hintText: 'Search downloaded models…',
-                hintStyle: GoogleFonts.plusJakartaSans(
+                hintStyle: appFont(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
@@ -121,7 +120,7 @@ class LocalModelListState extends State<LocalModelList> {
                 ? Center(
                     child: Text(
                       'No matching models',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: Theme.of(context).hintColor,

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../controllers/device_info_controller.dart';
 import '../theme/design_tokens.dart';
 import 'device_info_widgets.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// Memory tab: Internal Storage card with legend rows.
 /// Storage split from StatFs (system+vendor partitions measured).
@@ -49,11 +49,11 @@ class InternalStorageCard extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(label,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12.5)),
           ),
           Text('${_mfmt(bytes)} · ${pct.toStringAsFixed(1)}%',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: Theme.of(context).hintColor)),
@@ -74,7 +74,7 @@ class InternalStorageCard extends StatelessWidget {
               .dividerColor
               .withValues(alpha: 0.35),
           valueColor:
-              const AlwaysStoppedAnimation<Color>(
+              AlwaysStoppedAnimation<Color>(
                   Dt.accent),
         ),
       ),
@@ -90,7 +90,7 @@ class InternalStorageCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(s,
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 10,
               fontWeight: FontWeight.w800,
               color: Dt.accent)),
@@ -145,7 +145,7 @@ class InternalStorageCard extends StatelessWidget {
                   dTotal > 0
                       ? '${(dFrac * 100).toStringAsFixed(1)}%'
                       : '—',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 28,
                       fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
@@ -166,7 +166,7 @@ class InternalStorageCard extends StatelessWidget {
                   dTotal > 0
                       ? '${_mfmt(dUsed)} / ${_mfmt(dTotal)}'
                       : '—',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12.5,
                       color:
                           Theme.of(context).hintColor)),

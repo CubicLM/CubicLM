@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../core/colors.dart';
@@ -38,7 +37,7 @@ class UpdateSettingsView extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text('Update Settings',
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+            style: appFont(fontWeight: FontWeight.w800)),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
@@ -152,7 +151,7 @@ class UpdateSettingsView extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(left: 4, bottom: 8),
       child: Text(text,
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 12,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.8,
@@ -199,11 +198,11 @@ class UpdateSettingsView extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(title,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 14, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 2),
                     Text(subtitle,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 12,
                             color: Theme.of(context).hintColor)),
                   ]),
@@ -243,11 +242,11 @@ class UpdateSettingsView extends StatelessWidget {
           child: Row(children: [
             Expanded(
               child: Text(title,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 14, fontWeight: FontWeight.w600)),
             ),
             Text(value,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
                     color: Dt.accent)),

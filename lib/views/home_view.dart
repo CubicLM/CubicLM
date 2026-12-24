@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import '../controllers/chat_controller.dart';
 import '../controllers/home_controller.dart';
@@ -192,9 +191,9 @@ class _HomeViewState extends State<HomeView> {
               type: BottomNavigationBarType.fixed,
               selectedItemColor: activeColor,
               unselectedItemColor: isDark ? Colors.white38 : Colors.black38,
-              selectedLabelStyle: GoogleFonts.plusJakartaSans(
+              selectedLabelStyle: appFont(
                   fontWeight: FontWeight.w700, fontSize: 10, letterSpacing: 0.2),
-              unselectedLabelStyle: GoogleFonts.plusJakartaSans(
+              unselectedLabelStyle: appFont(
                   fontWeight: FontWeight.w600, fontSize: 10, letterSpacing: 0.2),
               items: [
                 for (int i = 0; i < _tabs.length; i++)
@@ -288,7 +287,7 @@ class _HomeViewState extends State<HomeView> {
                                 Text(tab.label,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: appFont(
                                         fontSize: 11,
                                         fontWeight:
                                             sel ? FontWeight.w800 : FontWeight.w600,

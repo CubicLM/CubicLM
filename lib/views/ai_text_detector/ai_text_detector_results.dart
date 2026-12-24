@@ -11,12 +11,12 @@ extension _AiTextDetectorResults on _AiTextDetectorViewState {
         ),
         child: Column(
           children: [
-            const Icon(LucideIcons.gauge, size: 34, color: Dt.accent),
+            Icon(LucideIcons.gauge, size: 34, color: Dt.accent),
             const SizedBox(height: 8),
             Text(
               'Paste text, tap Detect AI, then Humanize if needed.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
                 color: Theme.of(context).hintColor,
@@ -26,7 +26,7 @@ extension _AiTextDetectorResults on _AiTextDetectorViewState {
             Text(
               'The rainbow meter shows AI probability on a 0–100 scale; Human is the complement.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 11,
                 color: Theme.of(context).hintColor,
               ),
@@ -53,7 +53,7 @@ extension _AiTextDetectorResults on _AiTextDetectorViewState {
               padding: const EdgeInsets.only(bottom: 2),
               child: Text(
                 'Original AI ${before.aiProbability}%  →  Humanized AI ${after.aiProbability}%  ($_passes pass${_passes == 1 ? '' : 'es'})',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
                   color: Dt.accent,
@@ -97,7 +97,7 @@ extension _AiTextDetectorResults on _AiTextDetectorViewState {
             ),
             child: RichText(
               text: TextSpan(
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 10.5,
                   color: Theme.of(context).hintColor,
                 ),
@@ -105,7 +105,7 @@ extension _AiTextDetectorResults on _AiTextDetectorViewState {
                   TextSpan(text: '${it.$1}: '),
                   TextSpan(
                     text: it.$2,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w800,
                       color: Dt.accent,
                     ),
@@ -132,11 +132,11 @@ extension _AiTextDetectorResults on _AiTextDetectorViewState {
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.activity, size: 15, color: Dt.accent),
+              Icon(LucideIcons.activity, size: 15, color: Dt.accent),
               const SizedBox(width: 8),
               Text(
                 'Signals behind the score',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w800,
                 ),
@@ -165,7 +165,7 @@ extension _AiTextDetectorResults on _AiTextDetectorViewState {
                   Expanded(
                     child: RichText(
                       text: TextSpan(
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                           fontSize: 11.5,
                           height: 1.35,
                           color: Theme.of(context).colorScheme.onSurface,
@@ -203,12 +203,12 @@ extension _AiTextDetectorResults on _AiTextDetectorViewState {
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.highlighter, size: 15, color: Dt.accent),
+              Icon(LucideIcons.highlighter, size: 15, color: Dt.accent),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Sentence-by-sentence breakdown',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w800,
                   ),
@@ -216,7 +216,7 @@ extension _AiTextDetectorResults on _AiTextDetectorViewState {
               ),
               Text(
                 '${r.sentences.where((s) => s.aiScore >= 60).length} flagged',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w700,
                   color: Theme.of(context).hintColor,
@@ -249,7 +249,7 @@ extension _AiTextDetectorResults on _AiTextDetectorViewState {
                     ),
                     child: Text(
                       s.text,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 12,
                         height: 1.4,
                         color: Theme.of(context).colorScheme.onSurface,
@@ -286,7 +286,7 @@ extension _AiTextDetectorResults on _AiTextDetectorViewState {
           const SizedBox(width: 5),
           Text(
             label,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 10,
               fontWeight: FontWeight.w600,
               color: Theme.of(context).hintColor,

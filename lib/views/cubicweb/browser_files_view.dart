@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import '../../controllers/browser_controller.dart';
 import '../../theme/design_tokens.dart';
@@ -50,7 +49,7 @@ class _BrowserFilesViewState extends State<BrowserFilesView> with SingleTickerPr
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        title: Text('Downloads & Files', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
+        title: Text('Downloads & Files', style: appFont(fontWeight: FontWeight.bold)),
         bottom: TabBar(
           controller: _tabController,
           tabs: const [
@@ -138,7 +137,7 @@ class _BrowserFilesViewState extends State<BrowserFilesView> with SingleTickerPr
         children: [
           Icon(LucideIcons.folderOpen, size: 48, color: Dt.accent.withValues(alpha: 0.2)),
           const SizedBox(height: 16),
-          Text(message, style: GoogleFonts.plusJakartaSans(color: Colors.grey)),
+          Text(message, style: appFont(color: Colors.grey)),
         ],
       ),
     );
@@ -193,7 +192,7 @@ class _InAppPlayer extends StatelessWidget {
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         title: Text(filePath.split(Platform.pathSeparator).last,
-            style: GoogleFonts.plusJakartaSans(fontSize: 14)),
+            style: appFont(fontSize: 14)),
       ),
       body: Center(
         child: InAppWebView(

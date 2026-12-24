@@ -38,7 +38,7 @@ class _CubicAppGitManagerSheetState extends State<CubicAppGitManagerSheet> {
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.gitBranch, color: Dt.accent, size: 22),
+              Icon(LucideIcons.gitBranch, color: Dt.accent, size: 22),
               const SizedBox(width: 10),
               Text(
                 'Git & GitHub Version Control',

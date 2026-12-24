@@ -14,11 +14,11 @@ void showCatInfo(BuildContext context, String title, String body) {
       shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20)),
       title: Text(title,
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 15, fontWeight: FontWeight.w800)),
       content: SingleChildScrollView(
         child: Text(body,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 13, height: 1.55)),
       ),
       actions: [
@@ -72,7 +72,7 @@ class CatTierBadge extends StatelessWidget {
       ),
       child: Center(
         child: Text(c.tier,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: big ? 15 : 12,
                 fontWeight: FontWeight.w800,
                 color: c.color)),
@@ -100,7 +100,7 @@ class CatScoreBar extends StatelessWidget {
           SizedBox(
             width: 64,
             child: Text(label,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11.5,
                     color: Theme.of(context).hintColor)),
           ),
@@ -114,7 +114,7 @@ class CatScoreBar extends StatelessWidget {
                     .dividerColor
                     .withValues(alpha: 0.35),
                 valueColor:
-                    const AlwaysStoppedAnimation<Color>(
+                    AlwaysStoppedAnimation<Color>(
                         Dt.accent),
               ),
             ),

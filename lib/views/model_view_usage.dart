@@ -36,12 +36,12 @@ extension ModelViewUsage on ModelView {
                     children: [
                       Text(
                         'Cloud AI Overview',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 14, fontWeight: FontWeight.w800),
                       ),
                       Text(
                         '$configuredCount active key${configuredCount == 1 ? '' : 's'} · ${totals['calls']} total calls',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 11.5, color: Theme.of(context).hintColor),
                       ),
                     ],
@@ -59,7 +59,7 @@ extension ModelViewUsage on ModelView {
                   icon: const Icon(LucideIcons.zap, size: 14),
                   label: Text(
                     'Test All',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 11, fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -73,14 +73,14 @@ extension ModelViewUsage on ModelView {
               children: [
                 Text(
                   'Estimated Tokens',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
                       color: Theme.of(context).hintColor),
                 ),
                 Text(
                   '↓ ${UsageTrackerService.compact(totals['in'] ?? 0)} in · ↑ ${UsageTrackerService.compact(totals['out'] ?? 0)} out',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12, fontWeight: FontWeight.w700),
                 ),
               ],

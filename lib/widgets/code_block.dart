@@ -123,7 +123,7 @@ class _CodeBlockState extends State<_CodeBlock> {
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16)),
         title: Text('code_run_terminal'.tr,
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+            style: appFont(fontWeight: FontWeight.w800)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -145,7 +145,7 @@ class _CodeBlockState extends State<_CodeBlock> {
             const SizedBox(height: 8),
             Text(
               'Runs in the sandboxed terminal. Blocked commands are rejected automatically.',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 11.5,
                   color: Theme.of(context).hintColor),
             ),
@@ -353,7 +353,7 @@ class _CodeBlockState extends State<_CodeBlock> {
                       _isCollapsed
                           ? 'Show more (${lines.length - 25} hidden lines)'
                           : 'Show less',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: AppColors.primary,
@@ -392,7 +392,7 @@ class _CodeBlockState extends State<_CodeBlock> {
             if (showLabel) ...[
               const SizedBox(width: 3),
               Text(label,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: color ??

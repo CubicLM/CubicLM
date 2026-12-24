@@ -389,7 +389,7 @@ class SlideCanvas extends StatelessWidget {
           fontStyle: style,
           letterSpacing: letterSpacing);
     } catch (_) {
-      return GoogleFonts.plusJakartaSans(
+      return appFont(
           fontSize: size,
           fontWeight: weight,
           height: height,
@@ -495,7 +495,7 @@ class SlideCanvas extends StatelessWidget {
           0,
           TypingText(
             text: s.title.isEmpty ? 'Untitled' : s.title,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: titleBase * sc,
                 fontWeight: FontWeight.w800,
                 height: 1.2,
@@ -525,7 +525,7 @@ class SlideCanvas extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 2),
                     child: TypingText(text: '▸ $p',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: bodyBase * sc,
                             height: 1.35,
                             color: bodyColor)),
@@ -566,7 +566,7 @@ class SlideCanvas extends StatelessWidget {
                     color: ac.withValues(alpha: 0.1),
                   ),
                   child: Text('IMAGE',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 10 * sc,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 1.2,

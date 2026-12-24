@@ -19,14 +19,14 @@ extension _AgentIdePreviewPane on _AgentIdeViewState {
                 size: 36, color: Theme.of(context).hintColor),
             const SizedBox(height: 12),
             Text('Nothing to preview yet',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 15, fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
             Text(
                 'Your generated website will appear here once a project '
                 'exists. Pick a template or describe your idea in Chat.',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12.5,
                     height: 1.5,
                     color: Theme.of(context).hintColor)),
@@ -64,12 +64,12 @@ extension _AgentIdePreviewPane on _AgentIdeViewState {
                     size: 34, color: Theme.of(context).hintColor),
                 const SizedBox(height: 10),
                 Text('Preview unavailable.',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 13, color: Theme.of(context).hintColor)),
                 const SizedBox(height: 4),
                 Text('The files are safe. Restart the local preview server.',
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 11.5, color: Theme.of(context).hintColor)),
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
@@ -145,7 +145,7 @@ extension _AgentIdePreviewPane on _AgentIdeViewState {
                 Text(label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
                         color: color)),

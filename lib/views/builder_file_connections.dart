@@ -182,11 +182,11 @@ extension _AgentIdeFileConnections on _AgentIdeViewState {
                 _fileBadge(p, size: 14),
                 const SizedBox(width: 6),
                 Text(p.split('/').last,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 11.5, fontWeight: FontWeight.w700)),
                 if (dir.isNotEmpty)
                   Text(' · $dir',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 10,
                           color: Theme.of(context).hintColor)),
               ]),
@@ -213,7 +213,7 @@ extension _AgentIdeFileConnections on _AgentIdeViewState {
                       size: 13, color: Dt.accent.withValues(alpha: 0.8)),
                   const SizedBox(width: 5),
                   Text('Connected',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
                           color: Theme.of(context).hintColor)),

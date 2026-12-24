@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../controllers/best_output_controller.dart';
 import '../../core/colors.dart';
 import '../../utils/best_output_engine.dart';
 import 'best_output_shared.dart';
+import '../../theme/design_tokens.dart';
 
 /// Final peer-vote percentages: average score × 10, with animated bars.
 /// Percentages are NOT normalized to 100% across models.
@@ -44,7 +44,7 @@ class BestOutputVotesCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   'Final peer votes decide the score. If a model got no final votes, its peer-review average is used as a fallback.',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontSize: 10.5,
                     height: 1.35,
                     color: hint,
@@ -114,7 +114,7 @@ class BestOutputVotesCard extends StatelessWidget {
                         size: 18, color: Color(0xFFF59E0B))
                     : Text(
                         '#${t.rank}',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
                           color: hint,
@@ -138,7 +138,7 @@ class BestOutputVotesCard extends StatelessWidget {
                 ),
                 child: Text(
                   boInitial(p.name),
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w800,
                     color: Colors.white,
@@ -157,7 +157,7 @@ class BestOutputVotesCard extends StatelessWidget {
                             p.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w800,
                             ),
@@ -184,7 +184,7 @@ class BestOutputVotesCard extends StatelessWidget {
                             ),
                             child: Text(
                               'COUNCIL PICK',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                 fontSize: 7.5,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 0.4,
@@ -200,7 +200,7 @@ class BestOutputVotesCard extends StatelessWidget {
                       meta.toString(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 10,
                         color: hint,
                       ),
@@ -211,7 +211,7 @@ class BestOutputVotesCard extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 '${t.percent.toStringAsFixed(1)}%',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 17,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.3,

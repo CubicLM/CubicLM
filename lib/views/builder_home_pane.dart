@@ -28,30 +28,30 @@ extension _AgentIdeHomePane on _AgentIdeViewState {
                     color: Dt.accent.withValues(alpha: 0.18),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(LucideIcons.layoutGrid,
+                  child: Icon(LucideIcons.layoutGrid,
                       size: 18, color: Dt.accent),
                 ),
                 const Spacer(),
                 Text('View all templates',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 13.5, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 3),
                 Text('${webTemplates.length} starters · every framework',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 10.5,
                         height: 1.35,
                         color: Theme.of(context).hintColor)),
                 const SizedBox(height: 8),
                 Row(children: [
                   Text('View more',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w800,
                           color: Dt.accent)),
                   const SizedBox(width: 4),
-                  const Icon(LucideIcons.arrowRight,
+                  Icon(LucideIcons.arrowRight,
                       size: 14, color: Dt.accent),
                 ]),
               ]),
@@ -98,10 +98,10 @@ extension _AgentIdeHomePane on _AgentIdeViewState {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Build a website',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 19, fontWeight: FontWeight.w800)),
               Text('Start from a template or describe your idea below.',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12.5,
                       color: Theme.of(context).hintColor)),
             ]),
@@ -139,13 +139,13 @@ extension _AgentIdeHomePane on _AgentIdeViewState {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Start from Scratch',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 14.5,
                               fontWeight: FontWeight.w800,
                               color: Colors.white)),
                       Text(
                           'No template — describe your idea below and AI builds it from zero.',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 11.5, color: Colors.white70)),
                     ]),
               ),
@@ -157,11 +157,11 @@ extension _AgentIdeHomePane on _AgentIdeViewState {
         const SizedBox(height: 22),
         Row(children: [
           Text('Start from a template',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 14, fontWeight: FontWeight.w800)),
           const Spacer(),
           Text('${webTemplates.length} starters · every framework',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 11, color: Theme.of(context).hintColor)),
         ]),
         const SizedBox(height: 10),
@@ -195,7 +195,7 @@ extension _AgentIdeHomePane on _AgentIdeViewState {
         if (projects.isNotEmpty) ...[
           const SizedBox(height: 24),
           Text('Recent projects',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 14, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
           for (final p in projects.take(6))
@@ -206,10 +206,10 @@ extension _AgentIdeHomePane on _AgentIdeViewState {
               title: Text(p.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 13, fontWeight: FontWeight.w600)),
               subtitle: Text(p.framework,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 10.5,
                       color: Theme.of(context).hintColor)),
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -261,7 +261,7 @@ extension _AgentIdeHomePane on _AgentIdeViewState {
             child: Text(
                 'Templates are complete HTML projects with live preview. '
                 'Connect a model to edit them with AI or generate a new site from scratch.',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11.5,
                     height: 1.5,
                     color: Theme.of(context).hintColor)),
@@ -310,12 +310,12 @@ extension _AgentIdeHomePane on _AgentIdeViewState {
                   ready
                       ? 'AI ready · $label'
                       : 'No model connected — templates still work',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12,
                       fontWeight: FontWeight.w600)),
             ),
             Text('Change',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
                     color: Dt.accent)),
@@ -342,7 +342,7 @@ extension _AgentIdeHomePane on _AgentIdeViewState {
         const SizedBox(width: 8),
         Expanded(
           child: Text(_friendlyError(raw),
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12, height: 1.4, color: AppColors.error)),
         ),
         IconButton(

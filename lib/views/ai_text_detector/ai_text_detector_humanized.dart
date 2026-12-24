@@ -14,12 +14,12 @@ extension _AiTextDetectorHumanized on _AiTextDetectorViewState {
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.sparkles, size: 16, color: Dt.accent),
+              Icon(LucideIcons.sparkles, size: 16, color: Dt.accent),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Humanized result · AI ${after.aiProbability}%',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
                   ),
@@ -27,7 +27,7 @@ extension _AiTextDetectorHumanized on _AiTextDetectorViewState {
               ),
               IconButton(
                 tooltip: 'Export Document (.docx / .txt)',
-                icon: const Icon(LucideIcons.download, size: 16, color: Dt.accent),
+                icon: Icon(LucideIcons.download, size: 16, color: Dt.accent),
                 onPressed: _exportDocument,
               ),
               IconButton(
@@ -41,12 +41,12 @@ extension _AiTextDetectorHumanized on _AiTextDetectorViewState {
           if (!_showDiff)
             SelectableText(
               _humanized ?? '',
-              style: GoogleFonts.plusJakartaSans(fontSize: 12.5, height: 1.5),
+              style: appFont(fontSize: 12.5, height: 1.5),
             )
           else ...[
             Text(
               'Original vs Humanized Comparison:',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: Theme.of(context).hintColor,
@@ -64,7 +64,7 @@ extension _AiTextDetectorHumanized on _AiTextDetectorViewState {
                 children: [
                   Text(
                     'BEFORE (Original):',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w800,
                       color: Colors.redAccent,
@@ -73,14 +73,14 @@ extension _AiTextDetectorHumanized on _AiTextDetectorViewState {
                   const SizedBox(height: 2),
                   SelectableText(
                     _input.text,
-                    style: GoogleFonts.plusJakartaSans(fontSize: 11.5, height: 1.4),
+                    style: appFont(fontSize: 11.5, height: 1.4),
                   ),
                   const SizedBox(height: 10),
                   const Divider(),
                   const SizedBox(height: 4),
                   Text(
                     'AFTER (Humanized):',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w800,
                       color: const Color(0xFF34D399),
@@ -89,7 +89,7 @@ extension _AiTextDetectorHumanized on _AiTextDetectorViewState {
                   const SizedBox(height: 2),
                   SelectableText(
                     _humanized ?? '',
-                    style: GoogleFonts.plusJakartaSans(fontSize: 11.5, height: 1.4),
+                    style: appFont(fontSize: 11.5, height: 1.4),
                   ),
                 ],
               ),
@@ -105,7 +105,7 @@ extension _AiTextDetectorHumanized on _AiTextDetectorViewState {
                   label: Text(_showDiff ? 'Hide Compare' : 'Compare Original'),
                   style: TextButton.styleFrom(
                     visualDensity: VisualDensity.compact,
-                    textStyle: GoogleFonts.plusJakartaSans(fontSize: 11.5, fontWeight: FontWeight.w700),
+                    textStyle: appFont(fontSize: 11.5, fontWeight: FontWeight.w700),
                   ),
                 ),
               ),
@@ -117,7 +117,7 @@ extension _AiTextDetectorHumanized on _AiTextDetectorViewState {
                   label: const Text('Re-analyze this text'),
                   style: OutlinedButton.styleFrom(
                     visualDensity: VisualDensity.compact,
-                    textStyle: GoogleFonts.plusJakartaSans(fontSize: 11.5, fontWeight: FontWeight.w700),
+                    textStyle: appFont(fontSize: 11.5, fontWeight: FontWeight.w700),
                   ),
                 ),
               ),

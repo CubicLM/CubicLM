@@ -45,7 +45,7 @@ class _DownloadedFrameState extends State<_DownloadedFrame> {
                   n = Get.find<ModelController>().downloadedCount;
                 } catch (_) {}
                 return Text('Downloaded models ($n)',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 13, fontWeight: FontWeight.w800),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis);
@@ -114,7 +114,7 @@ class _DownloadedFrameState extends State<_DownloadedFrame> {
                                       .importModelFromStorage();
                                 } catch (_) {}
                               },
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.file_upload_outlined,
                           size: 20,
                           color: Dt.accent,
@@ -140,7 +140,7 @@ class _DownloadedFrameState extends State<_DownloadedFrame> {
                                 Get.find<ModelController>());
                           } catch (_) {}
                         },
-                        icon: const Icon(
+                        icon: Icon(
                           LucideIcons.link,
                           size: 20,
                           color: Dt.accent,
@@ -183,7 +183,7 @@ class _DownloadedFrameState extends State<_DownloadedFrame> {
                             ? 'No models downloaded yet.'
                             : 'No match for “$_query”.',
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                             color: Theme.of(context).hintColor),
@@ -200,7 +200,7 @@ class _DownloadedFrameState extends State<_DownloadedFrame> {
                           },
                           icon: const Icon(LucideIcons.download, size: 17),
                           label: Text('Download models',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontWeight: FontWeight.w700)),
                           style: FilledButton.styleFrom(
                             shape: RoundedRectangleBorder(
@@ -226,7 +226,7 @@ class _DownloadedFrameState extends State<_DownloadedFrame> {
                                   Icons.file_upload_outlined,
                                   size: 16),
                               label: Text('Import from storage',
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700)),
                               style: OutlinedButton.styleFrom(
@@ -255,7 +255,7 @@ class _DownloadedFrameState extends State<_DownloadedFrame> {
                               icon: const Icon(LucideIcons.link,
                                   size: 16),
                               label: Text('Add model URL',
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700)),
                               style: OutlinedButton.styleFrom(

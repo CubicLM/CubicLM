@@ -14,6 +14,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../services/cubicapp/cubicapp_dependency_updates.dart';
 import '../../utils/app_snackbar.dart';
+import '../../theme/design_tokens.dart';
 
 class CubicAppDependencyUpdatesView extends StatefulWidget {
   /// Live project files (path → content). Reads are snapshot at
@@ -141,7 +142,7 @@ class _CubicAppDependencyUpdatesViewState
     return Scaffold(
       appBar: AppBar(
         title: Text('Dependency Updates',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 17, fontWeight: FontWeight.w800)),
         actions: [
           IconButton(
@@ -161,7 +162,7 @@ class _CubicAppDependencyUpdatesViewState
                   _loading
                       ? 'Checking latest versions…'
                       : '${_rows.length} dependencies · $_outdatedCount outdated',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
                       color: Theme.of(context).hintColor),
@@ -197,7 +198,7 @@ class _CubicAppDependencyUpdatesViewState
                                 ? 'No pinned Gradle dependencies found.'
                                 : 'Everything is up to date.',
                             textAlign: TextAlign.center,
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 color: Theme.of(context).hintColor),
                           ),
                         ),
@@ -253,7 +254,7 @@ class _CubicAppDependencyUpdatesViewState
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text('UPDATE',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 9,
                           fontWeight: FontWeight.w900,
                           color: Colors.orange.shade800)),

@@ -59,7 +59,7 @@ extension _SlideDeckCanvas on _SlideDeckViewState {
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
               s.title.isEmpty ? 'Untitled' : s.title,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 19,
                   fontWeight: FontWeight.w800,
                   height: 1.25,
@@ -75,7 +75,7 @@ extension _SlideDeckCanvas on _SlideDeckViewState {
             if (s.notes.trim().isNotEmpty) ...[
               const SizedBox(height: 10),
               Text(s.notes.trim(),
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11.5,
                       fontStyle: FontStyle.italic,
                       color: const Color(0xFF8A8A8A))),
@@ -112,7 +112,7 @@ extension _SlideDeckCanvas on _SlideDeckViewState {
               s.title.isEmpty ? 'Untitled' : s.title,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
                   height: 1.25,
@@ -120,7 +120,7 @@ extension _SlideDeckCanvas on _SlideDeckViewState {
             ),
             const SizedBox(height: 4),
             Text('Slide ${index + 1} of $total',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
                     color: const Color(0xFF9A9A9A))),
@@ -153,7 +153,7 @@ extension _SlideDeckCanvas on _SlideDeckViewState {
             Align(
               alignment: Alignment.bottomRight,
               child: Text('${index + 1} / $total',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 10, color: const Color(0xFFAAAAAA))),
             ),
           ]),
@@ -305,7 +305,7 @@ extension _SlideDeckCanvas on _SlideDeckViewState {
             Icon(icon, size: 13, color: Dt.accent),
           const SizedBox(width: 6),
           Text(label,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12, fontWeight: FontWeight.w800)),
         ]),
       ),

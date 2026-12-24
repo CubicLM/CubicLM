@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../theme/design_tokens.dart';
 
 /// Sensors tab: count banner. Static — plain params only.
 class SensorsBanner extends StatelessWidget {
@@ -28,7 +28,7 @@ class SensorsBanner extends StatelessWidget {
                   ? 'No sensors reported on this device.'
                   : '$count Sensors are available on your device',
               textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w800)),
         ),

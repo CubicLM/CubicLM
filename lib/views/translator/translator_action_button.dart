@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../controllers/translator_controller.dart';
@@ -22,7 +21,7 @@ class TranslatorActionButton extends StatelessWidget {
           onPressed: c.stop,
           icon: const Icon(LucideIcons.square, size: 16),
           label: Text('translator_stop'.tr,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 14, fontWeight: FontWeight.w700)),
           style: OutlinedButton.styleFrom(
             foregroundColor: AppColors.error,
@@ -41,7 +40,7 @@ class TranslatorActionButton extends StatelessWidget {
             onPressed: ready ? c.translate : null,
             icon: const Icon(LucideIcons.languages, size: 18),
             label: Text('translator_translate'.tr,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 14, fontWeight: FontWeight.w700)),
             style: FilledButton.styleFrom(
               backgroundColor: Dt.accent,
@@ -54,7 +53,7 @@ class TranslatorActionButton extends StatelessWidget {
           if (c.error.value.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(c.error.value,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12,
                     height: 1.45,
                     color: AppColors.error)),

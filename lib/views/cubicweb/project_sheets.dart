@@ -1,7 +1,6 @@
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import '../../controllers/agent_controller.dart';
 import '../../core/colors.dart';
@@ -59,11 +58,11 @@ void showHistorySheet(BuildContext context) async {
             child: Row(children: [
               Expanded(
                 child: Text('History',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 16, fontWeight: FontWeight.w800)),
               ),
               Text('${checkpoints.length} snapshots',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12, color: Theme.of(context).hintColor)),
             ]),
           ),
@@ -74,7 +73,7 @@ void showHistorySheet(BuildContext context) async {
                     child: Text(
                         'No checkpoints yet.\nSnapshots are saved automatically before each build.',
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 13, color: Theme.of(context).hintColor)),
                   )
                 : ListView.builder(
@@ -97,13 +96,13 @@ void showHistorySheet(BuildContext context) async {
                               i == 0 ? Dt.accent : Theme.of(context).hintColor,
                         ),
                         title: Text(cp.label,
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontSize: 13,
                                 fontWeight: i == 0
                                     ? FontWeight.w700
                                     : FontWeight.w500)),
                         subtitle: Text('$dateStr · ${cp.fileCount} files',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontSize: 11,
                                 color: Theme.of(context).hintColor)),
                         trailing: i == 0
@@ -122,7 +121,7 @@ void showHistorySheet(BuildContext context) async {
                                   );
                                 },
                                 child: Text('Restore',
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: appFont(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w700)),
                               ),
@@ -222,13 +221,13 @@ void showProjectSwitcher(BuildContext context) {
                   title: Text(p.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 14, fontWeight: FontWeight.w600)),
                   subtitle: Text(p.framework,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 11, color: Theme.of(context).hintColor)),
                   trailing: _c.project.value?.id == p.id
-                      ? const Icon(LucideIcons.check,
+                      ? Icon(LucideIcons.check,
                           size: 18, color: Dt.accent)
                       : null,
                   onTap: () {

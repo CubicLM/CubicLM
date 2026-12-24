@@ -26,7 +26,7 @@ extension _ArtifactLayouts on _ArtifactRendererState {
                       selected: active,
                       selectedTileColor: AppColors.primary.withValues(alpha: 0.1),
                       leading: Icon(LucideIcons.fileCode, size: 14, color: active ? AppColors.primary : Dt.textSecondary),
-                      title: Text(name, style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: active ? FontWeight.bold : FontWeight.normal)),
+                      title: Text(name, style: appFont(fontSize: 12, fontWeight: active ? FontWeight.bold : FontWeight.normal)),
                       onTap: () async {
                         try {
                           final content = await File(path).readAsString();
@@ -118,7 +118,7 @@ extension _ArtifactLayouts on _ArtifactRendererState {
               const Icon(LucideIcons.eye, size: 13, color: Dt.textSecondary),
               const SizedBox(width: 6),
               Text('Live Preview',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: Dt.textSecondary)),
@@ -178,7 +178,7 @@ extension _ArtifactLayouts on _ArtifactRendererState {
               const Icon(LucideIcons.code2, size: 13, color: Dt.textSecondary),
               const SizedBox(width: 6),
               Text('Editor',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: Dt.textSecondary)),
@@ -270,7 +270,7 @@ extension _ArtifactLayouts on _ArtifactRendererState {
                     size: 13, color: Dt.textSecondary),
                 const SizedBox(width: 6),
                 Text('Console',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         color: Dt.textSecondary)),
@@ -320,10 +320,10 @@ extension _ArtifactLayouts on _ArtifactRendererState {
             child: TextField(
               controller: _askAiCtrl,
               autofocus: true,
-              style: GoogleFonts.plusJakartaSans(fontSize: 13),
+              style: appFont(fontSize: 13),
               decoration: InputDecoration(
                 hintText: 'What should I change?',
-                hintStyle: GoogleFonts.plusJakartaSans(
+                hintStyle: appFont(
                     fontSize: 13, color: Dt.textSecondary),
                 border: InputBorder.none,
                 isCollapsed: true,
@@ -466,7 +466,7 @@ extension _ArtifactLayouts on _ArtifactRendererState {
               _ideMode 
                 ? (ctrl.activeProjectFile.value?.split(Platform.pathSeparator).last ?? 'Project Explorer')
                 : title,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontWeight: FontWeight.w700,
                 fontSize: 15,
                 color: isDark ? AppColors.textPrimary : Dt.textPrimary,
@@ -576,7 +576,7 @@ extension _ArtifactLayouts on _ArtifactRendererState {
         children: [
           Text(
             'Version ${_currentIndex + 1} of ${widget.versions.length}',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
                 color: Dt.textSecondary),

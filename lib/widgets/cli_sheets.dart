@@ -7,7 +7,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../controllers/agent_controller.dart';
@@ -18,6 +17,7 @@ import '../services/runtime/cli_providers.dart';
 import '../theme/design_tokens.dart';
 import '../utils/app_snackbar.dart';
 import 'app_ui.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 part 'cli_sheets_catalog.dart';
 part 'cli_sheets_detail.dart';

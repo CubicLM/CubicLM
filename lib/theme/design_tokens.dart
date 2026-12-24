@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+import '../controllers/settings_controller.dart';
 
 /// Design tokens reverse-engineered from a minimalistic reference chat app
 /// (see docs/ClaudeAPK_UIdesign.md). Every UI value below is measured;
@@ -60,15 +63,24 @@ abstract class Dt {
   static const Color textPlaceholder = Color(0xFF8A7E72);
   static const Color textMuted = Color(0xFF8A7E72);
 
-  // Brand accent — Claude Orange. Canonical UI accent; prefer this over
-  // AppColors.primary (indigo) except for legacy user-bubble gradients.
-  static const Color accent = Color(0xFFD97757);
+  // Brand accent — Claude Orange by default, but follows the user's
+  // Personalize accent color when one is picked (customAccentColor).
+  // Canonical UI accent; prefer this over AppColors.primary (indigo)
+  // except for legacy user-bubble gradients.
+  static Color get accent {
+    try {
+      return Get.find<SettingsController>().customAccentColor.value ??
+          const Color(0xFFD97757);
+    } catch (_) {
+      return const Color(0xFFD97757);
+    }
+  }
   static const Color accentGx = Color(0xFFFF4D00); // Neon Orange for Gaming Mode
   static const Color accentMuted = Color(0xFFE8E0D2); // idle send/mic surface
   static const Color link = Color(0xFF6D5FE8); // upsell/indigo links
 
   /// Warm semantic tints for empty-state / suggestion chips (theme-safe).
-  static const Color chipAccent = Color(0xFFD97757);
+  static Color get chipAccent => accent;
   static const Color chipLink = Color(0xFF6D5FE8);
   static const Color chipSuccess = Color(0xFF10B981);
   static const Color chipWarm = Color(0xFFE8A317);
@@ -121,4 +133,62 @@ abstract class Dt {
   static const double modelPillMinWidth = 88;
   static const double modelPillMaxWidth = 140;
   static const double composerToolGap = 6;
+}
+
+/// Personalize-aware font: same call shape as
+/// `GoogleFonts.plusJakartaSans(...)`, but resolves the user's selected
+/// font family (Settings › Personalize) instead of always Jakarta.
+/// Falls back to Plus Jakarta Sans when settings are unavailable
+/// (tests, isolates). Use this instead of GoogleFonts.plusJakartaSans
+/// so font personalization applies on every screen.
+TextStyle appFont({
+  TextStyle? textStyle,
+  Color? color,
+  Color? backgroundColor,
+  double? fontSize,
+  FontWeight? fontWeight,
+  FontStyle? fontStyle,
+  double? letterSpacing,
+  double? wordSpacing,
+  TextBaseline? textBaseline,
+  double? height,
+  Locale? locale,
+  Paint? foreground,
+  Paint? background,
+  List<Shadow>? shadows,
+  TextDecoration? decoration,
+  Color? decorationColor,
+  TextDecorationStyle? decorationStyle,
+  double? decorationThickness,
+  String? fontFamily,
+}) {
+  var family = fontFamily;
+  if (family == null) {
+    try {
+      family = Get.find<SettingsController>().selectedFontFamily.value;
+    } catch (_) {
+      family = 'Plus Jakarta Sans';
+    }
+  }
+  return GoogleFonts.getFont(
+    family,
+    textStyle: textStyle,
+    color: color,
+    backgroundColor: backgroundColor,
+    fontSize: fontSize,
+    fontWeight: fontWeight,
+    fontStyle: fontStyle,
+    letterSpacing: letterSpacing,
+    wordSpacing: wordSpacing,
+    textBaseline: textBaseline,
+    height: height,
+    locale: locale,
+    foreground: foreground,
+    background: background,
+    shadows: shadows,
+    decoration: decoration,
+    decorationColor: decorationColor,
+    decorationStyle: decorationStyle,
+    decorationThickness: decorationThickness,
+  );
 }

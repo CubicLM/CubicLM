@@ -1,9 +1,9 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'explore/toolkit_tab.dart';
+import '../theme/design_tokens.dart';
 
 /// Standalone Toolkit page (Battle Arena, Slide Maker, …).
 /// Moved out of Model Hub into its own bottom-navigation destination.
@@ -54,7 +54,7 @@ class _ToolkitViewState extends State<ToolkitView> {
             const Icon(LucideIcons.wrench, size: 22),
             const SizedBox(width: 10),
             Text('nav_toolkit'.tr,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontWeight: FontWeight.w800,
                     fontSize: 24,
                     letterSpacing: -0.5)),
@@ -154,11 +154,11 @@ class _ToolkitViewState extends State<ToolkitView> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(title,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 13, fontWeight: FontWeight.w800)),
           const SizedBox(height: 2),
           Text(body,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12.5, height: 1.45)),
         ],
       ),

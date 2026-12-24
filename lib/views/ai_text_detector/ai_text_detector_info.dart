@@ -29,7 +29,7 @@ extension _AiTextDetectorInfo on _AiTextDetectorViewState {
                         color: Dt.accent.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(LucideIcons.gauge, color: Dt.accent, size: 22),
+                      child: Icon(LucideIcons.gauge, color: Dt.accent, size: 22),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -38,14 +38,14 @@ extension _AiTextDetectorInfo on _AiTextDetectorViewState {
                         children: [
                           Text(
                             'CubicAI Text Detector & Humanizer',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                               fontSize: 17,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
                           Text(
                             'Why this feature exists & how it works',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                               fontSize: 12,
                               color: Theme.of(context).hintColor,
                             ),
@@ -145,7 +145,7 @@ extension _AiTextDetectorInfo on _AiTextDetectorViewState {
                     ),
                     child: Text(
                       'Got it',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontWeight: FontWeight.w800,
                         fontSize: 13.5,
                       ),
@@ -186,7 +186,7 @@ extension _AiTextDetectorInfo on _AiTextDetectorViewState {
               Expanded(
                 child: Text(
                   title,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
                   ),
@@ -197,7 +197,7 @@ extension _AiTextDetectorInfo on _AiTextDetectorViewState {
           const SizedBox(height: 8),
           Text(
             body,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 12,
               height: 1.48,
               color: Theme.of(context).hintColor,

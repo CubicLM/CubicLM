@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../theme/design_tokens.dart';
 
 /// Analog rainbow meter: 0 = human, 100 = AI. Needle + tick labels + readout.
 class AiMeterGauge extends StatelessWidget {
@@ -56,7 +56,7 @@ class AiMeterGauge extends StatelessWidget {
                   children: [
                     Text(
                       'AI $ai%',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 34,
                         fontWeight: FontWeight.w900,
                         letterSpacing: -1.0,
@@ -66,7 +66,7 @@ class AiMeterGauge extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       'Human Score $human%  ·  $verdict',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
                         color: theme.hintColor,
@@ -76,7 +76,7 @@ class AiMeterGauge extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         'Confidence $confidence%',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w600,
                           color: theme.hintColor.withValues(alpha: 0.8),

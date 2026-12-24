@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../theme/design_tokens.dart';
 
 /// Apple-style grouped cards, tiles, icon boxes, section labels.
@@ -42,14 +41,14 @@ Widget appleListTile(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                 Text(title,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                         color: Theme.of(context).colorScheme.onSurface)),
                 if (subtitle != null) ...[
                   const SizedBox(height: 3),
                   Text(subtitle,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
                           color: Theme.of(context).hintColor))
@@ -85,7 +84,7 @@ Widget sectionLabel(BuildContext context, String title) {
   return Padding(
     padding: const EdgeInsets.only(left: 20, bottom: 8),
     child: Text(title,
-        style: GoogleFonts.plusJakartaSans(
+        style: appFont(
             fontSize: 12,
             fontWeight: FontWeight.w800,
             letterSpacing: 0.5,

@@ -87,7 +87,7 @@ class _ReaderPageState extends State<_ReaderPage> {
               child: Text(widget.title.trim(),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 18, fontWeight: FontWeight.w800)),
             ),
           Expanded(

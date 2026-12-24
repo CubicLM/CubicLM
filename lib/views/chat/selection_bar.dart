@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../controllers/chat_controller.dart';
@@ -31,8 +30,8 @@ Widget selectableRow(
           _c.selectionMode.value && _c.selectedIds.contains(msg.id);
       if (!selected) return child;
       return Container(
-        decoration: const BoxDecoration(
-          color: Color(0x14D97757),
+        decoration: BoxDecoration(
+          color: const Color(0x14D97757),
           border: Border(left: BorderSide(color: Dt.accent, width: 3)),
         ),
         child: child,
@@ -59,7 +58,7 @@ Widget selectionBar(BuildContext context, bool isDark) {
         return Row(
           children: [
             Text('$n selected',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontWeight: FontWeight.w800, fontSize: 14)),
             const Spacer(),
             IconButton(

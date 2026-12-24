@@ -9,7 +9,6 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -31,7 +30,7 @@ class SetupRecommendationsView extends StatelessWidget {
       appBar: AppBar(
         title: Text(
           'Recommended setup',
-          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800),
+          style: appFont(fontWeight: FontWeight.w800),
         ),
       ),
       body: SingleChildScrollView(
@@ -198,7 +197,7 @@ class _SetupChecklistCardState extends State<SetupChecklistCard>
                 _doneCount == _totalCount
                     ? 'All set — $_doneCount of $_totalCount done'
                     : '$_doneCount of $_totalCount done · all optional',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: Theme.of(context).hintColor,
@@ -290,7 +289,7 @@ class _SetupChecklistCardState extends State<SetupChecklistCard>
         Text(
           'Everything here is optional — skip anytime and change it later from Settings.',
           textAlign: TextAlign.center,
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
             fontSize: 11,
             color: Theme.of(context).hintColor,
           ),
@@ -347,7 +346,7 @@ class _SetupChecklistCardState extends State<SetupChecklistCard>
               Expanded(
                 child: Text(
                   title,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
                     color: Theme.of(context).colorScheme.onSurface,
@@ -360,7 +359,7 @@ class _SetupChecklistCardState extends State<SetupChecklistCard>
           const SizedBox(height: 8),
           Text(
             desc,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 12,
               height: 1.45,
               color: Theme.of(context).hintColor,
@@ -379,7 +378,7 @@ class _SetupChecklistCardState extends State<SetupChecklistCard>
               Expanded(
                 child: Text(
                   privacy,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontSize: 10.5,
                     color: Theme.of(context).hintColor,
                   ),
@@ -412,7 +411,7 @@ class _SetupChecklistCardState extends State<SetupChecklistCard>
                 },
                 child: Text(
                   actionLabel,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontWeight: FontWeight.w800,
                     fontSize: 13,
                   ),
@@ -449,7 +448,7 @@ class _SetupChecklistCardState extends State<SetupChecklistCard>
                 : state == SetupItemState.unknown
                     ? 'Check'
                     : 'To-do',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 10,
               fontWeight: FontWeight.w800,
               color: done ? AppColors.success : AppColors.warning,

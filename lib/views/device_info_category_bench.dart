@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../theme/design_tokens.dart';
 import 'benchmark_view.dart';
 import 'device_info_category_widgets.dart';
 import 'device_info_widgets.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// Benchmark promo card. Fully static.
 class CategoryBenchCard extends StatelessWidget {
@@ -25,7 +25,7 @@ class CategoryBenchCard extends StatelessWidget {
                 borderRadius:
                     BorderRadius.circular(12),
               ),
-              child: const Icon(
+              child: Icon(
                   LucideIcons.gauge,
                   size: 20,
                   color: Dt.accent),

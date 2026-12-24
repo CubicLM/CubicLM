@@ -7,6 +7,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../services/file_manager/wifi_transfer_service.dart';
+import '../../theme/design_tokens.dart';
 
 class WifiTransferView extends StatefulWidget {
   final WifiTransferService? service;
@@ -65,7 +66,7 @@ class _WifiTransferViewState extends State<WifiTransferView> {
     return Scaffold(
       appBar: AppBar(
         title: Text('Wi-Fi Web Transfer',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontWeight: FontWeight.w700, fontSize: 16)),
       ),
       body: SingleChildScrollView(
@@ -85,13 +86,13 @@ class _WifiTransferViewState extends State<WifiTransferView> {
             ),
             const SizedBox(height: 24),
             Text(isRunning ? 'Server Active' : 'Wi-Fi Server Offline',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 20, fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
             Text(
               'Connect your PC or tablet to the same Wi-Fi network. Open the address below in a browser to browse and download shared files.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 13, color: theme.hintColor),
             ),
             const SizedBox(height: 20),

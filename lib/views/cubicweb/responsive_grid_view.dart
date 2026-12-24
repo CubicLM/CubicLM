@@ -21,7 +21,7 @@ class ResponsiveGridView extends StatelessWidget {
             const Icon(LucideIcons.layoutGrid, size: 48, color: Colors.grey),
             const SizedBox(height: 16),
             Text('Preview not live yet',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: Colors.grey)),
@@ -68,9 +68,9 @@ class ResponsiveGridView extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(LucideIcons.layoutGrid, size: 18, color: Dt.accent),
+          Icon(LucideIcons.layoutGrid, size: 18, color: Dt.accent),
           const SizedBox(width: 12),
-          Text('Responsive Grid', style: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.w800)),
+          Text('Responsive Grid', style: appFont(fontSize: 14, fontWeight: FontWeight.w800)),
           const Spacer(),
           Text(url, style: GoogleFonts.firaCode(fontSize: 11, color: Colors.grey)),
         ],
@@ -92,7 +92,7 @@ class ResponsiveGridView extends StatelessWidget {
           children: [
             Icon(icon, size: 14, color: Colors.grey),
             const SizedBox(width: 8),
-            Text(label, style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey)),
+            Text(label, style: appFont(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey)),
             const SizedBox(width: 8),
             Text('${w.round()}x${h.round()}', style: const TextStyle(fontSize: 10, color: Colors.grey)),
           ],

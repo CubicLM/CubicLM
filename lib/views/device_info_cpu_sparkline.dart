@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../controllers/device_info_controller.dart';
@@ -28,12 +27,12 @@ class CpuLoadSparklineCard extends StatelessWidget {
                   color: Dt.accent.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(LucideIcons.activity, size: 16, color: Dt.accent),
+                child: Icon(LucideIcons.activity, size: 16, color: Dt.accent),
               ),
               const SizedBox(width: 8),
               Text(
                 'CPU Real-Time Load Trend (60s)',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w800,
                 ),
@@ -70,7 +69,7 @@ class CpuLoadSparklineCard extends StatelessWidget {
                   ),
                   child: Text(
                     avgPct != null ? 'Avg: $avgPct%' : 'Avg: —',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
                       color: Dt.accent,
@@ -107,7 +106,7 @@ class CpuLoadSparklineCard extends StatelessWidget {
               if (samples.isEmpty) {
                 return Center(
                   child: Text('Collecting live samples…',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 11,
                           color: Theme.of(context).hintColor)),
                 );
@@ -126,14 +125,14 @@ class CpuLoadSparklineCard extends StatelessWidget {
             children: [
               Text(
                 '60s ago',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 10.5,
                   color: Theme.of(context).hintColor,
                 ),
               ),
               Text(
                 'Live (2s interval)',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 10.5,
                   color: Theme.of(context).hintColor,
                 ),

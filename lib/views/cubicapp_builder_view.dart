@@ -16,7 +16,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
@@ -67,6 +66,7 @@ import 'cubicapp/cubicapp_crashlytics_view.dart';
 import 'cubicapp/cubicapp_module_generator.dart';
 import 'cubicapp/cubicapp_widget_studio.dart';
 import 'cubicapp/cubicapp_runtime_stream.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 part 'cubicapp/cubicapp_build_part.dart';
 part 'cubicapp/cubicapp_chat_engine.dart';
@@ -423,7 +423,7 @@ class _CubicAppBuilderViewState extends State<CubicAppBuilderView> {
                 color: Dt.accent.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Icon(LucideIcons.smartphone, size: 16, color: Dt.accent),
+              child: Icon(LucideIcons.smartphone, size: 16, color: Dt.accent),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -437,7 +437,7 @@ class _CubicAppBuilderViewState extends State<CubicAppBuilderView> {
                       p?.name ?? 'CubicApp Builder',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 16, fontWeight: FontWeight.w700),
                     ),
                     Text(
@@ -446,7 +446,7 @@ class _CubicAppBuilderViewState extends State<CubicAppBuilderView> {
                           : '${p.appId} · ${_generatedFiles.length} files',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 10.5,
                           color: Theme.of(context).hintColor),
                     ),

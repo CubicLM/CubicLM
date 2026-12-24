@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../controllers/cloud_model_controller.dart';
 import '../controllers/model_controller.dart';
@@ -65,7 +64,7 @@ class _ModelSwitcherSheetState extends State<ModelSwitcherSheet> {
                   children: [
                     Text(
                       'Switch Model',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
                         color: isDark
@@ -99,7 +98,7 @@ class _ModelSwitcherSheetState extends State<ModelSwitcherSheet> {
                       },
                       icon: const Icon(Icons.phone_android, size: 16),
                       label: Text('Switch to Local Model',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontWeight: FontWeight.w700, fontSize: 13)),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Dt.accent,

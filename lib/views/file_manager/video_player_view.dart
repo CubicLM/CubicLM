@@ -24,6 +24,7 @@ import '../../services/file_manager/media_helpers.dart';
 import '../../services/file_manager/music_player_service.dart';
 import '../../services/hive_service.dart';
 import '../../utils/app_snackbar.dart';
+import '../../theme/design_tokens.dart';
 
 class VideoPlayerView extends StatefulWidget {
   final List<FsEntry> videos;
@@ -315,7 +316,7 @@ class _VideoPlayerViewState extends State<VideoPlayerView> {
                 const SizedBox(height: 14),
                 Text(_error!,
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         color: Colors.white, height: 1.5)),
                 const SizedBox(height: 16),
                 FilledButton.icon(
@@ -369,7 +370,7 @@ class _VideoPlayerViewState extends State<VideoPlayerView> {
                   Text(_current.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           color: Colors.white,
                           fontWeight: FontWeight.w700,
                           fontSize: 14)),

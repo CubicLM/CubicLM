@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../controllers/device_info_controller.dart';
@@ -27,16 +26,16 @@ class DashDisplaySensorsRow extends StatelessWidget {
                   crossAxisAlignment:
                       CrossAxisAlignment.start,
                   children: [
-                    const Icon(LucideIcons.monitor,
+                    Icon(LucideIcons.monitor,
                         size: 24, color: Dt.accent),
                     const SizedBox(height: 8),
                     Text('Display',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 13,
                             fontWeight: FontWeight.w700)),
                     Text(
                       '${size.width.toStringAsFixed(0)} x ${size.height.toStringAsFixed(0)} · ${dpr.toStringAsFixed(2)}x',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 12,
                           color:
                               Theme.of(context).hintColor),
@@ -51,16 +50,16 @@ class DashDisplaySensorsRow extends StatelessWidget {
                   crossAxisAlignment:
                       CrossAxisAlignment.start,
                   children: [
-                    const Icon(LucideIcons.radio,
+                    Icon(LucideIcons.radio,
                         size: 24, color: Dt.accent),
                     const SizedBox(height: 8),
                     Text(
                         sensors >= 0 ? '$sensors' : '—',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 20,
                             fontWeight: FontWeight.w800)),
                     Text('Sensors',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 12,
                             color:
                                 Theme.of(context).hintColor)),

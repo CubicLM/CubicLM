@@ -10,6 +10,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import '../../services/file_manager/ai_file_helper.dart';
 import '../../services/file_manager/fs_entry.dart';
 import '../../utils/app_snackbar.dart';
+import '../../theme/design_tokens.dart';
 
 class AiFileResultView extends StatefulWidget {
   final FsEntry entry;
@@ -74,7 +75,7 @@ class _AiFileResultViewState extends State<AiFileResultView> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: GoogleFonts.plusJakartaSans(fontSize: 15)),
+            Text(title, style: appFont(fontSize: 15)),
             Text(widget.entry.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

@@ -20,7 +20,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../services/hive_service.dart';
@@ -28,6 +27,7 @@ import '../../services/terminal/terminal_emulator.dart';
 import '../../services/terminal/terminal_service.dart';
 import '../../services/terminal/terminal_theme.dart';
 import '../terminal/terminal_console.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 part 'agent_terminal_session.dart';
 part 'agent_terminal_widgets.dart';

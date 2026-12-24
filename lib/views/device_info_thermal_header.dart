@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../theme/design_tokens.dart';
 import 'device_info_thermal_utils.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// Thermal header: hottest zone + status chips. Fully static —
 /// inputs are plain values.
@@ -30,7 +30,7 @@ class ThermalHeaderCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(999),
         ),
         child: Text(s,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 10.5,
                 fontWeight: FontWeight.w800,
                 color: Dt.accent)),
@@ -86,7 +86,7 @@ class ThermalHeaderCard extends StatelessWidget {
               ],
             ),
           ),
-          const Icon(
+          Icon(
               LucideIcons.thermometerSun,
               size: 44,
               color: Dt.accent),

@@ -25,10 +25,10 @@ class TranslatorInputCard extends StatelessWidget {
             ListTile(
               leading: const Icon(LucideIcons.camera),
               title: Text('Scan with camera',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 14, fontWeight: FontWeight.w600)),
               subtitle: Text('Recognize text in a photo, then translate it',
-                  style: GoogleFonts.plusJakartaSans(fontSize: 12)),
+                  style: appFont(fontSize: 12)),
               onTap: () {
                 Navigator.pop(ctx);
                 c.pickImageAndOcr(ImageSource.camera);
@@ -37,10 +37,10 @@ class TranslatorInputCard extends StatelessWidget {
             ListTile(
               leading: const Icon(LucideIcons.imagePlus),
               title: Text('Pick an image',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 14, fontWeight: FontWeight.w600)),
               subtitle: Text('Recognize text in a saved image',
-                  style: GoogleFonts.plusJakartaSans(fontSize: 12)),
+                  style: appFont(fontSize: 12)),
               onTap: () {
                 Navigator.pop(ctx);
                 c.pickImageAndOcr(ImageSource.gallery);
@@ -92,7 +92,7 @@ class TranslatorInputCard extends StatelessWidget {
                 ),
                 decoration: InputDecoration(
                   hintText: 'translator_enter_hint'.tr,
-                  hintStyle: GoogleFonts.plusJakartaSans(
+                  hintStyle: appFont(
                       fontSize: 14, color: hint),
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
@@ -132,7 +132,7 @@ class TranslatorInputCard extends StatelessWidget {
                             size: 11, color: auto ? Dt.accent : hint),
                         const SizedBox(width: 3),
                         Text('Auto',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w700,
                                 color: auto ? Dt.accent : hint)),

@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import '../../core/colors.dart';
 import '../../models/skill_model.dart';
@@ -36,14 +35,14 @@ Widget buildSkillsSection(BuildContext context, bool isDark) {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('Skills',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 15, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 Text(
                   all.isEmpty
                       ? 'No skills installed'
                       : '$enabledCount of ${all.length} enabled — appended to system prompt',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
                       color: Theme.of(context).hintColor),
@@ -56,7 +55,7 @@ Widget buildSkillsSection(BuildContext context, bool isDark) {
             onPressed: () => showImportOptions(context),
             icon: const Icon(LucideIcons.upload, size: 16),
             label: Text('Import',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 13, fontWeight: FontWeight.w700)),
             style: FilledButton.styleFrom(
               backgroundColor: Dt.accent,
@@ -75,7 +74,7 @@ Widget buildSkillsSection(BuildContext context, bool isDark) {
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           child: Text(
             'Skills are offline instruction blocks that teach the model how to handle certain tasks. Import a .md file or enable a built-in skill.',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 12, height: 1.4, color: Theme.of(context).hintColor),
           ),
         )
@@ -125,7 +124,7 @@ Widget skillTile(BuildContext context, bool isDark, SkillModel skill) {
               Row(children: [
                 Expanded(
                   child: Text(skill.name,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: Theme.of(context).colorScheme.onSurface)),
@@ -140,7 +139,7 @@ Widget skillTile(BuildContext context, bool isDark, SkillModel skill) {
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text('BUILT-IN',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 9,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 0.4,
@@ -155,7 +154,7 @@ Widget skillTile(BuildContext context, bool isDark, SkillModel skill) {
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(skill.source,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 9,
                           fontWeight: FontWeight.w700,
                           color: Theme.of(context).hintColor)),
@@ -165,13 +164,13 @@ Widget skillTile(BuildContext context, bool isDark, SkillModel skill) {
               Text(skill.description,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
                       color: Theme.of(context).hintColor)),
               const SizedBox(height: 2),
               Text('${skill.author} · v${skill.version}',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11,
                       fontWeight: FontWeight.w500,
                       color:

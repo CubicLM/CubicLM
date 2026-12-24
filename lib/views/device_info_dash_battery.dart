@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../controllers/device_info_controller.dart';
@@ -65,12 +64,12 @@ class DashBatteryCard extends StatelessWidget {
                                   chg
                                       ? 'Battery · Charging'
                                       : 'Battery · Discharging',
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                       fontSize: 13.5,
                                       fontWeight: FontWeight.w700)),
                             ),
                             Text(lvl >= 0 ? '$lvl%' : '—',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w800)),
                           ],
@@ -91,7 +90,7 @@ class DashBatteryCard extends StatelessWidget {
                         if (sub.isNotEmpty) ...[
                           const SizedBox(height: 6),
                           Text(sub.toString(),
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
                                   color: Theme.of(context).hintColor)),
@@ -120,7 +119,7 @@ class DashBatteryCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           'High Temperature (${tempC.toStringAsFixed(1)}°C) — Rest device before heavy LLM inference.',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 10.5,
                               fontWeight: FontWeight.w600,
                               color: AppColors.warning),

@@ -4,7 +4,6 @@ import 'dart:io' show Platform;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import '../../controllers/chat_controller.dart';
 import '../../controllers/home_controller.dart';
@@ -82,7 +81,7 @@ class _ChatSidebarState extends State<ChatSidebar> {
             ),
             const SizedBox(width: 12),
             Text('CubicLM',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.5,
@@ -109,7 +108,7 @@ class _ChatSidebarState extends State<ChatSidebar> {
                           size: 20, color: Theme.of(context).primaryColor),
                       const SizedBox(width: 10),
                       Text('chat_new_chat'.tr,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                               color: Theme.of(context).primaryColor)),
@@ -157,11 +156,11 @@ class _ChatSidebarState extends State<ChatSidebar> {
                 }
               });
             },
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 14, fontWeight: FontWeight.w500),
             decoration: InputDecoration(
               hintText: 'chat_search_hint'.tr,
-              hintStyle: GoogleFonts.plusJakartaSans(
+              hintStyle: appFont(
                   fontSize: 14,
                   color: AppColors.textMuted.withValues(alpha: 0.6)),
               prefixIcon: Icon(Icons.search_rounded,
@@ -213,7 +212,7 @@ class _ChatSidebarState extends State<ChatSidebar> {
                 child: Row(
                   children: [
                     Text('PROJECTS',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
                             color: AppColors.textMuted,
@@ -247,7 +246,7 @@ class _ChatSidebarState extends State<ChatSidebar> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Text('chat_recents'.tr,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: AppColors.textMuted,
@@ -276,7 +275,7 @@ class _ChatSidebarState extends State<ChatSidebar> {
                 ),
                 label: Text(
                   showing ? 'Hide archived' : 'Show archived ($n)',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: AppColors.textMuted),
@@ -311,7 +310,7 @@ class _ChatSidebarState extends State<ChatSidebar> {
                 ),
                 label: Text(
                   showing ? 'Hide hidden' : 'Show hidden ($n)',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: AppColors.textMuted),
@@ -354,7 +353,7 @@ class _ChatSidebarState extends State<ChatSidebar> {
                     padding: const EdgeInsets.only(right: 6),
                     child: ChoiceChip(
                       label: Text(l,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 12, fontWeight: FontWeight.w700)),
                       selected: active == l,
                       selectedColor: Dt.accent.withValues(alpha: 0.2),
@@ -403,7 +402,7 @@ class _ChatSidebarState extends State<ChatSidebar> {
                       _sidebarQuery.value.isEmpty
                           ? 'chat_no_conversations'.tr
                           : 'chat_no_matches'.tr,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: AppColors.textMuted)),
@@ -450,7 +449,7 @@ class _ChatSidebarState extends State<ChatSidebar> {
                     size: 18, color: Theme.of(context).primaryColor),
                 const SizedBox(width: 14),
                 Text('AI Memory',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: isDark ? AppColors.textPrimary : Dt.textPrimary)),
@@ -477,7 +476,7 @@ class _ChatSidebarState extends State<ChatSidebar> {
                     size: 18, color: Theme.of(context).primaryColor),
                 const SizedBox(width: 14),
                 Text('Prompt Library',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: isDark ? AppColors.textPrimary : Dt.textPrimary)),

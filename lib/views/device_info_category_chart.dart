@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../theme/design_tokens.dart';
@@ -22,7 +21,7 @@ class CategoryChart extends StatelessWidget {
         Row(
           children: [
             Text('Complete category chart',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 15,
                     fontWeight: FontWeight.w800)),
             const CatInfoBtn('Category chart',
@@ -34,7 +33,7 @@ class CategoryChart extends StatelessWidget {
               icon: const Icon(LucideIcons.layoutGrid,
                   size: 14),
               label: Text('All processors',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700)),
               style: OutlinedButton.styleFrom(
@@ -57,7 +56,7 @@ class CategoryChart extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
             'Tap a row for full specs. Your tier is highlighted.',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 12,
                 color: Theme.of(context).hintColor)),
         const SizedBox(height: 8),
@@ -66,7 +65,7 @@ class CategoryChart extends StatelessWidget {
         const SizedBox(height: 12),
         Text(
             'Judged as a whole: SoC sets the speed class, then display, camera hardware, storage, RAM, battery — never RAM or megapixels alone. Physical RAM is what counts (brand-marketed "extended RAM" is storage, not memory).\nFor running AI models on-device, RAM is the gatekeeper: the AI sweet spot card above sizes models to your measured free RAM.\nFoldables are listed for reference (form factor, not performance).',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 11.5,
                 height: 1.5,
                 color: Theme.of(context).hintColor)),
@@ -111,7 +110,7 @@ class CategoryRow extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(dc.name,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w800)),
               ),
@@ -126,7 +125,7 @@ class CategoryRow extends StatelessWidget {
                         BorderRadius.circular(6),
                   ),
                   child: Text('YOUR DEVICE',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 9,
                           fontWeight: FontWeight.w800,
                           color: Dt.accent)),
@@ -137,7 +136,7 @@ class CategoryRow extends StatelessWidget {
               '${dc.soc} · ${dc.ram} · ${dc.rom}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 11.5,
                   color: Theme.of(context).hintColor)),
           children: [
@@ -150,7 +149,7 @@ class CategoryRow extends StatelessWidget {
                 icon: const Icon(LucideIcons.listOrdered,
                     size: 14),
                 label: Text('More ${dc.tier} processors',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700)),
                 style: OutlinedButton.styleFrom(
@@ -194,13 +193,13 @@ Widget catSpec(BuildContext context, String k, String v) {
         SizedBox(
           width: 120,
           child: Text(k,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 11.5,
                   color: Theme.of(context).hintColor)),
         ),
         Expanded(
           child: Text(v,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12,
                   fontWeight: FontWeight.w600)),
         ),

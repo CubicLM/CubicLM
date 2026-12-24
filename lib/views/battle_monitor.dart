@@ -9,7 +9,7 @@ extension _BattleMonitor on _BattleArenaViewState {
         maxLines: 4,
         minLines: 2,
         onChanged: (v) => c.prompt.value = v,
-        style: GoogleFonts.plusJakartaSans(fontSize: 14, height: 1.45),
+        style: appFont(fontSize: 14, height: 1.45),
         decoration: InputDecoration(
           hintText: 'One prompt for every contender…',
           border: OutlineInputBorder(
@@ -47,7 +47,7 @@ extension _BattleMonitor on _BattleArenaViewState {
           padding: const EdgeInsets.only(top: 6),
           child: Text(
             'Runs in pick order — each starts instantly when the previous finishes. On-device contender allowed.',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 11.5, color: Theme.of(context).hintColor),
           ),
         ),
@@ -88,15 +88,15 @@ extension _BattleMonitor on _BattleArenaViewState {
   Widget _monitorCard(BuildContext context, bool isDark) {
     return _card(isDark, [
       Row(children: [
-        const Icon(LucideIcons.activity, size: 18, color: Dt.accent),
+        Icon(LucideIcons.activity, size: 18, color: Dt.accent),
         const SizedBox(width: 10),
         Text('Monitor',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 15, fontWeight: FontWeight.w800)),
         const Spacer(),
         if (c.running.value)
           Text('LIVE',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
                   color: AppColors.error)),
@@ -109,7 +109,7 @@ extension _BattleMonitor on _BattleArenaViewState {
           c.mode.value == 'sequential'
               ? 'One-by-one: finish order = run order; speed + length decide.'
               : 'Finish 40% · speed 30% · length 30%. Speed ≈ output ÷ time.',
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 11, color: Theme.of(context).hintColor),
         ),
       ),
@@ -159,12 +159,12 @@ extension _BattleMonitor on _BattleArenaViewState {
                   Text(e.pick.label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 13, fontWeight: FontWeight.w700)),
                   Text(detail,
                       maxLines: st == 'error' ? 2 : 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 11.5,
                           color: st == 'error'
                               ? AppColors.error
@@ -209,7 +209,7 @@ extension _BattleMonitor on _BattleArenaViewState {
       SizedBox(
         width: 30,
         child: Text(tag,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 9,
                 fontWeight: FontWeight.w800,
                 color: color)),

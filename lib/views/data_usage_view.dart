@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../services/traffic_service.dart';
 import '../theme/design_tokens.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// In-app Data Usage (Network tab → Usage). Reference layout: period
 /// pills, total card with Wi-Fi/Mobile + Download/Upload split, and a
@@ -121,7 +121,7 @@ class _DataUsageViewState extends State<DataUsageView>
           onPressed: () => Get.back(),
         ),
         title: Text('Data Usage',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontWeight: FontWeight.w800, fontSize: 20)),
         actions: [
           IconButton(
@@ -236,7 +236,7 @@ class _DataUsageViewState extends State<DataUsageView>
           ),
         ),
         child: Text(label,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 color: sel
@@ -266,13 +266,13 @@ class _DataUsageViewState extends State<DataUsageView>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Exact per-app history needs Usage Access',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 14,
                       fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
               Text(
                   'Allow “Usage access” for CubicLM in system Settings. Without it only since-boot totals show.',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12.5,
                       height: 1.5,
                       color: Theme.of(context).hintColor)),
@@ -316,14 +316,14 @@ class _DataUsageViewState extends State<DataUsageView>
         if (s != null) _totalCard(context, _periodLabel(), s),
         const SizedBox(height: 18),
         Text('App usage',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 17, fontWeight: FontWeight.w800)),
         const SizedBox(height: 4),
         if (apps.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 20),
             child: Text('No app traffic in this period.',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     color: Theme.of(context).hintColor)),
           )
         else
@@ -360,17 +360,17 @@ class _DataUsageViewState extends State<DataUsageView>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(date,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12,
                   color: Theme.of(context).hintColor)),
           const SizedBox(height: 2),
           Text(_fmt(s.total),
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 26,
                   fontWeight: FontWeight.w800,
                   color: Dt.accent)),
           Text('Total data usage',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12.5,
                   color: Theme.of(context).hintColor)),
           const Divider(height: 20),
@@ -411,7 +411,7 @@ class _DataUsageViewState extends State<DataUsageView>
             size: 14, color: Theme.of(context).hintColor),
         const SizedBox(width: 5),
         Text('$k - $v',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
                 color: Theme.of(context).hintColor)),
@@ -450,13 +450,13 @@ class _DataUsageViewState extends State<DataUsageView>
                 Text(a.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 Text(
                     'Wi-Fi ${_fmt(wifi)} · Mobile ${_fmt(mob)}',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 11.5,
                         color: Theme.of(context).hintColor)),
               ],
@@ -464,7 +464,7 @@ class _DataUsageViewState extends State<DataUsageView>
           ),
           const SizedBox(width: 8),
           Text(_fmt(a.total),
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w800,
                   color: Dt.accent)),

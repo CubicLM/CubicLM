@@ -9,6 +9,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../services/file_manager/fs_entry.dart';
 import '../../services/file_manager/media_helpers.dart';
+import '../../theme/design_tokens.dart';
 
 class QuickLookSheet extends StatefulWidget {
   final FsEntry entry;
@@ -141,7 +142,7 @@ class _QuickLookSheetState extends State<QuickLookSheet> {
                         widget.entry.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                           fontWeight: FontWeight.w700,
                           fontSize: 15,
                         ),
@@ -151,7 +152,7 @@ class _QuickLookSheetState extends State<QuickLookSheet> {
                         '${widget.entry.isDir ? "Folder" : formatBytes(widget.entry.sizeBytes)} • ${widget.entry.path}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                           fontSize: 12,
                           color: theme.hintColor,
                         ),
@@ -229,7 +230,7 @@ class _QuickLookSheetState extends State<QuickLookSheet> {
             const SizedBox(height: 12),
             Text(
               'Directory Path',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontWeight: FontWeight.w600,
                 fontSize: 14,
               ),
@@ -317,8 +318,8 @@ class _QuickLookSheetState extends State<QuickLookSheet> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: GoogleFonts.plusJakartaSans(fontSize: 12, color: theme.hintColor)),
-        Text(value, style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w600)),
+        Text(label, style: appFont(fontSize: 12, color: theme.hintColor)),
+        Text(value, style: appFont(fontSize: 12, fontWeight: FontWeight.w600)),
       ],
     );
   }

@@ -175,11 +175,11 @@ class FileEditorCardState extends State<FileEditorCard> {
 
     Get.dialog(
       AlertDialog(
-        title: const Row(
+        title: Row(
           children: [
             Icon(LucideIcons.sparkles, size: 20, color: Dt.accent),
-            SizedBox(width: 10),
-            Text('AI Inline Edit'),
+            const SizedBox(width: 10),
+            const Text('AI Inline Edit'),
           ],
         ),
         content: Column(
@@ -484,13 +484,13 @@ class FileEditorCardState extends State<FileEditorCard> {
             widget.fillHeight ? MainAxisSize.max : MainAxisSize.min,
         children: [
         Row(children: [
-          const Icon(LucideIcons.fileCode, size: 16, color: Dt.accent),
+          Icon(LucideIcons.fileCode, size: 16, color: Dt.accent),
           const SizedBox(width: 8),
           Expanded(
             child: Text(widget.path,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 13, fontWeight: FontWeight.w800)),
           ),
           if (_dirty)
@@ -502,7 +502,7 @@ class FileEditorCardState extends State<FileEditorCard> {
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text('Unsaved',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
                       color: Dt.accent)),

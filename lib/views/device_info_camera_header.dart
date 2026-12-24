@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'device_info_camera_list_item.dart';
+import '../theme/design_tokens.dart';
 
 /// Horizontal camera selector + the manufacturer-limitation note.
 /// Purely presentational: [cards] are pre-parsed view-models
@@ -45,7 +45,7 @@ class CameraNote extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       'Please Read This: if the MegaPixel count shown is wrong, that means your device manufacturer has limited the access to the camera for third-party apps.',
-      style: GoogleFonts.plusJakartaSans(
+      style: appFont(
           fontSize: 11.5,
           height: 1.5,
           color: Theme.of(context).hintColor),

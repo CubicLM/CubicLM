@@ -79,14 +79,14 @@ class CloudModelListState extends State<CloudModelList> {
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
             child: TextField(
               onChanged: (v) => setState(() => _query = v),
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
                 color: isDark ? AppColors.textPrimary : Dt.textPrimary,
               ),
               decoration: InputDecoration(
                 hintText: 'Search all cloud models…',
-                hintStyle: GoogleFonts.plusJakartaSans(
+                hintStyle: appFont(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
@@ -179,7 +179,7 @@ class CloudModelListState extends State<CloudModelList> {
               const SizedBox(width: 6),
               Text(
                 'Starred Favorites',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
                   color: Colors.amber.shade700,
@@ -312,7 +312,7 @@ class CloudModelListState extends State<CloudModelList> {
               provider.id == 'custom'
                   ? _customName(settings)
                   : provider.name,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
                 color: isDark ? Colors.white : Colors.black,
@@ -324,7 +324,7 @@ class CloudModelListState extends State<CloudModelList> {
               provider.id == 'custom'
                   ? 'Custom OpenAI-compatible endpoint'
                   : provider.description,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 12,
                 color: Theme.of(context).hintColor,
               ),
@@ -335,7 +335,7 @@ class CloudModelListState extends State<CloudModelList> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (isActiveSection)
-                  const Icon(Icons.check_circle_rounded,
+                  Icon(Icons.check_circle_rounded,
                       size: 18, color: Dt.accent),
                 const SizedBox(width: 6),
                 Icon(
@@ -365,7 +365,7 @@ class CloudModelListState extends State<CloudModelList> {
                         children: [
                           Text(
                             'Models',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                               color: Theme.of(context).hintColor,
@@ -381,7 +381,7 @@ class CloudModelListState extends State<CloudModelList> {
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text('${switcher.length}/${all.length} enabled',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w800,
                                     color: Dt.accent)),
@@ -397,7 +397,7 @@ class CloudModelListState extends State<CloudModelList> {
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text('$freeCount free',
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w800,
                                       color: AppColors.success)),
@@ -422,7 +422,7 @@ class CloudModelListState extends State<CloudModelList> {
                     TextField(
                       onChanged: (v) =>
                           cloudModels.searchByProvider[provider.id] = v,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 13, fontWeight: FontWeight.w500),
                       decoration: InputDecoration(
                         hintText: 'Search models...',
@@ -518,7 +518,7 @@ class CloudModelListState extends State<CloudModelList> {
                               padding:
                                   const EdgeInsets.symmetric(vertical: 24),
                               child: Text('No matching models',
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                       fontSize: 12,
                                       color:
                                           Theme.of(context).hintColor)),
@@ -592,7 +592,7 @@ class CloudModelListState extends State<CloudModelList> {
         ),
         child: Text(
           label,
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
             fontSize: 11,
             fontWeight: FontWeight.w800,
             color: selected
@@ -633,7 +633,7 @@ class CloudModelListState extends State<CloudModelList> {
                     : Theme.of(context).hintColor),
             const SizedBox(width: 4),
             Text(label,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11.5,
                     fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                     color: selected
@@ -672,7 +672,7 @@ class CloudModelListState extends State<CloudModelList> {
           padding: const EdgeInsets.all(32),
           child: Text(
             'No matching models',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 13,
               fontWeight: FontWeight.w600,
               color: Theme.of(context).hintColor,

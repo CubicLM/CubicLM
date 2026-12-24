@@ -13,7 +13,6 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../services/runtime/runtime_installer.dart';
@@ -52,7 +51,7 @@ Widget buildDeveloperToolsSection(BuildContext context, bool isDark) {
           padding: const EdgeInsets.only(left: 20, bottom: 8),
           child: Text(
             'Core tools + $installedCount optional $repo',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
                 color: Theme.of(context).hintColor),
@@ -63,7 +62,7 @@ Widget buildDeveloperToolsSection(BuildContext context, bool isDark) {
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
             child: Text(
               'Core Ubuntu ships the shell; stacks add Node, Python, Android, C++ and PHP.',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 13,
                   color: Theme.of(context).hintColor),
             ),
@@ -83,7 +82,7 @@ Widget buildDeveloperToolsSection(BuildContext context, bool isDark) {
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
                 child: Text(
                   'Isolated installs need Android — on this platform the agent uses your native shell.',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11.5,
                       fontStyle: FontStyle.italic,
                       color: Theme.of(context).hintColor),
@@ -114,14 +113,14 @@ Widget _stackRow(BuildContext context, bool isDark,
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(s.title,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                       color: Theme.of(context).colorScheme.onSurface)),
               Text(s.subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12,
                       color: Theme.of(context).hintColor)),
             ],
@@ -131,17 +130,17 @@ Widget _stackRow(BuildContext context, bool isDark,
         if (installing)
           Text(
             '${(st.fraction.clamp(0.0, 1.0) * 100).toInt()}%',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontWeight: FontWeight.w800, color: Dt.accent),
           )
         else if (installed)
           Text('Installed',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12,
                   color: Theme.of(context).hintColor))
         else if (!s.available)
           Text('Coming soon',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12,
                   fontStyle: FontStyle.italic,
                   color: Theme.of(context).hintColor))
@@ -172,7 +171,7 @@ Widget _stackRow(BuildContext context, bool isDark,
           minHeight: 4,
           backgroundColor:
               Theme.of(context).hintColor.withValues(alpha: 0.15),
-          valueColor: const AlwaysStoppedAnimation(Dt.accent),
+          valueColor: AlwaysStoppedAnimation(Dt.accent),
         ),
       ),
       Padding(
@@ -183,7 +182,7 @@ Widget _stackRow(BuildContext context, bool isDark,
             st.line.isEmpty ? 'Installing…' : st.line,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 11,
                 color: Theme.of(context).hintColor),
           ),
@@ -263,7 +262,7 @@ class _LinuxRuntimeSectionState extends State<LinuxRuntimeSection> {
             padding: const EdgeInsets.only(left: 20, bottom: 8),
             child: Text(
               'Ubuntu 20.04 PRoot · ARM64',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
                   color: Theme.of(context).hintColor),
@@ -318,7 +317,7 @@ class _LinuxRuntimeSectionState extends State<LinuxRuntimeSection> {
                       const SizedBox(height: 8),
                       Text(
                         'If large builds stop unexpectedly, Android Developer options may provide a child-process restriction toggle.',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 12,
                             color: Theme.of(context).hintColor),
                       ),
@@ -353,7 +352,7 @@ class _LinuxRuntimeSectionState extends State<LinuxRuntimeSection> {
         child: Row(children: [
           Expanded(
             child: Text(label,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 13,
                     color: Theme.of(context).hintColor)),
           ),
@@ -363,7 +362,7 @@ class _LinuxRuntimeSectionState extends State<LinuxRuntimeSection> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.right,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: Theme.of(context).colorScheme.onSurface)),

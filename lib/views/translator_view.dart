@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../controllers/translator_controller.dart';
@@ -12,6 +11,7 @@ import 'translator/translator_lang_bar.dart';
 import 'translator/translator_model_strip.dart';
 import 'translator/translator_output_card.dart';
 import 'translator/translator_tone_bar.dart';
+import '../theme/design_tokens.dart';
 
 /// CubicTranslator — Google-Translate-style translator.
 /// Runs on the loaded local GGUF model (e.g. Qwen2.5-0.5B-Instruct) or,
@@ -57,7 +57,7 @@ class _TranslatorViewState extends State<TranslatorView> {
             const Icon(LucideIcons.languages, size: 22),
             const SizedBox(width: 10),
             Text('translator_title'.tr,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontWeight: FontWeight.w800,
                     fontSize: 20,
                     letterSpacing: -0.5)),

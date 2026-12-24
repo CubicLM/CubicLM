@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../controllers/device_info_controller.dart';
 import '../theme/design_tokens.dart';
 import 'device_info_widgets.dart';
 import 'storage_details_view.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// Storage card extracted from DashboardTab._storageCard (pure move).
 class DashStorageCard extends StatelessWidget {
@@ -29,7 +29,7 @@ class DashStorageCard extends StatelessWidget {
         child: devCard(context,
             child: Row(
               children: [
-                const Icon(LucideIcons.hardDrive,
+                Icon(LucideIcons.hardDrive,
                     size: 26, color: Dt.accent),
                 const SizedBox(width: 12),
                 Expanded(
@@ -71,8 +71,7 @@ class DashStorageCard extends StatelessWidget {
                                   .dividerColor
                                   .withValues(alpha: 0.4),
                           valueColor:
-                              const AlwaysStoppedAnimation<
-                                  Color>(Dt.accent),
+                              AlwaysStoppedAnimation<Color>(Dt.accent),
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -80,7 +79,7 @@ class DashStorageCard extends StatelessWidget {
                         total > 0
                             ? 'Free: ${(free / 1e9).toStringAsFixed(1)} GB, Total: ${(total / 1e9).toStringAsFixed(1)} GB'
                             : 'Tap for details',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 11.5,
                             color:
                                 Theme.of(context).hintColor),

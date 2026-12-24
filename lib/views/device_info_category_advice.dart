@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../controllers/home_controller.dart';
@@ -9,6 +8,7 @@ import '../services/device_info_service.dart';
 import '../theme/design_tokens.dart';
 import 'device_info_category_widgets.dart';
 import 'device_info_widgets.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// AI sweet-spot card: quant/size lines are static inputs; only the
 /// "Room right now" line subscribes to free RAM (tiny Obx).
@@ -27,7 +27,7 @@ class CategoryAdviceCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(LucideIcons.sparkles,
+                Icon(LucideIcons.sparkles,
                     size: 18, color: Dt.accent),
                 const SizedBox(width: 8),
                 Text('AI sweet spot for this device',
@@ -42,11 +42,11 @@ class CategoryAdviceCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(quant,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 13,
                     fontWeight: FontWeight.w700)),
             Text(sizeLine,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12.5,
                     color:
                         Theme.of(context).hintColor)),
@@ -65,7 +65,7 @@ class CategoryAdviceCard extends StatelessWidget {
               if (roomMb <= 0) return const SizedBox.shrink();
               return Text(
                   'Room right now ≈ $roomMb MB — download from the Local marketplace.',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12.5,
                       color: Theme.of(context)
                           .hintColor));

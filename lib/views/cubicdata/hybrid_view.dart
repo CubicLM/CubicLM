@@ -7,7 +7,6 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../services/cubicdata/controller.dart';
@@ -263,7 +262,7 @@ class _HybridEditorViewState extends State<HybridEditorView> {
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
           title: Text(f.name,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontWeight: FontWeight.w800, fontSize: 17)),
         ),
         body: Column(children: [
@@ -274,7 +273,7 @@ class _HybridEditorViewState extends State<HybridEditorView> {
                   const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               color: Dt.accent.withValues(alpha: 0.15),
               child: Text(_copiedFeedback!,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: Dt.accent)),
@@ -345,7 +344,7 @@ class _HybridEditorViewState extends State<HybridEditorView> {
                 borderRadius: BorderRadius.circular(4),
               ),
               child: Text('${index + 1}',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontWeight: FontWeight.w800,
                       fontSize: 12,
                       color: Dt.accent)),
@@ -355,7 +354,7 @@ class _HybridEditorViewState extends State<HybridEditorView> {
               child: TextField(
                 controller: _titleOf(b),
                 readOnly: b.locked,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontWeight: FontWeight.w800, fontSize: 14),
                 decoration: const InputDecoration(
                     border: InputBorder.none,
@@ -376,7 +375,7 @@ class _HybridEditorViewState extends State<HybridEditorView> {
                 borderRadius: BorderRadius.circular(4),
               ),
               child: Text(b.type,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
                       color: _typeColor(b.type))),
@@ -463,7 +462,7 @@ class _HybridEditorViewState extends State<HybridEditorView> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text((b.codeLanguage ?? 'code').toUpperCase(),
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 10,
                     fontWeight: FontWeight.w800,
                     color: Theme.of(context).hintColor)),
@@ -767,7 +766,7 @@ class _HybridEditorViewState extends State<HybridEditorView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('Prompt Frame template',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 9,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 0.6,
@@ -925,7 +924,7 @@ class _HybridEditorViewState extends State<HybridEditorView> {
           TextField(
             controller:
                 _textOf('${tabs[active].id}|title', tabs[active].title),
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 12, fontWeight: FontWeight.w700),
             decoration: const InputDecoration(
               hintText: 'Tab title…',

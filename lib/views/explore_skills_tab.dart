@@ -13,7 +13,6 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -56,7 +55,7 @@ class ExploreSkillsTab extends StatelessWidget {
                 decoration: BoxDecoration(
                     color: Dt.accent.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(10)),
-                child: const Icon(LucideIcons.sparkles, size: 18, color: Dt.accent),
+                child: Icon(LucideIcons.sparkles, size: 18, color: Dt.accent),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -64,13 +63,13 @@ class ExploreSkillsTab extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Skills',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 15, fontWeight: FontWeight.w800)),
                     Text(
                       all.isEmpty
                           ? 'No skills yet â€” import one'
                           : '$enabledCount of ${all.length} enabled',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 12,
                           color: Theme.of(context).hintColor,
                           fontWeight: FontWeight.w500),
@@ -82,7 +81,7 @@ class ExploreSkillsTab extends StatelessWidget {
                 onPressed: () => _showImportOptions(context),
                 icon: const Icon(LucideIcons.upload, size: 16),
                 label: Text('Import',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 13, fontWeight: FontWeight.w700)),
                 style: FilledButton.styleFrom(
                   backgroundColor: Dt.accent,
@@ -98,7 +97,7 @@ class ExploreSkillsTab extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             'Skills are offline instruction blocks appended to the system prompt. Enable any combination â€” they work for local and cloud models.',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 12, height: 1.4, color: Theme.of(context).hintColor),
           ),
           const SizedBox(height: 14),
@@ -114,12 +113,12 @@ class ExploreSkillsTab extends StatelessWidget {
                 Icon(LucideIcons.sparkles, size: 28, color: Theme.of(context).hintColor),
                 const SizedBox(height: 8),
                 Text('No skills installed',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 14, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 4),
                 Text('Tap Import â†’ From file / Browse GitHub / From URL',
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 12, color: Theme.of(context).hintColor)),
               ]),
             )
@@ -168,7 +167,7 @@ class ExploreSkillsTab extends StatelessWidget {
                 Row(children: [
                   Expanded(
                       child: Text(skill.name,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 14, fontWeight: FontWeight.w700))),
                   if (skill.isBuiltIn)
                     Container(
@@ -178,7 +177,7 @@ class ExploreSkillsTab extends StatelessWidget {
                           color: AppColors.info.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(6)),
                       child: Text('BUILT-IN',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 9,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 0.4,
@@ -191,7 +190,7 @@ class ExploreSkillsTab extends StatelessWidget {
                         color: Theme.of(context).hintColor.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(6)),
                     child: Text(skill.source,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 9,
                             fontWeight: FontWeight.w700,
                             color: Theme.of(context).hintColor)),
@@ -201,13 +200,13 @@ class ExploreSkillsTab extends StatelessWidget {
                 Text(skill.description,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 12,
                         color: Theme.of(context).hintColor,
                         height: 1.3)),
                 const SizedBox(height: 2),
                 Text('${skill.author} Â· v${skill.version}',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 11,
                         color: Theme.of(context).hintColor.withValues(alpha: 0.8))),
               ],
@@ -243,14 +242,14 @@ class ExploreSkillsTab extends StatelessWidget {
     Get.dialog(AlertDialog(
       backgroundColor: isDark ? Dt.cardDark : Dt.card,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: Text(skill.name, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+      title: Text(skill.name, style: appFont(fontWeight: FontWeight.w800)),
       content: SingleChildScrollView(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
           Text('${skill.author} Â· v${skill.version} Â· ${skill.source}',
-              style: GoogleFonts.plusJakartaSans(fontSize: 12, color: Theme.of(context).hintColor)),
+              style: appFont(fontSize: 12, color: Theme.of(context).hintColor)),
           const SizedBox(height: 4),
           Text(skill.description,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12, fontStyle: FontStyle.italic, color: Theme.of(context).hintColor)),
           const SizedBox(height: 12),
           Container(
@@ -260,7 +259,7 @@ class ExploreSkillsTab extends StatelessWidget {
                 color: isDark ? Colors.white.withValues(alpha: 0.04) : Dt.pillMuted.withValues(alpha: 0.6),
                 borderRadius: BorderRadius.circular(12)),
             child: SingleChildScrollView(
-                child: Text(skill.content, style: GoogleFonts.plusJakartaSans(fontSize: 12, height: 1.4))),
+                child: Text(skill.content, style: appFont(fontSize: 12, height: 1.4))),
           ),
         ]),
       ),
@@ -295,8 +294,8 @@ class ExploreSkillsTab extends StatelessWidget {
     Get.dialog(AlertDialog(
       backgroundColor: isDark ? Dt.cardDark : Dt.card,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: Text('Delete skill?', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
-      content: Text('Delete "${skill.name}"? This cannot be undone.', style: GoogleFonts.plusJakartaSans(fontSize: 13)),
+      title: Text('Delete skill?', style: appFont(fontWeight: FontWeight.w700)),
+      content: Text('Delete "${skill.name}"? This cannot be undone.', style: appFont(fontSize: 13)),
       actions: [
         TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
         FilledButton(
@@ -328,10 +327,10 @@ class ExploreSkillsTab extends StatelessWidget {
                       borderRadius: BorderRadius.circular(2)))),
           const SizedBox(height: 16),
           Text('Import Skill',
-              style: GoogleFonts.plusJakartaSans(fontSize: 18, fontWeight: FontWeight.w800)),
+              style: appFont(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
           Text('All imports show a preview before saving.',
-              style: GoogleFonts.plusJakartaSans(fontSize: 12, color: Theme.of(context).hintColor)),
+              style: appFont(fontSize: 12, color: Theme.of(context).hintColor)),
           const SizedBox(height: 16),
           _importOptionTile(context, isDark,
               icon: LucideIcons.fileText,
@@ -386,9 +385,9 @@ class ExploreSkillsTab extends StatelessWidget {
             const SizedBox(width: 14),
             Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.w700)),
+              Text(title, style: appFont(fontSize: 14, fontWeight: FontWeight.w700)),
               Text(subtitle,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12, color: Theme.of(context).hintColor, height: 1.3)),
             ])),
             Icon(LucideIcons.chevronRight, size: 18, color: Theme.of(context).hintColor),
@@ -454,9 +453,9 @@ class ExploreSkillsTab extends StatelessWidget {
               decoration:
                   BoxDecoration(color: isDark ? Dt.cardDark : Colors.white, borderRadius: BorderRadius.circular(16)),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                const CircularProgressIndicator(color: Dt.accent),
+                CircularProgressIndicator(color: Dt.accent),
                 const SizedBox(height: 12),
-                Text('Fetchingâ€¦', style: GoogleFonts.plusJakartaSans(fontSize: 12)),
+                Text('Fetchingâ€¦', style: appFont(fontSize: 12)),
               ]))),
       barrierDismissible: false,
     );
@@ -547,12 +546,12 @@ class _UrlImportDialogState extends State<_UrlImportDialog> {
       backgroundColor: isDark ? Dt.cardDark : Dt.card,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Text('Import from URL',
-          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+          style: appFont(fontWeight: FontWeight.w800)),
       content: Column(mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Paste a direct link to a raw markdown file.',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12, color: Theme.of(context).hintColor)),
             const SizedBox(height: 12),
             TextField(
@@ -619,7 +618,7 @@ class _ImportPreviewDialogState extends State<_ImportPreviewDialog> {
       backgroundColor: isDark ? Dt.cardDark : Dt.card,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Text('Import Skill',
-          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+          style: appFont(fontWeight: FontWeight.w800)),
       content: SingleChildScrollView(
         child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -649,7 +648,7 @@ class _ImportPreviewDialogState extends State<_ImportPreviewDialog> {
                           borderRadius: BorderRadius.circular(12)),
                       isDense: true)),              const SizedBox(height: 14),
               Text('Preview — ${content.length} chars',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: Theme.of(context).hintColor)),
@@ -671,7 +670,7 @@ class _ImportPreviewDialogState extends State<_ImportPreviewDialog> {
                         content.length > 4000
                             ? '${content.substring(0, 4000)}\n…(truncated)'
                             : content,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 12, height: 1.4))),
               ),
             ]),

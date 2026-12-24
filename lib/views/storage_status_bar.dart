@@ -82,7 +82,7 @@ class StorageStatusBar extends StatelessWidget {
                         Dt.accent.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(
+                  child: Icon(
                       LucideIcons.hardDrive,
                       size: 20,
                       color: Dt.accent),

@@ -120,7 +120,7 @@ class _GalleryViewState extends State<GalleryView> {
             color: Dt.accent.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(10),
           ),
-          child: const Icon(LucideIcons.image, size: 18, color: Dt.accent),
+          child: Icon(LucideIcons.image, size: 18, color: Dt.accent),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -129,7 +129,7 @@ class _GalleryViewState extends State<GalleryView> {
             children: [
               Text(
                 'Generated Images',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
                   color: Theme.of(context).colorScheme.onSurface,
@@ -137,7 +137,7 @@ class _GalleryViewState extends State<GalleryView> {
               ),
               Text(
                 '$count image${count == 1 ? '' : 's'} saved locally',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 11,
                   color: Theme.of(context).hintColor,
                   fontWeight: FontWeight.w500,
@@ -203,13 +203,13 @@ class _GalleryViewState extends State<GalleryView> {
               color: Dt.accent.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
-            child: const Icon(LucideIcons.image,
+            child: Icon(LucideIcons.image,
                 size: 28, color: Dt.accent),
           ),
           const SizedBox(height: 14),
           Text(
             'No generated images yet',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 15,
               fontWeight: FontWeight.w700,
               color: Theme.of(context).colorScheme.onSurface,
@@ -219,7 +219,7 @@ class _GalleryViewState extends State<GalleryView> {
           Text(
             'Images you generate with Stable Diffusion will appear here.\nUse /image, “generate image” or the image model in chat.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 12,
               height: 1.5,
               color: Theme.of(context).hintColor,
@@ -243,7 +243,7 @@ class _GalleryViewState extends State<GalleryView> {
                 Flexible(
                   child: Text(
                     'Tip: Load an SD model from Local → Image filter',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: Theme.of(context).hintColor,
@@ -267,10 +267,10 @@ class _GalleryViewState extends State<GalleryView> {
             shape:
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             title: Text('Clear gallery?',
-                style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+                style: appFont(fontWeight: FontWeight.w700)),
             content: Text(
               'Delete all generated images? Files will be removed from device storage. This cannot be undone.',
-              style: GoogleFonts.plusJakartaSans(fontSize: 13, height: 1.4),
+              style: appFont(fontSize: 13, height: 1.4),
             ),
             actions: [
               TextButton(
@@ -405,7 +405,7 @@ class _GalleryTile extends StatelessWidget {
                           prompt,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
                             color: Colors.white,
@@ -431,7 +431,7 @@ class _GalleryTile extends StatelessWidget {
                   Expanded(
                     child: Text(
                       date == null ? '—' : _fmtDate(date),
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
                         color: Theme.of(context).hintColor,
@@ -468,7 +468,7 @@ class _GalleryTile extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               'Missing file',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
                 color: Theme.of(context).hintColor,
@@ -534,7 +534,7 @@ class _GalleryTile extends StatelessWidget {
                     ),
                     child: Text(
                       prompt,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 12,
                         height: 1.4,
                         fontWeight: FontWeight.w500,
@@ -544,9 +544,9 @@ class _GalleryTile extends StatelessWidget {
                   ),
                 ),
               ListTile(
-                leading: const Icon(LucideIcons.eye, size: 22, color: Dt.accent),
+                leading: Icon(LucideIcons.eye, size: 22, color: Dt.accent),
                 title: Text('View fullscreen',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 14, fontWeight: FontWeight.w600)),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -556,7 +556,7 @@ class _GalleryTile extends StatelessWidget {
               ListTile(
                 leading: const Icon(LucideIcons.share2, size: 22),
                 title: Text('Share image',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 14, fontWeight: FontWeight.w600)),
                 onTap: () async {
                   Navigator.pop(ctx);
@@ -567,7 +567,7 @@ class _GalleryTile extends StatelessWidget {
                 leading: const Icon(LucideIcons.trash2,
                     size: 22, color: AppColors.error),
                 title: Text('Delete',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: AppColors.error)),
@@ -609,10 +609,10 @@ class _GalleryTile extends StatelessWidget {
             shape:
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             title: Text('Delete image?',
-                style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+                style: appFont(fontWeight: FontWeight.w700)),
             content: Text(
               'Remove this image from gallery and delete the file?',
-              style: GoogleFonts.plusJakartaSans(fontSize: 13),
+              style: appFont(fontSize: 13),
             ),
             actions: [
               TextButton(

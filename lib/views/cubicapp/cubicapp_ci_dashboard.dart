@@ -36,7 +36,7 @@ class _CubicAppCiDashboardSheetState
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.playCircle, color: Dt.accent, size: 22),
+              Icon(LucideIcons.playCircle, color: Dt.accent, size: 22),
               const SizedBox(width: 10),
               Text(
                 'Cloud Build & CI/CD Dashboard',

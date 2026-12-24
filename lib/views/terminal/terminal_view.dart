@@ -13,7 +13,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../services/agent_workspace.dart';
@@ -25,6 +24,8 @@ import '../../services/terminal/terminal_service.dart';
 import '../../services/terminal/terminal_theme.dart';
 import '../../utils/export_file.dart';
 import 'terminal_console.dart';
+import '../../theme/design_tokens.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 part 'terminal_actions.dart';
 part 'terminal_appearance.dart';
@@ -194,7 +195,7 @@ class _TerminalViewState extends State<TerminalView>
                   title.isEmpty ? 'Terminal' : title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontWeight: FontWeight.w800,
                     fontSize: 15.5,
                     color: Colors.white,

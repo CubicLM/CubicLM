@@ -79,7 +79,7 @@ extension _AgentIdeChatPane on _AgentIdeViewState {
                 Text(
                   'No conversation yet.\nDescribe your website below to start from scratch — or pick a starter.',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 13,
                       height: 1.5,
                       color: Theme.of(context).hintColor),
@@ -93,7 +93,7 @@ extension _AgentIdeChatPane on _AgentIdeViewState {
                     for (final s in starters)
                       ActionChip(
                         label: Text(s,
-                            style: GoogleFonts.plusJakartaSans(fontSize: 11.5)),
+                            style: appFont(fontSize: 11.5)),
                         onPressed: () {
                           _askCtrl.text = s;
                           _askCtrl.selection =
@@ -130,7 +130,7 @@ extension _AgentIdeChatPane on _AgentIdeViewState {
                   Text(
                     'No conversation yet.\nAsk for changes below — every exchange lands here.',
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 13,
                         height: 1.5,
                         color: Theme.of(context).hintColor),
@@ -144,7 +144,7 @@ extension _AgentIdeChatPane on _AgentIdeViewState {
                       for (final s in projectStarters)
                         ActionChip(
                           label: Text(s,
-                              style: GoogleFonts.plusJakartaSans(fontSize: 11.5)),
+                              style: appFont(fontSize: 11.5)),
                           onPressed: () {
                             _askCtrl.text = s;
                             _askCtrl.selection =
@@ -168,7 +168,7 @@ extension _AgentIdeChatPane on _AgentIdeViewState {
           searching && visible.isEmpty
               ? Center(
                   child: Text('No messages match “$_chatQuery”',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 13,
                           color: Theme.of(context).hintColor)),
                 )
@@ -354,7 +354,7 @@ extension _AgentIdeChatPane on _AgentIdeViewState {
                       ),
                     },
                     styleSheet: MarkdownStyleSheet(
-                      p: GoogleFonts.plusJakartaSans(
+                      p: appFont(
                           fontSize: 13.5,
                           height: 1.5,
                           color: user
@@ -383,7 +383,7 @@ extension _AgentIdeChatPane on _AgentIdeViewState {
                         if (_msgTimeLabel(m).isNotEmpty) ...[
                           Text(
                             _msgTimeLabel(m),
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontSize: 10, color: Colors.white60),
                           ),
                           const Spacer(),
@@ -463,7 +463,7 @@ extension _AgentIdeChatPane on _AgentIdeViewState {
                               ].join(' · '),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 10,
                                   color: Theme.of(context).hintColor),
                             ),
@@ -504,7 +504,7 @@ extension _AgentIdeChatPane on _AgentIdeViewState {
                               size: 14, color: Colors.white),
                           const SizedBox(width: 6),
                           Text('Jump to latest',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w800,
                                   color: Colors.white)),
@@ -550,7 +550,7 @@ extension _AgentIdeChatPane on _AgentIdeViewState {
                 if (hasTrailing)
                   Text(
                     'Messages after this turn will be removed from the current chat.',
-                    style: GoogleFonts.plusJakartaSans(fontSize: 13),
+                    style: appFont(fontSize: 13),
                   ),
                 if (cp.isNotEmpty) ...[
                   if (hasTrailing) const SizedBox(height: 10),
@@ -561,7 +561,7 @@ extension _AgentIdeChatPane on _AgentIdeViewState {
                     onChanged: (v) => setDlg(() => restoreFiles = v ?? false),
                     title: Text(
                       'Also restore project files to before this prompt',
-                      style: GoogleFonts.plusJakartaSans(fontSize: 12.5),
+                      style: appFont(fontSize: 12.5),
                     ),
                   ),
                 ],

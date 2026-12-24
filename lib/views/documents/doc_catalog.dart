@@ -71,9 +71,13 @@ class DocInk extends ThemeExtension<DocInk> {
   );
 
   factory DocInk.of(BuildContext context) {
-    final ext = Theme.of(context).extension<DocInk>();
-    if (ext != null) return ext;
-    return Theme.of(context).brightness == Brightness.dark ? dark : light;
+    final theme = Theme.of(context);
+    final base = theme.extension<DocInk>() ??
+        (theme.brightness == Brightness.dark ? dark : light);
+    // Primary actions (run buttons, highlights) follow the user's
+    // Personalize accent color, like the rest of the app.
+    final primary = theme.primaryColor;
+    return base.green == primary ? base : base.copyWith(green: primary);
   }
 
   @override

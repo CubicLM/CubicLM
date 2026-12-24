@@ -129,7 +129,7 @@ class _CliOpSheetState extends State<_CliOpSheet> {
                             children: [
                               Text(s.label,
                                   style:
-                                      GoogleFonts.plusJakartaSans(
+                                      appFont(
                                           fontSize: 13.5,
                                           fontWeight:
                                               FontWeight.w600)),
@@ -148,7 +148,7 @@ class _CliOpSheetState extends State<_CliOpSheet> {
                 if (_failed) ...[
                   const SizedBox(height: 8),
                   Text(_error,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 12.5, color: AppColors.error)),
                 ],
                 if (_done && _version?.isNotEmpty == true) ...[
@@ -161,7 +161,7 @@ class _CliOpSheetState extends State<_CliOpSheet> {
                 if (_done && widget.manifest.authNote.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   Text(widget.manifest.authNote,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 12.5,
                           color: Theme.of(context).hintColor)),
                 ],

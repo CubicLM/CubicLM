@@ -3,7 +3,6 @@ import 'package:flutter/foundation.dart'
     show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../controllers/device_info_controller.dart';
@@ -151,13 +150,13 @@ class _DeviceInfoViewState extends State<DeviceInfoView>
                         color: Dt.accent.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(LucideIcons.layoutGrid,
+                      child: Icon(LucideIcons.layoutGrid,
                           size: 18, color: Dt.accent),
                     ),
                     const SizedBox(width: 10),
                     Text(
                       'Hardware Navigation Jump',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
                       ),
@@ -217,7 +216,7 @@ class _DeviceInfoViewState extends State<DeviceInfoView>
                             const SizedBox(height: 4),
                             Text(
                               deviceInfoTabNames[i],
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                 fontSize: 11,
                                 fontWeight: selected
                                     ? FontWeight.w800
@@ -252,7 +251,7 @@ class _DeviceInfoViewState extends State<DeviceInfoView>
           onPressed: () => Get.back(),
         ),
         title: Text('CubicDevice Info',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontWeight: FontWeight.w800, fontSize: 20)),
         actions: [
           IconButton(
@@ -357,7 +356,7 @@ class _DeviceInfoViewState extends State<DeviceInfoView>
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text('Updated $hh:$mm:$ss',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 10,
                         color: Theme.of(context).hintColor)),
               ),
@@ -375,7 +374,7 @@ class _DeviceInfoViewState extends State<DeviceInfoView>
               ),
               child: Text(
                 'Live telemetry (battery current, sensors, thermal, apps, Wi-Fi) is Android-only. Basic device and system specs are shown here.',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                   color: Theme.of(context).hintColor,

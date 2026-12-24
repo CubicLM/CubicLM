@@ -44,7 +44,7 @@ void confirmDownload(BuildContext context, AiModel model,
               isToDownloadsFolder
                   ? 'model_save_to_downloads'.tr
                   : 'model_download_title'.tr,
-              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+              style: appFont(fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -57,7 +57,7 @@ void confirmDownload(BuildContext context, AiModel model,
             isToDownloadsFolder
                 ? 'You are about to save ${model.name} to ${_c.saveToDownloadsLabel}.'
                 : 'You are about to download ${model.name} for use in the app.',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 15, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 12),
@@ -74,7 +74,7 @@ void confirmDownload(BuildContext context, AiModel model,
                 const SizedBox(width: 8),
                 Text(
                   'Size: ${_c.modelSizeLabel(model)}',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 13, fontWeight: FontWeight.w600),
                 ),
               ],
@@ -119,7 +119,7 @@ void confirmDownload(BuildContext context, AiModel model,
                           const SizedBox(height: 2),
                           Text(
                             'App-private — Android lets AI runtimes live only here.',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontSize: 10,
                                 color: Theme.of(ctx2).hintColor),
                           ),
@@ -159,7 +159,7 @@ void confirmDownload(BuildContext context, AiModel model,
                 Expanded(
                   child: Text(
                     'model_wifi_warning'.tr,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 12,
                         color: AppColors.warning,
                         fontWeight: FontWeight.w600),
@@ -182,12 +182,12 @@ void confirmDownload(BuildContext context, AiModel model,
               ),
               child: Row(
                 children: [
-                  const Icon(LucideIcons.cloud, color: Dt.accent, size: 20),
+                  Icon(LucideIcons.cloud, color: Dt.accent, size: 20),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       'On-device loading is not supported on this platform. On this device, chat with models via Cloud mode.',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 12, fontWeight: FontWeight.w600),
                     ),
                   ),
@@ -204,7 +204,7 @@ void confirmDownload(BuildContext context, AiModel model,
             padding: const EdgeInsets.symmetric(horizontal: 18),
           ),
           child: Text('common_cancel'.tr,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontWeight: FontWeight.w700, color: Theme.of(ctx).hintColor)),
         ),
         FilledButton(

@@ -168,7 +168,7 @@ class _HtmlPreviewPageState extends State<HtmlPreviewPage> {
             widget.title.isEmpty ? 'preview_title'.tr : widget.title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontWeight: FontWeight.w800, fontSize: 18)),
         actions: [
           if (_showCode)
@@ -251,7 +251,7 @@ class _HtmlPreviewPageState extends State<HtmlPreviewPage> {
                 _loadError!,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12, color: AppColors.error),
               ),
             ),

@@ -19,7 +19,7 @@ extension _SheetGrid on _SheetEditorViewState {
                 bottom: BorderSide(color: line)),
           ),
           child: Text('#',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   color: Theme.of(context).hintColor)),
@@ -43,7 +43,7 @@ extension _SheetGrid on _SheetEditorViewState {
                         bottom: BorderSide(color: line)),
                   ),
                   child: Text(idxToColLabel(c),
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           color: Theme.of(context).hintColor)),
@@ -75,7 +75,7 @@ extension _SheetGrid on _SheetEditorViewState {
                           Border(bottom: BorderSide(color: line)),
                     ),
                     child: Text('${r + 1}',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
                             color: Theme.of(context).hintColor)),

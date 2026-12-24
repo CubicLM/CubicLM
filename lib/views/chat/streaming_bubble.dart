@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_markdown_latex/flutter_markdown_latex.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../controllers/chat_controller.dart';
 import '../../controllers/settings_controller.dart';
@@ -17,6 +16,7 @@ import 'chat_format.dart';
 import 'chat_markdown_styles.dart';
 import 'chat_widgets.dart';
 import 'streaming_markdown.dart';
+import '../../theme/design_tokens.dart';
 
 /// Live streaming bubble: reasoning disclosure + answer text + tok/s chip.
 /// Extracted from views/chat_view.dart — behavior unchanged.
@@ -246,7 +246,7 @@ class StreamingBubble extends StatelessWidget {
         const SizedBox(width: 8),
         Flexible(
             child: Text(msg,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12,
                     color: Theme.of(context).hintColor,
                     fontWeight: FontWeight.w500))),
@@ -291,7 +291,7 @@ class _StreamingStatsChip extends StatelessWidget {
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text('${tps.toStringAsFixed(1)} tok/s',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 10,
                             color: Theme.of(context).primaryColor,
                             fontWeight: FontWeight.w700)),
@@ -313,7 +313,7 @@ class _StreamingStatsChip extends StatelessWidget {
                         const PulsingTimerDot(),
                         const SizedBox(width: 4),
                         Text('${duration}s',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontSize: 10,
                                 color: Theme.of(context).primaryColor,
                                 fontWeight: FontWeight.w800)),

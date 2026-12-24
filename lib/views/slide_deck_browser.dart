@@ -26,7 +26,7 @@ extension _SlideDeckBrowser on _SlideDeckViewState {
               Row(
                 children: [
                   Text('Slide Sorter',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 20, fontWeight: FontWeight.w800)),
                   const Spacer(),
                   IconButton(
@@ -81,7 +81,7 @@ extension _SlideDeckBrowser on _SlideDeckViewState {
                               ),
                               const SizedBox(height: 4),
                               Text('${i + 1}',
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w800,
                                       color: active ? Dt.accent : Dt.textSecondary)),
@@ -176,7 +176,7 @@ extension _SlideDeckBrowser on _SlideDeckViewState {
             Text(t.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 10.5, fontWeight: FontWeight.w700)),
           ],
         ),
@@ -205,7 +205,7 @@ extension _SlideDeckBrowser on _SlideDeckViewState {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(c.lastError.value!,
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 12.5, color: AppColors.error, height: 1.4)),
     );
   }
@@ -215,7 +215,7 @@ extension _SlideDeckBrowser on _SlideDeckViewState {
   Widget _deckBar(BuildContext context, bool isDark) {
     return Row(children: [
       Text('${c.slides.length} slides',
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 12,
               fontWeight: FontWeight.w800,
               color: Theme.of(context).hintColor)),
@@ -309,13 +309,13 @@ extension _SlideDeckBrowser on _SlideDeckViewState {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text('${i + 1}',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
                               color: active ? Dt.accent : Dt.textSecondary)),
                       const SizedBox(height: 2),
                       Text(ts.layout.substring(0, 4),
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 8, color: Dt.textPlaceholder)),
                     ],
                   ),
@@ -339,7 +339,7 @@ extension _SlideDeckBrowser on _SlideDeckViewState {
       ),
       const SizedBox(height: 8),
       Text('${(_page + 1).clamp(1, c.slides.length)} / ${c.slides.length}',
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 12,
               fontWeight: FontWeight.w700,
               color: Theme.of(context).hintColor)),
@@ -362,21 +362,21 @@ extension _SlideDeckBrowser on _SlideDeckViewState {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Text('SLIDE ${index + 1}',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.2,
                     color: Dt.accent)),
             if (s.speakerNotes.isNotEmpty) ...[
               const SizedBox(width: 6),
-              const Tooltip(
+              Tooltip(
                 message: 'Has speaker notes',
                 child: Icon(LucideIcons.mic, size: 12, color: Dt.accent),
               ),
             ],
             if (s.citations.isNotEmpty) ...[
               const SizedBox(width: 6),
-              const Tooltip(
+              Tooltip(
                 message: 'Has citations',
                 child: Icon(LucideIcons.scroll, size: 12, color: Dt.accent),
               ),
@@ -460,7 +460,7 @@ extension _SlideDeckBrowser on _SlideDeckViewState {
             Text('Notes: ${s.notes.trim()}',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12,
                     fontStyle: FontStyle.italic,
                     color: Theme.of(context).hintColor)),

@@ -58,9 +58,9 @@ extension _AgentWorkspaceChrome on _AgentWorkspaceViewState {
       child: TabBar(
         indicatorColor: Dt.accent,
         indicatorSize: TabBarIndicatorSize.tab,
-        labelStyle: GoogleFonts.plusJakartaSans(
+        labelStyle: appFont(
             fontSize: 12, fontWeight: FontWeight.w700),
-        unselectedLabelStyle: GoogleFonts.plusJakartaSans(
+        unselectedLabelStyle: appFont(
             fontSize: 12, fontWeight: FontWeight.w600),
         labelColor: Dt.accent,
         unselectedLabelColor: Theme.of(context).hintColor,
@@ -113,7 +113,7 @@ extension _AgentWorkspaceChrome on _AgentWorkspaceViewState {
             ),
             child: Row(
               children: [
-                const SizedBox(
+                SizedBox(
                   width: 12,
                   height: 12,
                   child: CircularProgressIndicator(
@@ -154,9 +154,9 @@ extension _AgentWorkspaceChrome on _AgentWorkspaceViewState {
         controller: _tabs,
         indicatorColor: Dt.accent,
         indicatorSize: TabBarIndicatorSize.tab,
-        labelStyle: GoogleFonts.plusJakartaSans(
+        labelStyle: appFont(
             fontSize: 13, fontWeight: FontWeight.w700),
-        unselectedLabelStyle: GoogleFonts.plusJakartaSans(
+        unselectedLabelStyle: appFont(
             fontSize: 13, fontWeight: FontWeight.w600),
         labelColor: Dt.accent,
         unselectedLabelColor: Theme.of(context).hintColor,
@@ -228,7 +228,7 @@ extension _AgentWorkspaceChrome on _AgentWorkspaceViewState {
             ),
             if (controller.gitBranch.value != null) ...[
               const SizedBox(width: 8),
-              const Icon(LucideIcons.gitBranch, size: 10, color: Dt.accent),
+              Icon(LucideIcons.gitBranch, size: 10, color: Dt.accent),
               const SizedBox(width: 4),
               Text(
                 controller.gitBranch.value!,

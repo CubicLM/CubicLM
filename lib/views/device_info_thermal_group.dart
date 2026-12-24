@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../theme/design_tokens.dart';
 import 'device_info_thermal_utils.dart';
@@ -44,12 +43,12 @@ class _ThermalGroupCardState extends State<ThermalGroupCard> {
             children: [
               Expanded(
                 child: Text(widget.title,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 15,
                         fontWeight: FontWeight.w800)),
               ),
               Text('${list.length} Sensors',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11.5,
                       color: Theme.of(context).hintColor)),
             ],
@@ -65,14 +64,14 @@ class _ThermalGroupCardState extends State<ThermalGroupCard> {
                     child: Text('${s['name'] ?? '—'}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 12.5,
                             color: Theme.of(context)
                                 .hintColor)),
                   ),
                   Text(
                       thermalTemp(s['tempC']),
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w800)),
                 ],
@@ -87,7 +86,7 @@ class _ThermalGroupCardState extends State<ThermalGroupCard> {
                     _expanded
                         ? 'Show less'
                         : 'Show all · ${list.length - 5} more',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
                         color: Dt.accent)),

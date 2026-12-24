@@ -3,7 +3,6 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../services/documents/doc_models.dart';
@@ -12,6 +11,7 @@ import '../../utils/app_snackbar.dart';
 import '../../utils/export_file.dart';
 import 'doc_catalog.dart';
 import 'documents_home_view.dart';
+import '../../theme/design_tokens.dart';
 
 class PdfPageGridScreen extends StatefulWidget {
   final DocToolSpec tool;
@@ -163,7 +163,7 @@ class _PdfPageGridScreenState extends State<PdfPageGridScreen> {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: DocInk.of(context).text,
                     side: BorderSide(color: DocInk.of(context).border),
-                    textStyle: GoogleFonts.plusJakartaSans(fontSize: 11),
+                    textStyle: appFont(fontSize: 11),
                   ),
                 ),
               ],
@@ -223,7 +223,7 @@ class _PdfPageGridScreenState extends State<PdfPageGridScreen> {
                                 children: [
                                   Text(
                                     'Page ${origIdx + 1}',
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: appFont(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
                                       color: DocInk.of(context).text,

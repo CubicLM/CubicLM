@@ -63,7 +63,7 @@ class StreamingFileCardState extends State<StreamingFileCard> {
                 Container(
                     width: 8,
                     height: 8,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                         shape: BoxShape.circle, color: Dt.accent)),
                 const SizedBox(width: 8),
                 Expanded(
@@ -109,7 +109,7 @@ class StreamingFileCardState extends State<StreamingFileCard> {
                 ),
                 const SizedBox(width: 8),
                 Text('AI is writing… edits unlock when done',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
                         color: const Color(0xFF707076))),

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../controllers/translator_controller.dart';
 import '../../theme/design_tokens.dart';
@@ -49,7 +48,7 @@ class TranslatorToneBar extends StatelessWidget {
                 ),
                 child: Text(
                   _labels[t] ?? t,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontSize: 12,
                     fontWeight:
                         t == tone ? FontWeight.w800 : FontWeight.w600,

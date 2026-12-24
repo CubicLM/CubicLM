@@ -49,7 +49,7 @@ extension _AgentWorkspaceBubbles on _AgentWorkspaceViewState {
                   e.maxIterations
                       ? 'Stopped at the iteration limit — continue to finish remaining steps.'
                       : 'Done.',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11.5, color: Theme.of(context).hintColor),
                 ),
               ),
@@ -81,7 +81,7 @@ extension _AgentWorkspaceBubbles on _AgentWorkspaceViewState {
                   size: 14, color: Colors.red),
               const SizedBox(width: 8),
               Text('Cancelled.',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11.5, color: Theme.of(context).hintColor)),
             ],
           ),
@@ -109,17 +109,17 @@ extension _AgentWorkspaceBubbles on _AgentWorkspaceViewState {
           data: text,
           selectable: true,
           styleSheet: MarkdownStyleSheet(
-            p: GoogleFonts.plusJakartaSans(
+            p: appFont(
                 fontSize: 13, height: 1.5, color: _textColor(context, isDark)),
-            h1: GoogleFonts.plusJakartaSans(
+            h1: appFont(
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
                 color: _textColor(context, isDark)),
-            h2: GoogleFonts.plusJakartaSans(
+            h2: appFont(
                 fontSize: 15,
                 fontWeight: FontWeight.w800,
                 color: _textColor(context, isDark)),
-            h3: GoogleFonts.plusJakartaSans(
+            h3: appFont(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w700,
                 color: _textColor(context, isDark)),
@@ -131,7 +131,7 @@ extension _AgentWorkspaceBubbles on _AgentWorkspaceViewState {
               color: isDark ? const Color(0xFF111116) : const Color(0xFFF3F4F6),
               borderRadius: BorderRadius.circular(8),
             ),
-            listBullet: GoogleFonts.plusJakartaSans(
+            listBullet: appFont(
                 fontSize: 13, color: _textColor(context, isDark)),
           ),
         ),
@@ -156,7 +156,7 @@ extension _AgentWorkspaceBubbles on _AgentWorkspaceViewState {
         ),
         child: SelectableText(
           text,
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 13,
               height: 1.45,
               fontWeight: FontWeight.w600,
@@ -188,12 +188,12 @@ extension _AgentWorkspaceBubbles on _AgentWorkspaceViewState {
           leading: Icon(Icons.psychology_outlined,
               size: 16, color: Colors.purple.withValues(alpha: 0.8)),
           title: Text('Thinking',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12, fontWeight: FontWeight.w700)),
           children: [
             SelectableText(
               text,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12,
                   height: 1.5,
                   color: Theme.of(context).hintColor),
@@ -288,7 +288,7 @@ extension _AgentWorkspaceBubbles on _AgentWorkspaceViewState {
                   const SizedBox(width: 6),
                   if (outputChars > 0 && !hasOutput)
                     Text('${outputChars}ch',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 10,
                             color: Theme.of(context).hintColor)),
                   if (hasOutput)
@@ -336,7 +336,7 @@ extension _AgentWorkspaceBubbles on _AgentWorkspaceViewState {
               size: 13, color: Colors.orange.withValues(alpha: 0.9)),
           const SizedBox(width: 8),
           Text('Checkpoint saved — you can roll back from the sidebar.',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 11, color: Theme.of(context).hintColor)),
         ],
       ),
@@ -360,7 +360,7 @@ extension _AgentWorkspaceBubbles on _AgentWorkspaceViewState {
           Expanded(
             child: SelectableText(
               message,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12,
                   height: 1.45,
                   color: AppColors.error),
@@ -399,7 +399,7 @@ extension _AgentWorkspaceBubbles on _AgentWorkspaceViewState {
             Expanded(
               child: Text(
                 t.content,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 12.5,
                   height: 1.4,
                   decoration:
@@ -429,20 +429,20 @@ extension _AgentWorkspaceBubbles on _AgentWorkspaceViewState {
         ),
         child: Row(
           children: [
-            const Icon(LucideIcons.fileDiff, size: 14, color: Dt.accent),
+            Icon(LucideIcons.fileDiff, size: 14, color: Dt.accent),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 '${files.length} changed file${files.length == 1 ? '' : 's'} — review in Files tab',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11.5, color: Dt.accent),
               ),
             ),
             IconButton(
               tooltip: 'Commit changes (auto message)',
-              icon: const Icon(Icons.commit_rounded,
+              icon: Icon(Icons.commit_rounded,
                   size: 18, color: Dt.accent),
               visualDensity: VisualDensity.compact,
               onPressed: controller.running.value

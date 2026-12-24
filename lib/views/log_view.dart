@@ -88,7 +88,7 @@ class _LogViewState extends State<LogView> {
             const Icon(LucideIcons.info, size: 20, color: AppColors.primary),
             const SizedBox(width: 8),
             Text('About System Logs',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 17, fontWeight: FontWeight.w800)),
           ],
         ),
@@ -107,7 +107,7 @@ class _LogViewState extends State<LogView> {
                   'update — the failure is recorded here with its category, '
                   'screen and technical details, so the root cause can be '
                   'found and fixed.',
-                  style: GoogleFonts.plusJakartaSans(fontSize: 12.5),
+                  style: appFont(fontSize: 12.5),
                 ),
                 const SizedBox(height: 12),
                 Container(
@@ -123,16 +123,16 @@ class _LogViewState extends State<LogView> {
                     'it is logged as an Agent environment issue instead of a '
                     'model mistake — these are the rows that show where the '
                     'workspace needs to improve.',
-                    style: GoogleFonts.plusJakartaSans(fontSize: 11.5),
+                    style: appFont(fontSize: 11.5),
                   ),
                 ),
                 const SizedBox(height: 16),
                 Text('Features connected to System Logs',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 13, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 4),
                 Text('Tap a feature to expand what it reports.',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 11, color: Theme.of(context).hintColor)),
                 const SizedBox(height: 8),
                 const LogMonitoringTree(),
@@ -141,7 +141,7 @@ class _LogViewState extends State<LogView> {
                   'Tip: Export shares these logs as text; API keys and tokens '
                   'are scrubbed automatically before anything leaves the '
                   'device.',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11, color: Theme.of(context).hintColor),
                 ),
               ],
@@ -181,14 +181,14 @@ class _LogViewState extends State<LogView> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('System Logs',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontWeight: FontWeight.w900,
                     fontSize: 22,
                     letterSpacing: -0.5,
                     color: Theme.of(context).colorScheme.onSurface)),
             Obx(() => Text(
                 '${logs.filteredEntries.length} entries matching filters',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
                     color: Theme.of(context).colorScheme.onSurfaceVariant))),
@@ -204,11 +204,11 @@ class _LogViewState extends State<LogView> {
                 child: TextField(
                   controller: _searchCtrl,
                   onChanged: (v) => logs.searchQuery.value = v,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 13, fontWeight: FontWeight.w600),
                   decoration: InputDecoration(
                     hintText: 'Search across logs, messages, stack traces…',
-                    hintStyle: GoogleFonts.plusJakartaSans(
+                    hintStyle: appFont(
                         fontSize: 13,
                         color: Theme.of(context).hintColor.withValues(alpha: 0.7)),
                     prefixIcon: Icon(LucideIcons.search,
@@ -321,7 +321,7 @@ class _LogViewState extends State<LogView> {
                 indicatorSize: TabBarIndicatorSize.tab,
                 dividerColor: Colors.transparent,
                 labelStyle:
-                    GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, fontSize: 13),
+                    appFont(fontWeight: FontWeight.w800, fontSize: 13),
                 tabs: [
                   const Tab(text: 'Live Logs'),
                   ValueListenableBuilder<int>(
@@ -361,13 +361,13 @@ class _LogViewState extends State<LogView> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text('System Healthy',
-                                        style: GoogleFonts.plusJakartaSans(
+                                        style: appFont(
                                             fontSize: 13,
                                             fontWeight: FontWeight.w800,
                                             color: const Color(0xFF10B981))),
                                     const SizedBox(height: 2),
                                     Text('No patterns detected in current stream.',
-                                        style: GoogleFonts.plusJakartaSans(
+                                        style: appFont(
                                             fontSize: 11,
                                             color: Theme.of(context).colorScheme.onSurfaceVariant)),
                                   ],
@@ -384,13 +384,13 @@ class _LogViewState extends State<LogView> {
                                   const Icon(LucideIcons.heartPulse, size: 16, color: Color(0xFFFBBF24)),
                                   const SizedBox(width: 8),
                                   Text('Diagnostics',
-                                      style: GoogleFonts.plusJakartaSans(
+                                      style: appFont(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w800,
                                           color: const Color(0xFFFBBF24))),
                                   const Spacer(),
                                   Text('$errCount errors · $warnCount warnings',
-                                      style: GoogleFonts.plusJakartaSans(
+                                      style: appFont(
                                           fontSize: 11,
                                           color: Theme.of(context).colorScheme.onSurfaceVariant)),
                                 ],
@@ -416,12 +416,12 @@ class _LogViewState extends State<LogView> {
                                               crossAxisAlignment: CrossAxisAlignment.start,
                                               children: [
                                                 Text('${p.title} (${p.occurrences}x)',
-                                                    style: GoogleFonts.plusJakartaSans(
+                                                    style: appFont(
                                                         fontSize: 12,
                                                         fontWeight: FontWeight.w700)),
                                                 const SizedBox(height: 2),
                                                 Text(p.fix,
-                                                    style: GoogleFonts.plusJakartaSans(
+                                                    style: appFont(
                                                         fontSize: 11,
                                                         color: Theme.of(context).colorScheme.onSurfaceVariant)),
                                               ],
@@ -439,7 +439,7 @@ class _LogViewState extends State<LogView> {
                                   children: [
                                     const SizedBox(height: 10),
                                     Text('Untracked Errors (${untracked.length})',
-                                        style: GoogleFonts.plusJakartaSans(
+                                        style: appFont(
                                             fontSize: 11,
                                             fontWeight: FontWeight.w800,
                                             color: const Color(0xFFFBBF24))),
@@ -471,7 +471,7 @@ class _LogViewState extends State<LogView> {
                                                     u.message.split('\n').first.trim() + (u.count > 1 ? ' (×${u.count})' : ''),
                                                     maxLines: 2,
                                                     overflow: TextOverflow.ellipsis,
-                                                    style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w600)),
+                                                    style: appFont(fontSize: 12, fontWeight: FontWeight.w600)),
                                               ),
                                             ],
                                           ),
@@ -583,7 +583,7 @@ class _LogViewState extends State<LogView> {
                                             const SizedBox(width: 6),
                                           ],
                                           Text(filter,
-                                              style: GoogleFonts.plusJakartaSans(
+                                              style: appFont(
                                                   fontSize: 11.5,
                                                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
                                                   color: isSelected ? color : Theme.of(context).hintColor)),
@@ -625,7 +625,7 @@ class _LogViewState extends State<LogView> {
                                   children: [
                                     Text(
                                       'Unresolved ${un.level.toLowerCase()} · ${logs.crashHistory.length} in history',
-                                      style: GoogleFonts.plusJakartaSans(
+                                      style: appFont(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w800,
                                           color: color),
@@ -635,7 +635,7 @@ class _LogViewState extends State<LogView> {
                                       '${head.length > 110 ? '${head.substring(0, 110)}…' : head} · ${logs.unresolvedErrorMeta}',
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.plusJakartaSans(
+                                      style: appFont(
                                           fontSize: 11,
                                           color: Theme.of(context).colorScheme.onSurfaceVariant),
                                     ),
@@ -673,13 +673,13 @@ class _LogViewState extends State<LogView> {
                                     ),
                                     const SizedBox(height: 20),
                                     Text('System Nominal',
-                                        style: GoogleFonts.plusJakartaSans(
+                                        style: appFont(
                                             fontSize: 20,
                                             fontWeight: FontWeight.w800,
                                             color: Theme.of(context).colorScheme.onSurface)),
                                     const SizedBox(height: 8),
                                     Text('No ${logs.selectedLevel.value == 'ALL' ? '' : '${logs.selectedLevel.value.toLowerCase()} '}logs recorded.',
-                                        style: GoogleFonts.plusJakartaSans(
+                                        style: appFont(
                                             fontSize: 14,
                                             color: Theme.of(context).hintColor,
                                             fontWeight: FontWeight.w600)),
@@ -737,7 +737,7 @@ class _LogViewState extends State<LogView> {
                                                         Icon(levelIcon(entry.level), color: color, size: 11),
                                                         const SizedBox(width: 5),
                                                         Text(entry.level,
-                                                            style: GoogleFonts.plusJakartaSans(
+                                                            style: appFont(
                                                                 fontSize: 9,
                                                                 fontWeight: FontWeight.w800,
                                                                 color: color)),
@@ -752,7 +752,7 @@ class _LogViewState extends State<LogView> {
                                                           borderRadius: BorderRadius.circular(6),
                                                         ),
                                                         child: Text('×${entry.count}',
-                                                            style: GoogleFonts.plusJakartaSans(
+                                                            style: appFont(
                                                                 fontSize: 9,
                                                                 fontWeight: FontWeight.w800,
                                                                 color: AppColors.primary)),
@@ -769,7 +769,7 @@ class _LogViewState extends State<LogView> {
                                                         child: Text(entry.category.label,
                                                             maxLines: 1,
                                                             overflow: TextOverflow.ellipsis,
-                                                            style: GoogleFonts.plusJakartaSans(
+                                                            style: appFont(
                                                                 fontSize: 9,
                                                                 fontWeight: FontWeight.w700,
                                                                 color: _catColor(entry.category))),
@@ -777,14 +777,14 @@ class _LogViewState extends State<LogView> {
                                                     ),
                                                     const Spacer(),
                                                     Text(_formatTime(entry.timestamp),
-                                                        style: GoogleFonts.plusJakartaSans(
+                                                        style: appFont(
                                                             fontSize: 11,
                                                             color: Theme.of(context).colorScheme.onSurfaceVariant,
                                                             fontWeight: FontWeight.w500)),
                                                   ]),
                                                   const SizedBox(height: 10),
                                                   SelectableText(entry.message,
-                                                      style: GoogleFonts.plusJakartaSans(
+                                                      style: appFont(
                                                           fontSize: 13,
                                                           fontWeight: FontWeight.w600,
                                                           color: Theme.of(context).colorScheme.onSurface,
@@ -794,7 +794,7 @@ class _LogViewState extends State<LogView> {
                                                       padding: const EdgeInsets.only(top: 6),
                                                       child: Text(
                                                           '×${entry.count} · first ${_formatDateTime(entry.timestamp)} · last ${_formatDateTime(entry.lastAt)}',
-                                                          style: GoogleFonts.plusJakartaSans(
+                                                          style: appFont(
                                                               fontSize: 10.5,
                                                               fontWeight: FontWeight.w600,
                                                               color: AppColors.primary)),

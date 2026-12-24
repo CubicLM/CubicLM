@@ -93,7 +93,7 @@ class _ToolchainDetailViewState extends State<ToolchainDetailView> {
     return Scaffold(
       appBar: AppBar(
         title: Text(s.title,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 17, fontWeight: FontWeight.w800)),
       ),
       body: Obx(() {
@@ -115,11 +115,11 @@ class _ToolchainDetailViewState extends State<ToolchainDetailView> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(s.title,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 20, fontWeight: FontWeight.w900)),
                       const SizedBox(height: 4),
                       Text(s.subtitle,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 13,
                               color: Theme.of(context).hintColor)),
                       const SizedBox(height: 8),
@@ -147,7 +147,7 @@ class _ToolchainDetailViewState extends State<ToolchainDetailView> {
             if (st.state == ToolchainState.failed && st.error != null) ...[
               const SizedBox(height: 10),
               Text(st.error!,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12.5,
                       height: 1.45,
                       color: AppColors.error)),
@@ -220,7 +220,7 @@ class _ToolchainDetailViewState extends State<ToolchainDetailView> {
           _sectionTitle(title),
           const SizedBox(height: 6),
           Text(body,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 13.5,
                   height: 1.55,
                   color: Theme.of(context).colorScheme.onSurface)),
@@ -231,7 +231,7 @@ class _ToolchainDetailViewState extends State<ToolchainDetailView> {
 
   Widget _sectionTitle(String title) {
     return Text(title,
-        style: GoogleFonts.plusJakartaSans(
+        style: appFont(
             fontSize: 15, fontWeight: FontWeight.w800));
   }
 
@@ -247,14 +247,14 @@ class _ToolchainDetailViewState extends State<ToolchainDetailView> {
             SizedBox(
               width: 96,
               child: Text(label,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: Theme.of(context).hintColor)),
             ),
             Expanded(
               child: Text(value,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12.5, fontWeight: FontWeight.w600)),
             ),
           ],
@@ -310,7 +310,7 @@ class _ToolchainDetailViewState extends State<ToolchainDetailView> {
       ),
       child: Text(
         label,
-        style: GoogleFonts.plusJakartaSans(
+        style: appFont(
           fontSize: 10,
           fontWeight: FontWeight.w700,
           color: color,
@@ -361,7 +361,7 @@ class _ToolchainDetailViewState extends State<ToolchainDetailView> {
       ),
       child: Text(
         label,
-        style: GoogleFonts.plusJakartaSans(
+        style: appFont(
           fontSize: label.length > 2 ? size * 0.28 : size * 0.34,
           fontWeight: FontWeight.w800,
           color: fg,

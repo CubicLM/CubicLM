@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../controllers/device_info_controller.dart';
@@ -40,11 +39,11 @@ class DashDiagnosticsCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Icon(LucideIcons.alertTriangle,
+                  Icon(LucideIcons.alertTriangle,
                       size: 18, color: Dt.accent),
                   const SizedBox(width: 8),
                   Text('Diagnostics',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 14, fontWeight: FontWeight.w800)),
                 ],
               ),
@@ -68,7 +67,7 @@ class DashDiagnosticsCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           '${w.title}: ${w.detail}',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 11.5, fontWeight: FontWeight.w600),
                         ),
                       ),

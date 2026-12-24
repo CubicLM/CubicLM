@@ -126,7 +126,7 @@ class _CubicAppManifestEditorSheetState
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.shieldCheck, color: Dt.accent, size: 22),
+              Icon(LucideIcons.shieldCheck, color: Dt.accent, size: 22),
               const SizedBox(width: 10),
               Text(
                 'AndroidManifest Permissions Editor',

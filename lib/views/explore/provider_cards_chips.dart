@@ -49,7 +49,7 @@ Widget companyChip(
           const SizedBox(width: 4),
           Text(
             label,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 11.5,
               fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
               color: selected ? Dt.accent : Theme.of(context).hintColor,
@@ -71,7 +71,7 @@ Widget badge(BuildContext context, String text, Color color) {
     ),
     child: Text(
       text,
-      style: GoogleFonts.plusJakartaSans(
+      style: appFont(
         fontSize: 10,
         fontWeight: FontWeight.w700,
         color: color,
@@ -102,11 +102,11 @@ Widget miniFilterChip(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (selected) ...[
-            const Icon(LucideIcons.check, size: 12, color: Dt.accent),
+            Icon(LucideIcons.check, size: 12, color: Dt.accent),
             const SizedBox(width: 4),
           ],
           Text(label,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 10,
                   fontWeight: FontWeight.w800,
                   color: selected ? Dt.accent : Theme.of(context).hintColor)),

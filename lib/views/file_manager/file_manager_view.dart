@@ -12,7 +12,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../controllers/file_manager_controller.dart';
@@ -43,6 +42,7 @@ import 'trash_view.dart';
 import 'vault_view.dart';
 import 'video_player_view.dart';
 import 'wifi_transfer_view.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 part 'file_manager_actions.dart';
 part 'file_manager_browser_section.dart';
@@ -242,7 +242,7 @@ class _FileManagerViewState extends State<FileManagerView>
         appBar: AppBar(
           title: Text(
             atHome ? 'CubicFiles' : _basename(c.currentPath.value),
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800),
+            style: appFont(fontWeight: FontWeight.w800),
           ),
           leading: IconButton(
             icon: const Icon(Icons.arrow_back_rounded),

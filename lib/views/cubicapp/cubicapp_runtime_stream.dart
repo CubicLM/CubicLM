@@ -27,7 +27,7 @@ class _CubicAppRuntimeStreamSheetState
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.terminal, color: Dt.accent, size: 22),
+              Icon(LucideIcons.terminal, color: Dt.accent, size: 22),
               const SizedBox(width: 10),
               Text(
                 'Live PRoot Runtime Execution Stream',

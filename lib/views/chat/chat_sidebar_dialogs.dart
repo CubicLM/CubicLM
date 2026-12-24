@@ -7,7 +7,7 @@ extension _ChatSidebarDialogs on _ChatSidebarState {
       AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text('New Folder',
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+            style: appFont(fontWeight: FontWeight.w700)),
         content: TextField(
           controller: nameController,
           autofocus: true,
@@ -51,7 +51,7 @@ extension _ChatSidebarDialogs on _ChatSidebarState {
               child: Row(
                 children: [
                   Text('Project Settings: ${p.name}',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontWeight: FontWeight.w800, fontSize: 18)),
                   const Spacer(),
                   IconButton(
@@ -72,7 +72,7 @@ extension _ChatSidebarDialogs on _ChatSidebarState {
                 padding: const EdgeInsets.all(16),
                 children: [
                   Text('Instructions',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontWeight: FontWeight.w700, fontSize: 14)),
                   const SizedBox(height: 8),
                   TextField(
@@ -98,7 +98,7 @@ extension _ChatSidebarDialogs on _ChatSidebarState {
                   Row(
                     children: [
                       Text('Knowledge Base Files',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontWeight: FontWeight.w700, fontSize: 14)),
                       const Spacer(),
                       TextButton.icon(

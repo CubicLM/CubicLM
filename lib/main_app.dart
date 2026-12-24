@@ -276,7 +276,7 @@ class _LockScreen extends StatelessWidget {
             const SizedBox(height: 24),
             Text(
               'CubicLM is locked',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
                 color: isDark ? Colors.white : const Color(0xFF1C1C1E),
@@ -285,7 +285,7 @@ class _LockScreen extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               'Authenticate to continue',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 14,
                 color: isDark ? Colors.white60 : Colors.black54,
               ),
@@ -301,7 +301,7 @@ class _LockScreen extends StatelessWidget {
               icon: const Icon(Icons.fingerprint_rounded, size: 22),
               label: Text(
                 'Unlock',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 15, fontWeight: FontWeight.w600),
               ),
             ),

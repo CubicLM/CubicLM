@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../controllers/device_info_controller.dart';
 import '../theme/design_tokens.dart';
 import 'device_info_widgets.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// Live battery header for the Battery tab: current + temp row, icon +
 /// sparkline graph, power + status row. Only the tiny Obxs below

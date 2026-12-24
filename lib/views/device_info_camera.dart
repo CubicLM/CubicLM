@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../controllers/device_info_controller.dart';
 import 'device_info_camera_detail.dart';
 import 'device_info_camera_header.dart';
 import 'device_info_camera_list_item.dart';
 import 'device_info_widgets.dart';
+import '../theme/design_tokens.dart';
 
 /// Camera tab: one card per camera id (Back/Front/External) + the full
 /// Camera2 characteristics of the selected one. Everything is measured
@@ -80,7 +80,7 @@ class _CameraBodyState extends State<_CameraBody> {
             const EdgeInsets.fromLTRB(16, 4, 16, 32),
         children: [
           Text('No cameras reported on this device.',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   color: Theme.of(context).hintColor)),
         ],
       );

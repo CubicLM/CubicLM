@@ -13,6 +13,7 @@ import '../../services/file_manager/trash_service.dart';
 import '../../utils/app_snackbar.dart';
 import 'fm_operation_bar.dart';
 import 'fm_thumb.dart';
+import '../../theme/design_tokens.dart';
 
 class TrashView extends StatefulWidget {
   const TrashView({super.key});
@@ -132,7 +133,7 @@ class _TrashViewState extends State<TrashView> {
                         size: 52, color: Theme.of(context).hintColor),
                     const SizedBox(height: 12),
                     Text('Trash is empty',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontWeight: FontWeight.w700)),
                     const SizedBox(height: 4),
                     Text('Deleted files can be restored from here.',

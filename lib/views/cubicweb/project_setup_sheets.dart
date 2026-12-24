@@ -1,7 +1,6 @@
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import '../../controllers/agent_controller.dart';
 import '../../core/colors.dart';
@@ -49,11 +48,11 @@ void showComponentLibrary(BuildContext context, bool isDark,
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
             child: Row(children: [
               Text('Component Library',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 16, fontWeight: FontWeight.w800)),
               const Spacer(),
               Text('Tap to insert',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12, color: Theme.of(context).hintColor)),
             ]),
           ),
@@ -95,7 +94,7 @@ void showComponentLibrary(BuildContext context, bool isDark,
                               textAlign: TextAlign.center,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 10, fontWeight: FontWeight.w600)),
                         ]),
                   ),
@@ -139,7 +138,7 @@ void showFrameworkSheet(BuildContext context) {
               unselectedLabelColor: Theme.of(context).hintColor,
               indicatorColor: Dt.accent,
               labelStyle:
-                  GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800),
+                  appFont(fontWeight: FontWeight.w800),
               tabs: const [
                 Tab(text: 'Framework'),
                 Tab(text: 'Component'),
@@ -221,7 +220,7 @@ Widget _setupOptions({
                     size: 18, color: frameworkIcons[o]!.color)
                 : null,
             title: Text(o,
-                style: GoogleFonts.plusJakartaSans(fontSize: 14)),
+                style: appFont(fontSize: 14)),
             value: o,
             activeColor: Dt.accent,
           ),
@@ -242,7 +241,7 @@ void showBuilderSettingsSheet(BuildContext context) {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Builder Settings',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 16),
             Obx(() => SwitchListTile(

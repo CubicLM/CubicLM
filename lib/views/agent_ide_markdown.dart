@@ -15,6 +15,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:markdown/markdown.dart' as md;
 
 import 'cubicweb/component_card.dart';
+import '../theme/design_tokens.dart';
 
 class ArchitectureSyntax extends md.BlockSyntax {
   @override
@@ -61,7 +62,7 @@ class ArchitectureElementBuilder extends MarkdownElementBuilder {
             children: [
               const Icon(LucideIcons.gitBranch, size: 16, color: Colors.blueAccent),
               const SizedBox(width: 8),
-              Text('INTERACTIVE ARCHITECTURE', style: GoogleFonts.plusJakartaSans(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.8, color: Colors.blueAccent)),
+              Text('INTERACTIVE ARCHITECTURE', style: appFont(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.8, color: Colors.blueAccent)),
             ],
           ),
           const SizedBox(height: 16),

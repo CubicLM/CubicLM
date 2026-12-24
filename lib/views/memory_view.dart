@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../core/colors.dart';
@@ -47,7 +46,7 @@ class _MemoryViewState extends State<MemoryView> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('Clear all memories?',
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+            style: appFont(fontWeight: FontWeight.w800)),
         content: const Text(
             'This will permanently delete all stored memories. This cannot be undone.'),
         actions: [
@@ -80,12 +79,12 @@ class _MemoryViewState extends State<MemoryView> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('Edit Memory',
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+            style: appFont(fontWeight: FontWeight.w800)),
         content: TextField(
           controller: ctrl,
           maxLines: 4,
           autofocus: true,
-          style: GoogleFonts.plusJakartaSans(fontSize: 14),
+          style: appFont(fontSize: 14),
           decoration: InputDecoration(
             hintText: 'Memory fact...',
             filled: true,
@@ -136,7 +135,7 @@ class _MemoryViewState extends State<MemoryView> {
             const Icon(LucideIcons.brain, size: 20, color: AppColors.primary),
             const SizedBox(width: 10),
             Text('Memory',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontWeight: FontWeight.w800, fontSize: 20)),
             const SizedBox(width: 8),
             Obx(() => Container(
@@ -147,7 +146,7 @@ class _MemoryViewState extends State<MemoryView> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text('${_mem.memoryCount}',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: AppColors.primary)),
@@ -193,7 +192,7 @@ class _MemoryViewState extends State<MemoryView> {
                       Expanded(
                         child: Text(
                           'Memory is disabled. CubicLM will not remember facts about you.',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 12.5,
                               color: AppColors.warning,
                               fontWeight: FontWeight.w600),
@@ -230,7 +229,7 @@ class _MemoryViewState extends State<MemoryView> {
                       ),
                     ),
                     child: Text(label,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                           fontSize: 12,
                           fontWeight: on ? FontWeight.w800 : FontWeight.w600,
                           color: on
@@ -243,7 +242,7 @@ class _MemoryViewState extends State<MemoryView> {
               return Row(
                 children: [
                   Text('Recall:',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: Theme.of(context).hintColor)),
@@ -264,7 +263,7 @@ class _MemoryViewState extends State<MemoryView> {
             child: TextField(
               controller: _searchCtrl,
               onChanged: (v) => setState(() => _query = v.toLowerCase()),
-              style: GoogleFonts.plusJakartaSans(fontSize: 14),
+              style: appFont(fontSize: 14),
               decoration: InputDecoration(
                 hintText: 'Search memories...',
                 prefixIcon: const Icon(LucideIcons.search, size: 18),
@@ -297,7 +296,7 @@ class _MemoryViewState extends State<MemoryView> {
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
             child: Text(
               'CubicLM learns from your conversations and stores helpful facts to personalize future responses.',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 12,
                 color: isDark ? Dt.textSecondary : Colors.black54,
               ),
@@ -319,7 +318,7 @@ class _MemoryViewState extends State<MemoryView> {
             if (filtered.isEmpty) {
               return Center(
                 child: Text('No memories matching "$_query"',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         color: Dt.textSecondary, fontSize: 14)),
               );
             }
@@ -351,7 +350,7 @@ class _MemoryViewState extends State<MemoryView> {
                   : Colors.black.withValues(alpha: 0.1)),
           const SizedBox(height: 16),
           Text('No memories yet',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 18, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           SizedBox(
@@ -359,7 +358,7 @@ class _MemoryViewState extends State<MemoryView> {
             child: Text(
               'As you chat, CubicLM will automatically learn and remember important facts about you.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 13, color: Dt.textSecondary),
             ),
           ),
@@ -386,7 +385,7 @@ class _MemoryViewState extends State<MemoryView> {
           // Fact text.
           SelectableText(
             fact,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 14,
               height: 1.5,
               color: isDark ? AppColors.textPrimary : Dt.textPrimary,
@@ -400,7 +399,7 @@ class _MemoryViewState extends State<MemoryView> {
               const SizedBox(width: 4),
               Text(
                 _relativeTime(createdAt),
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11, color: Dt.textSecondary),
               ),
               const Spacer(),

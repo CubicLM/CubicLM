@@ -30,7 +30,7 @@ extension _AgentIdeDiagnosis on _AgentIdeViewState {
                         : 'AI is writing…'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: Dt.accent)),
@@ -83,7 +83,7 @@ extension _AgentIdeDiagnosis on _AgentIdeViewState {
                       '${projectKindLabel(kind)} detected · $okCount/${steps.length} ok${blockers.isNotEmpty ? ' · ${blockers.length} blocker(s)' : ''}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 12.5, fontWeight: FontWeight.w800)),
                 ),
                 if (c.devServerStarting.value)
@@ -154,7 +154,7 @@ extension _AgentIdeDiagnosis on _AgentIdeViewState {
                               : '${s.label} — ${s.detail}',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 11.5,
                               color: Theme.of(context).hintColor)),
                     ),
@@ -164,7 +164,7 @@ extension _AgentIdeDiagnosis on _AgentIdeViewState {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 3, left: 20),
                   child: Text('+${steps.length - 6} more steps',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 11,
                           color: Theme.of(context).hintColor)),
                 ),
@@ -176,7 +176,7 @@ extension _AgentIdeDiagnosis on _AgentIdeViewState {
                     child: Text('• ${b.message}',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 11.5,
                             color: AppColors.error,
                             height: 1.35)),
@@ -193,7 +193,7 @@ extension _AgentIdeDiagnosis on _AgentIdeViewState {
                           s.detail.toLowerCase().contains('missing')))
                     ActionChip(
                       label: Text('Install runtime',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w700,
                               color: Theme.of(context).brightness ==
@@ -209,7 +209,7 @@ extension _AgentIdeDiagnosis on _AgentIdeViewState {
                     ),
                   ActionChip(
                     label: Text('System Logs',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 11.5, fontWeight: FontWeight.w700)),
                     avatar: const Icon(LucideIcons.activity, size: 14),
                     onPressed: () => Get.to(() => const SystemLogsView(),
@@ -278,7 +278,7 @@ extension _AgentIdeDiagnosis on _AgentIdeViewState {
     }
     return ActionChip(
       label: Text(label,
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
               color: onTap == null

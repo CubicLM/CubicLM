@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../controllers/settings_controller.dart';
 import '../../../theme/design_tokens.dart';
@@ -99,7 +98,7 @@ class _BootCubeAnimationState extends State<BootCubeAnimation>
               const SizedBox(height: 18),
               Text(
                 'Think • Create • Explore',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 10,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 2.0,

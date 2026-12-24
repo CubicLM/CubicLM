@@ -114,18 +114,18 @@ Widget buildInlineDownloadProgress(BuildContext context, AiModel model) {
           children: [
             Text(
               '${DownloadService.formatWholeMb(dp.downloadedBytes.value)} / $totalLabel',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 11, color: Theme.of(context).hintColor),
             ),
             if (dp.totalBytes.value > 0)
               Text(
                 '${DownloadService.formatWholeMb(remaining)} left',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11, color: Theme.of(context).hintColor),
               ),
             Text(
               'ETA: ${DownloadService.formatDuration(dp.eta)}',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 11, color: Theme.of(context).hintColor),
             ),
           ],
@@ -146,7 +146,7 @@ Widget buildErrorBox(BuildContext context, String error) {
     ),
     child: Text(
       error,
-      style: GoogleFonts.plusJakartaSans(
+      style: appFont(
         fontSize: 11,
         color: AppColors.error,
         fontWeight: FontWeight.w500,

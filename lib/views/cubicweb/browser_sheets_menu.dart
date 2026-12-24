@@ -145,7 +145,7 @@ extension _BrowserSheetsMenu on _BrowserViewState {
                   ),
                   Text(
                     'CUBICWEB',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 14,
                       fontWeight: FontWeight.w900,
                       letterSpacing: 1.5,
@@ -302,7 +302,7 @@ extension _BrowserSheetsMenu on _BrowserViewState {
               const SizedBox(height: 8),
               Text(
                 label,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 10,
                   fontWeight: FontWeight.w600,
                   color: isActive ? Dt.accent : null,
@@ -333,7 +333,7 @@ extension _BrowserSheetsMenu on _BrowserViewState {
             const SizedBox(width: 8),
             Text(
               '$mb MB Saved',
-              style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.bold),
+              style: appFont(fontSize: 12, fontWeight: FontWeight.bold),
             ),
           ],
         ),

@@ -34,14 +34,14 @@ class Tile extends StatelessWidget {
             const SizedBox(height: 6),
             Text(label,
                 textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11, fontWeight: FontWeight.w700),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis),
             if (sub != null)
               Text(sub!,
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 9.5,
                       fontWeight: FontWeight.w600,
                       color: Theme.of(context).hintColor),

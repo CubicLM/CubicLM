@@ -1,7 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import '../controllers/settings_controller.dart';
 import '../core/colors.dart';
@@ -32,7 +31,7 @@ class LanguagePickerView extends GetView<SettingsController> {
           onPressed: () => Get.back(),
         ),
         title: Text('language_title'.tr,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontWeight: FontWeight.w800,
                 fontSize: 24,
                 letterSpacing: -1)),
@@ -46,7 +45,7 @@ class LanguagePickerView extends GetView<SettingsController> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Text('language_subtitle'.tr,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                     color: Theme.of(context).hintColor)),
@@ -100,7 +99,7 @@ class LanguagePickerView extends GetView<SettingsController> {
                                     children: [
                                       Text(
                                         lang.nativeName,
-                                        style: GoogleFonts.plusJakartaSans(
+                                        style: appFont(
                                           fontSize: 15,
                                           fontWeight: FontWeight.w700,
                                           color: isDark
@@ -112,7 +111,7 @@ class LanguagePickerView extends GetView<SettingsController> {
                                         const SizedBox(height: 2),
                                         Text(
                                           lang.name,
-                                          style: GoogleFonts.plusJakartaSans(
+                                          style: appFont(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w500,
                                             color: Theme.of(context)
@@ -125,7 +124,7 @@ class LanguagePickerView extends GetView<SettingsController> {
                                 ),
                                 // Check
                                 if (isSelected)
-                                  const Icon(LucideIcons.check,
+                                  Icon(LucideIcons.check,
                                       size: 20, color: Dt.accent),
                               ],
                             ),
@@ -185,7 +184,7 @@ class LanguagePickerView extends GetView<SettingsController> {
           Expanded(
             child: Text(
               '${'language_changed'.tr} — ${lang.nativeName}',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
                 color: Colors.white,

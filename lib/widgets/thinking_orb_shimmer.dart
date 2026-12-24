@@ -87,7 +87,7 @@ class _ShimmerLabelState extends State<_ShimmerLabel>
       },
       child: Text(widget.text,
           key: ValueKey(widget.text),
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 13,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.2,

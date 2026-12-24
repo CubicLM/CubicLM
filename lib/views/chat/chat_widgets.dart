@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/chat_controller.dart';
 import '../../controllers/settings_controller.dart';
 import '../../core/colors.dart';
@@ -42,7 +41,7 @@ class AddTile extends StatelessWidget {
             AppIconCircle(icon: icon, diameter: Dt.circleIconDiameter),
             const SizedBox(height: 8),
             Text(label,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
                     color: Dt.textSecondary)),
@@ -228,7 +227,7 @@ class ImageGenIndicatorState extends State<ImageGenIndicator> {
         isCpu
             ? 'CPU · Extended'
             : backend.displayName.split(' ').first.toUpperCase(),
-        style: GoogleFonts.plusJakartaSans(
+        style: appFont(
           fontSize: 9,
           fontWeight: FontWeight.w800,
           color: color,
@@ -263,7 +262,7 @@ class ImageGenIndicatorState extends State<ImageGenIndicator> {
           const SizedBox(height: 12),
           Text(
             isDone ? 'chat_decoding'.tr : 'chat_synthesizing'.tr,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 14,
               color: widget.isDark ? Colors.white : Colors.black,
               fontWeight: FontWeight.w700,
@@ -295,7 +294,7 @@ class ImageGenIndicatorState extends State<ImageGenIndicator> {
               isDone
                   ? 'chat_reconstructing'.tr
                   : '${(pct * 100).toStringAsFixed(0)}% · Step $step / $total',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 11,
                 color: Theme.of(context).hintColor,
                 fontWeight: FontWeight.w700,
@@ -306,7 +305,7 @@ class ImageGenIndicatorState extends State<ImageGenIndicator> {
             const SizedBox(height: 5),
             Text(
               'Runtime: ${_fmtElapsed(_elapsedSeconds)}',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 10,
                 color: Theme.of(context).hintColor.withValues(alpha: 0.5),
                 fontWeight: FontWeight.w600,
@@ -316,7 +315,7 @@ class ImageGenIndicatorState extends State<ImageGenIndicator> {
               const SizedBox(height: 4),
               Text(
                 _fmtEta(eta),
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 10,
                   color: AppColors.primary.withValues(alpha: 0.6),
                   fontWeight: FontWeight.w700,
@@ -341,7 +340,7 @@ class ImageGenIndicatorState extends State<ImageGenIndicator> {
                     const SizedBox(width: 6),
                     Text(
                       'chat_abort'.tr,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 11,
                         color: AppColors.error,
                         fontWeight: FontWeight.w800,
@@ -430,7 +429,7 @@ class AnimatedAppNameState extends State<AnimatedAppName>
         },
         child: Text(
           'CubicLM',
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
             fontSize: 44,
             fontWeight: FontWeight.w900,
             letterSpacing: -1.8,

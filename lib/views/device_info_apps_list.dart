@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'device_info_apps_row.dart';
+import '../theme/design_tokens.dart';
 
 /// Memoized app list: filtering/sorting over the full snapshot runs
 /// ONLY when the source identity, search query, sort mode, or filter
@@ -94,7 +94,7 @@ class _MemoizedAppListState extends State<MemoizedAppList> {
       return Padding(
         padding: const EdgeInsets.all(16),
         child: Text('No apps in this filter.',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 color: Theme.of(context).hintColor)),
       );
     }

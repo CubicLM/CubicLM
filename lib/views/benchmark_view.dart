@@ -3,7 +3,6 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -13,6 +12,7 @@ import '../core/colors.dart';
 import '../services/inference_service.dart';
 import '../theme/design_tokens.dart';
 import 'device_info_widgets.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// Live local-AI benchmark page (CubicDevice Info → Category →
 /// Benchmark). Warm-up (discarded) + 3 measured reps on the
@@ -62,11 +62,11 @@ class _BenchmarkViewState extends State<BenchmarkView> {
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20)),
         title: Text(title,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 15, fontWeight: FontWeight.w800)),
         content: SingleChildScrollView(
           child: Text(body,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 13, height: 1.55)),
         ),
         actions: [
@@ -111,7 +111,7 @@ class _BenchmarkViewState extends State<BenchmarkView> {
           onPressed: () => Get.back(),
         ),
         title: Text('Benchmark',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontWeight: FontWeight.w800, fontSize: 20)),
       ),
       body: Obx(() {
@@ -143,7 +143,7 @@ class _BenchmarkViewState extends State<BenchmarkView> {
                     Row(
                       children: [
                         Text('MODEL',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 1.0,
@@ -158,7 +158,7 @@ class _BenchmarkViewState extends State<BenchmarkView> {
                         model.isEmpty
                             ? 'No model loaded'
                             : model,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 14,
                             fontWeight: FontWeight.w800)),
                     const SizedBox(height: 4),
@@ -166,7 +166,7 @@ class _BenchmarkViewState extends State<BenchmarkView> {
                         model.isEmpty
                             ? 'Load a local model from the Hub first.'
                             : '$quant · ctx $ctx · ${gpu ? 'GPU ($gpuLayers layers)' : 'CPU'}',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 12,
                             color:
                                 Theme.of(context).hintColor)),
@@ -265,8 +265,7 @@ class _BenchmarkViewState extends State<BenchmarkView> {
                                   .dividerColor
                                   .withValues(alpha: 0.35),
                           valueColor:
-                              const AlwaysStoppedAnimation<
-                                  Color>(Dt.accent),
+                              AlwaysStoppedAnimation<Color>(Dt.accent),
                         ),
                       ),
                     ],
@@ -443,7 +442,7 @@ class _BenchmarkViewState extends State<BenchmarkView> {
             const SizedBox(height: 8),
             Text(
                 'Score = gen/60·50 + TTFT decay·20 + PP/800·15 + stability·10 + thermal·5. PP uses estimated prompt tokens (chars÷4).',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11,
                     color: Theme.of(context).hintColor)),
           ],
@@ -468,14 +467,14 @@ class _BenchmarkViewState extends State<BenchmarkView> {
             SizedBox(
               width: 130,
               child: Text(k,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12,
                       color: Theme.of(context)
                           .hintColor)),
             ),
             Expanded(
               child: Text(v,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700)),
             ),
@@ -494,7 +493,7 @@ class _BenchmarkViewState extends State<BenchmarkView> {
                 Expanded(
                   child: Text('Result · Score ${e['score']}',
                       style:
-                          GoogleFonts.plusJakartaSans(
+                          appFont(
                               fontSize: 13,
                               fontWeight:
                                   FontWeight.w800)),
@@ -580,7 +579,7 @@ class _BenchmarkViewState extends State<BenchmarkView> {
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20)),
         title: Text('${e['model'] ?? 'Run'}',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 14,
                 fontWeight: FontWeight.w800)),
         content: SingleChildScrollView(
@@ -605,13 +604,13 @@ class _BenchmarkViewState extends State<BenchmarkView> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style:
-                          GoogleFonts.plusJakartaSans(
+                          appFont(
                               fontSize: 12.5,
                               fontWeight:
                                   FontWeight.w700)),
                   Text(
                       '${e['at']?.toString().substring(0, 16).replaceAll('T', ' ') ?? ''} · ${e['genAvg']} tok/s · score ${e['score']}',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 11.5,
                           color:
                               Theme.of(context).hintColor)),

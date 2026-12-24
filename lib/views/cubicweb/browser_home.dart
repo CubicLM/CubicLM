@@ -72,7 +72,7 @@ extension BrowserHome on _BrowserViewState {
                       Expanded(
                         child: Text(
                           'Search or type URL',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                             fontSize: 15,
                             color: Theme.of(context).hintColor,
                           ),
@@ -145,7 +145,7 @@ extension BrowserHome on _BrowserViewState {
             children: [
               Text(
                 'AI Trending News',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
                 ),
@@ -183,7 +183,7 @@ extension BrowserHome on _BrowserViewState {
                     children: [
                       Text(
                         item.title,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
                         ),
@@ -192,7 +192,7 @@ extension BrowserHome on _BrowserViewState {
                         const SizedBox(height: 8),
                         Text(
                           item.summary,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                             fontSize: 12,
                             color: isDark ? Colors.white60 : Colors.black54,
                           ),
@@ -225,7 +225,7 @@ extension BrowserHome on _BrowserViewState {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('CUBICAI HELPER',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 12,
                         fontWeight: FontWeight.w900,
                         color: Dt.accentGx)),
@@ -251,7 +251,7 @@ extension BrowserHome on _BrowserViewState {
       children: [
         Text(
           'Dashboard',
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
             fontSize: 16,
             fontWeight: FontWeight.w800,
           ),
@@ -309,7 +309,7 @@ extension BrowserHome on _BrowserViewState {
               children: [
                 Text(
                   '$mb MB SAVED',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontSize: 16,
                     fontWeight: FontWeight.w900,
                     color: Colors.green,
@@ -317,7 +317,7 @@ extension BrowserHome on _BrowserViewState {
                 ),
                 Text(
                   'Data & Tracker protection active',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontSize: 11,
                     color: isDark ? Colors.white60 : Colors.black54,
                   ),
@@ -345,14 +345,14 @@ extension BrowserHome on _BrowserViewState {
           const SizedBox(height: 12),
           Text(
             value,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 18,
               fontWeight: FontWeight.w900,
             ),
           ),
           Text(
             label,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 11,
               color: isDark ? Colors.white60 : Colors.black54,
             ),
@@ -398,7 +398,7 @@ extension BrowserHome on _BrowserViewState {
             name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 11,
               fontWeight: FontWeight.w600,
             ),
@@ -427,7 +427,7 @@ extension BrowserHome on _BrowserViewState {
           const SizedBox(height: 8),
           Text(
             'Add',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 11,
               color: Theme.of(context).hintColor,
             ),

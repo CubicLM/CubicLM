@@ -351,7 +351,7 @@ class _DependencyUpdatesViewState extends State<DependencyUpdatesView> {
     return Scaffold(
       appBar: AppBar(
         title: Text('Dependency updates',
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+            style: appFont(fontWeight: FontWeight.w800)),
         actions: [
           IconButton(
             tooltip: 'Refresh',
@@ -368,7 +368,7 @@ class _DependencyUpdatesViewState extends State<DependencyUpdatesView> {
               child: Row(children: [
                 Expanded(
                   child: Text('$_projectName · ${_entries.length} dependencies',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                           color: Theme.of(context).hintColor)),
@@ -500,7 +500,7 @@ class _DependencyUpdatesViewState extends State<DependencyUpdatesView> {
                               fontSize: 11,
                               color: Theme.of(context).hintColor)),
                       if (e.outdated) ...[
-                        const Icon(LucideIcons.arrowRight,
+                        Icon(LucideIcons.arrowRight,
                             size: 12, color: Dt.accent),
                         Text(e.latestVersion ?? '',
                             style: GoogleFonts.firaCode(
@@ -549,7 +549,7 @@ class _DependencyUpdatesViewState extends State<DependencyUpdatesView> {
             Text(e.description!,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12,
                     color: Theme.of(context).hintColor)),
           ],

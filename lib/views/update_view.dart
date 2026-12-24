@@ -2,7 +2,6 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -46,10 +45,10 @@ class UpdateView extends StatelessWidget {
             ListTile(
               leading: const Icon(LucideIcons.messageSquarePlus, size: 22),
               title: Text('Feedback',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 15, fontWeight: FontWeight.w600)),
               subtitle: Text('Report a bug or suggest a feature',
-                  style: GoogleFonts.plusJakartaSans(fontSize: 12)),
+                  style: appFont(fontSize: 12)),
               onTap: () {
                 Navigator.pop(context);
                 _openUrl(PlatformLinks.issuesUrl);
@@ -58,10 +57,10 @@ class UpdateView extends StatelessWidget {
             ListTile(
               leading: const Icon(LucideIcons.shieldCheck, size: 22),
               title: Text('Privacy Policy',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 15, fontWeight: FontWeight.w600)),
               subtitle: Text('How CubicLM handles your data',
-                  style: GoogleFonts.plusJakartaSans(fontSize: 12)),
+                  style: appFont(fontSize: 12)),
               onTap: () {
                 Navigator.pop(context);
                 _showPrivacyDialog(context, isDark);
@@ -82,7 +81,7 @@ class UpdateView extends StatelessWidget {
         shape:
             RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text('Privacy Policy',
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+            style: appFont(fontWeight: FontWeight.w800)),
         content: SingleChildScrollView(
           child: Text(
             'CubicLM is private by default.\n\n'
@@ -96,7 +95,7 @@ class UpdateView extends StatelessWidget {
             'explicitly chose — nothing else leaves the device.\n'
             '• Update checks query the public GitHub Releases feed; '
             'no identity is attached.',
-            style: GoogleFonts.plusJakartaSans(fontSize: 13, height: 1.5),
+            style: appFont(fontSize: 13, height: 1.5),
           ),
         ),
         actions: [
@@ -116,7 +115,7 @@ class UpdateView extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text('Update',
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+            style: appFont(fontWeight: FontWeight.w800)),
         actions: [
           PopupMenuButton<String>(
             tooltip: 'More options',
@@ -138,7 +137,7 @@ class UpdateView extends StatelessWidget {
                   const Icon(LucideIcons.settings, size: 16),
                   const SizedBox(width: 10),
                   Text('Update Settings',
-                      style: GoogleFonts.plusJakartaSans(fontSize: 14)),
+                      style: appFont(fontSize: 14)),
                 ]),
               ),
               PopupMenuItem(
@@ -147,7 +146,7 @@ class UpdateView extends StatelessWidget {
                   const Icon(LucideIcons.sparkles, size: 16),
                   const SizedBox(width: 10),
                   Text("What's New",
-                      style: GoogleFonts.plusJakartaSans(fontSize: 14)),
+                      style: appFont(fontSize: 14)),
                 ]),
               ),
               PopupMenuItem(
@@ -156,7 +155,7 @@ class UpdateView extends StatelessWidget {
                   const Icon(LucideIcons.moreHorizontal, size: 16),
                   const SizedBox(width: 10),
                   Text('More',
-                      style: GoogleFonts.plusJakartaSans(fontSize: 14)),
+                      style: appFont(fontSize: 14)),
                 ]),
               ),
             ],
@@ -208,7 +207,7 @@ class UpdateView extends StatelessWidget {
               const SizedBox(height: 16),
               Center(
                 child: Text('CubicLM',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 24, fontWeight: FontWeight.w800)),
               ),
               const SizedBox(height: 8),
@@ -217,7 +216,7 @@ class UpdateView extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (checking)
-                      const SizedBox(
+                      SizedBox(
                         width: 16,
                         height: 16,
                         child: CircularProgressIndicator(
@@ -258,7 +257,7 @@ class UpdateView extends StatelessWidget {
                                     : staged
                                         ? 'Rolling out — your group unlocks soon'
                                         : "You're up to date",
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: checking || downloading
@@ -282,7 +281,7 @@ class UpdateView extends StatelessWidget {
                   current.isEmpty
                       ? 'Current version'
                       : 'Current version $current',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: Theme.of(context).hintColor),
@@ -291,13 +290,13 @@ class UpdateView extends StatelessWidget {
               const SizedBox(height: 24),
               Card(
                 child: ListTile(
-                  leading: const Icon(LucideIcons.sparkles,
+                  leading: Icon(LucideIcons.sparkles,
                       size: 22, color: Dt.accent),
                   title: Text('Feature Highlights',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 15, fontWeight: FontWeight.w700)),
                   subtitle: Text('See what\'s new in the changelog',
-                      style: GoogleFonts.plusJakartaSans(fontSize: 12)),
+                      style: appFont(fontSize: 12)),
                   trailing: Icon(LucideIcons.chevronRight,
                       size: 18, color: Theme.of(context).hintColor),
                   onTap: () =>
@@ -327,7 +326,7 @@ class UpdateView extends StatelessWidget {
                     ? null
                     : () => svc.check(force: true, silent: false),
                 icon: checking
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(
@@ -355,7 +354,7 @@ class UpdateView extends StatelessWidget {
                   svc.lastCheckLabel.value.isEmpty
                       ? 'Not checked yet'
                       : svc.lastCheckLabel.value,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11,
                       fontWeight: FontWeight.w500,
                       color: Theme.of(context).hintColor),
@@ -370,7 +369,7 @@ class UpdateView extends StatelessWidget {
                     minHeight: 5,
                     backgroundColor: Colors.grey.withValues(alpha: 0.2),
                     valueColor:
-                        const AlwaysStoppedAnimation(Dt.accent),
+                        AlwaysStoppedAnimation(Dt.accent),
                   ),
                 ),
               ],
@@ -416,7 +415,7 @@ class _CheckStepper extends StatelessWidget {
             ),
           const SizedBox(width: 5),
           Text(label,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 11,
                   fontWeight:
                       done || active ? FontWeight.w700 : FontWeight.w500,

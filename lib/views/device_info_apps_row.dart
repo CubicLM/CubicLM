@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import '../theme/design_tokens.dart';
 
 /// Shared app-list formatting (exact copies of the original AppsTab
 /// helpers). Lives here so the row and the detail sheet import one
@@ -104,17 +104,17 @@ class AppListRow extends StatelessWidget {
                     Text('${a['label'] ?? a['package'] ?? ''}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w700)),
                     Text('${a['package'] ?? ''}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 11.5,
                             color: Theme.of(context).hintColor)),
                     Text('Version : ${a['version'] ?? '—'}',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 11.5,
                             color: Theme.of(context).hintColor)),
                   ],
@@ -132,7 +132,7 @@ class AppListRow extends StatelessWidget {
                           .withValues(alpha: 0.8)),
                 ),
                 child: Text(formatAppSize(bytes),
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 12,
                         fontWeight: FontWeight.w700)),
               ),

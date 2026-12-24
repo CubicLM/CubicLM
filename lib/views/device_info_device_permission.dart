@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../controllers/device_info_controller.dart';
@@ -58,7 +57,7 @@ class DevicePermissionBlock extends StatelessWidget {
                 shape: RoundedRectangleBorder(
                     borderRadius:
                         BorderRadius.circular(24)),
-                textStyle: GoogleFonts.plusJakartaSans(
+                textStyle: appFont(
                     fontSize: 14,
                     fontWeight: FontWeight.w700),
               ),

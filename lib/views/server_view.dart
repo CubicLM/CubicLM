@@ -18,7 +18,7 @@ class ServerView extends GetView<ServerController> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const accent = Dt.accent;
+    final accent = Dt.accent;
 
     final nodeTab = _nodeTab(context, isDark, accent);
     if (embedded) return nodeTab;
@@ -36,16 +36,16 @@ class ServerView extends GetView<ServerController> {
           ),
         ),
         title: Text('nav_nodes'.tr,
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, fontSize: 24, letterSpacing: -0.5)),
+            style: appFont(fontWeight: FontWeight.w800, fontSize: 24, letterSpacing: -0.5)),
         bottom: TabBar(
           indicatorColor: accent,
           indicatorSize: TabBarIndicatorSize.label,
           labelColor: accent,
           unselectedLabelColor: Theme.of(context).hintColor,
           dividerColor: Colors.transparent,
-          labelStyle: GoogleFonts.plusJakartaSans(
+          labelStyle: appFont(
               fontWeight: FontWeight.w800, fontSize: 13),
-          unselectedLabelStyle: GoogleFonts.plusJakartaSans(
+          unselectedLabelStyle: appFont(
               fontWeight: FontWeight.w700, fontSize: 13),
           tabs: [
             Tab(text: 'nodes_node'.tr),
@@ -93,14 +93,14 @@ class ServerView extends GetView<ServerController> {
                               isRunning
                                   ? 'nodes_compute_active'.tr
                                   : 'nodes_node_offline'.tr,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 16, fontWeight: FontWeight.w800)),
                           const SizedBox(height: 4),
                           Text(
                               isRunning
                                   ? controller.serverStatus.value
                                   : 'nodes_bridge_desc'.tr,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w500,
                                   color: Theme.of(context).hintColor)),
@@ -143,7 +143,7 @@ class ServerView extends GetView<ServerController> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                           Text(controller.modelName,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 15, fontWeight: FontWeight.w700,
                                   color: isDark ? Colors.white : Colors.black)),
                           const SizedBox(height: 2),
@@ -151,7 +151,7 @@ class ServerView extends GetView<ServerController> {
                               controller.hasLocalModel
                                   ? 'nodes_active_engine'.tr
                                   : 'nodes_requires_init'.tr,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                   color: Theme.of(context).hintColor)),
@@ -182,7 +182,7 @@ class ServerView extends GetView<ServerController> {
                       controller: controller.apiKeyCtrl,
                       onChanged: (v) => controller.apiKey.value = v,
                       onSubmitted: (_) => controller.saveSettings(),
-                      style: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.w600),
+                      style: appFont(fontSize: 14, fontWeight: FontWeight.w600),
                       decoration: InputDecoration(
                           labelText: 'nodes_access_token'.tr, hintText: 'nodes_optional_key'.tr),
                     )),
@@ -241,7 +241,7 @@ class ServerView extends GetView<ServerController> {
                     if (reqs.isEmpty) {
                       return Text(
                         'No requests yet — call the server to see traffic here.',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 13,
                             color: Theme.of(context).hintColor),
                       );
@@ -263,7 +263,7 @@ class ServerView extends GetView<ServerController> {
                                 ),
                                 child: Text(
                                   '${r['status']}',
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w800,
                                       color: _statusColor(r['status'])),
@@ -275,7 +275,7 @@ class ServerView extends GetView<ServerController> {
                                   '${r['method']} ${r['path']}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600),
                                 ),
@@ -283,7 +283,7 @@ class ServerView extends GetView<ServerController> {
                               const SizedBox(width: 8),
                               Text(
                                 '${r['ip'] ?? ''}',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                     fontSize: 11,
                                     color:
                                         Theme.of(context).hintColor),
@@ -329,7 +329,7 @@ class ServerView extends GetView<ServerController> {
                       const SizedBox(width: 12),
                       Expanded(
                           child: Text(controller.lastError.value!,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 13, color: AppColors.error, fontWeight: FontWeight.w600))),
                     ]),
               ),
@@ -366,7 +366,7 @@ class ServerView extends GetView<ServerController> {
     return Padding(
       padding: const EdgeInsets.only(left: 20, bottom: 8, top: 12),
       child: Text(title,
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 12,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.5,
@@ -385,10 +385,10 @@ class ServerView extends GetView<ServerController> {
         Expanded(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: GoogleFonts.plusJakartaSans(fontSize: 15, fontWeight: FontWeight.w700)),
+          Text(title, style: appFont(fontSize: 15, fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           Text(subtitle,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
                   color: Theme.of(context).hintColor),
@@ -407,7 +407,7 @@ class ServerView extends GetView<ServerController> {
           SizedBox(
               width: 54,
               child: Text(label,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 13, fontWeight: FontWeight.w700))),
           Expanded(
               child: SelectableText(url ?? 'nodes_detecting'.tr,
@@ -437,7 +437,7 @@ class ServerView extends GetView<ServerController> {
         Row(children: [
           Expanded(
               child: Text(title,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 13, fontWeight: FontWeight.w800, color: Dt.accent))),
           IconButton(
               tooltip: 'nodes_copy'.tr,

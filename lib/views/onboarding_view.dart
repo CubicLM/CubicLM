@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../core/constants.dart';
@@ -187,10 +186,10 @@ class _OnboardingViewState extends State<OnboardingView> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(LucideIcons.sparkles, size: 16, color: Dt.accent),
+                Icon(LucideIcons.sparkles, size: 16, color: Dt.accent),
                 const SizedBox(width: 8),
                 Text('onboarding_recommended'.tr,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 12, fontWeight: FontWeight.w700, color: Dt.accent)),
               ],
             ),
@@ -214,13 +213,13 @@ class _OnboardingViewState extends State<OnboardingView> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(model.name,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 13, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 Text('${model.size}  •  ${model.description}',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 11, color: Theme.of(context).hintColor)),
               ],
             ),
@@ -241,7 +240,7 @@ class _OnboardingViewState extends State<OnboardingView> {
                     const Icon(LucideIcons.checkCircle, size: 18, color: Colors.green),
                     const SizedBox(width: 8),
                     Text('onboarding_download_complete'.tr,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                             color: Colors.green)),
@@ -267,7 +266,7 @@ class _OnboardingViewState extends State<OnboardingView> {
                   progress > 0
                       ? '${'onboarding_downloading'.tr} ${(progress * 100).round()}%'
                       : '${'onboarding_downloading'.tr}…',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: Dt.accent),
@@ -284,7 +283,7 @@ class _OnboardingViewState extends State<OnboardingView> {
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12)),
-                  textStyle: GoogleFonts.plusJakartaSans(
+                  textStyle: appFont(
                       fontWeight: FontWeight.w700, fontSize: 13),
                 ),
                 onPressed: _downloadRecommended,
@@ -329,7 +328,7 @@ class _OnboardingViewState extends State<OnboardingView> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('onboarding_name_label'.tr,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 13, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           TextField(
@@ -372,7 +371,7 @@ class _OnboardingViewState extends State<OnboardingView> {
                     TextButton(
                       onPressed: _skip,
                       child: Text('onboarding_skip'.tr,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontWeight: FontWeight.w600, color: Theme.of(context).hintColor)),
                     )
                   else
@@ -439,7 +438,7 @@ class _OnboardingViewState extends State<OnboardingView> {
                     backgroundColor: Dt.accent,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    textStyle: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, fontSize: 16),
+                    textStyle: appFont(fontWeight: FontWeight.w800, fontSize: 16),
                   ),
                   onPressed: _next,
                   child: Text(_index == 3 ? 'onboarding_start'.tr : 'onboarding_next'.tr),
@@ -451,7 +450,7 @@ class _OnboardingViewState extends State<OnboardingView> {
               TextButton(
                 onPressed: _openHub,
                 child: Text('onboarding_open_hub'.tr,
-                    style: GoogleFonts.plusJakartaSans(color: Dt.accent, fontWeight: FontWeight.w600)),
+                    style: appFont(color: Dt.accent, fontWeight: FontWeight.w600)),
               ),
             const SizedBox(height: 12),
           ],
@@ -494,12 +493,12 @@ class _OnboardPage extends StatelessWidget {  final IconData icon;
                 const SizedBox(height: 24),
                 Text(title,
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.5, height: 1.15)),
                 const SizedBox(height: 10),
                 Text(desc,
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 14, height: 1.5, fontWeight: FontWeight.w500, color: Theme.of(context).hintColor)),
                 if (extra != null) extra!,
               ],
@@ -532,13 +531,13 @@ class _SetupPage extends StatelessWidget {
               color: Dt.accent.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(20),
             ),
-            child: const Icon(
+            child: Icon(
                 LucideIcons.listChecks, size: 30, color: Dt.accent),
           ),
           const SizedBox(height: 16),
           Text('Recommended setup',
               textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 24,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.5,
@@ -546,7 +545,7 @@ class _SetupPage extends StatelessWidget {
           const SizedBox(height: 8),
           Text('Small one-time boosts. Everything is optional — skip anytime.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 13,
                   height: 1.5,
                   fontWeight: FontWeight.w500,

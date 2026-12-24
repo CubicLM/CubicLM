@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../controllers/chat_controller.dart';
@@ -103,7 +102,7 @@ class _PromptLibraryViewState extends State<PromptLibraryView> {
           onPressed: () => Navigator.pop(context),
         ),
         title: Text('Prompt Library',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontWeight: FontWeight.w800, fontSize: 20)),
       ),
       floatingActionButton: FloatingActionButton.small(
@@ -119,7 +118,7 @@ class _PromptLibraryViewState extends State<PromptLibraryView> {
             child: TextField(
               controller: _searchCtrl,
               onChanged: (v) => setState(() => _query = v.toLowerCase()),
-              style: GoogleFonts.plusJakartaSans(fontSize: 14),
+              style: appFont(fontSize: 14),
               decoration: InputDecoration(
                 hintText: 'Search prompts...',
                 prefixIcon: const Icon(LucideIcons.search, size: 18),
@@ -165,7 +164,7 @@ class _PromptLibraryViewState extends State<PromptLibraryView> {
                           color: selected ? Colors.white : Dt.textSecondary),
                       const SizedBox(width: 4),
                       Text(cat,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color:
@@ -202,7 +201,7 @@ class _PromptLibraryViewState extends State<PromptLibraryView> {
               if (items.isEmpty) {
                 return Center(
                   child: Text('No prompts found',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           color: Dt.textSecondary, fontSize: 14)),
                 );
               }
@@ -242,7 +241,7 @@ class _PromptLibraryViewState extends State<PromptLibraryView> {
 
   Widget _sectionHeader(String title, bool isDark) {
     return Text(title,
-        style: GoogleFonts.plusJakartaSans(
+        style: appFont(
             fontSize: 13,
             fontWeight: FontWeight.w800,
             color: isDark ? AppColors.textPrimary : Dt.textPrimary));
@@ -298,7 +297,7 @@ class _PromptLibraryViewState extends State<PromptLibraryView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(name,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                             color: isDark
@@ -306,13 +305,13 @@ class _PromptLibraryViewState extends State<PromptLibraryView> {
                                 : Dt.textPrimary)),
                     if (desc.isNotEmpty)
                       Text(desc,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 12, color: Dt.textSecondary),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis)
                     else
                       Text(body,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 12, color: Dt.textSecondary),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis),
@@ -327,7 +326,7 @@ class _PromptLibraryViewState extends State<PromptLibraryView> {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(cat,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w600,
                                   color: AppColors.primary)),
@@ -345,7 +344,7 @@ class _PromptLibraryViewState extends State<PromptLibraryView> {
                         visualDensity: VisualDensity.compact,
                         padding: const EdgeInsets.symmetric(horizontal: 12)),
                     child: Text('Use',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 12, fontWeight: FontWeight.w700)),
                   ),
                   if (canDelete)
@@ -377,7 +376,7 @@ class _PromptLibraryViewState extends State<PromptLibraryView> {
       builder: (ctx) => StatefulBuilder(builder: (ctx, setDialogState) {
         return AlertDialog(
           title: Text('Create Custom Prompt',
-              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+              style: appFont(fontWeight: FontWeight.w800)),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,

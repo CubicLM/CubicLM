@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../services/notification_history_service.dart';
@@ -79,7 +78,7 @@ class AppSnackbar {
       // Typography.
       titleText: Text(
         title,
-        style: GoogleFonts.plusJakartaSans(
+        style: appFont(
           fontSize: 14,
           fontWeight: FontWeight.w800,
           color: titleColor,
@@ -90,7 +89,7 @@ class AppSnackbar {
         message,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
-        style: GoogleFonts.plusJakartaSans(
+        style: appFont(
           fontSize: 13,
           fontWeight: FontWeight.w500,
           color: msgColor,

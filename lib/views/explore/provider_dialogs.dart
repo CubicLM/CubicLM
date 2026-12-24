@@ -51,10 +51,10 @@ void showCustomProviderDialog(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Custom API',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 20, fontWeight: FontWeight.w800)),
               Text('OpenAI-compatible endpoint',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
                       color: Theme.of(context).hintColor)),
@@ -72,7 +72,7 @@ void showCustomProviderDialog(
           children: [
             TextField(
               controller: nameCtrl,
-              style: GoogleFonts.plusJakartaSans(fontSize: 14),
+              style: appFont(fontSize: 14),
               decoration: const InputDecoration(
                 labelText: 'Profile name (optional)',
                 hintText: 'e.g. My Local Server',
@@ -223,7 +223,7 @@ void showCustomProviderDialog(
                             models.isNotEmpty
                                 ? '${models.length} model${models.length == 1 ? '' : 's'} found'
                                 : 'No models found — enter Model ID manually',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                               color: models.isNotEmpty
@@ -283,7 +283,7 @@ void showCustomProviderDialog(
                                       borderRadius: BorderRadius.circular(4),
                                     ),
                                     child: Text('FREE',
-                                        style: GoogleFonts.plusJakartaSans(
+                                        style: appFont(
                                           fontSize: 8,
                                           fontWeight: FontWeight.w800,
                                           color: AppColors.success,
@@ -298,7 +298,7 @@ void showCustomProviderDialog(
                           Padding(
                             padding: const EdgeInsets.only(top: 6),
                             child: Text('+ ${models.length - 12} more',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                   fontSize: 10,
                                   color: Theme.of(context).hintColor,
                                 )),
@@ -322,7 +322,7 @@ void showCustomProviderDialog(
       TextButton(
         onPressed: () => Get.back(closeOverlays: false),
         child: Text('common_cancel'.tr,
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+            style: appFont(fontWeight: FontWeight.w600)),
       ),
       ElevatedButton(
         onPressed: () async {
@@ -360,7 +360,7 @@ void showCustomProviderDialog(
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
         ),
         child: Text('Save',
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+            style: appFont(fontWeight: FontWeight.w700)),
       ),
     ],
   ));
@@ -413,14 +413,14 @@ void showProviderKeyDialog(
             children: [
               Text(
                 provider.name,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
                 ),
               ),
               Text(
                 hasExistingKey ? 'Edit API key' : 'API key required',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
                   color: Theme.of(context).hintColor,
@@ -446,7 +446,7 @@ void showProviderKeyDialog(
                   children: [
                     Text(
                       'API key',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: Theme.of(context).hintColor,
@@ -462,7 +462,7 @@ void showProviderKeyDialog(
                         icon: const Icon(LucideIcons.externalLink, size: 13),
                         label: Text(
                           'Get Key',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 11, fontWeight: FontWeight.w700),
                         ),
                         onPressed: () => openProviderKeyUrl(provider.id),
@@ -556,7 +556,7 @@ void showProviderKeyDialog(
             if (!ok) {
               return Text(
                 'Paste the key, verify it, then save.',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 13,
                   color: Theme.of(context).hintColor,
                   height: 1.35,
@@ -574,7 +574,7 @@ void showProviderKeyDialog(
                     count > 0
                         ? 'Verified — $count models found.'
                         : 'Verified — this key works.',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                       color: AppColors.success,
@@ -624,7 +624,7 @@ void showProviderKeyDialog(
                             const Icon(Icons.verified_outlined, size: 18),
                             const SizedBox(width: 8),
                             Text('Verify Key',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                     fontWeight: FontWeight.w800, fontSize: 14)),
                           ],
                         ),
@@ -661,7 +661,7 @@ void showProviderKeyDialog(
                     const Icon(Icons.save_outlined, size: 18),
                     const SizedBox(width: 8),
                     Text('Save Key',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontWeight: FontWeight.w800, fontSize: 14)),
                   ],
                 ),
@@ -689,7 +689,7 @@ void showProviderKeyDialog(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           ),
           child: Text('Remove Key',
-              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+              style: appFont(fontWeight: FontWeight.w600)),
         ),
       TextButton(
         onPressed: () => Get.back(closeOverlays: false),
@@ -697,7 +697,7 @@ void showProviderKeyDialog(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
         ),
         child: Text('common_cancel'.tr,
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+            style: appFont(fontWeight: FontWeight.w600)),
       ),
     ],
   ));

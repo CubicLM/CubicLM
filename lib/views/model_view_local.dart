@@ -99,7 +99,7 @@ extension ModelViewLocal on ModelView {
               "${'model_local_models'.tr} (${controller.filteredDisplayedModels.length})",
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: Theme.of(context).hintColor,
@@ -139,7 +139,7 @@ extension ModelViewLocal on ModelView {
                     bySize
                         ? 'model_sort_size'.tr
                         : 'model_sort_name'.tr,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
                       color: Theme.of(context).hintColor,
@@ -265,7 +265,7 @@ extension ModelViewLocal on ModelView {
                       ],
                       Text(
                         entry.value,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: selected == entry.key
@@ -308,7 +308,7 @@ extension ModelViewLocal on ModelView {
           const SizedBox(height: 10),
           Text(
             title,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 15,
               fontWeight: FontWeight.w700,
               color: Theme.of(context).colorScheme.onSurface,
@@ -318,7 +318,7 @@ extension ModelViewLocal on ModelView {
           Text(
             subtitle.tr,
             textAlign: TextAlign.center,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 12,
               color: Theme.of(context).hintColor,
             ),
@@ -354,7 +354,7 @@ extension ModelViewLocal on ModelView {
                 Expanded(
                   child: Text(
                     'model_importing'.tr,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: Theme.of(context).colorScheme.onSurface,

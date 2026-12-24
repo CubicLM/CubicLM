@@ -242,7 +242,7 @@ extension _ChatBubbleActions on _ChatBubbleState {
             const SizedBox(width: 6),
             Text(
               '${current + 1}/${revisions.length}',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 11,
                 color: iconColor,
                 fontWeight: FontWeight.w800,
@@ -269,7 +269,7 @@ extension _ChatBubbleActions on _ChatBubbleState {
             Padding(
               padding: const EdgeInsets.all(16),
               child: Text('Message History',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontWeight: FontWeight.w800, fontSize: 16)),
             ),
             const Divider(height: 1),
@@ -305,7 +305,7 @@ extension _ChatBubbleActions on _ChatBubbleState {
                       content.replaceAll('\n', ' ').trim(),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 13,
                           fontWeight: active ? FontWeight.w700 : FontWeight.w500),
                     ),

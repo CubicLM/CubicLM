@@ -128,7 +128,7 @@ extension _ChatBubbleBars on _ChatBubbleState {
       leading: Icon(icon,
           size: 22, color: isDark ? AppColors.textPrimary : Dt.textPrimary),
       title: Text(label,
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 15, fontWeight: FontWeight.w600)),
       onTap: onTap,
       dense: true,
@@ -161,7 +161,7 @@ extension _ChatBubbleBars on _ChatBubbleState {
             ),
             const SizedBox(width: 6),
             Text('Artifacts',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.3,
@@ -174,7 +174,7 @@ extension _ChatBubbleBars on _ChatBubbleState {
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text('${artifacts.length}',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
                       color: AppColors.primary)),
@@ -217,7 +217,7 @@ extension _ChatBubbleBars on _ChatBubbleState {
                       const SizedBox(width: 8),
                       Text(
                         title,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: isDark ? Colors.white : Dt.textPrimary,
@@ -258,7 +258,7 @@ extension _ChatBubbleBars on _ChatBubbleState {
         ),
         const SizedBox(width: 6),
         Text('Memory',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 11,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 0.3,
@@ -271,7 +271,7 @@ extension _ChatBubbleBars on _ChatBubbleState {
             borderRadius: BorderRadius.circular(6),
           ),
           child: Text('+$count past turn${count == 1 ? '' : 's'}',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 10,
                   fontWeight: FontWeight.w800,
                   color: Theme.of(context).primaryColor)),
@@ -303,7 +303,7 @@ extension _ChatBubbleBars on _ChatBubbleState {
             ),
             const SizedBox(width: 6),
             Text('Skills used',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.3,
@@ -316,7 +316,7 @@ extension _ChatBubbleBars on _ChatBubbleState {
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text('${skills.length}',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
                       color: Theme.of(context).primaryColor)),
@@ -345,7 +345,7 @@ extension _ChatBubbleBars on _ChatBubbleState {
                               size: 10, color: Theme.of(context).primaryColor),
                           const SizedBox(width: 4),
                           Text(name,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
                                   color:
@@ -389,7 +389,7 @@ extension _ChatBubbleBars on _ChatBubbleState {
             ),
             const SizedBox(width: 6),
             Text('Sources',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.3,
@@ -402,7 +402,7 @@ extension _ChatBubbleBars on _ChatBubbleState {
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text('${sources.length}',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
                       color: const Color(0xFF3B82F6))),
@@ -469,7 +469,7 @@ extension _ChatBubbleBars on _ChatBubbleState {
                             Text(src.domain,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
                                     color: isDark
@@ -479,7 +479,7 @@ extension _ChatBubbleBars on _ChatBubbleState {
                               Text(src.title,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                       fontSize: 10,
                                       color: Theme.of(context).hintColor)),
                           ],

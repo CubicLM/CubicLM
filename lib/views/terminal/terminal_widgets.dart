@@ -117,7 +117,7 @@ extension _TerminalWidgets on _TerminalViewState {
                     ),
                     child: Text(
                       'Retry',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w800,
                         color: theme.colors[2],

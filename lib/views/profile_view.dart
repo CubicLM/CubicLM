@@ -5,12 +5,12 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../controllers/chat_controller.dart';
 import '../controllers/profile_controller.dart';
 import 'hub/hub_widgets.dart';
+import '../theme/design_tokens.dart';
 
 /// Standalone profile page.
 class ProfileView extends StatelessWidget {
@@ -21,7 +21,7 @@ class ProfileView extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text('Profile',
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+            style: appFont(fontWeight: FontWeight.w800)),
         centerTitle: false,
       ),
       body: const _ProfileBody(),
@@ -85,7 +85,7 @@ class _ProfileBodyState extends State<_ProfileBody> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Pick your avatar',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 16, fontWeight: FontWeight.w800)),
               const SizedBox(height: 14),
               GridView.builder(
@@ -131,7 +131,7 @@ class _ProfileBodyState extends State<_ProfileBody> {
               ),
               const SizedBox(height: 14),
               Text('Ring color',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 13, fontWeight: FontWeight.w700)),
               const SizedBox(height: 10),
               Row(
@@ -240,7 +240,7 @@ class _ProfileBodyState extends State<_ProfileBody> {
           Center(
             child: Text(
               p.hasName ? p.name.value : 'Welcome!',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 20, fontWeight: FontWeight.w800),
             ),
           ),
@@ -248,7 +248,7 @@ class _ProfileBodyState extends State<_ProfileBody> {
             const SizedBox(height: 2),
             Center(
               child: Text(p.profession.value,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: Theme.of(context).hintColor)),
@@ -293,7 +293,7 @@ class _ProfileBodyState extends State<_ProfileBody> {
               for (final prof in ProfileController.professions)
                 ChoiceChip(
                   label: Text(prof,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 12, fontWeight: FontWeight.w600)),
                   selected: p.profession.value == prof,
                   onSelected: (_) => p.setProfession(prof),
@@ -329,11 +329,11 @@ class _ProfileBodyState extends State<_ProfileBody> {
         Icon(icon, size: 17, color: Theme.of(context).primaryColor),
         const SizedBox(width: 12),
         Text(label,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 13, fontWeight: FontWeight.w600)),
         const Spacer(),
         Text(value,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: Theme.of(context).hintColor)),

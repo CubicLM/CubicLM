@@ -33,7 +33,7 @@ extension _BattleBanner on _BattleArenaViewState {
                   color: Dt.accent.withValues(alpha: 0.18),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(LucideIcons.sparkles, size: 18, color: Dt.accent),
+                child: Icon(LucideIcons.sparkles, size: 18, color: Dt.accent),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -42,7 +42,7 @@ extension _BattleBanner on _BattleArenaViewState {
                   children: [
                     Text(
                       'Best Artificial Output Council',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
                       ),
@@ -50,7 +50,7 @@ extension _BattleBanner on _BattleArenaViewState {
                     const SizedBox(height: 2),
                     Text(
                       'Cross-model debate, peer review, voting & 100% consensus',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 11.5,
                         color: Theme.of(context).hintColor,
                       ),
@@ -78,7 +78,7 @@ extension _BattleBanner on _BattleArenaViewState {
               icon: const Icon(LucideIcons.sparkles, size: 16),
               label: Text(
                 'Launch Council Debate & Consensus',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w800,
                 ),
@@ -115,7 +115,7 @@ extension _BattleBanner on _BattleArenaViewState {
           const SizedBox(width: 4),
           Text(
             label,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 10,
               fontWeight: FontWeight.w700,
             ),
@@ -130,11 +130,11 @@ extension _BattleBanner on _BattleArenaViewState {
   Widget _contendersCard(BuildContext context, bool isDark) {
     return _card(isDark, [
       Row(children: [
-        const Icon(LucideIcons.swords, size: 18, color: Dt.accent),
+        Icon(LucideIcons.swords, size: 18, color: Dt.accent),
         const SizedBox(width: 10),
         Expanded(
           child: Text('Contenders (${c.picks.length}/${BattleArenaController.maxContenders})',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 15, fontWeight: FontWeight.w800)),
         ),
         TextButton.icon(
@@ -149,7 +149,7 @@ extension _BattleBanner on _BattleArenaViewState {
           padding: const EdgeInsets.only(top: 8),
           child: Text(
             'Pick up to ${BattleArenaController.maxContenders} cloud models — same or different providers. Only providers with a saved API key are listed.',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 12.5, color: Theme.of(context).hintColor, height: 1.4),
           ),
         )
@@ -166,7 +166,7 @@ extension _BattleBanner on _BattleArenaViewState {
                       c.arenaTpsFor(p.provider, p.model) == null
                           ? p.label
                           : '${p.label} · ${c.arenaTpsFor(p.provider, p.model)!.toStringAsFixed(1)}t/s',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 12, fontWeight: FontWeight.w700)),
                   deleteIcon: const Icon(Icons.close, size: 14),
                   onDeleted: c.running.value
@@ -206,7 +206,7 @@ extension _BattleBanner on _BattleArenaViewState {
               child: Row(children: [
                 Expanded(
                   child: Text('Pick fighters',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 17, fontWeight: FontWeight.w800)),
                 ),
                 TextButton(
@@ -239,7 +239,7 @@ extension _BattleBanner on _BattleArenaViewState {
                         padding: const EdgeInsets.only(right: 6),
                         child: ChoiceChip(
                           label: Text('All',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w800)),
                           selected: active.isEmpty,
@@ -254,7 +254,7 @@ extension _BattleBanner on _BattleArenaViewState {
                           padding: const EdgeInsets.only(right: 6),
                           child: ChoiceChip(
                             label: Text(c.providerName(pid),
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w800)),
                             selected: active == pid,
@@ -277,7 +277,7 @@ extension _BattleBanner on _BattleArenaViewState {
                   valueListenable: freeOnly,
                   builder: (_, on, __) => ChoiceChip(
                     label: Text('FREE',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 11, fontWeight: FontWeight.w800)),
                     selected: on,
                     selectedColor:
@@ -317,7 +317,7 @@ extension _BattleBanner on _BattleArenaViewState {
                           }
                         });
                         return Text('$n models',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontSize: 11,
                                 color: Theme.of(context).hintColor));
                       },
@@ -335,7 +335,7 @@ extension _BattleBanner on _BattleArenaViewState {
                         child: Text(
                           'No configured provider has models yet.\nAdd an API key in Explore → Online first.',
                           textAlign: TextAlign.center,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 13,
                               color: Theme.of(context).hintColor,
                               height: 1.5),
@@ -367,7 +367,7 @@ extension _BattleBanner on _BattleArenaViewState {
                                 padding: const EdgeInsets.only(
                                     top: 12, bottom: 4),
                                 child: Text('ON-DEVICE (SEQUENTIAL ONLY)',
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: appFont(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w800,
                                         letterSpacing: 0.6)),
@@ -379,7 +379,7 @@ extension _BattleBanner on _BattleArenaViewState {
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style:
-                                            GoogleFonts.plusJakartaSans(
+                                            appFont(
                                                 fontSize: 13)),
                                     value: c.isPicked(
                                         'local', c.loadedLocalName),
@@ -431,7 +431,7 @@ extension _BattleBanner on _BattleArenaViewState {
       Padding(
         padding: const EdgeInsets.only(top: 12, bottom: 4),
         child: Text(name,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 0.6)),
@@ -445,7 +445,7 @@ extension _BattleBanner on _BattleArenaViewState {
                   child: Text(m,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.plusJakartaSans(fontSize: 13)),
+                      style: appFont(fontSize: 13)),
                 ),
                 if (freeOf(m))
                   Container(
@@ -458,7 +458,7 @@ extension _BattleBanner on _BattleArenaViewState {
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text('FREE',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 9,
                             fontWeight: FontWeight.w800,
                             color: AppColors.success)),

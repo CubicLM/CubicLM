@@ -1,7 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../controllers/cloud_model_controller.dart';
 import '../controllers/model_controller.dart';
 import '../controllers/settings_controller.dart';
@@ -19,6 +18,7 @@ import 'explore/provider_dialogs.dart';
 import 'gallery_view.dart';
 import 'storage_status_bar.dart';
 import '../widgets/app_ui.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 part 'model_view_cloud.dart';
 part 'model_view_local.dart';
@@ -44,7 +44,7 @@ class ModelView extends GetView<ModelController> {
           ),
         ),
         title: Text('model_hub_title'.tr,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontWeight: FontWeight.w900,
                 fontSize: 28,
                 color: Theme.of(context).colorScheme.onSurface,
@@ -146,10 +146,10 @@ class _LocalSearchBoxState extends State<_LocalSearchBox> {
     return TextField(
       controller: _ctrl,
       onChanged: (_) => setState(() {}),
-      style: GoogleFonts.plusJakartaSans(fontSize: 13),
+      style: appFont(fontSize: 13),
       decoration: InputDecoration(
         hintText: 'Search local models…',
-        hintStyle: GoogleFonts.plusJakartaSans(fontSize: 13),
+        hintStyle: appFont(fontSize: 13),
         prefixIcon: const Icon(LucideIcons.search, size: 17),
         suffixIcon: _ctrl.text.isEmpty
             ? null
@@ -205,10 +205,10 @@ class _ProviderSearchBoxState extends State<_ProviderSearchBox> {
       child: TextField(
         controller: _ctrl,
         onChanged: (_) => setState(() {}),
-        style: GoogleFonts.plusJakartaSans(fontSize: 12),
+        style: appFont(fontSize: 12),
         decoration: InputDecoration(
           hintText: 'Search providers',
-          hintStyle: GoogleFonts.plusJakartaSans(fontSize: 12),
+          hintStyle: appFont(fontSize: 12),
           prefixIcon: const Icon(LucideIcons.search, size: 15),
           suffixIcon: _ctrl.text.isEmpty
               ? null

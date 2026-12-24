@@ -269,7 +269,7 @@ extension _ArtifactPreviews on _ArtifactRendererState {
               const SizedBox(width: 8),
               Text('Interactive Console',
                   style:
-                      GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+                      appFont(fontWeight: FontWeight.w700)),
               const Spacer(),
               ElevatedButton.icon(
                 onPressed: _isRunning ? null : _runCode,
@@ -316,7 +316,7 @@ extension _ArtifactPreviews on _ArtifactRendererState {
     final textColor = isDark ? AppColors.textPrimary : Dt.textPrimary;
     final secondaryTextColor = isDark ? AppColors.textSecondary : Dt.textSecondary;
 
-    final baseStyle = GoogleFonts.plusJakartaSans(
+    final baseStyle = appFont(
       fontSize: 15,
       height: 1.6,
       color: textColor,
@@ -413,7 +413,7 @@ extension _ArtifactPreviews on _ArtifactRendererState {
               const SizedBox(width: 8),
               Text(
                 '${lines.length} lines',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 11,
                   color: Dt.textSecondary,
                 ),
@@ -438,7 +438,7 @@ extension _ArtifactPreviews on _ArtifactRendererState {
                       const SizedBox(width: 4),
                       Text(
                         'Copy Code',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                           color: AppColors.primary,

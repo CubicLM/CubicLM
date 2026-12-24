@@ -148,7 +148,7 @@ class _BuildingSkeleton extends StatelessWidget {
           child: Text(title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: (isDark ? Colors.white : Dt.textPrimary)
@@ -247,7 +247,7 @@ class _BuildingStatusCardState extends State<_BuildingStatusCard> {
             child: Text(headline,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
                     height: 1.35,
@@ -263,13 +263,13 @@ class _BuildingStatusCardState extends State<_BuildingStatusCard> {
             backgroundColor: widget.isDark
                 ? Colors.white.withValues(alpha: 0.08)
                 : Colors.black.withValues(alpha: 0.07),
-            valueColor: const AlwaysStoppedAnimation<Color>(Dt.accent),
+            valueColor: AlwaysStoppedAnimation<Color>(Dt.accent),
           ),
         ),
         const SizedBox(height: 9),
         Row(children: [
           Text('$percent%',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
                   color: Dt.accent)),
@@ -281,7 +281,7 @@ class _BuildingStatusCardState extends State<_BuildingStatusCard> {
                   fontSize: 11.5, color: Theme.of(context).hintColor)),
           const Spacer(),
           Text('Live preview soon…',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 11, color: Theme.of(context).hintColor)),
         ]),
       ]),
@@ -326,7 +326,7 @@ class _PreviewMiniTerminalState extends State<_PreviewMiniTerminal> {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(children: [
-              const Icon(LucideIcons.terminal, size: 14, color: Dt.accent),
+              Icon(LucideIcons.terminal, size: 14, color: Dt.accent),
               const SizedBox(width: 8),
               const Text('Terminal',
                   style: TextStyle(
@@ -352,7 +352,7 @@ class _PreviewMiniTerminalState extends State<_PreviewMiniTerminal> {
                     padding: const EdgeInsets.symmetric(horizontal: 6)),
                 onPressed: widget.onConsole,
                 child: Text('Console',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: Dt.accent)),

@@ -11,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../controllers/agent_controller.dart';
 import '../../services/agent_workspace.dart';
 import '../../services/deploy_service.dart';
+import '../../theme/design_tokens.dart';
 
 AgentController get _c => Get.find<AgentController>();
 
@@ -42,7 +43,7 @@ void showDeploySheet(BuildContext context) {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('Deploy "${p.name}"',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 16, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 12),
                 Row(children: [

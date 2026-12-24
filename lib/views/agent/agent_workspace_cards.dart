@@ -13,14 +13,14 @@ extension _AgentWorkspaceCards on _AgentWorkspaceViewState {
           children: [
             Row(
               children: [
-                const Icon(LucideIcons.history, size: 15, color: Dt.accent),
+                Icon(LucideIcons.history, size: 15, color: Dt.accent),
                 const SizedBox(width: 8),
                 Text('Checkpoints',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 12, fontWeight: FontWeight.w800)),
                 const Spacer(),
                 Text('${list.length}',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 11,
                         color: Theme.of(context).hintColor)),
               ],
@@ -28,7 +28,7 @@ extension _AgentWorkspaceCards on _AgentWorkspaceViewState {
             const SizedBox(height: 6),
             if (list.isEmpty)
               Text('None yet — one is saved before every agent run.',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11, color: Theme.of(context).hintColor)),
             for (final cp in list.take(8))
               ListTile(
@@ -40,18 +40,18 @@ extension _AgentWorkspaceCards on _AgentWorkspaceViewState {
                   cp.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12, fontWeight: FontWeight.w600),
                 ),
                 subtitle: Text(
                   '${DateTime.fromMillisecondsSinceEpoch(cp.timestampMs).toString().substring(0, 16)} · ${cp.fileCount} files',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 10, color: Theme.of(context).hintColor),
                 ),
                 trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                   IconButton(
                     tooltip: 'Restore',
-                    icon: const Icon(Icons.restore_rounded,
+                    icon: Icon(Icons.restore_rounded,
                         size: 16, color: Dt.accent),
                     onPressed: controller.running.value
                         ? null
@@ -89,10 +89,10 @@ extension _AgentWorkspaceCards on _AgentWorkspaceViewState {
           children: [
             Row(
               children: [
-                const Icon(LucideIcons.activity, size: 15, color: Dt.accent),
+                Icon(LucideIcons.activity, size: 15, color: Dt.accent),
                 const SizedBox(width: 8),
                 Text('File changes',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 12, fontWeight: FontWeight.w800)),
                 const Spacer(),
                 GestureDetector(

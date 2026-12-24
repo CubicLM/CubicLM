@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../core/colors.dart';
@@ -48,13 +47,13 @@ class StarterTemplateCard extends StatelessWidget {
               ),
               const Spacer(),
               Text(t.name,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 13.5, fontWeight: FontWeight.w800)),
               const SizedBox(height: 3),
               Text(t.tagline,
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 10.5,
                       height: 1.35,
                       color: Theme.of(context).hintColor)),
@@ -62,7 +61,7 @@ class StarterTemplateCard extends StatelessWidget {
               Text(t.framework,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
                       color: t.accent)),
@@ -109,12 +108,12 @@ class _TemplatesGalleryViewState extends State<TemplatesGalleryView> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text('All Templates',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
                     color: isDark ? Colors.white : Dt.textPrimary)),
             Text('${webTemplates.length} starters · every framework',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: Theme.of(context).hintColor)),
@@ -128,7 +127,7 @@ class _TemplatesGalleryViewState extends State<TemplatesGalleryView> {
             autofocus: false,
             decoration: InputDecoration(
               hintText: 'Search templates or frameworks…',
-              hintStyle: GoogleFonts.plusJakartaSans(
+              hintStyle: appFont(
                   fontSize: 13, color: Theme.of(context).hintColor),
               prefixIcon: const Icon(LucideIcons.search, size: 16),
               isDense: true,
@@ -154,7 +153,7 @@ class _TemplatesGalleryViewState extends State<TemplatesGalleryView> {
           child: filtered.isEmpty
               ? Center(
                   child: Text('No templates match "$_query"',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 13,
                           color: Theme.of(context).hintColor)))
               : GridView.builder(

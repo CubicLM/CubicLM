@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import '../../controllers/settings_controller.dart';
 import '../../core/colors.dart';
@@ -317,7 +316,7 @@ class _ToolkitTabContentState extends State<ToolkitTabContent> {
         if (q.isEmpty) ...[
           Text(
             'AI power tools — same engine as chat, focused workspaces.',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 12.5,
               color: Theme.of(context).hintColor,
               height: 1.45,
@@ -335,7 +334,7 @@ class _ToolkitTabContentState extends State<ToolkitTabContent> {
                   child: FilterChip(
                     label: Text(
                       cat,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 12,
                         fontWeight:
                             isSelected ? FontWeight.w700 : FontWeight.w500,
@@ -376,7 +375,7 @@ class _ToolkitTabContentState extends State<ToolkitTabContent> {
         ] else ...[
           Text(
             '${filtered.length} result${filtered.length == 1 ? '' : 's'} for "${widget.query}"',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 12.5,
               color: Theme.of(context).hintColor,
               height: 1.45,
@@ -399,7 +398,7 @@ class _ToolkitTabContentState extends State<ToolkitTabContent> {
           Center(
             child: Text(
               'No tools match your criteria.',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 13,
                 color: Theme.of(context).hintColor,
               ),
@@ -469,7 +468,7 @@ Widget _toolkitCard(
                         Flexible(
                           child: Text(
                             tool.title,
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                               fontSize: 15,
                               fontWeight: FontWeight.w800,
                               color: textColor,
@@ -489,7 +488,7 @@ Widget _toolkitCard(
                             ),
                             child: Text(
                               'EXPERIMENTAL',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                 fontSize: 8,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 0.5,
@@ -506,7 +505,7 @@ Widget _toolkitCard(
                       tool.shortDescription,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 12.5,
                         height: 1.35,
                         color: isBold
@@ -526,7 +525,7 @@ Widget _toolkitCard(
                       ),
                       child: Text(
                         tool.category,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
                           color: Theme.of(context).hintColor,
@@ -639,7 +638,7 @@ void _showToolDetailsSheet(BuildContext context, _ToolSpec tool) {
                           Flexible(
                             child: Text(
                               tool.title,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -656,7 +655,7 @@ void _showToolDetailsSheet(BuildContext context, _ToolSpec tool) {
                               ),
                               child: Text(
                                 'EXPERIMENTAL',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                   fontSize: 8,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: 0.5,
@@ -670,7 +669,7 @@ void _showToolDetailsSheet(BuildContext context, _ToolSpec tool) {
                       const SizedBox(height: 2),
                       Text(
                         tool.category,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                           fontSize: 12,
                           color: accent,
                           fontWeight: FontWeight.w600,
@@ -690,7 +689,7 @@ void _showToolDetailsSheet(BuildContext context, _ToolSpec tool) {
             const SizedBox(height: 16),
             Text(
               'About Workspace',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.3,
@@ -699,7 +698,7 @@ void _showToolDetailsSheet(BuildContext context, _ToolSpec tool) {
             const SizedBox(height: 6),
             Text(
               tool.fullDescription,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 13.5,
                 height: 1.5,
                 color: Theme.of(context)
@@ -712,7 +711,7 @@ void _showToolDetailsSheet(BuildContext context, _ToolSpec tool) {
               const SizedBox(height: 18),
               Text(
                 'Key Capabilities',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.3,
@@ -735,7 +734,7 @@ void _showToolDetailsSheet(BuildContext context, _ToolSpec tool) {
                         Expanded(
                           child: Text(
                             feat,
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                               fontSize: 12.5,
                               height: 1.35,
                             ),
@@ -763,7 +762,7 @@ void _showToolDetailsSheet(BuildContext context, _ToolSpec tool) {
                 icon: const Icon(LucideIcons.externalLink, size: 18),
                 label: Text(
                   'Launch ${tool.title}',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),

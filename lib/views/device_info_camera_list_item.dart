@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../theme/design_tokens.dart';
@@ -134,14 +133,14 @@ class CameraCardItem extends StatelessWidget {
                 Text(card.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
                         color:
                             selected ? Colors.white : null)),
                 const SizedBox(height: 2),
                 Text(card.resolution,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
                         color: selected
@@ -149,7 +148,7 @@ class CameraCardItem extends StatelessWidget {
                                 .withValues(alpha: 0.9)
                             : Theme.of(context).hintColor)),
                 Text(card.focalLabel,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
                         color: selected

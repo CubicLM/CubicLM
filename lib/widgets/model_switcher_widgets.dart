@@ -44,7 +44,7 @@ class PinToChatRow extends StatelessWidget {
                 pinned
                     ? '📌 ${chat.chatPinnedModelLabel} · this chat only'
                     : 'Remember current model for this chat',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
                   color: Theme.of(context).hintColor,
@@ -91,7 +91,7 @@ class CompareRow extends StatelessWidget {
                 label.isEmpty
                     ? 'Compare next answer with…'
                     : '⚖️ Next answer also from $label',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
                   color: Theme.of(context).hintColor,
@@ -185,7 +185,7 @@ class CompareRow extends StatelessWidget {
                           dense: true,
                           title: Text(title,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600)),
                           onTap: () {
@@ -235,14 +235,14 @@ class ManageModelsButton extends StatelessWidget {
           children: [
             Text(
               'Manage',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: Dt.accent,
               ),
             ),
             const SizedBox(width: 2),
-            const Icon(Icons.arrow_forward_rounded,
+            Icon(Icons.arrow_forward_rounded,
                 size: 15, color: Dt.accent),
           ],
         ),
@@ -334,7 +334,7 @@ class ActiveModelHeader extends StatelessWidget {
                 children: [
                   Text(
                     isCloud ? 'ACTIVE CLOUD MODEL' : 'ACTIVE MODEL',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 9,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1.0,
@@ -345,7 +345,7 @@ class ActiveModelHeader extends StatelessWidget {
                   // Rule: full model name always — wraps, never "…".
                   Text(
                     label,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                       color: isDark
@@ -443,7 +443,7 @@ class ScopeToggle extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 label,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: selected
@@ -556,7 +556,7 @@ class ModelRow extends StatelessWidget {
                             // never "…" truncated.
                             Text(
                               _stripExtension(title),
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
                                 color: isDark
@@ -569,7 +569,7 @@ class ModelRow extends StatelessWidget {
                               const SizedBox(height: 2),
                               Text(
                                 subtitle,
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
                                   color: Theme.of(context).hintColor,
@@ -592,7 +592,7 @@ class ModelRow extends StatelessWidget {
                           ),
                           child: Text(
                             badge!,
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                               fontSize: 9,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 0.4,
@@ -612,7 +612,7 @@ class ModelRow extends StatelessWidget {
                           ),
                         )
                       else if (isActive)
-                        const Icon(Icons.check_circle_rounded,
+                        Icon(Icons.check_circle_rounded,
                             size: 20, color: Dt.accent)
                       else
                         Icon(Icons.radio_button_unchecked_rounded,
@@ -683,7 +683,7 @@ class EmptyState extends StatelessWidget {
             const SizedBox(height: 18),
             Text(
               title,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
                 color:
@@ -694,7 +694,7 @@ class EmptyState extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: Theme.of(context).hintColor,
@@ -705,7 +705,7 @@ class EmptyState extends StatelessWidget {
               onPressed: onAction,
               child: Text(
                 actionLabel,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: Dt.accent,

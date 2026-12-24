@@ -25,7 +25,7 @@ extension _BrowserSheetsLibrary on _BrowserViewState {
                 const Icon(LucideIcons.zap, color: Dt.accentGx, size: 20),
                 const SizedBox(width: 12),
                 Text('GX Resource Limiter',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 18, fontWeight: FontWeight.bold)),
               ],
             ),
@@ -85,7 +85,7 @@ extension _BrowserSheetsLibrary on _BrowserViewState {
                     style: TextStyle(fontSize: 10, color: Theme.of(context).hintColor),
                   ),
                   const Divider(height: 32),
-                  Text('Performance Profile', style: GoogleFonts.plusJakartaSans(fontSize: 13, fontWeight: FontWeight.bold)),
+                  Text('Performance Profile', style: appFont(fontSize: 13, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 12),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -130,7 +130,7 @@ extension _BrowserSheetsLibrary on _BrowserViewState {
           mainAxisSize: MainAxisSize.min,
           children: [
             _sheetHandle(),
-            Text('News Categories', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
+            Text('News Categories', style: appFont(fontWeight: FontWeight.bold)),
             const SizedBox(height: 16),
             Wrap(
               spacing: 8,
@@ -173,7 +173,7 @@ extension _BrowserSheetsLibrary on _BrowserViewState {
                       : Text('on $host · this page load'),
                   trailing: Text(
                     '${tab.blockedCount.value}',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 20, fontWeight: FontWeight.w800),
                   ),
                 )),
@@ -238,7 +238,7 @@ extension _BrowserSheetsLibrary on _BrowserViewState {
               child: Text(link,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.plusJakartaSans(fontSize: 12)),
+                  style: appFont(fontSize: 12)),
             ),
             ListTile(
               leading: const Icon(LucideIcons.plus),
@@ -289,11 +289,11 @@ extension _BrowserSheetsLibrary on _BrowserViewState {
           _sheetHandle(),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             Text('History',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 18, fontWeight: FontWeight.bold)),
             Row(children: [
               Text('session only',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11, color: Theme.of(context).hintColor)),
               IconButton(
                 icon: const Icon(LucideIcons.trash2, size: 18),
@@ -308,7 +308,7 @@ extension _BrowserSheetsLibrary on _BrowserViewState {
               if (_browser.visits.isEmpty) {
                 return Center(
                     child: Text('No pages visited yet this session.',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             color: Theme.of(context).hintColor)));
               }
               return ListView.builder(
@@ -324,7 +324,7 @@ extension _BrowserSheetsLibrary on _BrowserViewState {
                         maxLines: 1, overflow: TextOverflow.ellipsis),
                     trailing: Text(_ago(v.at),
                         style:
-                            GoogleFonts.plusJakartaSans(fontSize: 11)),
+                            appFont(fontSize: 11)),
                     onTap: () {
                       Get.back();
                       _go(v.url);
@@ -349,10 +349,10 @@ extension _BrowserSheetsLibrary on _BrowserViewState {
           _sheetHandle(),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             Text('Bookmarks',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 18, fontWeight: FontWeight.bold)),
             Text('saved on this device',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11,
                     color: Theme.of(context).hintColor)),
           ]),
@@ -364,7 +364,7 @@ extension _BrowserSheetsLibrary on _BrowserViewState {
                     child: Text(
                         'No bookmarks yet.\nUse ⋮ → Bookmark this page.',
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             color: Theme.of(context).hintColor)));
               }
               return ListView.builder(
@@ -413,10 +413,10 @@ extension _BrowserSheetsLibrary on _BrowserViewState {
           _sheetHandle(),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             Text('Saved Pages',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 18, fontWeight: FontWeight.bold)),
             Text('offline reading',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11, color: Theme.of(context).hintColor)),
           ]),
           const SizedBox(height: 8),
@@ -426,7 +426,7 @@ extension _BrowserSheetsLibrary on _BrowserViewState {
                 return Center(
                     child: Text('No saved pages yet.\nUse ⋮ → Save for Offline.',
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             color: Theme.of(context).hintColor)));
               }
               return ListView.builder(
@@ -475,7 +475,7 @@ extension _BrowserSheetsLibrary on _BrowserViewState {
           _sheetHandle(),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             Text('Downloads',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 18, fontWeight: FontWeight.bold)),
             TextButton(
               onPressed: () => _dl.clearFinished(),
@@ -490,7 +490,7 @@ extension _BrowserSheetsLibrary on _BrowserViewState {
                     child: Text(
                         'No downloads yet.\nFiles you download appear here with progress.',
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             color: Theme.of(context).hintColor)));
               }
               return ListView.builder(
@@ -556,7 +556,7 @@ extension _BrowserSheetsLibrary on _BrowserViewState {
                     Text(d.fileName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 13, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 2),
                     Text(
@@ -565,7 +565,7 @@ extension _BrowserSheetsLibrary on _BrowserViewState {
                           : '${d.progressLabel} · ${st.name}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 11,
                           color: Theme.of(context).hintColor),
                     ),
@@ -617,7 +617,7 @@ extension _BrowserSheetsLibrary on _BrowserViewState {
                   backgroundColor:
                       Theme.of(context).hintColor.withValues(alpha: 0.15),
                   valueColor:
-                      const AlwaysStoppedAnimation<Color>(Dt.accent),
+                      AlwaysStoppedAnimation<Color>(Dt.accent),
                 ),
               ),
             ],
@@ -637,7 +637,7 @@ extension _BrowserSheetsLibrary on _BrowserViewState {
             _sheetHandle(),
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               Text('Privacy Dashboard',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 18, fontWeight: FontWeight.bold)),
               IconButton(
                 icon: const Icon(LucideIcons.x, size: 20),
@@ -657,7 +657,7 @@ extension _BrowserSheetsLibrary on _BrowserViewState {
                 if (tab.blockedHosts.isEmpty) {
                   return Center(
                       child: Text('No trackers detected on this page.',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               color: Theme.of(context).hintColor)));
                 }
                 return ListView.builder(
@@ -720,7 +720,7 @@ extension _BrowserSheetsLibrary on _BrowserViewState {
           children: [
             _sheetHandle(),
             Text('Videos Detected',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 16),
             Expanded(
@@ -789,7 +789,7 @@ extension _BrowserSheetsLibrary on _BrowserViewState {
           mainAxisSize: MainAxisSize.min,
           children: [
             _sheetHandle(),
-            Text('Custom Toolbar', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
+            Text('Custom Toolbar', style: appFont(fontWeight: FontWeight.bold)),
             const SizedBox(height: 16),
             Wrap(
               spacing: 8,

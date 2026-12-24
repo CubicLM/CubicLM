@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../controllers/chat_controller.dart';
@@ -29,16 +28,16 @@ void confirmDeleteMessage(BuildContext context, ChatMessage msg, bool isDark) {
       backgroundColor: isDark ? Dt.cardDark : Dt.card,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Text('chat_delete_title'.tr,
-          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+          style: appFont(fontWeight: FontWeight.w700)),
       content: Text('chat_delete_desc'.tr,
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 14,
               color: isDark ? AppColors.textSecondary : Dt.textSecondary)),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx),
           child: Text('common_cancel'.tr,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   color: isDark ? AppColors.textMuted : Dt.textMuted)),
         ),
         FilledButton(
@@ -48,7 +47,7 @@ void confirmDeleteMessage(BuildContext context, ChatMessage msg, bool isDark) {
             _c.deleteMessage(msg);
           },
           child: Text('common_delete'.tr,
-              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+              style: appFont(fontWeight: FontWeight.w600)),
         ),
       ],
     ),
@@ -75,16 +74,16 @@ void showEditDialog(BuildContext context, ChatMessage msg) {
     builder: (_) => AlertDialog(
       backgroundColor: Theme.of(context).cardColor,
       title: Text('chat_edit_title'.tr,
-          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+          style: appFont(fontWeight: FontWeight.w700)),
       content: TextField(
         controller: editController,
         maxLines: null,
         minLines: 3,
         autofocus: true,
-        style: GoogleFonts.plusJakartaSans(fontSize: 15),
+        style: appFont(fontSize: 15),
         decoration: InputDecoration(
           hintText: 'chat_edit_hint'.tr,
-          hintStyle: GoogleFonts.plusJakartaSans(color: AppColors.textMuted),
+          hintStyle: appFont(color: AppColors.textMuted),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: const BorderSide(color: AppColors.border),
@@ -100,13 +99,13 @@ void showEditDialog(BuildContext context, ChatMessage msg) {
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: Text('common_cancel'.tr,
-              style: GoogleFonts.plusJakartaSans(color: AppColors.textMuted)),
+              style: appFont(color: AppColors.textMuted)),
         ),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: Dt.accent),
           onPressed: submit,
           child: Text('Send',
-              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+              style: appFont(fontWeight: FontWeight.w600)),
         ),
       ],
     ),
@@ -335,7 +334,7 @@ void showChatActionsSheet(
                 size: 22,
                 color: isDark ? AppColors.textPrimary : Dt.textPrimary),
             title: Text('Export as Markdown',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 15, fontWeight: FontWeight.w600)),
             onTap: () {
               Navigator.pop(context);
@@ -349,7 +348,7 @@ void showChatActionsSheet(
                 size: 22,
                 color: isDark ? AppColors.textPrimary : Dt.textPrimary),
             title: Text('Export as Text (.txt)',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 15, fontWeight: FontWeight.w600)),
             onTap: () {
               Navigator.pop(context);
@@ -363,7 +362,7 @@ void showChatActionsSheet(
                 size: 22,
                 color: isDark ? AppColors.textPrimary : Dt.textPrimary),
             title: Text('Export as PDF',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 15, fontWeight: FontWeight.w600)),
             onTap: () {
               Navigator.pop(context);
@@ -381,7 +380,7 @@ void showChatActionsSheet(
                   : (isDark ? AppColors.textPrimary : Dt.textPrimary),
             ),
             title: Text(session.pinned ? 'Unpin chat' : 'Pin to top',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 15, fontWeight: FontWeight.w600)),
             onTap: () {
               Navigator.pop(context);
@@ -398,13 +397,13 @@ void showChatActionsSheet(
                     : (isDark ? AppColors.textPrimary : Dt.textPrimary)),
             title: Text(
                 session.persona.isNotEmpty ? 'Edit persona' : 'Set persona…',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 15, fontWeight: FontWeight.w600)),
             subtitle: session.persona.isNotEmpty
                 ? Text(session.persona,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 12, color: AppColors.textMuted))
                 : null,
             onTap: () {
@@ -423,7 +422,7 @@ void showChatActionsSheet(
               color: isDark ? AppColors.textPrimary : Dt.textPrimary,
             ),
             title: Text(session.archived ? 'Unarchive chat' : 'Archive chat',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 15, fontWeight: FontWeight.w600)),
             onTap: () {
               Navigator.pop(context);
@@ -437,7 +436,7 @@ void showChatActionsSheet(
                 size: 22,
                 color: isDark ? AppColors.textPrimary : Dt.textPrimary),
             title: Text('Delete chat',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 15, fontWeight: FontWeight.w600)),
             onTap: () {
               Navigator.pop(context);
@@ -463,7 +462,7 @@ void showLabelDialog(BuildContext context, ChatSession session, bool isDark) {
       backgroundColor: Theme.of(context).cardColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text('Chat label',
-          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+          style: appFont(fontWeight: FontWeight.w700)),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -472,10 +471,10 @@ void showLabelDialog(BuildContext context, ChatSession session, bool isDark) {
             controller: c,
             autofocus: true,
             textCapitalization: TextCapitalization.words,
-            style: GoogleFonts.plusJakartaSans(fontSize: 14),
+            style: appFont(fontSize: 14),
             decoration: InputDecoration(
               hintText: 'e.g. work, study…',
-              hintStyle: GoogleFonts.plusJakartaSans(
+              hintStyle: appFont(
                   fontSize: 13, color: AppColors.textMuted),
               border:
                   OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -491,7 +490,7 @@ void showLabelDialog(BuildContext context, ChatSession session, bool isDark) {
                 for (final l in existing)
                   ActionChip(
                     label: Text(l,
-                        style: GoogleFonts.plusJakartaSans(fontSize: 12)),
+                        style: appFont(fontSize: 12)),
                     onPressed: () {
                       _c.setLabel(session.id, l);
                       Navigator.pop(ctx);
@@ -509,7 +508,7 @@ void showLabelDialog(BuildContext context, ChatSession session, bool isDark) {
             Navigator.pop(ctx);
           },
           child: Text('Clear',
-              style: GoogleFonts.plusJakartaSans(color: AppColors.textMuted)),
+              style: appFont(color: AppColors.textMuted)),
         ),
         FilledButton(
           onPressed: () {
@@ -531,14 +530,14 @@ void showPersonaDialog(BuildContext context, ChatSession session, bool isDark) {
       backgroundColor: Theme.of(context).cardColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text('Chat persona',
-          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+          style: appFont(fontWeight: FontWeight.w700)),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'Extra instructions for this chat only. Empty = global prompt.',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 13, color: AppColors.textMuted),
           ),
           const SizedBox(height: 12),
@@ -547,10 +546,10 @@ void showPersonaDialog(BuildContext context, ChatSession session, bool isDark) {
             autofocus: true,
             maxLines: 4,
             minLines: 2,
-            style: GoogleFonts.plusJakartaSans(fontSize: 14),
+            style: appFont(fontSize: 14),
             decoration: InputDecoration(
               hintText: 'e.g. Reply like a strict Bengali teacher…',
-              hintStyle: GoogleFonts.plusJakartaSans(
+              hintStyle: appFont(
                   fontSize: 13, color: AppColors.textMuted),
               border:
                   OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -566,7 +565,7 @@ void showPersonaDialog(BuildContext context, ChatSession session, bool isDark) {
             Navigator.pop(ctx);
           },
           child: Text('Clear',
-              style: GoogleFonts.plusJakartaSans(color: AppColors.textMuted)),
+              style: appFont(color: AppColors.textMuted)),
         ),
         FilledButton(
           onPressed: () {

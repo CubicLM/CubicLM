@@ -27,7 +27,7 @@ class SlideOutlineView extends StatelessWidget {
             children: [
               Text(
                 'Presentation Outline',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
                 ),
@@ -116,7 +116,7 @@ class SlideOutlineView extends StatelessWidget {
               Expanded(
                 child: Text(
                   item.title,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontWeight: FontWeight.w700,
                     fontSize: 14,
                   ),
@@ -196,7 +196,7 @@ class SlideOutlineView extends StatelessWidget {
                           ),
                           child: Text(
                             p,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w600,
                                 color: Dt.accent),

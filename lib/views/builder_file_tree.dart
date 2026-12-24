@@ -124,7 +124,7 @@ extension _AgentIdeFileTree on _AgentIdeViewState {
                       node.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 13,
                         fontWeight: node.isDir ? FontWeight.w600 : FontWeight.w400,
                         color: node.path == _openFile ? Dt.accent : (isDark ? AppColors.textPrimary : Dt.textPrimary),
@@ -136,7 +136,7 @@ extension _AgentIdeFileTree on _AgentIdeViewState {
                       margin: const EdgeInsets.only(right: 8),
                       width: 6,
                       height: 6,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: Dt.accent,
                       ),

@@ -15,7 +15,7 @@ extension _BrowserTabs on _BrowserViewState {
         child: Column(children: [
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             Text('Tabs (${_browser.tabs.length}/${BrowserController.maxTabs})',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 18, fontWeight: FontWeight.bold)),
             Row(children: [
               IconButton(
@@ -99,7 +99,7 @@ extension _BrowserTabs on _BrowserViewState {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text('Recently closed',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 13, fontWeight: FontWeight.w700)),
                     TextButton(
                       onPressed: () {
@@ -142,7 +142,7 @@ extension _BrowserTabs on _BrowserViewState {
                               Text(closed.title,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                       fontSize: 10)),
                             ],
                           ),
@@ -173,7 +173,7 @@ extension _BrowserTabs on _BrowserViewState {
               const SizedBox(width: 8),
               Text(
                 name.toUpperCase(),
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 11,
                   fontWeight: FontWeight.w900,
                   letterSpacing: 1.1,

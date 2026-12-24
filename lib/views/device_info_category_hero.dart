@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../theme/design_tokens.dart';
 import 'device_info_category.dart';
 import 'device_info_category_widgets.dart';
 import 'device_info_widgets.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// Hero card: your tier, score, equivalent-class line, era note and
 /// the "Why this score" bars. Fully static — inputs are plain values.
@@ -72,7 +72,7 @@ class CategoryHeroCard extends StatelessWidget {
                 score.next == null
                     ? 'Top of the chart — nothing above.'
                     : '${score.toNext} pts to ${score.next!.name} (${score.next!.tier}).',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12,
                     color:
                         Theme.of(context).hintColor)),
@@ -80,7 +80,7 @@ class CategoryHeroCard extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                   'Performs like a $equiv today.',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: Dt.accent)),
@@ -89,7 +89,7 @@ class CategoryHeroCard extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                   'Era-adjusted −${score.socPenalty} SoC pts (${score.chipAge} yrs old — flagships decay as years pass).',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11.5,
                       color: Theme.of(context)
                           .hintColor)),
@@ -98,7 +98,7 @@ class CategoryHeroCard extends StatelessWidget {
             Row(
               children: [
                 Text('Why this score',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 13,
                         fontWeight: FontWeight.w800)),
                 const CatInfoBtn('How scoring works',

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import '../../controllers/agent_controller.dart';
 import '../../services/agent_workspace.dart';
 import '../../theme/design_tokens.dart';
 import '../../utils/app_snackbar.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class VersionTimeline extends StatelessWidget {
   final bool isDark;
@@ -39,7 +39,7 @@ class VersionTimeline extends StatelessWidget {
                 const Icon(LucideIcons.history, size: 18, color: Colors.grey),
                 const SizedBox(height: 4),
                 Text('VERSIONS',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 9,
                         fontWeight: FontWeight.w800,
                         color: Colors.grey)),
@@ -136,7 +136,7 @@ class VersionTimeline extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(timeStr,
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: appFont(
                                         fontSize: 9,
                                         fontWeight: FontWeight.w600,
                                         color: Colors.grey)),

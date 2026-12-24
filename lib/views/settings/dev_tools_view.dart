@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../controllers/settings_controller.dart';
@@ -28,7 +27,7 @@ class DevToolsView extends GetView<SettingsController> {
                 appleListTile(
                   context,
                   isDark,
-                  leading: const Icon(LucideIcons.shieldCheck,
+                  leading: Icon(LucideIcons.shieldCheck,
                       size: 20, color: Dt.accent),
                   title: 'Strict RAM guard',
                   subtitle: controller.strictRamGuard.value
@@ -114,11 +113,11 @@ class DevToolsView extends GetView<SettingsController> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(title,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 13, fontWeight: FontWeight.w800)),
           const SizedBox(height: 2),
           Text(body,
-              style: GoogleFonts.plusJakartaSans(fontSize: 12.5, height: 1.45)),
+              style: appFont(fontSize: 12.5, height: 1.45)),
         ],
       ),
     );

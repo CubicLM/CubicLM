@@ -7,7 +7,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../controllers/chat_controller.dart';
@@ -31,6 +30,7 @@ import '../hub/hub_widgets.dart';
 import '../device_info_view.dart';
 import 'add_model_sheet.dart';
 import 'local_model_card.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 part 'explore_downloaded.dart';
 part 'explore_rings.dart';
@@ -176,11 +176,11 @@ class _ExploreDashboardState extends State<ExploreDashboard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(greeting,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 22, fontWeight: FontWeight.w800)),
           const SizedBox(height: 2),
           Text(_todayLine(),
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
                   color: Theme.of(context).hintColor)),

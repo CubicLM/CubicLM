@@ -228,13 +228,13 @@ extension _AgentIdeMentions on _AgentIdeViewState {
                     child: Row(children: [
                       Expanded(
                         child: Text(title,
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w800,
                                 color: Colors.grey)),
                       ),
                       Text('↑↓ · Enter',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 9.5, color: Colors.grey)),
                       const SizedBox(width: 6),
                       InkWell(
@@ -267,7 +267,7 @@ extension _AgentIdeMentions on _AgentIdeViewState {
                                     fontSize: 12,
                                     fontWeight: FontWeight.bold,
                                     color: Dt.accent)
-                                : GoogleFonts.plusJakartaSans(
+                                : appFont(
                                     fontSize: 12,
                                     fontWeight: selected
                                         ? FontWeight.w700

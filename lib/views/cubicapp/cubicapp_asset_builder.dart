@@ -133,7 +133,7 @@ fun CubicAppTheme(
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.palette, color: Dt.accent, size: 22),
+              Icon(LucideIcons.palette, color: Dt.accent, size: 22),
               const SizedBox(width: 10),
               Text(
                 'Material 3 Theme & Asset Generator',

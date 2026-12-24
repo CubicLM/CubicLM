@@ -29,7 +29,7 @@ extension _CubicAppChatWidgets on _CubicAppBuilderViewState {
               child: Text(
                   error ??
                       'Build failed — ask AI to fix it, or check the Console log.',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12, height: 1.4)),
             ),
             if (buildError != null && !_generating.value)
@@ -125,12 +125,12 @@ extension _CubicAppChatWidgets on _CubicAppBuilderViewState {
               color: Dt.accent.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
-            child: const Icon(LucideIcons.sparkles, size: 26, color: Dt.accent),
+            child: Icon(LucideIcons.sparkles, size: 26, color: Dt.accent),
           ),
           const SizedBox(height: 16),
           Text(
             'CubicApp AI Builder',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 18,
               fontWeight: FontWeight.bold,
               color: isDark ? AppColors.textPrimary : Colors.black87,
@@ -140,7 +140,7 @@ extension _CubicAppChatWidgets on _CubicAppBuilderViewState {
           Text(
             'Describe changes and AI will update the Android project files.\nYour current files are kept unless replaced.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 13,
               height: 1.5,
               color: Theme.of(context).hintColor,
@@ -151,7 +151,7 @@ extension _CubicAppChatWidgets on _CubicAppBuilderViewState {
             alignment: Alignment.centerLeft,
             child: Text(
               'Quick Prompts:',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: Theme.of(context).hintColor,
@@ -182,7 +182,7 @@ extension _CubicAppChatWidgets on _CubicAppBuilderViewState {
                   ),
                   child: Text(
                     s,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
                       color: isDark ? AppColors.textPrimary : Colors.black87,
@@ -223,7 +223,7 @@ extension _CubicAppChatWidgets on _CubicAppBuilderViewState {
                   color: Dt.accent.withValues(alpha: 0.3),
                 ),
               ),
-              child: const Icon(LucideIcons.sparkles, size: 16, color: Dt.accent),
+              child: Icon(LucideIcons.sparkles, size: 16, color: Dt.accent),
             ),
           ],
           Flexible(
@@ -267,7 +267,7 @@ extension _CubicAppChatWidgets on _CubicAppBuilderViewState {
                     if (isUser)
                       SelectableText(
                         msg.text,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                           fontSize: 13.5,
                           height: 1.5,
                           color: Colors.white,
@@ -278,7 +278,7 @@ extension _CubicAppChatWidgets on _CubicAppBuilderViewState {
                         data: msg.text,
                         selectable: true,
                         styleSheet: MarkdownStyleSheet(
-                          p: GoogleFonts.plusJakartaSans(
+                          p: appFont(
                             fontSize: 13.5,
                             height: 1.5,
                             color: isDark ? AppColors.textPrimary : Colors.black87,
@@ -320,7 +320,7 @@ extension _CubicAppChatWidgets on _CubicAppBuilderViewState {
                       children: [
                         Text(
                           timeStr,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                             fontSize: 10,
                             color: isUser
                                 ? Colors.white.withValues(alpha: 0.7)
@@ -398,7 +398,7 @@ extension _CubicAppChatWidgets on _CubicAppBuilderViewState {
               width: 32,
               height: 32,
               margin: const EdgeInsets.only(left: 8, top: 2),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: Dt.accent,
                 shape: BoxShape.circle,
               ),
@@ -434,7 +434,7 @@ extension _CubicAppChatWidgets on _CubicAppBuilderViewState {
               const SizedBox(width: 6),
               Text(
                 'Modified Files (${files.length})',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
                   color: isDark ? AppColors.textPrimary : Colors.black87,
@@ -466,7 +466,7 @@ extension _CubicAppChatWidgets on _CubicAppBuilderViewState {
                       },
                       child: Text(
                         'View',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                           color: Dt.accent,
@@ -479,7 +479,7 @@ extension _CubicAppChatWidgets on _CubicAppBuilderViewState {
           if (files.length > 4)
             Text(
               '+ ${files.length - 4} more files',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 11,
                 fontStyle: FontStyle.italic,
                 color: Theme.of(context).hintColor,
@@ -524,7 +524,7 @@ extension _CubicAppChatWidgets on _CubicAppBuilderViewState {
             const SizedBox(width: 4),
             Text(
               label,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
                 color: Dt.accent,
@@ -587,7 +587,7 @@ extension _CubicAppChatWidgets on _CubicAppBuilderViewState {
                           : 'Thinking…',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12,
                       color: Theme.of(context).hintColor,
                       fontWeight: FontWeight.w500),
@@ -615,7 +615,7 @@ extension _CubicAppChatWidgets on _CubicAppBuilderViewState {
                         const SizedBox(width: 4),
                         Text(
                           _paused.value ? 'Resume' : 'Pause',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
                             color: Dt.accent,
@@ -640,7 +640,7 @@ extension _CubicAppChatWidgets on _CubicAppBuilderViewState {
                     const SizedBox(width: 4),
                     Text(
                       'Stop',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
                         color: Colors.redAccent,

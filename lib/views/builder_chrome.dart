@@ -28,7 +28,7 @@ extension _AgentIdeChrome on _AgentIdeViewState {
                 ),
               )),
         Text(label,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 10,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 1.0,
@@ -133,7 +133,7 @@ extension _AgentIdeChrome on _AgentIdeViewState {
                     const SizedBox(width: 8),
                     Text(
                       t['label'] as String,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 11,
                         fontWeight: active ? FontWeight.bold : FontWeight.w700,
                         color: active ? Dt.accent : (isDark ? Colors.white70 : Colors.black87),

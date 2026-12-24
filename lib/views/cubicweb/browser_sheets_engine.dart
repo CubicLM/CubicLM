@@ -19,7 +19,7 @@ extension _BrowserSheetsEngine on _BrowserViewState {
               child: Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Text('Search engine',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 16, fontWeight: FontWeight.bold)),
               ),
             ),
@@ -31,7 +31,7 @@ extension _BrowserSheetsEngine on _BrowserViewState {
                   dense: true,
                   title: Text(e.name),
                   trailing: selected
-                      ? const Icon(LucideIcons.check,
+                      ? Icon(LucideIcons.check,
                           color: Dt.accent)
                       : null,
                   onTap: () {
@@ -52,7 +52,7 @@ extension _BrowserSheetsEngine on _BrowserViewState {
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (selected) const Icon(LucideIcons.check, color: Dt.accent),
+                        if (selected) Icon(LucideIcons.check, color: Dt.accent),
                         IconButton(
                           icon: const Icon(LucideIcons.trash2, size: 16),
                           onPressed: () => _settings.removeCustomSearchEngine(i),

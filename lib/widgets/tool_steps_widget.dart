@@ -59,7 +59,7 @@ class _ToolStepsWidgetState extends State<ToolStepsWidget> {
                   const SizedBox(width: 8),
                   Text(
                     'Tools Used',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
                       color: isDark ? AppColors.textPrimary : Dt.textPrimary,
@@ -204,7 +204,7 @@ class _ToolStepsWidgetState extends State<ToolStepsWidget> {
                           durationMs > 1000
                               ? '${(durationMs / 1000).toStringAsFixed(1)}s'
                               : '${durationMs}ms',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                             fontSize: 10,
                             color: Dt.textSecondary,
                           ),
@@ -216,7 +216,7 @@ class _ToolStepsWidgetState extends State<ToolStepsWidget> {
                   if (argSummary.isNotEmpty)
                     Text(
                       argSummary,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 11,
                         color: Dt.textSecondary,
                       ),
@@ -227,7 +227,7 @@ class _ToolStepsWidgetState extends State<ToolStepsWidget> {
                   if (outputSummary.isNotEmpty)
                     Text(
                       '→ $outputSummary',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 11,
                         color: success ? AppColors.success : AppColors.error,
                         fontWeight: FontWeight.w500,
@@ -291,7 +291,7 @@ class _ToolStepsWidgetState extends State<ToolStepsWidget> {
           Expanded(
             child: Text(
               'Modified: ${allFiles.map(_basename).join(', ')}',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 11,
                 color: Dt.textSecondary,
                 fontStyle: FontStyle.italic,
@@ -314,7 +314,7 @@ class _ToolStepsWidgetState extends State<ToolStepsWidget> {
       ),
       child: Text(
         text,
-        style: GoogleFonts.plusJakartaSans(
+        style: appFont(
           fontSize: 10,
           fontWeight: FontWeight.w700,
           color: color,

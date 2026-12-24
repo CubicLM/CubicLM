@@ -53,7 +53,7 @@ extension _AgentIdeCommand on _AgentIdeViewState {
                   const Icon(LucideIcons.gauge, size: 10, color: Colors.grey),
                   const SizedBox(width: 4),
                   Text('${fmt(est)} / ${fmt(limit)}',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 9,
                           fontWeight: FontWeight.w600,
                           color: frac > 0.85
@@ -91,7 +91,7 @@ extension _AgentIdeCommand on _AgentIdeViewState {
           const SizedBox(width: 4),
           Text(
             label,
-            style: GoogleFonts.plusJakartaSans(fontSize: 9, fontWeight: FontWeight.w600, color: Colors.grey),
+            style: appFont(fontSize: 9, fontWeight: FontWeight.w600, color: Colors.grey),
           ),
         ],
       ),
@@ -168,7 +168,7 @@ extension _AgentIdeCommand on _AgentIdeViewState {
                           ? Padding(
                               padding: const EdgeInsets.all(20),
                               child: Text('No commands match "$query"',
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                       fontSize: 12.5,
                                       color: Theme.of(dlgCtx).hintColor)),
                             )

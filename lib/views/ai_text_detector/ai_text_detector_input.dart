@@ -72,7 +72,7 @@ extension _AiTextDetectorInput on _AiTextDetectorViewState {
                                     : 'No local model loaded — tap to switch'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                             ),
@@ -96,7 +96,7 @@ extension _AiTextDetectorInput on _AiTextDetectorViewState {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(cloud ? 'CLOUD' : 'LOCAL',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 9.5,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.5,
@@ -116,7 +116,7 @@ extension _AiTextDetectorInput on _AiTextDetectorViewState {
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10)),
-                    textStyle: GoogleFonts.plusJakartaSans(
+                    textStyle: appFont(
                         fontSize: 11, fontWeight: FontWeight.w700),
                   ),
                   child: const Text('Switch model'),
@@ -150,12 +150,12 @@ extension _AiTextDetectorInput on _AiTextDetectorViewState {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(LucideIcons.fileText,
+                  Icon(LucideIcons.fileText,
                       size: 16, color: Dt.accent),
                   const SizedBox(width: 8),
                   Text(
                     'Text to analyze',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
                     ),
@@ -168,7 +168,7 @@ extension _AiTextDetectorInput on _AiTextDetectorViewState {
                 label: const Text('Import'),
                 style: TextButton.styleFrom(
                   visualDensity: VisualDensity.compact,
-                  textStyle: GoogleFonts.plusJakartaSans(
+                  textStyle: appFont(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                   ),
@@ -180,7 +180,7 @@ extension _AiTextDetectorInput on _AiTextDetectorViewState {
                 label: const Text('Paste'),
                 style: TextButton.styleFrom(
                   visualDensity: VisualDensity.compact,
-                  textStyle: GoogleFonts.plusJakartaSans(
+                  textStyle: appFont(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                   ),
@@ -200,7 +200,7 @@ extension _AiTextDetectorInput on _AiTextDetectorViewState {
                 label: const Text('Clear'),
                 style: TextButton.styleFrom(
                   visualDensity: VisualDensity.compact,
-                  textStyle: GoogleFonts.plusJakartaSans(
+                  textStyle: appFont(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                   ),
@@ -215,11 +215,11 @@ extension _AiTextDetectorInput on _AiTextDetectorViewState {
             maxLines: 16,
             enabled: !_busy,
             onChanged: (_) => _applyState(() {}),
-            style: GoogleFonts.plusJakartaSans(fontSize: 13, height: 1.45),
+            style: appFont(fontSize: 13, height: 1.45),
             decoration: InputDecoration(
               hintText:
                   'Paste an essay, report, email or assignment, or tap Import to load PDF/DOCX…',
-              hintStyle: GoogleFonts.plusJakartaSans(fontSize: 12),
+              hintStyle: appFont(fontSize: 12),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: BorderSide(color: theme.dividerColor),
@@ -230,14 +230,14 @@ extension _AiTextDetectorInput on _AiTextDetectorViewState {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: Dt.accent, width: 1.5),
+                borderSide: BorderSide(color: Dt.accent, width: 1.5),
               ),
             ),
           ),
           const SizedBox(height: 6),
           Text(
             '${_input.text.trim().isEmpty ? 0 : _input.text.trim().split(RegExp(r'\s+')).length} words · min 25 words for model judge',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 10.5,
               color: theme.hintColor,
             ),
@@ -262,7 +262,7 @@ extension _AiTextDetectorInput on _AiTextDetectorViewState {
             selected: selected,
             onSelected: _busy ? null : (_) => _applyState(() => _tone = tone),
             selectedColor: Dt.accent.withValues(alpha: 0.16),
-            labelStyle: GoogleFonts.plusJakartaSans(
+            labelStyle: appFont(
               fontSize: 11.5,
               fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
               color: selected ? Dt.accent : Theme.of(context).hintColor,
@@ -290,7 +290,7 @@ extension _AiTextDetectorInput on _AiTextDetectorViewState {
                 backgroundColor: Dt.accent,
                 foregroundColor: Colors.white,
                 minimumSize: const Size.fromHeight(46),
-                textStyle: GoogleFonts.plusJakartaSans(
+                textStyle: appFont(
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
                 ),
@@ -305,9 +305,9 @@ extension _AiTextDetectorInput on _AiTextDetectorViewState {
               label: const Text('Humanize'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: Dt.accent,
-                side: const BorderSide(color: Dt.accent),
+                side: BorderSide(color: Dt.accent),
                 minimumSize: const Size.fromHeight(46),
-                textStyle: GoogleFonts.plusJakartaSans(
+                textStyle: appFont(
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
                 ),

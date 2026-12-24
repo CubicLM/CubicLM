@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../services/device_info_service.dart';
@@ -76,7 +75,7 @@ class DashAiAdvisorCard extends StatelessWidget {
                       color: Dt.accent.withValues(alpha: 0.12),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(LucideIcons.sparkles,
+                    child: Icon(LucideIcons.sparkles,
                         size: 18, color: Dt.accent),
                   ),
                   const SizedBox(width: 10),
@@ -85,11 +84,11 @@ class DashAiAdvisorCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('AI Hardware & LLM Readiness',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w800)),
                         Text(npuName,
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                                 color: Theme.of(context).hintColor)),
@@ -107,7 +106,7 @@ class DashAiAdvisorCard extends StatelessWidget {
                     ),
                     child: Text(
                       '$score/100 · $tierLabel',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w800,
                           color: tierColor),
@@ -123,7 +122,7 @@ class DashAiAdvisorCard extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Text('On-Device Model Compatibility:',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11.5, fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
               _modelRow(
@@ -172,17 +171,17 @@ class DashAiAdvisorCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(label,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 11, fontWeight: FontWeight.w700)),
                 Text(models,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 9.5,
                         color: Theme.of(context).hintColor)),
               ],
             ),
           ),
           Text(status,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 10.5, fontWeight: FontWeight.w700)),
         ],
       ),

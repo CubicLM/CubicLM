@@ -211,7 +211,7 @@ class _AgentPreviewPaneState extends State<_AgentPreviewPane> {
               Text(
                 _emptyReason!,
                 textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12.5, color: Theme.of(context).hintColor),
               ),
               if (widget.projectId != null) ...[
@@ -242,7 +242,7 @@ class _AgentPreviewPaneState extends State<_AgentPreviewPane> {
           ),
           child: Row(
             children: [
-              const Icon(LucideIcons.globe, size: 14, color: Dt.accent),
+              Icon(LucideIcons.globe, size: 14, color: Dt.accent),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -393,7 +393,7 @@ class _AgentPreviewPaneState extends State<_AgentPreviewPane> {
                   },
                 ),
               if (_loading)
-                const Center(
+                Center(
                   child: CircularProgressIndicator(
                       strokeWidth: 2, color: Dt.accent),
                 ),

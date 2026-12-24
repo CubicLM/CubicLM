@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../theme/design_tokens.dart';
 
 /// Filter/count header for the Apps tab: total-count chip plus
 /// User / System / All filter chips and the Analyze entry point.
@@ -54,7 +54,7 @@ class AppsFilterHeader extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(s,
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 12,
               fontWeight: FontWeight.w700,
               color: Theme.of(context).hintColor)),
@@ -77,7 +77,7 @@ class AppsFilterHeader extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
           ),
           child: Text(s,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: Theme.of(context).hintColor)),
@@ -110,7 +110,7 @@ class AppsFilterHeader extends StatelessWidget {
           ),
         ),
         child: Text(s,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 color: sel

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../theme/design_tokens.dart';
@@ -36,7 +35,7 @@ class ThermalCurveCard extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 'Thermal Throttling Curve (60s)',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w800,
                 ),
@@ -46,7 +45,7 @@ class ThermalCurveCard extends StatelessWidget {
                 hot > 50
                     ? 'Throttling Risk ⚠️'
                     : (hot > 42 ? 'Warm' : 'Nominal ❄️'),
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   color: hot > 50

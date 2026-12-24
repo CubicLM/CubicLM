@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_markdown_latex/flutter_markdown_latex.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:markdown/markdown.dart' as md;
 import '../../controllers/chat_controller.dart';
@@ -119,7 +118,7 @@ Widget inputBar(BuildContext context, bool isDark) {
                   ),
                   title: Text(
                     entry.key,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                       color: isDark ? Colors.white : Colors.black87,
@@ -127,7 +126,7 @@ Widget inputBar(BuildContext context, bool isDark) {
                   ),
                   subtitle: Text(
                     entry.value,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 12,
                       color: isDark
                           ? AppColors.textSecondary
@@ -192,7 +191,7 @@ Widget inputBar(BuildContext context, bool isDark) {
                   ),
                   title: Text(
                     '@$fileName',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                       color: isDark ? Colors.white : Colors.black87,
@@ -202,7 +201,7 @@ Widget inputBar(BuildContext context, bool isDark) {
                     path,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 11,
                       color: isDark
                           ? AppColors.textSecondary
@@ -239,7 +238,7 @@ Widget inputBar(BuildContext context, bool isDark) {
                     const Icon(LucideIcons.sigma, size: 12, color: AppColors.primary),
                     const SizedBox(width: 6),
                     Text('Math Preview', 
-                      style: GoogleFonts.plusJakartaSans(fontSize: 10, fontWeight: FontWeight.w800, color: AppColors.primary)),
+                      style: appFont(fontSize: 10, fontWeight: FontWeight.w800, color: AppColors.primary)),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -247,7 +246,7 @@ Widget inputBar(BuildContext context, bool isDark) {
                   data: text,
                   builders: {
                     'latex': LatexElementBuilder(
-                      textStyle: GoogleFonts.plusJakartaSans(color: isDark ? Colors.white : Colors.black),
+                      textStyle: appFont(color: isDark ? Colors.white : Colors.black),
                     ),
                   },
                   extensionSet: md.ExtensionSet(
@@ -385,7 +384,7 @@ Widget inputBar(BuildContext context, bool isDark) {
                           displayDomain,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: isDark ? Colors.white : Dt.textPrimary,
@@ -437,7 +436,7 @@ Widget inputBar(BuildContext context, bool isDark) {
                 const PulsingDot(),
                 const SizedBox(width: 10),
                 Text('chat_listening_hint'.tr,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 12,
                         color: AppColors.error,
                         fontWeight: FontWeight.w700)),
@@ -485,7 +484,7 @@ Widget inputBar(BuildContext context, bool isDark) {
                           child: Text(
                             'Generation Mode · $steps steps · $sizeLabel · $backendLabel',
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                               fontSize: 11,
                               color: accent,
                               fontWeight: FontWeight.w700,
@@ -517,7 +516,7 @@ Widget inputBar(BuildContext context, bool isDark) {
                       ),
                       Text(
                         steps.toString(),
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                           fontSize: 12,
                           color: isDark ? Colors.white : Colors.black,
                           fontWeight: FontWeight.w700,
@@ -576,7 +575,7 @@ Widget inputBar(BuildContext context, bool isDark) {
                         Expanded(
                           child: Text('chat_unlock_models'.tr,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w600,
                                   color: isDark
@@ -588,7 +587,7 @@ Widget inputBar(BuildContext context, bool isDark) {
                             Get.find<HomeController>().changeTab(1);
                           },
                           child: Text('chat_add_api_keys'.tr,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w700,
                                   color: Dt.link)),
@@ -626,13 +625,13 @@ Widget inputBar(BuildContext context, bool isDark) {
                           children: [
                             Text(
                                 'Context: ${data.used}/${data.total} tokens',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
                                     color: color)),
                             const Spacer(),
                             Text('${(percent * 100).toInt()}%',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
                                     color: color)),
@@ -703,7 +702,7 @@ Widget inputBar(BuildContext context, bool isDark) {
                       },
                       maxLines: 6,
                       minLines: 1,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 16,
                           height: 1.35,
                           color:
@@ -711,7 +710,7 @@ Widget inputBar(BuildContext context, bool isDark) {
                           fontWeight: FontWeight.w500),
                       decoration: InputDecoration(
                         hintText: 'chat_composer_hint'.tr,
-                        hintStyle: GoogleFonts.plusJakartaSans(
+                        hintStyle: appFont(
                             fontSize: 16,
                             color: Dt.textPlaceholder,
                             fontWeight: FontWeight.w500),

@@ -17,10 +17,10 @@ extension _AgentWorkspaceDiffs on _AgentWorkspaceViewState {
           children: [
             Row(
               children: [
-                const Icon(LucideIcons.fileDiff, size: 15, color: Dt.accent),
+                Icon(LucideIcons.fileDiff, size: 15, color: Dt.accent),
                 const SizedBox(width: 8),
                 Text('Changed files',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 12.5, fontWeight: FontWeight.w800)),
                 const Spacer(),
                 Wrap(
@@ -67,12 +67,12 @@ extension _AgentWorkspaceDiffs on _AgentWorkspaceViewState {
             const SizedBox(height: 8),
             if (files.isEmpty && cpId == null)
               Text('No changes yet.',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11.5,
                       color: Theme.of(context).hintColor))
             else if (files.isEmpty)
               Text('Working tree matches the checkpoint baseline.',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11.5,
                       color: Theme.of(context).hintColor)),
             for (final f in files) _diffFileCard(context, f, isDark),

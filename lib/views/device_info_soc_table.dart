@@ -434,7 +434,7 @@ TableRow _chipRow(BuildContext context, String brand, String chip,
           TextSpan(children: [
             TextSpan(
                 text: chip,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12.5, fontWeight: FontWeight.w600)),
             if (year != null)
               TextSpan(
@@ -443,10 +443,10 @@ TableRow _chipRow(BuildContext context, String brand, String chip,
                       fontSize: 10.5,
                       color: Theme.of(context).hintColor)),
             if (isMine)
-              const WidgetSpan(
+              WidgetSpan(
                   alignment: PlaceholderAlignment.middle,
                   child: Padding(
-                      padding: EdgeInsets.only(left: 6),
+                      padding: const EdgeInsets.only(left: 6),
                       child: Icon(LucideIcons.badgeCheck,
                           size: 14, color: Dt.accent))),
           ]),
@@ -481,7 +481,7 @@ TableRow _allRow(
                     color: Theme.of(context).hintColor)),
             TextSpan(
                 text: r.chip,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12.5, fontWeight: FontWeight.w600)),
             if (year != null)
               TextSpan(
@@ -490,10 +490,10 @@ TableRow _allRow(
                       fontSize: 10.5,
                       color: Theme.of(context).hintColor)),
             if (isMine)
-              const WidgetSpan(
+              WidgetSpan(
                   alignment: PlaceholderAlignment.middle,
                   child: Padding(
-                      padding: EdgeInsets.only(left: 6),
+                      padding: const EdgeInsets.only(left: 6),
                       child: Icon(LucideIcons.badgeCheck,
                           size: 14, color: Dt.accent))),
           ]),
@@ -511,7 +511,7 @@ TableRow _allRow(
           child: Text('${r.tier} · ${r.tierName}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 10,
                   fontWeight: FontWeight.w800,
                   color: r.color)),
@@ -610,13 +610,13 @@ class SocTableView extends StatelessWidget {
           onPressed: () => Get.back(),
         ),
         title: Text('$tierName processors',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontWeight: FontWeight.w800, fontSize: 19)),
       ),
       body: entry == null
           ? Center(
               child: Text('No table for this tier.',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       color:
                           Theme.of(context).hintColor)))
           : ListView(
@@ -625,7 +625,7 @@ class SocTableView extends StatelessWidget {
               children: [
                 Text(
                     '${entry.total} processors · strongest first · 2014–2026 lineups',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 12,
                         color:
                             Theme.of(context).hintColor)),
@@ -681,7 +681,7 @@ class SocTableView extends StatelessWidget {
                 ],
                 Text(
                     'Representative mainstream lineups — rare regional variants may be absent. Apple rows are reference only.',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 11.5,
                         color:
                             Theme.of(context).hintColor)),
@@ -738,7 +738,7 @@ class _SocAllTableViewState extends State<SocAllTableView> {
           onPressed: () => Get.back(),
         ),
         title: Text('All processors',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontWeight: FontWeight.w800, fontSize: 19)),
       ),
       body: ListView(
@@ -775,13 +775,13 @@ class _SocAllTableViewState extends State<SocAllTableView> {
           ),
           const SizedBox(height: 8),
           Text('$total processors · strongest first within each tier table',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12,
                   color: Theme.of(context).hintColor)),
           const SizedBox(height: 10),
           if (shown.isEmpty)
             Text('No match for "$_query".',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     color: Theme.of(context).hintColor))
           else
             for (final e in shown.entries) ...[

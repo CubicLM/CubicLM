@@ -4,7 +4,6 @@ import 'dart:io' show HttpClient;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../controllers/device_info_controller.dart';
@@ -12,6 +11,7 @@ import '../core/colors.dart';
 import '../theme/design_tokens.dart';
 import 'data_usage_view.dart';
 import 'device_info_widgets.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// Wi-Fi header card for the Network tab: status icon + IP/generation
 /// texts (live) alongside static Usage / Public IP buttons.
@@ -99,7 +99,7 @@ class NetworkWifiHeaderCard extends StatelessWidget {
                   const Icon(LucideIcons.globe, size: 18),
                   const SizedBox(width: 8),
                   Text('Public IP',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 15,
                           fontWeight: FontWeight.w800)),
                   const Spacer(),
@@ -189,12 +189,12 @@ class NetworkWifiHeaderCard extends StatelessWidget {
             SizedBox(
               width: 92,
               child: Text(label,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 13)),
             ),
             Expanded(
               child: Text(value,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700)),
             ),

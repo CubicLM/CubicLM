@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../controllers/device_info_controller.dart';
 import '../theme/design_tokens.dart';
 import 'device_info_widgets.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// CPU tab: live per-core frequency bars (Dashboard grid shows the same).
 /// The ONLY widget on this tab that rebuilds on the 2s sampling timer:
@@ -34,7 +34,7 @@ class CpuLiveFreqCard extends StatelessWidget {
                 CrossAxisAlignment.start,
             children: [
               Text('Live frequency',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 13,
                       fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),
@@ -67,9 +67,7 @@ class CpuLiveFreqCard extends StatelessWidget {
                                     .dividerColor
                                     .withValues(
                                         alpha: 0.4),
-                            valueColor:
-                                const AlwaysStoppedAnimation<
-                                        Color>(
+                            valueColor: AlwaysStoppedAnimation<Color>(
                                     Dt.accent),
                           ),
                         ),

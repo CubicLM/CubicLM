@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../controllers/best_output_controller.dart';
@@ -8,6 +7,7 @@ import '../../core/colors.dart';
 import '../../utils/best_output_engine.dart';
 import '../../widgets/app_ui.dart';
 import 'best_output_shared.dart';
+import '../../theme/design_tokens.dart';
 
 /// Pairwise rating matrix: every reviewer (row) against every target (column)
 /// with its 0–10 mark. Tap a mark to read the full named critique.
@@ -73,7 +73,7 @@ class _BestOutputRatingsCardState extends State<BestOutputRatingsCard> {
               ),
               child: Text(
                 '$roundLabel · ${list.length} mark${list.length == 1 ? '' : 's'}',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 9.5,
                   fontWeight: FontWeight.w800,
                   color: roundColor,
@@ -135,7 +135,7 @@ class _BestOutputRatingsCardState extends State<BestOutputRatingsCard> {
                               const SizedBox(width: 4),
                               Text(
                                 'RATER  →',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                   fontSize: 9,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: 0.6,
@@ -169,7 +169,7 @@ class _BestOutputRatingsCardState extends State<BestOutputRatingsCard> {
                                 ),
                                 child: Text(
                                   boInitial(p.name),
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                     fontSize: 9.5,
                                     fontWeight: FontWeight.w800,
                                     color: p.color,
@@ -182,7 +182,7 @@ class _BestOutputRatingsCardState extends State<BestOutputRatingsCard> {
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 textAlign: TextAlign.center,
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                   fontSize: 8.1,
                                   fontWeight: FontWeight.w700,
                                   height: 1.05,
@@ -218,7 +218,7 @@ class _BestOutputRatingsCardState extends State<BestOutputRatingsCard> {
                                   ),
                                   child: Text(
                                     boInitial(reviewer.name),
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: appFont(
                                       fontSize: 9.5,
                                       fontWeight: FontWeight.w800,
                                       color: reviewer.color,
@@ -231,7 +231,7 @@ class _BestOutputRatingsCardState extends State<BestOutputRatingsCard> {
                                     reviewer.name,
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: appFont(
                                       fontSize: 10.2,
                                       fontWeight: FontWeight.w700,
                                       height: 1.12,
@@ -268,7 +268,7 @@ class _BestOutputRatingsCardState extends State<BestOutputRatingsCard> {
               Expanded(
                 child: Text(
                   'Tap a score for the full critique. “self” marks are never rated.',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontSize: 10.5,
                     height: 1.35,
                     color: hint,
@@ -318,7 +318,7 @@ class _BestOutputRatingsCardState extends State<BestOutputRatingsCard> {
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
                       color: selected ? color : Theme.of(context).hintColor,
@@ -337,7 +337,7 @@ class _BestOutputRatingsCardState extends State<BestOutputRatingsCard> {
                   ),
                   child: Text(
                     '$count',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 9.5,
                       fontWeight: FontWeight.w800,
                       color: selected ? color : Theme.of(context).hintColor,
@@ -376,7 +376,7 @@ class _BestOutputRatingsCardState extends State<BestOutputRatingsCard> {
         ),
         child: Text(
           isSelf ? 'self' : '—',
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
             fontSize: isSelf ? 8.5 : 11,
             fontWeight: FontWeight.w700,
             fontStyle: isSelf ? FontStyle.italic : FontStyle.normal,
@@ -435,7 +435,7 @@ class _BestOutputRatingsCardState extends State<BestOutputRatingsCard> {
                     ),
                   Text(
                     scoreText,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 11.2,
                       fontWeight: FontWeight.w800,
                       color: fg,
@@ -506,7 +506,7 @@ class _BestOutputRatingsCardState extends State<BestOutputRatingsCard> {
                         children: [
                           Text(
                             isVote ? 'Final vote critique' : 'Peer review',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
                             ),
@@ -516,7 +516,7 @@ class _BestOutputRatingsCardState extends State<BestOutputRatingsCard> {
                             '${reviewer.name} rated ${target.name}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                               fontSize: 11.5,
                               color: hint,
                             ),
@@ -551,7 +551,7 @@ class _BestOutputRatingsCardState extends State<BestOutputRatingsCard> {
                           children: [
                             Text(
                               rating.score.toStringAsFixed(1),
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                 fontSize: 26,
                                 fontWeight: FontWeight.w800,
                                 height: 1,
@@ -562,7 +562,7 @@ class _BestOutputRatingsCardState extends State<BestOutputRatingsCard> {
                               padding: const EdgeInsets.only(left: 3, top: 8),
                               child: Text(
                                 '/10',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                   color: hint,
@@ -606,7 +606,7 @@ class _BestOutputRatingsCardState extends State<BestOutputRatingsCard> {
                       const SizedBox(height: 14),
                       Text(
                         'CRITIQUE',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.7,
@@ -617,7 +617,7 @@ class _BestOutputRatingsCardState extends State<BestOutputRatingsCard> {
                       if (rating.comment.trim().isEmpty)
                         Text(
                           'No written critique — score only.',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                             fontSize: 12.5,
                             color: hint,
                             fontStyle: FontStyle.italic,
@@ -626,7 +626,7 @@ class _BestOutputRatingsCardState extends State<BestOutputRatingsCard> {
                       else
                         SelectableText(
                           rating.comment.trim(),
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                             fontSize: 13.2,
                             height: 1.5,
                           ),
@@ -644,7 +644,7 @@ class _BestOutputRatingsCardState extends State<BestOutputRatingsCard> {
                         child: Text(
                           '${reviewer.name} (${reviewer.pick.model})\n'
                           '  reviewed ${target.name} (${target.pick.model})',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                             fontSize: 10.5,
                             height: 1.45,
                             color: hint,
@@ -684,7 +684,7 @@ class _BestOutputRatingsCardState extends State<BestOutputRatingsCard> {
           ],
           Text(
             label,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 9.5,
               fontWeight: FontWeight.w800,
               color: color,

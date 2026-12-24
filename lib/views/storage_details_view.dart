@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -149,7 +148,7 @@ class _StorageDetailsViewState extends State<StorageDetailsView> {
           onPressed: () => Get.back(),
         ),
         title: Text('Storage space',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontWeight: FontWeight.w800, fontSize: 20)),
       ),
       body: FutureBuilder<_StorageDetailsData>(
@@ -172,7 +171,7 @@ class _StorageDetailsViewState extends State<StorageDetailsView> {
             children: [
               Text(
                 '${_gb(d.usedBytes)}/${_gb(d.totalBytes)} used | ${_gb(d.freeBytes)} available',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 13,
                     color: Theme.of(context).hintColor),
               ),
@@ -223,7 +222,7 @@ class _StorageDetailsViewState extends State<StorageDetailsView> {
               const SizedBox(height: 16),
               Text(
                 'Measured on this device just now — models are real .gguf/.litertlm bytes on disk.',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11.5,
                     color: Theme.of(context).hintColor),
               ),
@@ -252,7 +251,7 @@ class _StorageDetailsViewState extends State<StorageDetailsView> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 13,
                         color: Theme.of(context).hintColor)),
                 const SizedBox(height: 2),
@@ -260,11 +259,11 @@ class _StorageDetailsViewState extends State<StorageDetailsView> {
                   bytes > 0
                       ? DownloadService.formatBytes(bytes)
                       : '0 B',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 19, fontWeight: FontWeight.w700),
                 ),
                 Text(sub,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 11,
                         color: Theme.of(context)
                             .hintColor

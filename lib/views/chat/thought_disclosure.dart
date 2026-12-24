@@ -2,10 +2,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/settings_controller.dart';
 import '../../core/colors.dart';
 import '../../widgets/thinking_orb.dart';
+import '../../theme/design_tokens.dart';
 
 class ThoughtDisclosure extends StatefulWidget {
   final String thought;
@@ -139,7 +139,7 @@ class _ThoughtDisclosureState extends State<ThoughtDisclosure>
                   ),
                 Text(
                   _label,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontSize: 12,
                     color: widget.isThinking ? accentColor : muted.withValues(alpha: 0.8),
                     fontWeight: FontWeight.w700,
@@ -246,7 +246,7 @@ class _ReasoningSteps extends StatelessWidget {
                     clean,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         color: isDark ? Colors.white70 : Colors.black87),

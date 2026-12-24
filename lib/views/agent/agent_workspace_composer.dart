@@ -52,7 +52,7 @@ extension _AgentWorkspaceComposer on _AgentWorkspaceViewState {
                       color: AppColors.error.withValues(alpha: 0.3)),
                 ),
                 child: Text('Listening… speak now',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 12,
                         color: AppColors.error,
                         fontWeight: FontWeight.w700)),
@@ -108,7 +108,7 @@ extension _AgentWorkspaceComposer on _AgentWorkspaceViewState {
                     focusNode: _promptFocus,
                     minLines: 1,
                     maxLines: 6,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 16,
                         height: 1.35,
                         color: isDark ? AppColors.textPrimary : Dt.textPrimary,
@@ -118,7 +118,7 @@ extension _AgentWorkspaceComposer on _AgentWorkspaceViewState {
                       hintText:
                           'Describe a task — e.g. "add a settings screen". @ files, '
                           '/ commands, ! shell…',
-                      hintStyle: GoogleFonts.plusJakartaSans(
+                      hintStyle: appFont(
                           fontSize: 16,
                           color: Dt.textPlaceholder,
                           fontWeight: FontWeight.w500),
@@ -221,7 +221,7 @@ extension _AgentWorkspaceComposer on _AgentWorkspaceViewState {
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
                     controller.error.value!,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 11.5, color: AppColors.error),
                   ),
                 )),
@@ -375,7 +375,7 @@ extension _AgentWorkspaceComposer on _AgentWorkspaceViewState {
                 color: active ? Dt.accent : Theme.of(context).hintColor),
             const SizedBox(width: 5),
             Text(label,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
                     color: active

@@ -18,7 +18,7 @@ void showRecentCommandsSheet(
                 ? Padding(
                     padding: const EdgeInsets.all(16),
                     child: Text('No commands yet.',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 13,
                             color:
                                 Theme.of(sheetCtx).hintColor)),

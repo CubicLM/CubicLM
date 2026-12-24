@@ -60,7 +60,7 @@ extension AppSettingsTiles on AppSettingsView {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                   Text(title,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                           color:
@@ -68,7 +68,7 @@ extension AppSettingsTiles on AppSettingsView {
                   if (subtitle != null) ...[
                     const SizedBox(height: 3),
                     Text(subtitle,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
                             color: Theme.of(context).hintColor))
@@ -109,14 +109,14 @@ extension AppSettingsTiles on AppSettingsView {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(title,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                       color: isDark ? AppColors.textPrimary : Dt.textPrimary)),
               if (subtitle != null) ...[
                 const SizedBox(height: 3),
                 Text(subtitle,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
                         color: Theme.of(context).hintColor)),
@@ -148,10 +148,10 @@ extension AppSettingsTiles on AppSettingsView {
                   ? Theme.of(context).primaryColor
                   : Theme.of(context).hintColor),
           title: Text(title,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 14, fontWeight: FontWeight.w700)),
           subtitle: Text(subtitle,
-              style: GoogleFonts.plusJakartaSans(fontSize: 12)),
+              style: appFont(fontSize: 12)),
           trailing: selected
               ? Icon(LucideIcons.check,
                   size: 20, color: Theme.of(context).primaryColor)
@@ -185,7 +185,7 @@ extension AppSettingsTiles on AppSettingsView {
               ),
             ),
             Text('Context window display',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             option('header', 'Chat header',
@@ -206,7 +206,7 @@ extension AppSettingsTiles on AppSettingsView {
     return Padding(
       padding: const EdgeInsets.only(left: 20, bottom: 8),
       child: Text(title,
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 12,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.5,

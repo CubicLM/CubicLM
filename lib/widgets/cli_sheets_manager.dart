@@ -84,13 +84,13 @@ Widget _cliRow(BuildContext context, BuildContext sheetCtx,
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(m.displayName,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 14, fontWeight: FontWeight.w700)),
               Text(
                   ver.isNotEmpty ? '$ver · ${cliStatusLabel(st)}' : cliStatusLabel(st),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11.5,
                       color: Theme.of(sheetCtx).hintColor)),
             ]),
@@ -116,7 +116,7 @@ Widget _cliRow(BuildContext context, BuildContext sheetCtx,
             showCliDetailSheet(context, m);
           },
           child: Text('Fix',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontWeight: FontWeight.w700, color: AppColors.error)),
         ),
       IconButton(
@@ -142,7 +142,7 @@ Widget _storageFooter(BuildContext sheetCtx, CliManagerService mgr) {
       return Row(children: [
         Expanded(
           child: Text(txt,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 11.5,
                   color: Theme.of(sheetCtx).hintColor)),
         ),

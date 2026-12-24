@@ -52,7 +52,7 @@ extension AppSettingsSearch on AppSettingsView {
               ? Center(
                   child: Text(
                     'Type to jump to any setting.',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 13,
                         color: Theme.of(context).hintColor),
                   ),
@@ -61,7 +61,7 @@ extension AppSettingsSearch on AppSettingsView {
                   ? Center(
                       child: Text(
                         'No settings match "$query".',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 13,
                             color: Theme.of(context).hintColor),
                       ),

@@ -58,7 +58,7 @@ extension _AgentIdeChatActivity on _AgentIdeViewState {
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       if (i < c.promptQueueImages.length &&
                           c.promptQueueImages[i] != null) ...[
-                        const Icon(LucideIcons.image,
+                        Icon(LucideIcons.image,
                             size: 11, color: Dt.accent),
                         const SizedBox(width: 5),
                       ],
@@ -66,7 +66,7 @@ extension _AgentIdeChatActivity on _AgentIdeViewState {
                         c.promptQueue[i].length > 34
                             ? '${c.promptQueue[i].substring(0, 34)}…'
                             : c.promptQueue[i],
-                        style: GoogleFonts.plusJakartaSans(fontSize: 11.5),
+                        style: appFont(fontSize: 11.5),
                       ),
                       const SizedBox(width: 6),
                       GestureDetector(
@@ -170,7 +170,7 @@ extension _AgentIdeChatActivity on _AgentIdeViewState {
                   size: 14, color: live ? Dt.accent : Colors.white60),
               const SizedBox(width: 8),
               Text(live ? 'Terminal · running…' : 'Terminal',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w800,
                       color: Colors.white)),
@@ -189,7 +189,7 @@ extension _AgentIdeChatActivity on _AgentIdeViewState {
                     padding: const EdgeInsets.symmetric(horizontal: 6)),
                 onPressed: () => _refresh(() => _tab = 'console'),
                 child: Text('Console',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: Dt.accent)),
@@ -277,11 +277,11 @@ extension _AgentIdeChatActivity on _AgentIdeViewState {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
                     child: Row(children: [
-                      const Icon(LucideIcons.camera,
+                      Icon(LucideIcons.camera,
                           size: 13, color: Dt.accent),
                       const SizedBox(width: 6),
                       Text('Preview screenshot · Browser Automation',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 10.5,
                               fontWeight: FontWeight.w700,
                               color: Theme.of(context).hintColor)),

@@ -12,11 +12,11 @@ extension _SlideDeckSheetsTheme on _SlideDeckViewState {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Slide Deck Theme',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
             Text('Instant — no AI re-generate, content untouched.',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11.5, color: Theme.of(context).hintColor)),
             const SizedBox(height: 12),
             Obx(() => Wrap(
@@ -35,11 +35,11 @@ extension _SlideDeckSheetsTheme on _SlideDeckViewState {
                     children: [
                       const SizedBox(height: 18),
                       Text('My Brand Kits',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 14, fontWeight: FontWeight.bold)),
                       const SizedBox(height: 4),
                       Text('Tap to apply · long-press to delete',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 11,
                               color: Theme.of(context).hintColor)),
                       const SizedBox(height: 10),
@@ -64,7 +64,7 @@ extension _SlideDeckSheetsTheme on _SlideDeckViewState {
             ),
             const Divider(height: 24),
             Text('Brand Kit',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 14, fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
             Row(
@@ -293,7 +293,7 @@ extension _SlideDeckSheetsTheme on _SlideDeckViewState {
             Text(t.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 10.5, fontWeight: FontWeight.w700)),
           ],
         ),

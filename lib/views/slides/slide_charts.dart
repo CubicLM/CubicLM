@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../theme/design_tokens.dart';
 import '../../utils/slide_deck.dart';
 import '../../utils/slide_palette.dart';
@@ -23,7 +22,7 @@ Widget chartContent(Slide s, [SlidePalette? pal]) {
         Text(s.title.isEmpty ? 'Chart' : s.title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 15,
                 fontWeight: FontWeight.w800,
                 color: pal.title)),
@@ -34,7 +33,7 @@ Widget chartContent(Slide s, [SlidePalette? pal]) {
             child: Text('▸ $p',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 10.5, color: pal.body)),
           ),
       ],
@@ -59,7 +58,7 @@ Widget chartContent(Slide s, [SlidePalette? pal]) {
         Text(s.title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 15,
                 fontWeight: FontWeight.w800,
                 color: pal.title)),
@@ -93,7 +92,7 @@ Widget barChart(String title, List<Map<String, String>> items,
       Text(title.isEmpty ? 'Chart' : title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white)),
       const SizedBox(height: 10),
       Expanded(
@@ -110,7 +109,7 @@ Widget barChart(String title, List<Map<String, String>> items,
                       Text(items[i]['value'] ?? '',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 9,
                               fontWeight: FontWeight.w700,
                               color: pal.accent)),
@@ -133,7 +132,7 @@ Widget barChart(String title, List<Map<String, String>> items,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 8.5, color: pal.muted)),
                     ],
                   ),
@@ -164,7 +163,7 @@ Widget donutChart(
       Text(title.isEmpty ? 'Chart' : title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 15, fontWeight: FontWeight.w800, color: pal.title)),
       const SizedBox(height: 8),
       Expanded(
@@ -192,7 +191,7 @@ Widget donutChart(
                             '${items[i]['label']}  ${items[i]['value']}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontSize: 10, color: pal.body),
                           ),
                         ),
@@ -225,7 +224,7 @@ Widget lineChart(String title, List<Map<String, String>> items,
       Text(title.isEmpty ? 'Chart' : title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 15, fontWeight: FontWeight.w800, color: pal.title)),
       const SizedBox(height: 10),
       Expanded(
@@ -253,8 +252,9 @@ Widget lineChart(String title, List<Map<String, String>> items,
 /// Returns layout-aware body widgets for Docs and PDF canvases.
 List<Widget> layoutBodyWidgets(Slide s, bool showImage,
     {double fontSize = 13,
-    Color bulletColor = Dt.accent,
+    Color? bulletColor,
     Color textColor = const Color(0xFF2A2A2A)}) {
+  final effectiveBulletColor = bulletColor ?? Dt.accent;
   final List<Widget> widgets = [];
   final hasImage = s.imageBytes != null && s.imageBytes!.isNotEmpty;
 
@@ -263,7 +263,7 @@ List<Widget> layoutBodyWidgets(Slide s, bool showImage,
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(
         '"${s.points.join(" ")}"',
-        style: GoogleFonts.plusJakartaSans(
+        style: appFont(
             fontSize: fontSize + 1,
             fontStyle: FontStyle.italic,
             height: 1.6,
@@ -273,10 +273,10 @@ List<Widget> layoutBodyWidgets(Slide s, bool showImage,
     if (s.quoteAuthor.isNotEmpty) {
       widgets.add(Text(
         '— ${s.quoteAuthor}',
-        style: GoogleFonts.plusJakartaSans(
+        style: appFont(
             fontSize: fontSize - 1,
             fontWeight: FontWeight.w700,
-            color: bulletColor),
+            color: effectiveBulletColor),
       ));
     }
   } else if (s.layout == 'comparison' && s.columns.length >= 2) {
@@ -291,14 +291,14 @@ List<Widget> layoutBodyWidgets(Slide s, bool showImage,
             Expanded(
                 child: Text(
               j < c1.length ? '• ${c1[j]}' : '',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: fontSize - 1, height: 1.4, color: textColor),
             )),
             const SizedBox(width: 12),
             Expanded(
                 child: Text(
               j < c2.length ? '• ${c2[j]}' : '',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: fontSize - 1, height: 1.4, color: textColor),
             )),
           ],
@@ -312,13 +312,13 @@ List<Widget> layoutBodyWidgets(Slide s, bool showImage,
         child: Row(
           children: [
             Text('${st['value'] ?? ''}  ',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: fontSize + 1,
                     fontWeight: FontWeight.w900,
-                    color: bulletColor)),
+                    color: effectiveBulletColor)),
             Expanded(
                 child: Text(st['label'] ?? '',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: fontSize - 1, color: textColor))),
           ],
         ),
@@ -341,7 +341,7 @@ List<Widget> layoutBodyWidgets(Slide s, bool showImage,
               margin: const EdgeInsets.only(top: 2, right: 8),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: bulletColor,
+                color: effectiveBulletColor,
               ),
               alignment: Alignment.center,
               child: Text('${i + 1}',
@@ -355,7 +355,7 @@ List<Widget> layoutBodyWidgets(Slide s, bool showImage,
                     (entries[i]['label'] ?? '').isNotEmpty
                         ? '${entries[i]['label']} — ${entries[i]['sub']}'
                         : entries[i]['sub'] ?? '',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: fontSize - 1,
                         height: 1.4,
                         color: textColor))),
@@ -370,10 +370,10 @@ List<Widget> layoutBodyWidgets(Slide s, bool showImage,
     if (items.isNotEmpty) {
       widgets.add(Text(
         'Chart (${type.toString().toUpperCase()})',
-        style: GoogleFonts.plusJakartaSans(
+        style: appFont(
             fontSize: fontSize - 1,
             fontWeight: FontWeight.w800,
-            color: bulletColor),
+            color: effectiveBulletColor),
       ));
       widgets.add(const SizedBox(height: 6));
       for (final e in items) {
@@ -382,7 +382,7 @@ List<Widget> layoutBodyWidgets(Slide s, bool showImage,
         widgets.add(Padding(
           padding: const EdgeInsets.only(bottom: 3),
           child: Text('• $label: $value',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: fontSize - 1, color: textColor)),
         ));
       }
@@ -401,7 +401,7 @@ List<Widget> layoutBodyWidgets(Slide s, bool showImage,
                     fontSize: 13)),
             Expanded(
                 child: Text(p,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: fontSize - 1,
                         height: 1.4,
                         color: textColor))),
@@ -417,12 +417,12 @@ List<Widget> layoutBodyWidgets(Slide s, bool showImage,
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('•  ',
               style: TextStyle(
-                  color: bulletColor,
+                  color: effectiveBulletColor,
                   fontWeight: FontWeight.w800,
                   fontSize: fontSize)),
           Expanded(
             child: Text(p,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: fontSize, height: 1.5, color: textColor)),
           ),
         ]),

@@ -19,7 +19,7 @@ class CubeEditorView extends GetView<SettingsController> {
       appBar: AppBar(
         title: Text(
           'Customize 3D Cube & Text',
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
             fontWeight: FontWeight.w800,
             fontSize: 20,
             color: isDark ? AppColors.textPrimary : Dt.textPrimary,
@@ -63,7 +63,7 @@ class CubeEditorView extends GetView<SettingsController> {
               children: [
                 Text(
                   'Live Preview',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 1.0,
@@ -158,7 +158,7 @@ class CubeEditorView extends GetView<SettingsController> {
                           const SizedBox(height: 20),
                           Text(
                             'Think • Create • Explore',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                               letterSpacing: 2.0,
@@ -179,7 +179,7 @@ class CubeEditorView extends GetView<SettingsController> {
           // ── PRESETS SECTION ──
           Text(
             'Quick Presets',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 13,
               fontWeight: FontWeight.w800,
               color: Theme.of(context).hintColor,
@@ -229,7 +229,7 @@ class CubeEditorView extends GetView<SettingsController> {
           // ── CUBE FACE COLORS ──
           Text(
             '3D Cube Face Colors',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 13,
               fontWeight: FontWeight.w800,
               color: Theme.of(context).hintColor,
@@ -253,7 +253,7 @@ class CubeEditorView extends GetView<SettingsController> {
           // ── TYPOGRAPHY & TEXT COLOR ──
           Text(
             'Branding Text Style',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 13,
               fontWeight: FontWeight.w800,
               color: Theme.of(context).hintColor,
@@ -277,7 +277,7 @@ class CubeEditorView extends GetView<SettingsController> {
                 Obx(() => Row(
                       children: [
                         Text('Text Color',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 13.5)),
                         const Spacer(),
@@ -405,10 +405,10 @@ class CubeEditorView extends GetView<SettingsController> {
         : Colors.grey;
     return ActionChip(
       avatar: selected
-          ? const Icon(LucideIcons.check, size: 14, color: Dt.accent)
+          ? Icon(LucideIcons.check, size: 14, color: Dt.accent)
           : null,
       label: Text(label,
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 12.5,
               fontWeight: FontWeight.w700,
               color: selected ? Dt.accent : onCard)),
@@ -447,7 +447,7 @@ class CubeEditorView extends GetView<SettingsController> {
       child: Row(
         children: [
           Text(title,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontWeight: FontWeight.w600, fontSize: 14)),
           const Spacer(),
           GestureDetector(

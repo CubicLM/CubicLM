@@ -29,14 +29,14 @@ extension _AgentIdeChatActions on _AgentIdeViewState {
             const SizedBox(width: 8),
             Expanded(
               child: Text('Preview error',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w800,
                       color: AppColors.error)),
             ),
             if (blockers.length > 1)
               Text('+${blockers.length - 1} more',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11, color: Theme.of(context).hintColor)),
             IconButton(
               tooltip: 'Copy error',
@@ -62,7 +62,7 @@ extension _AgentIdeChatActions on _AgentIdeViewState {
           ]),
           const SizedBox(height: 6),
           SelectableText(message,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12.5,
                   height: 1.4,
                   color: isDark ? AppColors.textPrimary : Dt.textPrimary)),
@@ -171,7 +171,7 @@ extension _AgentIdeChatActions on _AgentIdeViewState {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text('Insert code into…',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 15, fontWeight: FontWeight.w800)),
               ),
             ),
@@ -309,7 +309,7 @@ extension _AgentIdeChatActions on _AgentIdeViewState {
               const SizedBox(width: 6),
               Text(
                 label,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: isDark ? AppColors.textPrimary : Dt.textPrimary,

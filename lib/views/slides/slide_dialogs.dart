@@ -61,7 +61,7 @@ void showEditDialog(BuildContext context, bool isDark, int index, Slide s) {
         backgroundColor: isDark ? AppColors.surface : Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text('Edit slide ${index + 1}',
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+            style: appFont(fontWeight: FontWeight.w800)),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             TextField(
@@ -294,7 +294,7 @@ void showRefineDialog(BuildContext context, bool isDark, int index) {
         backgroundColor: isDark ? AppColors.surface : Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text('Refine slide ${index + 1}',
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+            style: appFont(fontWeight: FontWeight.w800)),
         content: loading
             ? const SizedBox(
                 height: 48, child: Center(child: CircularProgressIndicator()))
@@ -336,7 +336,7 @@ void showRefineDialog(BuildContext context, bool isDark, int index) {
                 decoration: InputDecoration(
                   hintText:
                       'e.g. "make it more data-driven" or "add a comparison chart"',
-                  hintStyle: GoogleFonts.plusJakartaSans(
+                  hintStyle: appFont(
                       fontSize: 13, color: Dt.textPlaceholder),
                   isDense: true,
                 ),
@@ -410,7 +410,7 @@ void showIconShapePicker(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
                 child: Row(children: [
                   Text('Icons & Shapes',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 16, fontWeight: FontWeight.w800)),
                   const Spacer(),
                   IconButton(
@@ -475,7 +475,7 @@ void showIconShapePicker(
                   child: filtered.isEmpty
                       ? Center(
                           child: Text('No icons match “$query”',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   color: Dt.textSecondary)))
                       : GridView.builder(
                           padding: const EdgeInsets.all(12),
@@ -553,7 +553,7 @@ void showIconShapePicker(
                       ),
                     ),
                     Text('${filtered.length} shown',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 11, color: Dt.textSecondary)),
                   ]),
                 ),
@@ -616,7 +616,7 @@ void showIconShapePicker(
                                 size: 34),
                             const SizedBox(height: 4),
                             Text(kind,
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                     fontSize: 10.5,
                                     color: Dt.textSecondary)),
                           ],
@@ -629,7 +629,7 @@ void showIconShapePicker(
                   child: shapeWidgets().isEmpty
                       ? Center(
                           child: Text('No shapes on this slide yet',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   color: Dt.textSecondary)))
                       : ListView.builder(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -681,7 +681,7 @@ void showAnimationPanel(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(label,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12, fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           SegmentedButton<String>(
@@ -717,7 +717,7 @@ void showAnimationPanel(
               segRow('Image', imageAnim,
                   (v) => setDlg(() => imageAnim = v)),
               Text('Stagger: ${stagger.round()}ms between elements',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12, fontWeight: FontWeight.w700)),
               Slider(
                 value: stagger,
@@ -729,7 +729,7 @@ void showAnimationPanel(
               ),
               Text(
                 'Animations play in Present mode. Free-layout slides animate per element; other layouts animate as one block (Body setting).',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11.5, color: Dt.textSecondary),
               ),
             ],

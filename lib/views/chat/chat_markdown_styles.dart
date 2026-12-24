@@ -101,7 +101,7 @@ class ChatMarkdownStyles {
 
   static MarkdownStyleSheet _buildThoughtStyle(BuildContext c, bool isDark) {
     final muted = Theme.of(c).hintColor;
-    final base = GoogleFonts.plusJakartaSans(
+    final base = appFont(
         fontSize: 13, color: muted, height: 1.5, fontWeight: FontWeight.w500);
     final codeBg = isDark ? AppColors.surfaceLight : Dt.hairline;
     return MarkdownStyleSheet.fromTheme(Theme.of(c)).copyWith(

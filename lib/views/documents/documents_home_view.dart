@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import 'automata_solver_screen.dart';
@@ -9,6 +8,7 @@ import 'doc_tool_screen.dart';
 import 'pdf_editor_screen.dart';
 import 'pdf_page_grid_screen.dart';
 import 'pdf_signer_screen.dart';
+import '../../theme/design_tokens.dart';
 
 /// Tool entry point shown from the Toolkit page.
 class CubicDocumentsView extends StatefulWidget {
@@ -61,7 +61,7 @@ class _CubicDocumentsViewState extends State<CubicDocumentsView> {
         iconTheme: IconThemeData(color: DocInk.of(context).text),
         title: Text(
           'CubicDocuments Converter',
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 17, fontWeight: FontWeight.w800, color: DocInk.of(context).text),
         ),
         actions: [
@@ -85,12 +85,12 @@ class _CubicDocumentsViewState extends State<CubicDocumentsView> {
               child: TextField(
                 controller: _search,
                 onChanged: (v) => setState(() => _query = v),
-                style: GoogleFonts.plusJakartaSans(fontSize: 13, color: DocInk.of(context).text),
+                style: appFont(fontSize: 13, color: DocInk.of(context).text),
                 cursorColor: DocInk.of(context).green,
                 decoration: InputDecoration(
                   hintText: 'Search tools...',
                   hintStyle:
-                      GoogleFonts.plusJakartaSans(fontSize: 13, color: DocInk.of(context).muted),
+                      appFont(fontSize: 13, color: DocInk.of(context).muted),
                   prefixIcon: Icon(LucideIcons.search,
                       size: 16, color: DocInk.of(context).muted),
                   filled: true,
@@ -113,7 +113,7 @@ class _CubicDocumentsViewState extends State<CubicDocumentsView> {
                   ? Center(
                       child: Text(
                         'No tools match "$_query"',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 13, color: DocInk.of(context).muted),
                       ),
                     )
@@ -141,7 +141,7 @@ class _CubicDocumentsViewState extends State<CubicDocumentsView> {
                                   const SizedBox(width: 9),
                                   Text(
                                     meta.label.toUpperCase(),
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: appFont(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,
                                       letterSpacing: 1,
@@ -152,7 +152,7 @@ class _CubicDocumentsViewState extends State<CubicDocumentsView> {
                                   Expanded(
                                     child: Text(
                                       meta.sub,
-                                      style: GoogleFonts.plusJakartaSans(
+                                      style: appFont(
                                           fontSize: 11, color: DocInk.of(context).muted),
                                     ),
                                   ),
@@ -221,7 +221,7 @@ class _CubicDocumentsViewState extends State<CubicDocumentsView> {
         children: [
           Text(
             'CubicDocuments Converter Hub',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 14,
               fontWeight: FontWeight.w800,
               color: DocInk.of(context).text,
@@ -230,7 +230,7 @@ class _CubicDocumentsViewState extends State<CubicDocumentsView> {
           const SizedBox(height: 4),
           Text(
             '$count tools · file processing on-device · PDF, Office, images & automata',
-            style: GoogleFonts.plusJakartaSans(fontSize: 12, color: DocInk.of(context).muted),
+            style: appFont(fontSize: 12, color: DocInk.of(context).muted),
           ),
         ],
       ),
@@ -269,7 +269,7 @@ class _CubicDocumentsViewState extends State<CubicDocumentsView> {
                   children: [
                     Text(
                       tool.title,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: DocInk.of(context).text,
@@ -278,7 +278,7 @@ class _CubicDocumentsViewState extends State<CubicDocumentsView> {
                     const SizedBox(height: 3),
                     Text(
                       tool.description,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 11,
                         height: 1.35,
                         color: DocInk.of(context).muted,
@@ -319,7 +319,7 @@ class DocShell extends StatelessWidget {
           iconTheme: IconThemeData(color: DocInk.of(context).text),
           title: Text(
             title,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 16,
               fontWeight: FontWeight.w700,
               color: DocInk.of(context).text,
@@ -340,6 +340,6 @@ class DocHint extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
         text,
-        style: GoogleFonts.plusJakartaSans(fontSize: 11.5, height: 1.45, color: color ?? DocInk.of(context).muted),
+        style: appFont(fontSize: 11.5, height: 1.45, color: color ?? DocInk.of(context).muted),
       );
 }

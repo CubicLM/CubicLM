@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../theme/design_tokens.dart';
 
 /// Script-aware text style for translator input/output.
 ///
@@ -17,7 +18,7 @@ TextStyle translatorTextStyle(
   FontWeight weight = FontWeight.w400,
   Color? color,
 }) {
-  final base = GoogleFonts.plusJakartaSans(
+  final base = appFont(
     fontSize: fontSize,
     height: height,
     fontWeight: weight,

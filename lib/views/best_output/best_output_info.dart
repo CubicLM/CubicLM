@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../core/colors.dart';
@@ -35,7 +34,7 @@ class _BestOutputInfoSheet extends StatelessWidget {
                     color: Dt.accent.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(LucideIcons.sparkles,
+                  child: Icon(LucideIcons.sparkles,
                       size: 20, color: Dt.accent),
                 ),
                 const SizedBox(width: 12),
@@ -45,7 +44,7 @@ class _BestOutputInfoSheet extends StatelessWidget {
                     children: [
                       Text(
                         'How Best Artificial Output works',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                           fontSize: 17,
                           fontWeight: FontWeight.w800,
                         ),
@@ -53,7 +52,7 @@ class _BestOutputInfoSheet extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         'A council of AI models debates, rates and votes',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                           fontSize: 11.5,
                           color: hint,
                         ),
@@ -82,7 +81,7 @@ class _BestOutputInfoSheet extends StatelessWidget {
                     'strongest points into one final consensus answer. The '
                     'marks one model gives another are shown back to the whole '
                     'council during the debate and final vote.',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 13,
                       height: 1.5,
                       color: Theme.of(context)
@@ -138,7 +137,7 @@ class _BestOutputInfoSheet extends StatelessWidget {
                         'is its average peer score × 10, rounded to one decimal '
                         '(not normalized to 100%).',
                   ),
-                  const _InfoStep(
+                  _InfoStep(
                     number: 5,
                     icon: LucideIcons.sparkles,
                     color: Dt.accent,
@@ -171,7 +170,7 @@ class _BestOutputInfoSheet extends StatelessWidget {
                             children: [
                               Text(
                                 'Backup model (helper)',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w800,
                                 ),
@@ -183,7 +182,7 @@ class _BestOutputInfoSheet extends StatelessWidget {
                                 'offline at any step, the backup silently '
                                 'takes over as that model for the rest of the '
                                 'run so the council still finishes.',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                   fontSize: 12.5,
                                   height: 1.45,
                                   color: Theme.of(context)
@@ -201,7 +200,7 @@ class _BestOutputInfoSheet extends StatelessWidget {
                   const SizedBox(height: 14),
                   Text(
                     'Reading the live wire',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
                     ),
@@ -222,7 +221,7 @@ class _BestOutputInfoSheet extends StatelessWidget {
                     label: 'Vote flow',
                     text: 'A model is scoring every other final answer.',
                   ),
-                  const _LegendRow(
+                  _LegendRow(
                     color: Dt.accent,
                     label: 'Merge flow',
                     text: 'The top-rated model is writing the final answer.',
@@ -233,7 +232,7 @@ class _BestOutputInfoSheet extends StatelessWidget {
                     'model reading it. Each node pulses while it is writing, '
                     'reading or thinking, and the center badge shows the '
                     'current round.',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 12,
                       height: 1.45,
                       color: hint,
@@ -261,7 +260,7 @@ class _BestOutputInfoSheet extends StatelessWidget {
                             'it to use more tokens and time than a normal '
                             'chat. Each model\'s vote marks are visible by '
                             'tapping a cell in the peer rating matrix.',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                               fontSize: 11.5,
                               height: 1.45,
                               color: hint,
@@ -286,7 +285,7 @@ class _BestOutputInfoSheet extends StatelessWidget {
                       ),
                       child: Text(
                         'Got it',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                         ),
@@ -350,7 +349,7 @@ class _InfoStep extends StatelessWidget {
                   ),
                   child: Text(
                     '$number',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 9,
                       fontWeight: FontWeight.w800,
                       color: Colors.white,
@@ -367,7 +366,7 @@ class _InfoStep extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
                   ),
@@ -375,7 +374,7 @@ class _InfoStep extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   body,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontSize: 12.5,
                     height: 1.45,
                     color: Theme.of(context)
@@ -424,7 +423,7 @@ class _LegendRow extends StatelessWidget {
           Expanded(
             child: RichText(
               text: TextSpan(
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 12,
                   height: 1.45,
                   color: Theme.of(context)

@@ -8,6 +8,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import '../../services/file_manager/fs_entry.dart';
 import '../../services/file_manager/junk_cleaner_service.dart';
 import '../../utils/app_snackbar.dart';
+import '../../theme/design_tokens.dart';
 
 class JunkCleanerView extends StatefulWidget {
   const JunkCleanerView({super.key});
@@ -60,7 +61,7 @@ class _JunkCleanerViewState extends State<JunkCleanerView> {
       appBar: AppBar(
         title: Text(
           'Junk & Cache Cleaner',
-          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700, fontSize: 16),
+          style: appFont(fontWeight: FontWeight.w700, fontSize: 16),
         ),
       ),
       body: _scanning
@@ -81,11 +82,11 @@ class _JunkCleanerViewState extends State<JunkCleanerView> {
                           leading: Icon(LucideIcons.trash2, color: theme.primaryColor),
                           title: Text(
                             cat.title,
-                            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600, fontSize: 14),
+                            style: appFont(fontWeight: FontWeight.w600, fontSize: 14),
                           ),
                           subtitle: Text(
                             '${cat.filePaths.length} items • ${cat.description}',
-                            style: GoogleFonts.plusJakartaSans(fontSize: 12, color: theme.hintColor),
+                            style: appFont(fontSize: 12, color: theme.hintColor),
                           ),
                           trailing: Text(
                             cat.totalBytes > 0 ? formatBytes(cat.totalBytes) : '${cat.filePaths.length} dirs',
@@ -128,7 +129,7 @@ class _JunkCleanerViewState extends State<JunkCleanerView> {
           const SizedBox(height: 20),
           Text(
             'Scanning storage for junk & cache files…',
-            style: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.w600),
+            style: appFont(fontSize: 14, fontWeight: FontWeight.w600),
           ),
         ],
       ),
@@ -151,12 +152,12 @@ class _JunkCleanerViewState extends State<JunkCleanerView> {
           const SizedBox(height: 12),
           Text(
             formatBytes(_totalJunkBytes),
-            style: GoogleFonts.plusJakartaSans(fontSize: 28, fontWeight: FontWeight.w800),
+            style: appFont(fontSize: 28, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 4),
           Text(
             'Cleanable Storage Space',
-            style: GoogleFonts.plusJakartaSans(fontSize: 13, color: theme.hintColor),
+            style: appFont(fontSize: 13, color: theme.hintColor),
           ),
         ],
       ),

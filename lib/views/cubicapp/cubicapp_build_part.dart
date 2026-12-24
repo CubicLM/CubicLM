@@ -191,7 +191,7 @@ extension _CubicAppBuild on _CubicAppBuilderViewState {
                         : success
                             ? 'APK built successfully'
                             : 'Build failed',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 15, fontWeight: FontWeight.w800),
                   ),
                 ),
@@ -209,7 +209,7 @@ extension _CubicAppBuild on _CubicAppBuilderViewState {
                   : success
                       ? 'Install it now to test on this phone, or share the APK.'
                       : 'Read the Gradle output below, fix the project, then retry.',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 11.5, color: Theme.of(ctx).hintColor),
             ),
             const SizedBox(height: 12),
@@ -361,7 +361,7 @@ extension _CubicAppBuild on _CubicAppBuilderViewState {
               Expanded(
                 child: Text(
                   'Diagnosed ${_lastBuildErrors.length} error(s) — tap a group to fix only those:',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
                       color: Colors.red.shade800),
@@ -413,7 +413,7 @@ extension _CubicAppBuild on _CubicAppBuilderViewState {
                           : _buildStatus == 'failed'
                               ? 'Last build failed'
                               : 'No build yet',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12.5, fontWeight: FontWeight.w700),
                 ),
               ),

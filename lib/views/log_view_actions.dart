@@ -32,7 +32,7 @@ extension _LogViewActions on _LogViewState {
             const SizedBox(width: 5),
             Text(
               label,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   color: color),
@@ -68,7 +68,7 @@ extension _LogViewActions on _LogViewState {
         backgroundColor: bg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text('Export logs',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontWeight: FontWeight.w800, fontSize: 18, color: textColor)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -76,7 +76,7 @@ extension _LogViewActions on _LogViewState {
             ListTile(
               leading: Icon(LucideIcons.copy, size: 20, color: textColor),
               title: Text('Copy to clipboard',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 14, fontWeight: FontWeight.w600, color: textColor)),
               contentPadding: EdgeInsets.zero,
               onTap: () => Get.back(result: 'copy'),
@@ -84,7 +84,7 @@ extension _LogViewActions on _LogViewState {
             ListTile(
               leading: Icon(LucideIcons.fileText, size: 20, color: textColor),
               title: Text('Save as .txt file',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 14, fontWeight: FontWeight.w600, color: textColor)),
               contentPadding: EdgeInsets.zero,
               onTap: () => Get.back(result: 'file'),
@@ -92,7 +92,7 @@ extension _LogViewActions on _LogViewState {
             ListTile(
               leading: Icon(LucideIcons.share2, size: 20, color: textColor),
               title: Text('Share .txt file',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 14, fontWeight: FontWeight.w600, color: textColor)),
               contentPadding: EdgeInsets.zero,
               onTap: () => Get.back(result: 'share'),
@@ -102,7 +102,7 @@ extension _LogViewActions on _LogViewState {
         actions: [
           TextButton(
             onPressed: () => Get.back(result: null),
-            child: Text('Cancel', style: GoogleFonts.plusJakartaSans()),
+            child: Text('Cancel', style: appFont()),
           ),
         ],
       ),
@@ -239,7 +239,7 @@ extension _LogViewActions on _LogViewState {
                 const SizedBox(width: 6),
               ],
               Text(label,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11.5,
                       fontWeight: selected ? FontWeight.bold : FontWeight.w600,
                       color: selected ? color : Theme.of(context).hintColor)),

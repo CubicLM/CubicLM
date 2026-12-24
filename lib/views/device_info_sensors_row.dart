@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../theme/design_tokens.dart';
 import 'device_info_sensors_detail.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// Sensors tab: one card per sensor (icon by kind,
 /// "name  Wakeup/Non-wakeup", Vendor, Type) + detail dialog.

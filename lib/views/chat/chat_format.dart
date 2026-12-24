@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../core/colors.dart';
 import '../../theme/design_tokens.dart';
@@ -68,7 +67,7 @@ Widget dateChip(DateTime date, bool isDark) {
     padding: const EdgeInsets.only(top: 6, bottom: 10),
     child: Center(
       child: Text(dayLabel(date),
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 11,
               fontWeight: FontWeight.w600,
               letterSpacing: 0.3,

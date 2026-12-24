@@ -135,7 +135,7 @@ Widget _tierChip(BuildContext context) {
         ),
         child: Text(
           '${tier.toUpperCase()} DEVICE',
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
             fontSize: 9,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontWeight: FontWeight.w800,
@@ -246,7 +246,7 @@ Widget buildModelCard(BuildContext context, AiModel model,
                     ),
                     child: Text(
                       '$displayIndex',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
                         color: Dt.accent,
@@ -256,7 +256,7 @@ Widget buildModelCard(BuildContext context, AiModel model,
                 Expanded(
                   child: Text(
                     model.name,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
                       color: Theme.of(context).colorScheme.onSurface,
@@ -286,7 +286,7 @@ Widget buildModelCard(BuildContext context, AiModel model,
                         const SizedBox(width: 5),
                         Text(
                           'ACTIVE',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                             fontSize: 10,
                             fontWeight: FontWeight.w800,
                             color: AppColors.success,
@@ -307,7 +307,7 @@ Widget buildModelCard(BuildContext context, AiModel model,
                     ),
                     child: Text(
                       '⚡ BEST ON DEVICE',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 9,
                         fontWeight: FontWeight.w800,
                         color: Dt.accent,
@@ -323,7 +323,7 @@ Widget buildModelCard(BuildContext context, AiModel model,
               model.description.isNotEmpty
                   ? model.description
                   : '${model.name} quantized model for efficient on-device inference.',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 13,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
                 height: 1.35,
@@ -424,7 +424,7 @@ Widget buildModelCard(BuildContext context, AiModel model,
                                     usedRam > 0
                                         ? usedRam.toStringAsFixed(1)
                                         : '—',
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: appFont(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w800,
                                       color: Theme.of(context)
@@ -434,7 +434,7 @@ Widget buildModelCard(BuildContext context, AiModel model,
                                   ),
                                   Text(
                                     'GB',
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: appFont(
                                       fontSize: 8.5,
                                       fontWeight: FontWeight.w700,
                                       color: Theme.of(context).hintColor,
@@ -451,7 +451,7 @@ Widget buildModelCard(BuildContext context, AiModel model,
                           children: [
                             Text(
                               'RAM',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color: Theme.of(context).hintColor,
@@ -462,7 +462,7 @@ Widget buildModelCard(BuildContext context, AiModel model,
                               availRam > 0
                                   ? '${availRam.toStringAsFixed(1)} GB free'
                                   : 'RAM unknown',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                                 color: Theme.of(context).colorScheme.onSurface,
@@ -480,7 +480,7 @@ Widget buildModelCard(BuildContext context, AiModel model,
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(LucideIcons.zap,
+                            Icon(LucideIcons.zap,
                                 size: 14, color: Dt.accent),
                             const SizedBox(width: 6),
                             Text(
@@ -544,7 +544,7 @@ Widget buildModelCard(BuildContext context, AiModel model,
                                 isBenchmarking
                                     ? 'Benchmarking…'
                                     : 'Benchmark',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                   color: Theme.of(context).primaryColor,
@@ -578,7 +578,7 @@ Widget buildModelCard(BuildContext context, AiModel model,
                   children: [
                     Text(
                       'This device • $tierLabel device • $dateStr',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 11.5,
                         color: Theme.of(context).hintColor,
                         fontWeight: FontWeight.w500,
@@ -638,7 +638,7 @@ Widget buildModelCard(BuildContext context, AiModel model,
                                       url: opt.url),
                                 )
                                 .quant),
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 11, fontWeight: FontWeight.w700),
                       ),
                       selected: _c.resolveForDownload(model).filename ==
@@ -674,7 +674,7 @@ Widget buildModelCard(BuildContext context, AiModel model,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
                               ),
-                              textStyle: GoogleFonts.plusJakartaSans(
+                              textStyle: appFont(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -698,7 +698,7 @@ Widget buildModelCard(BuildContext context, AiModel model,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(14),
                                     ),
-                                    textStyle: GoogleFonts.plusJakartaSans(
+                                    textStyle: appFont(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w700,
                                     ),
@@ -719,7 +719,7 @@ Widget buildModelCard(BuildContext context, AiModel model,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(14),
                                   ),
-                                  textStyle: GoogleFonts.plusJakartaSans(
+                                  textStyle: appFont(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w700,
                                   ),

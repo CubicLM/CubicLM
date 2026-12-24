@@ -145,7 +145,7 @@ Widget modelListTile(
                 borderRadius: BorderRadius.circular(4),
               ),
               child: Text('FREE',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 8,
                       fontWeight: FontWeight.w800,
                       color: AppColors.success)),
@@ -153,7 +153,7 @@ Widget modelListTile(
           ],
           if (isActive) ...[
             const SizedBox(width: 8),
-            const Icon(LucideIcons.checkCircle, size: 16, color: Dt.accent),
+            Icon(LucideIcons.checkCircle, size: 16, color: Dt.accent),
           ],
         ],
       ),
@@ -173,7 +173,7 @@ Widget buildModelLoadingProgress(BuildContext context, AiModel model) {
           children: [
             Text(
               'model_initializing'.tr,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: Dt.accent,
@@ -209,9 +209,9 @@ Future<void> confirmDeleteModel(BuildContext context, String filename) async {
         context: context,
         builder: (ctx) => AlertDialog(
           title: Text('model_delete_title'.tr,
-              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+              style: appFont(fontWeight: FontWeight.w700)),
           content: Text('model_delete_desc'.tr,
-              style: GoogleFonts.plusJakartaSans(fontSize: 14)),
+              style: appFont(fontSize: 14)),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),

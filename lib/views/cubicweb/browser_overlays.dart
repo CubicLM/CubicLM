@@ -65,10 +65,10 @@ extension _BrowserOverlays on _BrowserViewState {
             _sheetHandle(),
             Row(
               children: [
-                const Icon(LucideIcons.sparkles, color: Dt.accent, size: 16),
+                Icon(LucideIcons.sparkles, color: Dt.accent, size: 16),
                 const SizedBox(width: 8),
                 Text('AI Contextual Tools',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontWeight: FontWeight.bold)),
               ],
             ),
@@ -111,7 +111,7 @@ extension _BrowserOverlays on _BrowserViewState {
             ),
             const Divider(height: 32),
             ListTile(
-              leading: const Icon(LucideIcons.sparkles, color: Dt.accent),
+              leading: Icon(LucideIcons.sparkles, color: Dt.accent),
               title: const Text('Ask CubicAi Helper'),
               subtitle: const Text('Discuss this text with the page in context'),
               onTap: () {

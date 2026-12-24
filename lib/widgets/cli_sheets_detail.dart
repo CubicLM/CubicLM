@@ -41,7 +41,7 @@ void showCliDetailSheet(BuildContext context, CliManifest m) {
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(m.platformNote,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 12.5,
                             color: Theme.of(sheetCtx).hintColor)),
                   ),
@@ -49,7 +49,7 @@ void showCliDetailSheet(BuildContext context, CliManifest m) {
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: Text(m.authNote,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 12.5,
                             color: Theme.of(sheetCtx).hintColor)),
                   ),
@@ -170,12 +170,12 @@ Widget _detailRow(String k, String v, {Color? color}) {
       SizedBox(
         width: 90,
         child: Text(k,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 12.5, color: Dt.textSecondary)),
       ),
       Expanded(
         child: Text(v,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
                 color: color)),
@@ -208,7 +208,7 @@ Widget _detailAction({
             const SizedBox(width: 12),
             Expanded(
               child: Text(label,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
                       color: destructive ? AppColors.error : null)),

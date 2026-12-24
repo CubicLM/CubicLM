@@ -2,7 +2,6 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../core/colors.dart';
@@ -34,7 +33,7 @@ class NotificationHistoryView extends StatelessWidget {
           onPressed: () => Get.back(),
         ),
         title: Text('Notifications',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontWeight: FontWeight.w800,
                 fontSize: 22,
                 letterSpacing: -0.5)),
@@ -82,7 +81,7 @@ class NotificationHistoryView extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
                   child: Text(label,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.4,
@@ -166,7 +165,7 @@ class NotificationHistoryView extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Text(n.title,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w800,
                                   color: isDark
@@ -177,7 +176,7 @@ class NotificationHistoryView extends StatelessWidget {
                           Container(
                             width: 8,
                             height: 8,
-                            decoration: const BoxDecoration(
+                            decoration: BoxDecoration(
                               color: Dt.accent,
                               shape: BoxShape.circle,
                             ),
@@ -188,7 +187,7 @@ class NotificationHistoryView extends StatelessWidget {
                     Text(n.message,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
                             color: isDark
@@ -197,7 +196,7 @@ class NotificationHistoryView extends StatelessWidget {
                             height: 1.35)),
                     const SizedBox(height: 6),
                     Text(_timeAgo(n.timestamp),
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                             color: Theme.of(context).hintColor)),
@@ -225,12 +224,12 @@ class NotificationHistoryView extends StatelessWidget {
                 color: Dt.accent.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(LucideIcons.bellOff,
+              child: Icon(LucideIcons.bellOff,
                   size: 32, color: Dt.accent),
             ),
             const SizedBox(height: 18),
             Text('No notifications yet',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
                     color: isDark ? Colors.white : Dt.textPrimary)),
@@ -238,7 +237,7 @@ class NotificationHistoryView extends StatelessWidget {
             Text(
               'Model switches will appear here with time.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 14,
                   color: Theme.of(context).hintColor,
                   height: 1.5),
@@ -256,15 +255,15 @@ class NotificationHistoryView extends StatelessWidget {
         backgroundColor: isDark ? Dt.cardDark : Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text('Clear all?',
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+            style: appFont(fontWeight: FontWeight.w800)),
         content: Text('This will permanently delete all notifications.',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 14, color: Theme.of(context).hintColor)),
         actions: [
           TextButton(
               onPressed: () => Get.back(),
               child: Text('Cancel',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontWeight: FontWeight.w600))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.error),
@@ -274,7 +273,7 @@ class NotificationHistoryView extends StatelessWidget {
             },
             child: Text('Clear',
                 style:
-                    GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+                    appFont(fontWeight: FontWeight.w700)),
           ),
         ],
       ),

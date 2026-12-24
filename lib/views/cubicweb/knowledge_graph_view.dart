@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import '../../controllers/agent_controller.dart';
 import '../../theme/design_tokens.dart';
@@ -97,7 +96,7 @@ class _KnowledgeGraphViewState extends State<KnowledgeGraphView> {
               child: Text(
                 'No files yet — build or open a project first, then its architecture map appears here.',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 13,
                     height: 1.5,
                     color: Theme.of(context).hintColor),
@@ -161,7 +160,7 @@ class _KnowledgeGraphViewState extends State<KnowledgeGraphView> {
                 children: [
                   const Icon(LucideIcons.gitBranch, size: 16, color: Colors.blueAccent),
                   const SizedBox(width: 8),
-                  Text('Project Architecture', style: GoogleFonts.plusJakartaSans(fontSize: 13, fontWeight: FontWeight.w800)),
+                  Text('Project Architecture', style: appFont(fontSize: 13, fontWeight: FontWeight.w800)),
                   const SizedBox(width: 4),
                   IconButton(
                     tooltip: 'Refresh map',
@@ -263,7 +262,7 @@ class _FileNodeWidget extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 11,
                   fontWeight: isEntry ? FontWeight.w800 : FontWeight.w600,
                   color: isDark ? Colors.white : Colors.black87,

@@ -26,7 +26,7 @@ extension _BrowserSheetsAi on _BrowserViewState {
           mainAxisSize: MainAxisSize.min,
           children: [
             _sheetHandle(),
-            Text('AI Theme Generator', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
+            Text('AI Theme Generator', style: appFont(fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
             TextField(
               controller: ctrl,

@@ -10,7 +10,7 @@ class _ActivityFeed extends StatelessWidget {
       if (c.events.isEmpty) {
         return Text(
           'Debate activity will appear here as the council runs.',
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
             fontSize: 12,
             color: Theme.of(context).hintColor,
           ),
@@ -24,7 +24,7 @@ class _ActivityFeed extends StatelessWidget {
             children: [
               Text(
                 'DEBATE ACTIVITY',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.7,
@@ -42,7 +42,7 @@ class _ActivityFeed extends StatelessWidget {
                   onPressed: () => _showEventLog(context, c),
                   child: Text(
                     'Full log (${c.events.length})',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                     ),
@@ -86,7 +86,7 @@ class _ActivityFeed extends StatelessWidget {
           Expanded(
             child: Text(
               e.text,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 11.8,
                 height: 1.35,
                 fontWeight: emphasize ? FontWeight.w700 : FontWeight.w500,
@@ -119,13 +119,13 @@ void _showEventLog(BuildContext context, BestOutputController c) {
               padding: const EdgeInsets.fromLTRB(20, 4, 8, 6),
               child: Row(
                 children: [
-                  const Icon(LucideIcons.history,
+                  Icon(LucideIcons.history,
                       size: 19, color: Dt.accent),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       'Full debate log',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
                       ),
@@ -147,7 +147,7 @@ void _showEventLog(BuildContext context, BestOutputController c) {
                     padding: const EdgeInsets.all(24),
                     child: Text(
                       'No activity yet.',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 13,
                         color: Theme.of(ctx).hintColor,
                       ),
@@ -179,7 +179,7 @@ void _showEventLog(BuildContext context, BestOutputController c) {
                           Expanded(
                             child: Text(
                               e.text,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                 fontSize: 12.2,
                                 height: 1.4,
                                 color: e.kind == 'error'
@@ -275,7 +275,7 @@ class _ParticipantSheet extends StatelessWidget {
                     ),
                     child: Text(
                       boInitial(part.name),
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
                         color: Colors.white,
@@ -289,7 +289,7 @@ class _ParticipantSheet extends StatelessWidget {
                       children: [
                         Text(
                           part.name,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
                           ),
@@ -299,7 +299,7 @@ class _ParticipantSheet extends StatelessWidget {
                           '${c.providerName(part.pick.provider)} · ${part.pick.model}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                             fontSize: 10.5,
                             color: hint,
                           ),
@@ -364,7 +364,7 @@ class _ParticipantSheet extends StatelessWidget {
                         ),
                         child: Text(
                           part.error.value,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                             fontSize: 12,
                             height: 1.4,
                             color: AppColors.error,
@@ -391,7 +391,7 @@ class _ParticipantSheet extends StatelessWidget {
                             Expanded(
                               child: Text(
                                 'Council score',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -399,7 +399,7 @@ class _ParticipantSheet extends StatelessWidget {
                             ),
                             Text(
                               '${tally.percent.toStringAsFixed(1)}%',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                 fontSize: 17,
                                 fontWeight: FontWeight.w800,
                                 color: boScoreForeground(
@@ -413,7 +413,7 @@ class _ParticipantSheet extends StatelessWidget {
                             Text(
                               'avg ${tally.average.toStringAsFixed(1)}/10'
                               '${tally.votes > 0 ? ' · ${tally.votes} votes' : tally.usedReviewFallback ? ' · peer review' : ''}',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                 fontSize: 10.5,
                                 color: hint,
                               ),
@@ -428,7 +428,7 @@ class _ParticipantSheet extends StatelessWidget {
                     if (answer.isEmpty)
                       Text(
                         part.isBusy ? 'Still writing…' : 'No answer yet.',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                           fontSize: 12.5,
                           color: hint,
                         ),
@@ -470,7 +470,7 @@ class _ParticipantSheet extends StatelessWidget {
                         ),
                         child: SelectableText(
                           part.reply.value.trim(),
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                             fontSize: 12.3,
                             height: 1.45,
                           ),
@@ -497,7 +497,7 @@ class _ParticipantSheet extends StatelessWidget {
   Widget _sectionTitle(BuildContext context, String text) {
     return Text(
       text,
-      style: GoogleFonts.plusJakartaSans(
+      style: appFont(
         fontSize: 10.5,
         fontWeight: FontWeight.w800,
         letterSpacing: 0.7,
@@ -525,7 +525,7 @@ class _ParticipantSheet extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             label,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 10,
               fontWeight: FontWeight.w800,
               color: color,
@@ -538,12 +538,12 @@ class _ParticipantSheet extends StatelessWidget {
 
   Widget _markdown(BuildContext context, String text, {bool muted = false}) {
     final style = MarkdownStyleSheet.fromTheme(Theme.of(context)).copyWith(
-      p: GoogleFonts.plusJakartaSans(
+      p: appFont(
         fontSize: muted ? 12 : 12.8,
         height: 1.5,
         color: muted ? Theme.of(context).hintColor : null,
       ),
-      listBullet: GoogleFonts.plusJakartaSans(fontSize: 12.8, height: 1.5),
+      listBullet: appFont(fontSize: 12.8, height: 1.5),
     );
     return MarkdownBody(
       data: text,
@@ -576,7 +576,7 @@ class _ParticipantSheet extends StatelessWidget {
                   reviewer,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
                   ),
@@ -590,7 +590,7 @@ class _ParticipantSheet extends StatelessWidget {
                 ),
               Text(
                 roundLabel,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 9.5,
                   color: Theme.of(context).hintColor,
                 ),
@@ -608,7 +608,7 @@ class _ParticipantSheet extends StatelessWidget {
                 ),
                 child: Text(
                   '${r.score.toStringAsFixed(1)}/10',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontSize: 10,
                     fontWeight: FontWeight.w800,
                     color: fg,
@@ -621,7 +621,7 @@ class _ParticipantSheet extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               boStanceLabel(r.stance),
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 10,
                 fontWeight: FontWeight.w700,
                 color: r.stance == 'agree'
@@ -636,7 +636,7 @@ class _ParticipantSheet extends StatelessWidget {
             const SizedBox(height: 5),
             Text(
               r.comment.trim(),
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 11.8,
                 height: 1.42,
                 color: Theme.of(context)

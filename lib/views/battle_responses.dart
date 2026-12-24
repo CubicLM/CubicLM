@@ -15,11 +15,11 @@ extension _BattleResponses on _BattleArenaViewState {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(LucideIcons.trophy, size: 20, color: Dt.accent),
+          Icon(LucideIcons.trophy, size: 20, color: Dt.accent),
           const SizedBox(width: 10),
           Expanded(
             child: Text('Overall best: ${winner.pick.label}',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 15, fontWeight: FontWeight.w800)),
           ),
         ]),
@@ -53,13 +53,13 @@ extension _BattleResponses on _BattleArenaViewState {
                               '#${v.order.indexOf(id) + 1} ${entry.pick.label}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w800),
                             ),
                           ),
                           Text('${row.score.toStringAsFixed(2)} pts',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
                                   color: Dt.accent)),
@@ -73,7 +73,7 @@ extension _BattleResponses on _BattleArenaViewState {
                             backgroundColor:
                                 Dt.accent.withValues(alpha: 0.12),
                             valueColor:
-                                const AlwaysStoppedAnimation<Color>(
+                                AlwaysStoppedAnimation<Color>(
                                     Dt.accent),
                           ),
                         ),
@@ -82,7 +82,7 @@ extension _BattleResponses on _BattleArenaViewState {
                           'finish #${row.finishRank} · speed #${row.speedRank} '
                           '(${entry.tokensPerSec.toStringAsFixed(1)} tok/s) · '
                           'length #${row.lengthRank} (${entry.chars} chars, ${secs}s)',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 11, height: 1.4,
                               color: Theme.of(context).hintColor),
                         ),
@@ -101,7 +101,7 @@ extension _BattleResponses on _BattleArenaViewState {
     return Padding(
       padding: const EdgeInsets.only(left: 4, bottom: 4),
       child: Text('RESPONSES',
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 11,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.8,
@@ -121,13 +121,13 @@ extension _BattleResponses on _BattleArenaViewState {
           title: Text(e.pick.label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 13, fontWeight: FontWeight.w700)),
           subtitle: Text(
             e.status.value == 'running'
                 ? 'writing… ${e.chars} chars'
                 : e.status.value,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 11,
                 color: e.status.value == 'error'
                     ? AppColors.error
@@ -174,7 +174,7 @@ extension _BattleResponses on _BattleArenaViewState {
               ),
               child: shown.isEmpty
                   ? Text('(no output)',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 13,
                           color: Theme.of(context).hintColor))
                   : MarkdownBody(
@@ -183,7 +183,7 @@ extension _BattleResponses on _BattleArenaViewState {
                       styleSheet: MarkdownStyleSheet.fromTheme(
                               Theme.of(context))
                           .copyWith(
-                        p: GoogleFonts.plusJakartaSans(
+                        p: appFont(
                             fontSize: 13, height: 1.5),
                       ),
                       builders: {

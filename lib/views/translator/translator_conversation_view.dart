@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../controllers/translator_controller.dart';
@@ -142,7 +141,7 @@ class _TranslatorConversationViewState
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(TranslatorController.labelOf(turn.langId),
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
                           color: Theme.of(context).hintColor)),
@@ -169,12 +168,12 @@ class _TranslatorConversationViewState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Conversation',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 16, fontWeight: FontWeight.w800)),
             Obx(() => Text(
                   '${TranslatorController.labelOf(_leftLang)} ↔ '
                   '${TranslatorController.labelOf(_rightLang)}',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11.5, color: Theme.of(context).hintColor),
                 )),
           ],
@@ -191,7 +190,7 @@ class _TranslatorConversationViewState
                         'Pick a side below, type or speak, and the message '
                         'appears in both languages.',
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 13.5,
                             height: 1.5,
                             color: Theme.of(context).hintColor),
@@ -310,7 +309,7 @@ class _TranslatorConversationViewState
           ),
         ),
         child: Text(label,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w800,
                 color: selected ? Dt.accent : Theme.of(context).hintColor)),

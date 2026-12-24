@@ -228,7 +228,7 @@ extension _CubicAppHome on _CubicAppBuilderViewState {
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
           child: Text(
             'Build an Android app',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 18, fontWeight: FontWeight.w800),
           ),
         ),
@@ -236,7 +236,7 @@ extension _CubicAppHome on _CubicAppBuilderViewState {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Text(
             'Tap a template to get a complete Kotlin + Material Design project instantly — no AI key needed. Then customize it in chat and build a real APK on this device.',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 12.5,
                 height: 1.45,
                 color: Theme.of(context).hintColor),
@@ -251,7 +251,7 @@ extension _CubicAppHome on _CubicAppBuilderViewState {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Text('Recent projects',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 13, fontWeight: FontWeight.w800)),
               ),
               const SizedBox(height: 8),
@@ -263,7 +263,7 @@ extension _CubicAppHome on _CubicAppBuilderViewState {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Text('Starter templates',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 13, fontWeight: FontWeight.w800)),
         ),
         const SizedBox(height: 10),
@@ -294,17 +294,17 @@ extension _CubicAppHome on _CubicAppBuilderViewState {
           color: Dt.accent.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(10),
         ),
-        child: const Icon(LucideIcons.smartphone, size: 16, color: Dt.accent),
+        child: Icon(LucideIcons.smartphone, size: 16, color: Dt.accent),
       ),
       title: Text(p.name,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 13, fontWeight: FontWeight.w700)),
       subtitle: Text('${p.appId} · ${p.fileCount} files',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.plusJakartaSans(fontSize: 11)),
+          style: appFont(fontSize: 11)),
       trailing: IconButton(
         icon: const Icon(LucideIcons.trash2, size: 16),
         tooltip: 'Delete project',
@@ -341,7 +341,7 @@ extension _CubicAppHome on _CubicAppBuilderViewState {
             ),
             const SizedBox(height: 10),
             Text(t.name,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 13, fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
             Expanded(
@@ -349,7 +349,7 @@ extension _CubicAppHome on _CubicAppBuilderViewState {
                 t.description,
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11, height: 1.4, color: Theme.of(context).hintColor),
               ),
             ),
@@ -432,7 +432,7 @@ extension _CubicAppHome on _CubicAppBuilderViewState {
                   color: active ? Dt.accent : Theme.of(context).hintColor),
               const SizedBox(width: 6),
               Text(label,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 12,
                       fontWeight: active ? FontWeight.w700 : FontWeight.w500,
                       color: active
@@ -447,7 +447,7 @@ extension _CubicAppHome on _CubicAppBuilderViewState {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(badge,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 9,
                           fontWeight: FontWeight.w800,
                           color: Dt.accent)),

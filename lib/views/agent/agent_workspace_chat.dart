@@ -51,7 +51,7 @@ extension _AgentWorkspaceChat on _AgentWorkspaceViewState {
                               const SizedBox(width: 10),
                               Obx(() => Text(
                                     'Working… ${controller.elapsed.value}',
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: appFont(
                                         fontSize: 12,
                                         color: Theme.of(context).hintColor),
                                   )),
@@ -110,7 +110,7 @@ extension _AgentWorkspaceChat on _AgentWorkspaceViewState {
                     Icon(icon, size: 18, color: Dt.accent),
                     const SizedBox(height: 4),
                     Text(label,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 11.5, fontWeight: FontWeight.w700)),
                   ],
                 ),
@@ -129,7 +129,7 @@ extension _AgentWorkspaceChat on _AgentWorkspaceViewState {
               Padding(
                 padding: const EdgeInsets.only(left: 4, bottom: 6),
                 child: Text('Start something new',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
                         color: Theme.of(context).hintColor)),
@@ -168,7 +168,7 @@ extension _AgentWorkspaceChat on _AgentWorkspaceViewState {
                 visualDensity: VisualDensity.compact,
                 avatar: const Icon(LucideIcons.layoutGrid, size: 13),
                 label: Text(workspaceKindLabel(kind),
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 11.5, fontWeight: FontWeight.w700)),
                 backgroundColor: Dt.accent.withValues(alpha: 0.12),
                 side: BorderSide(color: Dt.accent.withValues(alpha: 0.3)),
@@ -179,7 +179,7 @@ extension _AgentWorkspaceChat on _AgentWorkspaceViewState {
                   visualDensity: VisualDensity.compact,
                   avatar: Icon(iconFor(a.id), size: 13, color: Dt.accent),
                   label: Text(a.label,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 11.5, fontWeight: FontWeight.w600)),
                   onPressed: busy
                       ? null

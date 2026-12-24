@@ -18,7 +18,7 @@ extension _DataSheetFileActions on _DataSheetHomeViewState {
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text(file.name,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontWeight: FontWeight.w800, fontSize: 15)),
             ),
           ),

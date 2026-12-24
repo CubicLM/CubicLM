@@ -49,14 +49,14 @@ extension _AgentIdeLiveWrite on _AgentIdeViewState {
                   ),
                   const SizedBox(width: 8),
                   Text('Writing code…',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
                           color: Dt.accent)),
                   const Spacer(),
                   Text(
                       '${entries.length} file${entries.length == 1 ? '' : 's'}',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 10.5,
                           color: Theme.of(context).hintColor)),
                   const SizedBox(width: 6),
@@ -82,7 +82,7 @@ extension _AgentIdeLiveWrite on _AgentIdeViewState {
                         child: Text(t,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontSize: 11,
                                 fontStyle: FontStyle.italic,
                                 color: Theme.of(context).hintColor)),
@@ -146,7 +146,7 @@ extension _AgentIdeLiveWrite on _AgentIdeViewState {
                         fontSize: 11.5, fontWeight: FontWeight.w600)),
               ),
               Text('${lines.length} lines',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 10,
                       color: Theme.of(context).hintColor)),
               const SizedBox(width: 6),

@@ -129,7 +129,7 @@ extension _FileManagerActions on _FileManagerViewState {
             children: selecting
                 ? [
                     Text('${c.selected.length} selected',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 12, fontWeight: FontWeight.w700)),
                     _barButton('Copy', Icons.copy_rounded,
                         () => c.setClipboard(false)),

@@ -28,7 +28,7 @@ Widget planCard(BuildContext context, bool isDark,
         const SizedBox(width: 7),
         Expanded(
           child: Text('Plan Ready',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
                   color: const Color(0xFFF59E0B))),
@@ -48,7 +48,7 @@ Widget planCard(BuildContext context, bool isDark,
             data: c.pendingPlan.value ?? '',
             selectable: true,
             styleSheet: MarkdownStyleSheet(
-              p: GoogleFonts.plusJakartaSans(fontSize: 12.5, height: 1.5),
+              p: appFont(fontSize: 12.5, height: 1.5),
               code: GoogleFonts.firaCode(fontSize: 11.5),
               codeblockDecoration: BoxDecoration(
                 color: isDark ? Colors.black38 : const Color(0xFFF3F4F6),
@@ -66,7 +66,7 @@ Widget planCard(BuildContext context, bool isDark,
             icon: const Icon(LucideIcons.hammer, size: 15),
             label: Text(busy ? 'Building…' : 'Build',
                 style:
-                    GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+                    appFont(fontWeight: FontWeight.w700)),
             style: FilledButton.styleFrom(backgroundColor: Dt.accent),
           ),
         ),
@@ -76,14 +76,14 @@ Widget planCard(BuildContext context, bool isDark,
             onPressed: busy ? null : onRevise,
             icon: const Icon(LucideIcons.pencil, size: 13),
             label: Text('Revise',
-                style: GoogleFonts.plusJakartaSans(fontSize: 12.5)),
+                style: appFont(fontSize: 12.5)),
           ),
         ],
         const SizedBox(width: 8),
         OutlinedButton(
           onPressed: busy ? null : () => c.pendingPlan.value = null,
           child: Text('Dismiss',
-              style: GoogleFonts.plusJakartaSans(fontSize: 12.5)),
+              style: appFont(fontSize: 12.5)),
         ),
       ]),
     ]),
@@ -113,7 +113,7 @@ Widget diffCard(BuildContext context, bool isDark) {
         Expanded(
           child: Text(
               '${diffs.length} file${diffs.length == 1 ? '' : 's'} changed',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 13, fontWeight: FontWeight.w800)),
         ),
         TextButton(
@@ -122,7 +122,7 @@ Widget diffCard(BuildContext context, bool isDark) {
               padding: const EdgeInsets.symmetric(horizontal: 6)),
           onPressed: () => Get.to(() => DiffView(isDark: isDark, fullPage: true)),
           child: Text('Full diff',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 11, fontWeight: FontWeight.w700, color: Dt.accent)),
         ),
         GestureDetector(
@@ -145,7 +145,7 @@ Widget diffCard(BuildContext context, bool isDark) {
                 padding: const EdgeInsets.symmetric(horizontal: 4)),
             icon: const Icon(LucideIcons.undo2, size: 11, color: AppColors.error),
             label: Text('Revert',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11,
                     color: AppColors.error,
                     fontWeight: FontWeight.w700)),

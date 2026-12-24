@@ -109,7 +109,7 @@ class _BootLiquidAnimationState extends State<BootLiquidAnimation>
             const SizedBox(height: 12),
             Text(
               'Think • Create • Explore',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
                 letterSpacing: 2.0,

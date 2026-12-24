@@ -12,6 +12,7 @@ import '../../controllers/file_manager_controller.dart';
 import '../../services/file_manager/fs_entry.dart';
 import 'fm_thumb.dart';
 import 'quick_look_sheet.dart';
+import '../../theme/design_tokens.dart';
 
 class FileManagerBrowserPane extends StatefulWidget {
   final FileManagerController controller;
@@ -65,7 +66,7 @@ class _FileManagerBrowserPaneState extends State<FileManagerBrowserPane> {
                 Text(entry.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 12, fontWeight: FontWeight.w600)),
                 Text(entry.isDir ? 'Folder' : formatBytes(entry.sizeBytes),
                     style: GoogleFonts.firaCode(fontSize: 10)),

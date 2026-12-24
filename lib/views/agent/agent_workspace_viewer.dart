@@ -7,7 +7,7 @@ extension _AgentWorkspaceViewer on _AgentWorkspaceViewState {
       if (path == null) {
         return Center(
           child: Text('Select a file to view it.',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12.5, color: Theme.of(context).hintColor)),
         );
       }
@@ -224,7 +224,7 @@ extension _AgentWorkspaceViewer on _AgentWorkspaceViewState {
                     Padding(
                       padding: const EdgeInsets.only(left: 6),
                       child: Text('truncated',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 10,
                               color: AppColors.warning)),
                     ),

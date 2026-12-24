@@ -3,7 +3,7 @@
 library;
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../theme/design_tokens.dart';
 
 /// Circular percent indicator: background track + progress arc + center
 /// label. Hand-rolled (no chart dependency) for the advanced-feel rings.
@@ -44,14 +44,14 @@ class HubRing extends StatelessWidget {
                 track: track),
             child: Center(
               child: Text(center,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 16, fontWeight: FontWeight.w800)),
             ),
           ),
         ),
         const SizedBox(height: 6),
         Text(label,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
                 color: Theme.of(context).hintColor)),
@@ -112,7 +112,7 @@ class HubSectionTitle extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10, top: 4),
       child: Text(text.toUpperCase(),
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 11,
               fontWeight: FontWeight.w800,
               letterSpacing: 1.0,
@@ -150,13 +150,13 @@ class HubStatTile extends StatelessWidget {
           Icon(icon, size: 18, color: Theme.of(context).primaryColor),
           const SizedBox(height: 6),
           Text(value,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 17, fontWeight: FontWeight.w800),
               maxLines: 1,
               overflow: TextOverflow.ellipsis),
           const SizedBox(height: 2),
           Text(caption,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w600,
                   color: Theme.of(context).hintColor),

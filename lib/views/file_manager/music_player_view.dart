@@ -167,12 +167,12 @@ class _MusicPlayerViewState extends State<MusicPlayerView> {
             textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 20, fontWeight: FontWeight.w800)),
         const SizedBox(height: 4),
         Text(_artistOf(current),
             textAlign: TextAlign.center,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 color: Theme.of(context).hintColor, fontSize: 13)),
         const SizedBox(height: 8),
         Text(
@@ -290,7 +290,7 @@ class _MusicPlayerViewState extends State<MusicPlayerView> {
         if (_showQueue) ...[
           const SizedBox(height: 16),
           Text('Up next',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontWeight: FontWeight.w800, fontSize: 14)),
           const SizedBox(height: 8),
           ...[
@@ -303,7 +303,7 @@ class _MusicPlayerViewState extends State<MusicPlayerView> {
                 subtitle: Text(_artistOf(_music.queue[i]),
                     maxLines: 1, overflow: TextOverflow.ellipsis),
                 trailing: i == _music.currentIndex.value
-                    ? const Icon(Icons.equalizer_rounded, color: Dt.accent)
+                    ? Icon(Icons.equalizer_rounded, color: Dt.accent)
                     : IconButton(
                         icon: const Icon(Icons.close_rounded, size: 18),
                         tooltip: 'Remove from queue',
@@ -339,7 +339,7 @@ class _MusicPlayerViewState extends State<MusicPlayerView> {
                   lines[i].text.isEmpty ? '…' : lines[i].text,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontSize: i == active ? 17 : 14,
                     fontWeight: i == active ? FontWeight.w800 : FontWeight.w500,
                     color:
@@ -364,7 +364,7 @@ class _MusicPlayerViewState extends State<MusicPlayerView> {
               ListTile(
                 title: Text('${r}x'),
                 trailing: (r - _music.speed.value).abs() < 0.01
-                    ? const Icon(Icons.check_rounded, color: Dt.accent)
+                    ? Icon(Icons.check_rounded, color: Dt.accent)
                     : null,
                 onTap: () => Navigator.pop(ctx, r),
               ),
@@ -393,7 +393,7 @@ class _MusicPlayerViewState extends State<MusicPlayerView> {
             ListTile(
               title: const Text('Off'),
               trailing: _music.sleepTimerRemaining == null
-                  ? const Icon(Icons.check_rounded, color: Dt.accent)
+                  ? Icon(Icons.check_rounded, color: Dt.accent)
                   : null,
               onTap: () => Navigator.pop(ctx, -1),
             ),
@@ -456,12 +456,12 @@ class FmMiniPlayer extends StatelessWidget {
                           Text(_titleOf(current),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 13, fontWeight: FontWeight.w700)),
                           Text(_artistOf(current),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 11,
                                   color: Theme.of(context).hintColor)),
                         ],

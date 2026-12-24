@@ -4,12 +4,12 @@ library;
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../controllers/file_manager_controller.dart';
 import '../../services/file_manager/fs_entry.dart';
 import '../../utils/app_snackbar.dart';
 import 'file_manager_browser.dart';
+import '../../theme/design_tokens.dart';
 
 class FmDualPaneView extends StatefulWidget {
   const FmDualPaneView({super.key});
@@ -74,7 +74,7 @@ class _FmDualPaneViewState extends State<FmDualPaneView> {
     return Scaffold(
       appBar: AppBar(
         title: Text('CubicFiles · Dual Pane',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontWeight: FontWeight.w700, fontSize: 16)),
       ),
       body: Row(children: [

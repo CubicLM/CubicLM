@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../theme/design_tokens.dart';
@@ -43,11 +42,11 @@ class RamCard extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(label,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12.5)),
           ),
           Text('${_mfmt(bytes)} · ${pct.toStringAsFixed(1)}%',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: Theme.of(context).hintColor)),
@@ -68,7 +67,7 @@ class RamCard extends StatelessWidget {
               .dividerColor
               .withValues(alpha: 0.35),
           valueColor:
-              const AlwaysStoppedAnimation<Color>(
+              AlwaysStoppedAnimation<Color>(
                   Dt.accent),
         ),
       ),
@@ -84,7 +83,7 @@ class RamCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(s,
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 10,
               fontWeight: FontWeight.w800,
               color: Dt.accent)),
@@ -124,7 +123,7 @@ class RamCard extends StatelessWidget {
                 Expanded(
                   child: Text('Memory',
                       style:
-                          GoogleFonts.plusJakartaSans(
+                          appFont(
                               fontSize: 14,
                               fontWeight:
                                   FontWeight.w800)),
@@ -140,7 +139,7 @@ class RamCard extends StatelessWidget {
                 total > 0
                     ? '${(usedFrac * 100).toStringAsFixed(1)}%'
                     : '—',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 28,
                     fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
@@ -157,7 +156,7 @@ class RamCard extends StatelessWidget {
                 total > 0
                     ? '${_mfmt(used)} / ${_mfmt(total)}'
                     : '—',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12.5,
                     color:
                         Theme.of(context).hintColor)),

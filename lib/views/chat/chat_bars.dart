@@ -2,7 +2,6 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import '../../controllers/chat_controller.dart';
 import '../../controllers/settings_controller.dart';
@@ -156,10 +155,10 @@ Widget findBar(BuildContext context, bool isDark) {
             autofocus: true,
             onChanged: _c.updateFind,
             onSubmitted: (_) => _c.stepFind(1),
-            style: GoogleFonts.plusJakartaSans(fontSize: 14),
+            style: appFont(fontSize: 14),
             decoration: InputDecoration(
               hintText: 'Find in this chat…',
-              hintStyle: GoogleFonts.plusJakartaSans(
+              hintStyle: appFont(
                   fontSize: 14, color: Theme.of(context).hintColor),
               border: InputBorder.none,
               isDense: true,
@@ -181,7 +180,7 @@ Widget findBar(BuildContext context, bool isDark) {
             ),
             child: Text(
               label,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 11,
                 fontWeight: FontWeight.w800,
                 color: AppColors.primary,
@@ -265,7 +264,7 @@ Widget notificationBell(BuildContext context, bool isDark) {
               child: Center(
                 child: Text(
                   unread > 99 ? '99+' : '$unread',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 9,
                       fontWeight: FontWeight.w800,
                       color: Colors.white,
@@ -309,7 +308,7 @@ Widget modelLoadingBar(BuildContext context, bool isDark) {
               const SizedBox(width: 12),
               Expanded(
                 child: Text("${'chat_sync_intelligence'.tr} $pct%",
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 14,
                         color: Theme.of(context).colorScheme.onSurface,
                         fontWeight: FontWeight.w800)),
@@ -424,7 +423,7 @@ Widget contextRingButton(BuildContext context, bool isDark) {
               ),
               Text(
                 data.isLocal ? data.percentLabel : '∞',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 9,
                     fontWeight: FontWeight.w800,
                     color: accent),
@@ -466,7 +465,7 @@ void _showContextDetails(
               const SizedBox(height: 12),
               Text(
                 'Context is nearly full — start a new chat or raise Context size in Settings → Parameters.',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 12, color: AppColors.warning),
               ),
             ],
@@ -482,7 +481,7 @@ void _showContextDetails(
                 ),
                 icon: const Icon(LucideIcons.minimize2, size: 16),
                 label: Text('Compress & Summarize Context',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontWeight: FontWeight.w700)),
                 onPressed: () {
                   Navigator.pop(ctx);
@@ -543,7 +542,7 @@ Widget _buildModernBar(
                     child: Text(label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 11,
                             color: isDark
                                 ? Colors.white.withValues(alpha: 0.7)
@@ -552,7 +551,7 @@ Widget _buildModernBar(
                   ),
                   const SizedBox(width: 8),
                   Text(value,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 11,
                           color: isDark ? Colors.white : Dt.textPrimary,
                           fontWeight: FontWeight.w800)),

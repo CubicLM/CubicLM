@@ -2,7 +2,6 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../controllers/settings_controller.dart';
 import '../services/memory_service.dart';
 import '../core/routes.dart';
@@ -117,11 +116,11 @@ class AppSettingsView extends GetView<SettingsController> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(title,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 13, fontWeight: FontWeight.w800)),
           const SizedBox(height: 2),
           Text(body,
-              style: GoogleFonts.plusJakartaSans(fontSize: 12.5, height: 1.45)),
+              style: appFont(fontSize: 12.5, height: 1.45)),
         ],
       ),
     );
@@ -149,7 +148,7 @@ class AppSettingsView extends GetView<SettingsController> {
           onPressed: () => Get.back(),
         ),
         title: Text('settings_title'.tr,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontWeight: FontWeight.w800, 
                 fontSize: 24, 
                 color: Theme.of(context).colorScheme.onSurface,
@@ -194,9 +193,9 @@ class AppSettingsView extends GetView<SettingsController> {
           labelColor: Theme.of(context).primaryColor,
           unselectedLabelColor: Theme.of(context).hintColor,
           dividerColor: Colors.transparent,
-          labelStyle: GoogleFonts.plusJakartaSans(
+          labelStyle: appFont(
               fontWeight: FontWeight.w800, fontSize: 13),
-          unselectedLabelStyle: GoogleFonts.plusJakartaSans(
+          unselectedLabelStyle: appFont(
               fontWeight: FontWeight.w700, fontSize: 13),
           tabs: [
             Tab(text: 'settings_tab_general'.tr),
@@ -579,7 +578,7 @@ class AppSettingsView extends GetView<SettingsController> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text('CubicLM',
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                       fontSize: 18,
                                       fontWeight: FontWeight.w800)),
                               const SizedBox(height: 2),
@@ -587,7 +586,7 @@ class AppSettingsView extends GetView<SettingsController> {
                                   'Developed by Abir Hasan Siam (CodeCraftedStudio)',
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
                                       color: Theme.of(context).primaryColor.withValues(alpha: 0.7))),
@@ -598,7 +597,7 @@ class AppSettingsView extends GetView<SettingsController> {
                                       : 'Version ${controller.appVersion.value}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w600,
                                       color: Theme.of(context).hintColor))),

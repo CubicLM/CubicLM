@@ -23,6 +23,7 @@ import 'package:syncfusion_flutter_pdf/pdf.dart';
 
 import '../../services/file_manager/fs_entry.dart';
 import '../../utils/app_snackbar.dart';
+import '../../theme/design_tokens.dart';
 
 class PdfFileViewer extends StatefulWidget {
   final FsEntry entry;
@@ -232,7 +233,7 @@ class _PdfFileViewerState extends State<PdfFileViewer> {
               else
                 SelectableText(
                   text,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontSize: 13.5,
                     height: 1.55,
                     color: isDark
@@ -518,7 +519,7 @@ class _PdfFileViewerState extends State<PdfFileViewer> {
               const SizedBox(height: 14),
               Text(_error!,
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.plusJakartaSans(height: 1.5)),
+                  style: appFont(height: 1.5)),
               const SizedBox(height: 16),
               FilledButton.icon(
                 onPressed: _openExternal,

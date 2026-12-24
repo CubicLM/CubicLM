@@ -78,14 +78,14 @@ extension _AiTextDetectorActions on _AiTextDetectorViewState {
             children: [
               Text(
                 'Export Humanized Document',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
                 ),
               ),
               const SizedBox(height: 12),
               ListTile(
-                leading: const Icon(LucideIcons.fileText, color: Dt.accent),
+                leading: Icon(LucideIcons.fileText, color: Dt.accent),
                 title: const Text('Word Document (.docx)'),
                 subtitle: const Text('Polished formatted Word report'),
                 onTap: () async {
@@ -106,7 +106,7 @@ extension _AiTextDetectorActions on _AiTextDetectorViewState {
                 },
               ),
               ListTile(
-                leading: const Icon(LucideIcons.fileCode, color: Dt.accent),
+                leading: Icon(LucideIcons.fileCode, color: Dt.accent),
                 title: const Text('Plain Text / Markdown (.txt)'),
                 subtitle: const Text('UTF-8 plain text file'),
                 onTap: () async {

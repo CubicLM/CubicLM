@@ -6,7 +6,6 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../theme/design_tokens.dart';
 import '../../utils/app_snackbar.dart';
@@ -79,7 +78,7 @@ class _LivePreviewState extends State<LivePreview> {
               Expanded(
                 child: Text(
                   widget.title ?? 'Live Preview',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                   ),

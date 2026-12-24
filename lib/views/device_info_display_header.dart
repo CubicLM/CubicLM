@@ -1,11 +1,11 @@
 import 'dart:math' show sqrt;
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../theme/design_tokens.dart';
 import 'device_info_widgets.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// Display tab: resolution header card.
 /// All values measured live (Display APIs + Settings.System reads, no
@@ -59,7 +59,7 @@ class DisplayHeader extends StatelessWidget {
     return devCard(context,
         child: Row(
           children: [
-            const Icon(LucideIcons.smartphone,
+            Icon(LucideIcons.smartphone,
                 size: 34, color: Dt.accent),
             const SizedBox(width: 12),
             Expanded(

@@ -59,7 +59,7 @@ extension _CubicAppFiles on _CubicAppBuilderViewState {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text('Pick a template or describe an app — its Kotlin/XML files will land here.',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 13, height: 1.5, color: Theme.of(context).hintColor)),
             const SizedBox(height: 12),
             OutlinedButton.icon(
@@ -105,7 +105,7 @@ extension _CubicAppFiles on _CubicAppBuilderViewState {
                         Border.all(color: Dt.accent.withValues(alpha: 0.25)),
                   ),
                   child: Row(children: [
-                    const Icon(LucideIcons.folderOpen,
+                    Icon(LucideIcons.folderOpen,
                         size: 15, color: Dt.accent),
                     const SizedBox(width: 8),
                     Expanded(
@@ -113,7 +113,7 @@ extension _CubicAppFiles on _CubicAppBuilderViewState {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text('Stored on this device',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w800,
                                   color: Dt.accent)),
@@ -126,7 +126,7 @@ extension _CubicAppFiles on _CubicAppBuilderViewState {
                         ],
                       ),
                     ),
-                    const Icon(LucideIcons.copy,
+                    Icon(LucideIcons.copy,
                         size: 13, color: Dt.accent),
                   ]),
                 ),
@@ -136,7 +136,7 @@ extension _CubicAppFiles on _CubicAppBuilderViewState {
         ),
         Row(children: [
           Text('${paths.length} files',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
                   color: Theme.of(context).hintColor)),
@@ -144,7 +144,7 @@ extension _CubicAppFiles on _CubicAppBuilderViewState {
           IconButton(
             tooltip: 'Check Gradle dependency updates',
             visualDensity: VisualDensity.compact,
-            icon: const Icon(LucideIcons.refreshCw,
+            icon: Icon(LucideIcons.refreshCw,
                 size: 16, color: Dt.accent),
             onPressed: () => Get.to(() => CubicAppDependencyUpdatesView(
                   files: _generatedFiles,
@@ -235,7 +235,7 @@ extension _CubicAppFiles on _CubicAppBuilderViewState {
                       node.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 12,
                         fontWeight:
                             node.isDir ? FontWeight.w600 : FontWeight.w400,
@@ -363,7 +363,7 @@ extension _CubicAppFiles on _CubicAppBuilderViewState {
                 scrollDirection: Axis.horizontal,
                 child: Row(children: [
                   Text('Connected ',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           color: Colors.white54)),

@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../controllers/device_info_controller.dart';
 import 'device_info_apps_detail.dart';
 import 'device_info_apps_header.dart';
 import 'device_info_apps_list.dart';
 import 'device_info_widgets.dart';
+import '../theme/design_tokens.dart';
 
 /// Apps tab: visible installed packages with icons, versions, APK
 /// sizes + a detail sheet (SDK levels, dates, installer, components,
@@ -129,7 +129,7 @@ class _AppsBodyState extends State<_AppsBody> {
               ])
                 ChoiceChip(
                   label: Text(e.$2,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 11, fontWeight: FontWeight.w700)),
                   selected: _sort == e.$1,
                   onSelected: (_) => setState(() => _sort = e.$1),

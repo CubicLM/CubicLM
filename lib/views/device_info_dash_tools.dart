@@ -5,7 +5,6 @@ import 'dart:isolate';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -30,10 +29,10 @@ class DashToolsCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(LucideIcons.wrench, size: 20, color: Dt.accent),
+                Icon(LucideIcons.wrench, size: 20, color: Dt.accent),
                 const SizedBox(width: 8),
                 Text('Hardware Diagnostics & Tools',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 14, fontWeight: FontWeight.w800)),
               ],
             ),
@@ -120,7 +119,7 @@ class DashToolsCard extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11, fontWeight: FontWeight.w700),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -332,11 +331,11 @@ class _AiBenchmarkSheetState extends State<_AiBenchmarkSheet> {
                   color: Dt.accent.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(LucideIcons.zap, size: 20, color: Dt.accent),
+                child: Icon(LucideIcons.zap, size: 20, color: Dt.accent),
               ),
               const SizedBox(width: 10),
               Text('AI Inference & TPS Benchmark',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 16, fontWeight: FontWeight.w800)),
               const Spacer(),
               IconButton(
@@ -348,7 +347,7 @@ class _AiBenchmarkSheetState extends State<_AiBenchmarkSheet> {
           const SizedBox(height: 12),
           Text(
             'Runs real tensor matrix operations to measure compute throughput and estimate on-device token generation speed (TPS).',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 12, color: Theme.of(context).hintColor),
           ),
           const SizedBox(height: 16),
@@ -365,12 +364,12 @@ class _AiBenchmarkSheetState extends State<_AiBenchmarkSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Est. Generation Speed',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 11, color: Theme.of(context).hintColor)),
                       const SizedBox(height: 4),
                       Text(
                         _estTps > 0 ? '${_estTps.toStringAsFixed(1)} tok/s' : '—',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
                             color: const Color(0xFF10B981)),
@@ -391,12 +390,12 @@ class _AiBenchmarkSheetState extends State<_AiBenchmarkSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('AI Hardware Tier',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 11, color: Theme.of(context).hintColor)),
                       const SizedBox(height: 4),
                       Text(
                         _gflops > 0 ? '${_grade.split("·")[0].trim()} (${_gflops.toStringAsFixed(1)} GFLOPs)' : _grade,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w800,
                             color: Dt.accent),
@@ -488,7 +487,7 @@ class _CpuStressSheetState extends State<_CpuStressSheet> {
               const Icon(LucideIcons.flame, size: 22, color: AppColors.warning),
               const SizedBox(width: 10),
               Text('CPU Stress & Throttling Test',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 16, fontWeight: FontWeight.w800)),
               const Spacer(),
               IconButton(
@@ -500,7 +499,7 @@ class _CpuStressSheetState extends State<_CpuStressSheet> {
           const SizedBox(height: 12),
           Text(
             'Runs multi-core workload for 15 seconds to monitor CPU frequency stability under load.',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 12, color: Theme.of(context).hintColor),
           ),
           const SizedBox(height: 16),
@@ -515,7 +514,7 @@ class _CpuStressSheetState extends State<_CpuStressSheet> {
               children: [
                 Text(
                   _running ? 'Testing... $_secondsLeft s' : 'Ready to Test',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 14, fontWeight: FontWeight.w800),
                 ),
                 ElevatedButton.icon(
@@ -533,7 +532,7 @@ class _CpuStressSheetState extends State<_CpuStressSheet> {
           ),
           const SizedBox(height: 16),
           Text('Active Cores: ${dev.cpuCores.value}',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12, fontWeight: FontWeight.w700)),
           const SizedBox(height: 20),
         ],
@@ -603,10 +602,10 @@ class _StorageBenchmarkSheetState extends State<_StorageBenchmarkSheet> {
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.hardDrive, size: 22, color: Dt.accent),
+              Icon(LucideIcons.hardDrive, size: 22, color: Dt.accent),
               const SizedBox(width: 10),
               Text('Storage Speed Benchmark',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 16, fontWeight: FontWeight.w800)),
               const Spacer(),
               IconButton(
@@ -617,7 +616,7 @@ class _StorageBenchmarkSheetState extends State<_StorageBenchmarkSheet> {
           ),
           const SizedBox(height: 12),
           Text('Measures internal storage Sequential Read/Write speed.',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 12, color: Theme.of(context).hintColor)),
           const SizedBox(height: 16),
           Row(
@@ -666,12 +665,12 @@ class _StorageBenchmarkSheetState extends State<_StorageBenchmarkSheet> {
           Icon(icon, size: 18, color: Dt.accent),
           const SizedBox(height: 6),
           Text(title,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 11, color: Theme.of(context).hintColor)),
           const SizedBox(height: 2),
           Text(
             speed > 0 ? '${speed.toStringAsFixed(0)} MB/s' : '—',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontSize: 16, fontWeight: FontWeight.w800),
           ),
         ],
@@ -720,7 +719,7 @@ class _DisplayTestScreenState extends State<_DisplayTestScreen> {
               ),
               child: Text(
                 'Tap screen to cycle colors (${_colorIdx + 1}/${_colors.length})',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     color: Colors.white,
                     fontSize: 12,
                     fontWeight: FontWeight.w700),

@@ -129,7 +129,7 @@ class FreeBoxState extends State<FreeBox> {
                   child: Container(
                     width: 22,
                     height: 22,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: Dt.accent,
                       shape: BoxShape.circle,
                     ),
@@ -182,23 +182,23 @@ class LineChartPainter extends CustomPainter {
   final List<Offset> points;
   final List<Map<String, String>> items;
   final List<double> nums;
-  final Color line;
-  LineChartPainter(this.points, this.items, this.nums,
-      [this.line = Dt.accent]);
+  final Color? line;
+  LineChartPainter(this.points, this.items, this.nums, [this.line]);
 
   @override
   void paint(Canvas canvas, Size size) {
     if (points.isEmpty) return;
+    final lineColor = line ?? Dt.accent;
     final linePaint = Paint()
-      ..color = line
+      ..color = lineColor
       ..strokeWidth = 2.5
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
     final dotPaint = Paint()
-      ..color = line
+      ..color = lineColor
       ..style = PaintingStyle.fill;
     final areaPaint = Paint()
-      ..color = line.withValues(alpha: 0.15)
+      ..color = lineColor.withValues(alpha: 0.15)
       ..style = PaintingStyle.fill;
 
     // Draw area fill
@@ -224,7 +224,7 @@ class LineChartPainter extends CustomPainter {
       // Value above dot
       tp.text = TextSpan(
           text: items[i]['value'] ?? '',
-          style: const TextStyle(
+          style: TextStyle(
               fontSize: 9, fontWeight: FontWeight.w700, color: Dt.accent));
       tp.layout();
       tp.paint(canvas, Offset(points[i].dx - tp.width / 2, points[i].dy - 16));

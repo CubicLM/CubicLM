@@ -99,7 +99,7 @@ class TranslatorModelStrip extends StatelessWidget {
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(isCloud ? 'CLOUD' : 'LOCAL',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 9.5,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 0.5,
@@ -122,7 +122,7 @@ class TranslatorModelStrip extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 4, left: 16),
                   child: Text(warning,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 11.5,
                           height: 1.35,
                           color: AppColors.warning)),
@@ -162,7 +162,7 @@ class TranslatorModelStrip extends StatelessWidget {
                             isCloud
                                 ? 'Cloud model not configured'
                                 : 'No model ready for translation',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontSize: 13.5, fontWeight: FontWeight.w800)),
                       ),
                       IconButton(
@@ -181,7 +181,7 @@ class TranslatorModelStrip extends StatelessWidget {
                       isCloud
                           ? 'Pick a cloud provider + model in Switch model (same switcher as chat), or switch back to a local model.'
                           : 'Load a local all-language model (~1 GB), or switch to a cloud model — tap Switch model.',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 12,
                           height: 1.4,
                           color: Theme.of(context).hintColor)),
@@ -199,7 +199,7 @@ class TranslatorModelStrip extends StatelessWidget {
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12)),
-                          textStyle: GoogleFonts.plusJakartaSans(
+                          textStyle: appFont(
                               fontSize: 12.5, fontWeight: FontWeight.w700),
                         ),
                         child: const Text('Switch model'),
@@ -214,7 +214,7 @@ class TranslatorModelStrip extends StatelessWidget {
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
                         child: Text('Open Hub',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w700,
                                 color: Dt.accent)),

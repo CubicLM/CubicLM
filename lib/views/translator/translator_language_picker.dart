@@ -73,7 +73,7 @@ class _TranslatorLanguagePickerState
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
             child: Text(
               widget.isSource ? 'From' : 'To',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 17, fontWeight: FontWeight.w800),
             ),
           ),
@@ -132,7 +132,7 @@ class _TranslatorLanguagePickerState
                   ),
                   title: Text(
                     l.label,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 14,
                       fontWeight:
                           isCurrent ? FontWeight.w800 : FontWeight.w600,
@@ -149,7 +149,7 @@ class _TranslatorLanguagePickerState
                               text: l.nativeName,
                               fontSize: 12)),
                   trailing: isCurrent
-                      ? const Icon(LucideIcons.check,
+                      ? Icon(LucideIcons.check,
                           size: 18, color: Dt.accent)
                       : isOpposite
                           ? Tooltip(
@@ -185,7 +185,7 @@ class _TranslatorLanguagePickerState
                         size: 17, color: current == 'auto' ? Dt.accent : null),
                   ),
                   title: Text('Auto-detect',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 14,
                           fontWeight: current == 'auto'
                               ? FontWeight.w800
@@ -194,10 +194,10 @@ class _TranslatorLanguagePickerState
                     detected.isNotEmpty
                         ? 'Detected: ${TranslatorController.labelOf(detected)}'
                         : 'Detect the language of the text',
-                    style: GoogleFonts.plusJakartaSans(fontSize: 12),
+                    style: appFont(fontSize: 12),
                   ),
                   trailing: current == 'auto'
-                      ? const Icon(LucideIcons.check,
+                      ? Icon(LucideIcons.check,
                           size: 18, color: Dt.accent)
                       : null,
                   onTap: () => _pick('auto'),
@@ -222,7 +222,7 @@ class _TranslatorLanguagePickerState
                 items.add(Padding(
                   padding: const EdgeInsets.fromLTRB(20, 10, 20, 2),
                   child: Text('RECENT',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.8,

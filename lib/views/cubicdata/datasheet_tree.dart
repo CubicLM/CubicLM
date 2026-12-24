@@ -19,14 +19,14 @@ extension _DataSheetTree on _DataSheetHomeViewState {
             ),
             const SizedBox(height: 16),
             Text('Your personal sheets',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
             Text(
                 'Spreadsheets with formulas, cell locks and per-cell copy. '
                 'Stored on this device — yours alone.',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 13,
                     height: 1.5,
                     color: Theme.of(context).hintColor)),
@@ -60,15 +60,15 @@ extension _DataSheetTree on _DataSheetHomeViewState {
             Icon(open ? LucideIcons.chevronDown : LucideIcons.chevronRight,
                 size: 16, color: Theme.of(context).hintColor),
             const SizedBox(width: 6),
-            const Icon(LucideIcons.folder, size: 18, color: Dt.accent),
+            Icon(LucideIcons.folder, size: 18, color: Dt.accent),
             const SizedBox(width: 10),
             Expanded(
               child: Text(folder.name,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontWeight: FontWeight.w700, fontSize: 14)),
             ),
             Text('${docs.length}',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11, color: Theme.of(context).hintColor)),
           ]),
         ),
@@ -111,7 +111,7 @@ extension _DataSheetTree on _DataSheetHomeViewState {
                     child: Text(file.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontWeight: FontWeight.w700, fontSize: 14)),
                   ),
                   if (file.isFavorite)
@@ -128,7 +128,7 @@ extension _DataSheetTree on _DataSheetHomeViewState {
                     ),
                 ]),
                 Text(_fileSubtitle(file),
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 11,
                         color: Theme.of(context).hintColor)),
               ],

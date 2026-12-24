@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../controllers/settings_controller.dart';
@@ -47,7 +46,7 @@ class BootAnimationPickerView extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(_isChat ? 'Chat animation' : 'Boot animation',
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontWeight: FontWeight.w800, fontSize: 20)),
       ),
       body: ListView(
@@ -63,7 +62,7 @@ class BootAnimationPickerView extends StatelessWidget {
               _isChat
                   ? 'Changes the CubicLM animation on the Chat page (boot stays ${_name(settings.bootAnimation.value)}).'
                   : 'Watch them loop, then tap your favourite.',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 13,
                   color: Theme.of(context).hintColor),
             );
@@ -214,7 +213,7 @@ class _AnimFrame extends StatelessWidget {
                     right: 10,
                     child: Container(
                       padding: const EdgeInsets.all(5),
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         color: Dt.accent,
                         shape: BoxShape.circle,
                       ),
@@ -228,12 +227,12 @@ class _AnimFrame extends StatelessWidget {
             Text(title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 14, fontWeight: FontWeight.w800)),
             Text(subtitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                     fontSize: 11.5,
                     color: Theme.of(context).hintColor)),
             if (id == 'cube3d') ...[

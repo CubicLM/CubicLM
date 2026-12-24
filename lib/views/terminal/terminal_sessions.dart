@@ -37,7 +37,7 @@ extension _TerminalSessions on _TerminalViewState {
                     const SizedBox(width: 8),
                     Text(
                       'Terminal',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                         fontSize: 17,
                         fontWeight: FontWeight.w800,
                         color: Colors.white,
@@ -102,7 +102,7 @@ extension _TerminalSessions on _TerminalViewState {
                         leading: Icon(Icons.add_circle_outline_rounded,
                             size: 19, color: theme.colors[2]),
                         title: Text('New session',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                                 color: theme.colors[2])),
@@ -194,7 +194,7 @@ extension _TerminalSessions on _TerminalViewState {
                 leading: Icon(Icons.palette_outlined,
                     size: 19, color: theme.colors[2]),
                 title: Text('Appearance',
-                    style: GoogleFonts.plusJakartaSans(fontSize: 13)),
+                    style: appFont(fontSize: 13)),
                 subtitle: Text(
                   '${theme.name} · ${_fontSize.toStringAsFixed(1)}pt',
                   style: GoogleFonts.firaCode(
@@ -210,7 +210,7 @@ extension _TerminalSessions on _TerminalViewState {
                 leading: const Icon(Icons.restart_alt_rounded,
                     size: 19, color: Color(0xFF9AA0A6)),
                 title: Text('Restart shell',
-                    style: GoogleFonts.plusJakartaSans(fontSize: 13)),
+                    style: appFont(fontSize: 13)),
                 onTap: () {
                   Navigator.of(context).maybePop();
                   unawaited(_restartShell());
@@ -221,7 +221,7 @@ extension _TerminalSessions on _TerminalViewState {
                 leading: const Icon(Icons.save_alt_rounded,
                     size: 19, color: Color(0xFF9AA0A6)),
                 title: Text('Export transcript',
-                    style: GoogleFonts.plusJakartaSans(fontSize: 13)),
+                    style: appFont(fontSize: 13)),
                 onTap: () {
                   Navigator.of(context).maybePop();
                   _export();
@@ -248,7 +248,7 @@ extension _TerminalSessions on _TerminalViewState {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       child: Text(
         text.toUpperCase(),
-        style: GoogleFonts.plusJakartaSans(
+        style: appFont(
           fontSize: 10,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.8,
@@ -286,7 +286,7 @@ extension _TerminalSessions on _TerminalViewState {
             ),
       title: Text(
         name,
-        style: GoogleFonts.plusJakartaSans(
+        style: appFont(
           fontSize: 13,
           fontWeight: active ? FontWeight.w700 : FontWeight.w500,
           color: active ? Colors.white : const Color(0xFFC8C8C8),

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../theme/design_tokens.dart';
 import 'device_info_camera_list_item.dart';
@@ -64,18 +63,18 @@ Widget _specRow(BuildContext context, String label,
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(label,
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
               fontSize: 14.5,
               fontWeight: FontWeight.w800)),
       const SizedBox(height: 3),
       multi
           ? Text(v,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 13.5,
                   height: 1.55,
                   color: Dt.accent))
           : SelectableText(v,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 13.5, color: Dt.accent)),
       Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),

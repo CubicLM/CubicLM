@@ -20,7 +20,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:open_file/open_file.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -51,6 +50,7 @@ import '../chat/template_sheets.dart' show showAddToChatSheet;
 import '../file_manager/pdf_file_viewer.dart';
 import 'agent_terminal_pane.dart';
 import 'diff_viewer.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 part 'agent_workspace_chat.dart';
 part 'agent_workspace_diffs.dart';
@@ -200,10 +200,10 @@ class _AgentWorkspaceViewState extends State<AgentWorkspaceView>
             mainAxisSize: MainAxisSize.min,
             children: [
               Text('CubicAgent Workspace',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontWeight: FontWeight.w800)),
               Text(name,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: appFont(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: Theme.of(context).hintColor)),

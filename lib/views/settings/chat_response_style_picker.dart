@@ -2,13 +2,13 @@ import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../controllers/settings_controller.dart';
 import '../../core/constants.dart';
 import '../../utils/sentence_splitter.dart';
 import '../chat/chat_widgets.dart';
+import '../../theme/design_tokens.dart';
 
 class ChatResponseStylePickerView extends StatelessWidget {
   const ChatResponseStylePickerView({super.key});
@@ -49,7 +49,7 @@ class ChatResponseStylePickerView extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text('chat_response_style'.tr,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
                 fontWeight: FontWeight.w800, fontSize: 20)),
         leading: IconButton(
           icon: const Icon(LucideIcons.arrowLeft),
@@ -64,7 +64,7 @@ class ChatResponseStylePickerView extends StatelessWidget {
           children: [
             Text(
               'chat_response_style_desc'.tr,
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                   fontSize: 13, color: Theme.of(context).hintColor),
             ),
             const SizedBox(height: 16),
@@ -126,7 +126,7 @@ class ChatResponseStylePickerView extends StatelessWidget {
                                       Expanded(
                                         child: Text(
                                           option.title,
-                                          style: GoogleFonts.plusJakartaSans(
+                                          style: appFont(
                                             fontSize: 15,
                                             fontWeight: FontWeight.w700,
                                           ),
@@ -146,7 +146,7 @@ class ChatResponseStylePickerView extends StatelessWidget {
                                           ),
                                           child: Text(
                                             'Primary',
-                                            style: GoogleFonts.plusJakartaSans(
+                                            style: appFont(
                                               fontSize: 10,
                                               fontWeight: FontWeight.w800,
                                               color: Theme.of(context)
@@ -159,7 +159,7 @@ class ChatResponseStylePickerView extends StatelessWidget {
                                   const SizedBox(height: 2),
                                   Text(
                                     option.subtitle,
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: appFont(
                                       fontSize: 12,
                                       color: Theme.of(context).hintColor,
                                     ),
@@ -178,7 +178,7 @@ class ChatResponseStylePickerView extends StatelessWidget {
                                 ),
                                 child: Text(
                                   'Active',
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: appFont(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w800,
                                     color: Colors.white,
@@ -354,7 +354,7 @@ class _LoopingResponsePreviewState extends State<_LoopingResponsePreview> {
               const SizedBox(width: 8),
               Text(
                 'CubicLM AI',
-                style: GoogleFonts.plusJakartaSans(
+                style: appFont(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: primaryColor,
@@ -385,7 +385,7 @@ class _LoopingResponsePreviewState extends State<_LoopingResponsePreview> {
             const SizedBox(width: 8),
             Text(
               'Generating response...',
-              style: GoogleFonts.plusJakartaSans(
+              style: appFont(
                 fontSize: 12,
                 fontStyle: FontStyle.italic,
                 color: Theme.of(context).hintColor,
@@ -396,7 +396,7 @@ class _LoopingResponsePreviewState extends State<_LoopingResponsePreview> {
       }
       return Text(
         _sampleText,
-        style: GoogleFonts.plusJakartaSans(
+        style: appFont(
           fontSize: 13,
           height: 1.45,
         ),
@@ -412,7 +412,7 @@ class _LoopingResponsePreviewState extends State<_LoopingResponsePreview> {
 
       return RichText(
         text: TextSpan(
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
             fontSize: 13,
             height: 1.45,
             color: Theme.of(context).textTheme.bodyMedium?.color,
@@ -427,7 +427,7 @@ class _LoopingResponsePreviewState extends State<_LoopingResponsePreview> {
                   imageFilter: ImageFilter.blur(sigmaX: 3.5, sigmaY: 3.5),
                   child: Text(
                     inProgress,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 13,
                       height: 1.45,
                       color: Theme.of(context).textTheme.bodyMedium?.color,
@@ -452,7 +452,7 @@ class _LoopingResponsePreviewState extends State<_LoopingResponsePreview> {
 
       return RichText(
         text: TextSpan(
-          style: GoogleFonts.plusJakartaSans(
+          style: appFont(
             fontSize: 13,
             height: 1.45,
             color: Theme.of(context).textTheme.bodyMedium?.color,
@@ -467,7 +467,7 @@ class _LoopingResponsePreviewState extends State<_LoopingResponsePreview> {
                   imageFilter: ImageFilter.blur(sigmaX: 3.5, sigmaY: 3.5),
                   child: Text(
                     inProgress,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                       fontSize: 13,
                       height: 1.45,
                       color: Theme.of(context).textTheme.bodyMedium?.color,
@@ -488,7 +488,7 @@ class _LoopingResponsePreviewState extends State<_LoopingResponsePreview> {
     // Default Real-time stream
     return RichText(
       text: TextSpan(
-        style: GoogleFonts.plusJakartaSans(
+        style: appFont(
           fontSize: 13,
           height: 1.45,
           color: Theme.of(context).textTheme.bodyMedium?.color,

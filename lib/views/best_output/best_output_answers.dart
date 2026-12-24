@@ -37,7 +37,7 @@ class BestOutputAnswersSection extends StatelessWidget {
                     color: Dt.accent.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(9),
                   ),
-                  child: const Icon(LucideIcons.messagesSquare,
+                  child: Icon(LucideIcons.messagesSquare,
                       size: 16, color: Dt.accent),
                 ),
                 const SizedBox(width: 10),
@@ -47,7 +47,7 @@ class BestOutputAnswersSection extends StatelessWidget {
                     children: [
                       Text(
                         'Answers & debate',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
                         ),
@@ -55,7 +55,7 @@ class BestOutputAnswersSection extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         'Every model’s answer, revised final answer and reply to critics. Tap a model to expand.',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                           fontSize: 11.5,
                           height: 1.35,
                           color: hint,
@@ -155,7 +155,7 @@ class _AnswerTileState extends State<_AnswerTile> {
                           ),
                           child: Text(
                             boInitial(p.name),
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                               fontSize: 13,
                               fontWeight: FontWeight.w800,
                               color: Colors.white,
@@ -174,7 +174,7 @@ class _AnswerTileState extends State<_AnswerTile> {
                                       p.name,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.plusJakartaSans(
+                                      style: appFont(
                                         fontSize: 13.5,
                                         fontWeight: FontWeight.w800,
                                       ),
@@ -190,8 +190,8 @@ class _AnswerTileState extends State<_AnswerTile> {
                                       ),
                                     ),
                                   if (revised)
-                                    const Padding(
-                                      padding: EdgeInsets.only(left: 4),
+                                    Padding(
+                                      padding: const EdgeInsets.only(left: 4),
                                       child: Icon(
                                         LucideIcons.refreshCw,
                                         size: 11,
@@ -205,7 +205,7 @@ class _AnswerTileState extends State<_AnswerTile> {
                                 c.pickLabel(p.pick),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                   fontSize: 10,
                                   color: hint,
                                 ),
@@ -245,7 +245,7 @@ class _AnswerTileState extends State<_AnswerTile> {
                               const SizedBox(width: 4),
                               Text(
                                 boStatusLabel(st),
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                   fontSize: 9,
                                   fontWeight: FontWeight.w800,
                                   color: statusColor,
@@ -271,7 +271,7 @@ class _AnswerTileState extends State<_AnswerTile> {
                           shown,
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                             fontSize: 12,
                             height: 1.42,
                             color: Theme.of(context)
@@ -285,7 +285,7 @@ class _AnswerTileState extends State<_AnswerTile> {
                           error,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                             fontSize: 11.5,
                             height: 1.35,
                             color: AppColors.error,
@@ -296,7 +296,7 @@ class _AnswerTileState extends State<_AnswerTile> {
                           busy
                               ? '${p.name} is writing…'
                               : 'No answer yet — tap to open.',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                             fontSize: 11.5,
                             color: hint,
                             fontStyle: FontStyle.italic,
@@ -367,7 +367,7 @@ class _AnswerTileState extends State<_AnswerTile> {
                             Expanded(
                               child: Text(
                                 '${p.name} failed mid-run, so backup ${p.helperName} took over as ${p.name} and continues all later steps.',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                   fontSize: 11.2,
                                   height: 1.4,
                                   color: Theme.of(context)
@@ -395,7 +395,7 @@ class _AnswerTileState extends State<_AnswerTile> {
                         ),
                         child: Text(
                           error,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                             fontSize: 11.5,
                             height: 1.4,
                             color: AppColors.error,
@@ -444,7 +444,7 @@ class _AnswerTileState extends State<_AnswerTile> {
                             const SizedBox(width: 8),
                             Text(
                               '${p.name} is still writing its answer…',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                 fontSize: 12,
                                 color: hint,
                               ),
@@ -456,7 +456,7 @@ class _AnswerTileState extends State<_AnswerTile> {
                           error.isNotEmpty
                               ? 'No answer was produced before the error.'
                               : 'No answer was produced.',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                             fontSize: 12,
                             color: hint,
                             fontStyle: FontStyle.italic,
@@ -485,11 +485,11 @@ class _AnswerTileState extends State<_AnswerTile> {
                           styleSheet: MarkdownStyleSheet.fromTheme(
                             Theme.of(context),
                           ).copyWith(
-                            p: GoogleFonts.plusJakartaSans(
+                            p: appFont(
                               fontSize: 12.3,
                               height: 1.45,
                             ),
-                            listBullet: GoogleFonts.plusJakartaSans(
+                            listBullet: appFont(
                               fontSize: 12.3,
                               height: 1.45,
                             ),
@@ -509,7 +509,7 @@ class _AnswerTileState extends State<_AnswerTile> {
   Widget _sectionLabel(BuildContext context, String text) {
     return Text(
       text,
-      style: GoogleFonts.plusJakartaSans(
+      style: appFont(
         fontSize: 10,
         fontWeight: FontWeight.w800,
         letterSpacing: 0.7,
@@ -520,7 +520,7 @@ class _AnswerTileState extends State<_AnswerTile> {
 
   Widget _markdown(BuildContext context, String text, {bool muted = false}) {
     final hint = Theme.of(context).hintColor;
-    final base = GoogleFonts.plusJakartaSans(
+    final base = appFont(
       fontSize: muted ? 12 : 12.8,
       height: 1.5,
       color: muted
@@ -561,7 +561,7 @@ class _AnswerTileState extends State<_AnswerTile> {
           ],
           Text(
             label,
-            style: GoogleFonts.plusJakartaSans(
+            style: appFont(
               fontSize: 9,
               fontWeight: FontWeight.w800,
               color: color,

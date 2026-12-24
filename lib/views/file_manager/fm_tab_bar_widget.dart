@@ -2,10 +2,10 @@
 library;
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../services/file_manager/fs_entry.dart';
+import '../../theme/design_tokens.dart';
 
 class FmTabItem {
   final String id;
@@ -89,7 +89,7 @@ class FmTabBarWidget extends StatelessWidget {
                               tab.path.isEmpty ? 'Home' : fmBasename(tab.path),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                 fontSize: 12,
                                 fontWeight: isActive
                                     ? FontWeight.w700

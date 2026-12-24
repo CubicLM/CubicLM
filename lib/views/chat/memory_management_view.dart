@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import '../../services/memory_service.dart';
 import '../../core/colors.dart';
@@ -18,7 +17,7 @@ class MemoryManagementView extends StatelessWidget {
     return Scaffold(
       backgroundColor: isDark ? AppColors.bg : Colors.white,
       appBar: AppBar(
-        title: Text('AI Memory', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+        title: Text('AI Memory', style: appFont(fontWeight: FontWeight.w800)),
         backgroundColor: Colors.transparent,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
@@ -35,9 +34,9 @@ class MemoryManagementView extends StatelessWidget {
                 border: Border.all(color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.05)),
               ),
               child: Obx(() => SwitchListTile(
-                title: Text('Enable Long-term Memory', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700, fontSize: 15)),
+                title: Text('Enable Long-term Memory', style: appFont(fontWeight: FontWeight.w700, fontSize: 15)),
                 subtitle: Text('Allows the AI to store and recall personal facts, preferences, and context from previous chats.', 
-                  style: GoogleFonts.plusJakartaSans(fontSize: 12)),
+                  style: appFont(fontSize: 12)),
                 value: _svc.isEnabled.value,
                 activeThumbColor: AppColors.primary,
                 contentPadding: EdgeInsets.zero,
@@ -67,13 +66,13 @@ class MemoryManagementView extends StatelessWidget {
                       Icon(LucideIcons.brain, size: 64, color: Theme.of(context).hintColor.withValues(alpha: 0.2)),
                       const SizedBox(height: 16),
                       Text('No facts remembered yet.', 
-                        style: GoogleFonts.plusJakartaSans(color: Theme.of(context).hintColor, fontWeight: FontWeight.w600)),
+                        style: appFont(color: Theme.of(context).hintColor, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 8),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 40),
                         child: Text('AI automatically extracts key info from your conversations when this feature is enabled.', 
                           textAlign: TextAlign.center,
-                          style: GoogleFonts.plusJakartaSans(fontSize: 12, color: Theme.of(context).hintColor)),
+                          style: appFont(fontSize: 12, color: Theme.of(context).hintColor)),
                       ),
                     ],
                   ),
@@ -93,7 +92,7 @@ class MemoryManagementView extends StatelessWidget {
                     ),
                     child: ListTile(
                       dense: true,
-                      title: Text(m.fact, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600, fontSize: 14)),
+                      title: Text(m.fact, style: appFont(fontWeight: FontWeight.w600, fontSize: 14)),
                       subtitle: Text('Learned on ${_formatDate(m.createdAt)}', style: const TextStyle(fontSize: 10)),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,

@@ -8,7 +8,6 @@ import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatf
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import '../../core/assets_data.dart';
 import '../controllers/agent_controller.dart';
@@ -57,6 +56,7 @@ import '../utils/web_templates.dart';
 import '../widgets/app_ui.dart';
 import '../widgets/model_switcher_sheet.dart';
 import 'agent_ide_markdown.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// CubicWeb Builder — agentic website studio (Toolkit): prompt → project
 /// → live localhost preview → console-error auto-fix loop.
@@ -381,10 +381,10 @@ class _AgentIdeViewState extends State<AgentIdeView> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text('CubicWeb Builder',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontWeight: FontWeight.w800, color: titleColor)),
                   Text('Agent IDE',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                           color: subColor)),
@@ -398,12 +398,12 @@ class _AgentIdeViewState extends State<AgentIdeView> {
                 Text(p.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontWeight: FontWeight.w800, color: titleColor)),
                 Text('${p.framework} · $fileCount files',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         color: subColor)),
@@ -415,7 +415,7 @@ class _AgentIdeViewState extends State<AgentIdeView> {
                 // 1. Project Management Group
                 IconButton(
                   tooltip: 'New project',
-                  icon: const Icon(LucideIcons.plusCircle, size: 20, color: Dt.accent),
+                  icon: Icon(LucideIcons.plusCircle, size: 20, color: Dt.accent),
                   onPressed: _newProjectReset,
                 ),
                 
@@ -425,7 +425,7 @@ class _AgentIdeViewState extends State<AgentIdeView> {
                 // 3. Configuration Menu
                 PopupMenuButton<String>(
                   tooltip: 'Configuration',
-                  icon: const Icon(LucideIcons.settings2, size: 20, color: Dt.accent),
+                  icon: Icon(LucideIcons.settings2, size: 20, color: Dt.accent),
                   onSelected: (v) {
                     if (v == 'instructions') _showSystemPromptSheet(context);
                     if (v == 'brand') _showBrandIdentitySheet(context);
@@ -436,60 +436,60 @@ class _AgentIdeViewState extends State<AgentIdeView> {
                     if (v == 'exportpdf') _exportConversation('pdf');
                   },
                   itemBuilder: (_) => [
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'instructions',
                       child: Row(children: [
                         Icon(LucideIcons.binary, size: 16, color: Dt.accent),
-                        SizedBox(width: 12),
-                        Text('System Instructions', style: TextStyle(fontSize: 14)),
+                        const SizedBox(width: 12),
+                        const Text('System Instructions', style: TextStyle(fontSize: 14)),
                       ]),
                     ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'brand',
                       child: Row(children: [
                         Icon(LucideIcons.palette, size: 16, color: Dt.accent),
-                        SizedBox(width: 12),
-                        Text('Brand Identity', style: TextStyle(fontSize: 14)),
+                        const SizedBox(width: 12),
+                        const Text('Brand Identity', style: TextStyle(fontSize: 14)),
                       ]),
                     ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'history',
                       child: Row(children: [
                         Icon(LucideIcons.history, size: 16, color: Dt.accent),
-                        SizedBox(width: 12),
-                        Text('Snapshot History', style: TextStyle(fontSize: 14)),
+                        const SizedBox(width: 12),
+                        const Text('Snapshot History', style: TextStyle(fontSize: 14)),
                       ]),
                     ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'settings',
                       child: Row(children: [
                         Icon(LucideIcons.sliders, size: 16, color: Dt.accent),
-                        SizedBox(width: 12),
-                        Text('Builder Settings', style: TextStyle(fontSize: 14)),
+                        const SizedBox(width: 12),
+                        const Text('Builder Settings', style: TextStyle(fontSize: 14)),
                       ]),
                     ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'exportmd',
                       child: Row(children: [
                         Icon(LucideIcons.fileText, size: 16, color: Dt.accent),
-                        SizedBox(width: 12),
-                        Text('Export Chat (.md)', style: TextStyle(fontSize: 14)),
+                        const SizedBox(width: 12),
+                        const Text('Export Chat (.md)', style: TextStyle(fontSize: 14)),
                       ]),
                     ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'exporthtml',
                       child: Row(children: [
                         Icon(LucideIcons.globe, size: 16, color: Dt.accent),
-                        SizedBox(width: 12),
-                        Text('Export Chat (.html)', style: TextStyle(fontSize: 14)),
+                        const SizedBox(width: 12),
+                        const Text('Export Chat (.html)', style: TextStyle(fontSize: 14)),
                       ]),
                     ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'exportpdf',
                       child: Row(children: [
                         Icon(LucideIcons.fileText, size: 16, color: Dt.accent),
-                        SizedBox(width: 12),
-                        Text('Export Chat (.pdf)', style: TextStyle(fontSize: 14)),
+                        const SizedBox(width: 12),
+                        const Text('Export Chat (.pdf)', style: TextStyle(fontSize: 14)),
                       ]),
                     ),
                   ],
@@ -539,7 +539,7 @@ class _AgentIdeViewState extends State<AgentIdeView> {
                         child: Center(
                           child: Text(
                             n > 99 ? '99+' : '$n',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontSize: 9,
                                 fontWeight: FontWeight.w800,
                                 color: Colors.white,
@@ -568,7 +568,7 @@ class _AgentIdeViewState extends State<AgentIdeView> {
                   PopupMenuItem(
                     value: 'switch',
                     child: Text('Switch project (${c.projectsOf().length})',
-                        style: GoogleFonts.plusJakartaSans(fontSize: 14)),
+                        style: appFont(fontSize: 14)),
                   ),
                   PopupMenuItem(
                     value: 'export',
@@ -610,7 +610,7 @@ class _AgentIdeViewState extends State<AgentIdeView> {
                     value: 'delete',
                     enabled: hasP,
                     child: Text('Delete project',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 14, color: AppColors.error)),
                   ),
                 ],

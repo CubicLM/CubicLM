@@ -42,10 +42,10 @@ class GithubBrowseSheetState extends State<GithubBrowseSheet> {
             borderRadius: BorderRadius.circular(16),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const CircularProgressIndicator(color: Dt.accent),
+            CircularProgressIndicator(color: Dt.accent),
             const SizedBox(height: 12),
             Text('Fetching ${entry.path}…',
-                style: GoogleFonts.plusJakartaSans(fontSize: 12)),
+                style: appFont(fontSize: 12)),
           ]),
         ),
       ),
@@ -70,26 +70,26 @@ class GithubBrowseSheetState extends State<GithubBrowseSheet> {
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: Text('Import Skill',
-              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+              style: appFont(fontWeight: FontWeight.w800)),
           content: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(name,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 15, fontWeight: FontWeight.w700)),
                 if (desc.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(desc,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 12,
                           fontStyle: FontStyle.italic,
                           color: Theme.of(context).hintColor)),
                 ],
                 const SizedBox(height: 8),
                 Text('From: ${entry.path} (untrusted text)',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: appFont(
                         fontSize: 11, color: Theme.of(context).hintColor)),
                 const SizedBox(height: 10),
                 Container(
@@ -106,7 +106,7 @@ class GithubBrowseSheetState extends State<GithubBrowseSheet> {
                       content.length > 4000
                           ? '${content.substring(0, 4000)}\n…(truncated)'
                           : content,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 12, height: 1.4),
                     ),
                   ),
@@ -174,11 +174,11 @@ class GithubBrowseSheetState extends State<GithubBrowseSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('Browse Anthropic skills',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 16, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 2),
                   Text('anthropics/skills — flat list, no search',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           fontSize: 12,
                           color: Theme.of(context).hintColor,
                           height: 1.3)),
@@ -217,7 +217,7 @@ class GithubBrowseSheetState extends State<GithubBrowseSheet> {
             future: _future,
             builder: (context, snap) {
               if (snap.connectionState == ConnectionState.waiting) {
-                return const Center(
+                return Center(
                     child: CircularProgressIndicator(color: Dt.accent));
               }
               if (snap.hasError) {
@@ -230,12 +230,12 @@ class GithubBrowseSheetState extends State<GithubBrowseSheet> {
                           size: 32, color: AppColors.warning),
                       const SizedBox(height: 12),
                       Text('Failed to load',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 14, fontWeight: FontWeight.w700)),
                       const SizedBox(height: 6),
                       Text(_error ?? snap.error.toString(),
                           textAlign: TextAlign.center,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: appFont(
                               fontSize: 12,
                               color: Theme.of(context).hintColor)),
                       const SizedBox(height: 12),
@@ -250,7 +250,7 @@ class GithubBrowseSheetState extends State<GithubBrowseSheet> {
                         Padding(
                           padding: const EdgeInsets.only(top: 8),
                           child: Text('Showing cached list if available.',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: appFont(
                                   fontSize: 11,
                                   color: Theme.of(context).hintColor)),
                         ),
@@ -262,7 +262,7 @@ class GithubBrowseSheetState extends State<GithubBrowseSheet> {
               if (list.isEmpty) {
                 return Center(
                   child: Text('No skills found',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: appFont(
                           color: Theme.of(context).hintColor)),
                 );
               }
@@ -288,21 +288,21 @@ class GithubBrowseSheetState extends State<GithubBrowseSheet> {
                         color: Dt.accent.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(LucideIcons.sparkles,
+                      child: Icon(LucideIcons.sparkles,
                           size: 18, color: Dt.accent),
                     ),
                     title: Text(e.name,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: appFont(
                             fontSize: 14, fontWeight: FontWeight.w700)),
                     subtitle: e.description.isNotEmpty
                         ? Text(e.description,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontSize: 12,
                                 color: Theme.of(context).hintColor))
                         : Text(e.path,
-                            style: GoogleFonts.plusJakartaSans(
+                            style: appFont(
                                 fontSize: 11,
                                 color: Theme.of(context).hintColor)),
                     trailing: alreadyInstalled
@@ -318,7 +318,7 @@ class GithubBrowseSheetState extends State<GithubBrowseSheet> {
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             ),
                             child: Text('Import',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: appFont(
                                     fontSize: 12, fontWeight: FontWeight.w700)),
                           ),
                   );

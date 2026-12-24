@@ -7,7 +7,6 @@ import 'package:flutter/foundation.dart'
     show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:get/get.dart';
 import 'package:dynamic_color/dynamic_color.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:window_manager/window_manager.dart';
 import 'controllers/settings_controller.dart';
@@ -78,6 +77,7 @@ import 'core/languages.dart';
 import 'core/app_translations.dart';
 import 'utils/error_diagnostics.dart'
     show fullCreatorChain, diagnosticEnv, trimStack;
+import 'theme/design_tokens.dart';
 
 part 'main_app.dart';
 part 'main_boot.dart';
