@@ -76,11 +76,26 @@ String buildTranslationPrompt({
   return b.toString();
 }
 
-/// Small models often echo the input, wrap output in quotes/fences, or
-/// prefix a preamble ("Here is the translation:"). Strip all three.
+/// Removes reasoning blocks (`<think>…</think>` and variants) that
+/// thinking models emit before the actual translation. An unclosed
+/// block (truncated reasoning, no translation yet) cuts everything
+/// from its opening tag onward.
+String _stripThinkBlocks(String v) {
+  var out =
+      v.replaceAll(RegExp(r'<(think|thinking|thought)>.*?</\1>',
+          caseSensitive: false, dotAll: true), '');
+  final open = RegExp(r'<(think|thinking|thought)>', caseSensitive: false)
+      .firstMatch(out);
+  if (open != null) out = out.substring(0, open.start);
+  return out.trim();
+}
+
+/// Small models often echo the input, wrap output in quotes/fences,
+/// prefix a preamble ("Here is the translation:"), or leak
+/// <think> reasoning. Strip all of these.
 /// Paragraphs and internal line breaks are preserved.
 String cleanTranslationOutput(String raw, String inputEcho) {
-  var v = raw.trim();
+  var v = _stripThinkBlocks(raw.trim());
   if (v.isEmpty) return v;
   final input = inputEcho.trim();
   if (input.isNotEmpty && v.startsWith(input)) {
@@ -146,7 +161,7 @@ String _stripPreamble(String v) {
 /// strip a closing quote that has not arrived yet. The final result is
 /// passed through [cleanTranslationOutput] again.
 String cleanStreamingTranslationOutput(String raw, String inputEcho) {
-  var v = raw.trimLeft();
+  var v = _stripThinkBlocks(raw.trimLeft());
   if (v.isEmpty) return '';
   // Opening fence line (``` or ```en) — content may still be streaming.
   v = v.replaceAll(RegExp(r'^```\w*[^\S\r\n]*\r?\n?'), '');
@@ -277,8 +292,12 @@ List<String> _splitLongSegment(String segment, int maxChars) {
 /// headroom for scripts that tokenize denser (Bengali/CJK), clamped so a
 /// small local context is never blown by a single chunk.
 int estimateTranslationMaxTokens(String text) {
-  final est = (text.length * 0.9).ceil() + 32;
-  return est.clamp(128, 1024);
+  // Headroom beyond the plain per-char estimate: scripts like Bengali
+  // tokenize denser, and thinking models spend tokens on reasoning
+  // before the translation. Clamped so a single chunk never blows a
+  // small local context.
+  final est = (text.length * 1.1).ceil() + 192;
+  return est.clamp(256, 2048);
 }
 
 /// Script-based language detection for the non-Latin languages in the

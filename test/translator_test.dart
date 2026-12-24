@@ -107,6 +107,27 @@ void main() {
           'Line one.\n\nLine two.');
     });
 
+    test('strips think reasoning blocks from final output', () {
+      expect(
+          cleanTranslationOutput(
+              '<think>The user wants a greeting.</think>Bonjour', 'Hello'),
+          'Bonjour');
+      expect(
+          cleanTranslationOutput(
+              '<thinking>plan</thinking>\nহ্যালো', 'Hello'),
+          'হ্যালো');
+      // Unclosed reasoning (truncated before any translation) → empty.
+      expect(cleanTranslationOutput('<think>still thinking', 'Hello'), '');
+    });
+
+    test('streaming cleanup hides in-progress think blocks', () {
+      expect(cleanStreamingTranslationOutput('<think>plan', 'hi'), '');
+      expect(
+          cleanStreamingTranslationOutput(
+              '<think>plan</think>Bon', 'hi'),
+          'Bon');
+    });
+
     test('streaming cleanup hides empty preamble and opening fence', () {
       expect(cleanStreamingTranslationOutput('Here is the translation:', 'hi'),
           '');
@@ -165,9 +186,9 @@ void main() {
     });
 
     test('token estimate is clamped', () {
-      expect(estimateTranslationMaxTokens('hi'), 128);
-      expect(estimateTranslationMaxTokens('x' * 5000), 1024);
-      expect(estimateTranslationMaxTokens('x' * 200), greaterThan(128));
+      expect(estimateTranslationMaxTokens('hi'), 256);
+      expect(estimateTranslationMaxTokens('x' * 5000), 2048);
+      expect(estimateTranslationMaxTokens('x' * 200), greaterThan(256));
     });
   });
 
