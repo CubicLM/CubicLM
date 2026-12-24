@@ -888,6 +888,14 @@ extension ChatControllerGeneration on ChatController {
       }
       fluidTimer?.cancel();
       isStreaming.value = false;
+      // Error before the normal-path reset (line ~389) must also clear
+      // isLoading/timer, otherwise edit/retry/branch silently no-op
+      // forever (they all guard on isLoading/isStreaming).
+      isLoading.value = false;
+      _generationTimer?.cancel();
+      _generationTimer = null;
+      generationStartTime.value = null;
+      generationLiveDurationSecs.value = 0;
       streamingAttachmentType.value = null;
       streamingResponse.value = '';
       streamingThought.value = '';

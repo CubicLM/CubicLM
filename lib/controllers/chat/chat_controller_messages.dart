@@ -467,15 +467,24 @@ extension ChatControllerMessages on ChatController {
     if (isLoading.value || isStreaming.value) return;
     var idx = messages.indexWhere((m) => m.id == msg.id);
     if (idx < 0) return;
-    if (idx == 0 && hasOlderMessages.value) {
-      unawaited(loadOlderMessages().then((_) {
-        regenerateFromMessage(msg);
-      }));
+
+    // Find the nearest preceding user message. Error/duplicate
+    // assistant replies (e.g. a saved network-error message followed
+    // by a successful retry reply) can sit between the user prompt
+    // and this reply, so the immediate predecessor is not reliable.
+    var userIdx = idx - 1;
+    while (userIdx >= 0 && messages[userIdx].role != 'user') {
+      userIdx--;
+    }
+    if (userIdx < 0) {
+      if (hasOlderMessages.value) {
+        unawaited(loadOlderMessages().then((_) {
+          regenerateFromMessage(msg);
+        }));
+      }
       return;
     }
-
-    final userMsg = idx > 0 ? messages[idx - 1] : null;
-    if (userMsg == null || userMsg.role != 'user') return;
+    final userMsg = messages[userIdx];
 
     textController.clear();
     inputText.value = '';
@@ -685,16 +694,17 @@ extension ChatControllerMessages on ChatController {
       }
 
       // While following a stream the content grows every tick — jump
-      // instead of restarting a linear animation 40x/sec (visible jitter,
-      // wasted frames). Non-streaming scrolls keep the smooth animation.
-      if (isStreaming.value) {
+      // instead of restarting an animation 40x/sec (visible jitter,
+      // wasted frames). Explicit sends (force: true) and non-streaming
+      // scrolls keep a smooth ease-out glide.
+      if (isStreaming.value && !force) {
         scrollController.jumpTo(target);
         return;
       }
 
       scrollController.animateTo(
         target,
-        duration: const Duration(milliseconds: 250),
+        duration: const Duration(milliseconds: 300),
         curve: Curves.easeOutCubic,
       );
     });
