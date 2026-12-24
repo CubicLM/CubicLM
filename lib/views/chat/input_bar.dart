@@ -9,7 +9,6 @@ import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:markdown/markdown.dart' as md;
 import '../../controllers/chat_controller.dart';
-import '../../controllers/home_controller.dart';
 import '../../controllers/settings_controller.dart';
 import '../../controllers/vision_live_controller.dart';
 import '../../core/colors.dart';
@@ -79,7 +78,7 @@ Widget inputBar(BuildContext context, bool isDark) {
               color: isDark ? AppColors.surface : Colors.white,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: AppColors.primary.withValues(alpha: 0.25),
+                color: Dt.accent.withValues(alpha: 0.25),
               ),
               boxShadow: [
                 BoxShadow(
@@ -107,13 +106,13 @@ Widget inputBar(BuildContext context, bool isDark) {
                   leading: Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.1),
+                      color: Dt.accent.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       LucideIcons.terminal,
                       size: 14,
-                      color: AppColors.primary,
+                      color: Dt.accent,
                     ),
                   ),
                   title: Text(
@@ -151,7 +150,7 @@ Widget inputBar(BuildContext context, bool isDark) {
               color: isDark ? AppColors.surface : Colors.white,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: AppColors.primary.withValues(alpha: 0.25),
+                color: Dt.accent.withValues(alpha: 0.25),
               ),
               boxShadow: [
                 BoxShadow(
@@ -180,13 +179,13 @@ Widget inputBar(BuildContext context, bool isDark) {
                   leading: Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.1),
+                      color: Dt.accent.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       LucideIcons.fileText,
                       size: 14,
-                      color: AppColors.primary,
+                      color: Dt.accent,
                     ),
                   ),
                   title: Text(
@@ -225,7 +224,7 @@ Widget inputBar(BuildContext context, bool isDark) {
             decoration: BoxDecoration(
               color: isDark ? AppColors.surface : Colors.white,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+              border: Border.all(color: Dt.accent.withValues(alpha: 0.2)),
               boxShadow: [
                 BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10)
               ],
@@ -235,10 +234,10 @@ Widget inputBar(BuildContext context, bool isDark) {
               children: [
                 Row(
                   children: [
-                    const Icon(LucideIcons.sigma, size: 12, color: AppColors.primary),
+                    Icon(LucideIcons.sigma, size: 12, color: Dt.accent),
                     const SizedBox(width: 6),
                     Text('Math Preview', 
-                      style: appFont(fontSize: 10, fontWeight: FontWeight.w800, color: AppColors.primary)),
+                      style: appFont(fontSize: 10, fontWeight: FontWeight.w800, color: Dt.accent)),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -535,73 +534,27 @@ Widget inputBar(BuildContext context, bool isDark) {
           );
         }),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
           decoration: BoxDecoration(
-            color: isDark ? AppColors.surface : Dt.card,
-            borderRadius: BorderRadius.circular(Dt.rComposer),
+            color: isDark ? const Color(0xFF1E1F20) : const Color(0xFFF0F4F9),
+            borderRadius: BorderRadius.circular(30),
             border: isDark
                 ? Border.all(color: Colors.white.withValues(alpha: 0.08))
                 : null,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.05),
-                blurRadius: 10,
-                offset: const Offset(0, 2),
-              )
-            ],
+            boxShadow: isDark
+                ? null
+                : [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.04),
+                      blurRadius: 12,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
           ),
           child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // ── Dismissible upsell pill (inside card, per reference) ──
-                Obx(() {
-                  final s = Get.find<SettingsController>();
-                  if (s.composerUpsellDismissed.value) {
-                    return const SizedBox.shrink();
-                  }
-                  return Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
-                    child: Container(
-                      height: 32,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? Colors.white.withValues(alpha: 0.06)
-                            : Dt.pillMuted,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Row(children: [
-                        Expanded(
-                          child: Text('chat_unlock_models'.tr,
-                              overflow: TextOverflow.ellipsis,
-                              style: appFont(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: isDark
-                                      ? AppColors.textSecondary
-                                      : Dt.textSecondary)),
-                        ),
-                        GestureDetector(
-                          onTap: () {
-                            Get.find<HomeController>().changeTab(1);
-                          },
-                          child: Text('chat_add_api_keys'.tr,
-                              style: appFont(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: Dt.link)),
-                        ),
-                        const SizedBox(width: 8),
-                        GestureDetector(
-                          onTap: s.dismissComposerUpsell,
-                          child: const Icon(LucideIcons.x,
-                              size: 14, color: Dt.textSecondary),
-                        ),
-                      ]),
-                    ),
-                  );
-                }),
                 // ── Token usage indicator (composer placement) ──
                 Obx(() {
                   if (!showContextAt(ContextWindowStyle.composer)) {
@@ -614,7 +567,7 @@ Widget inputBar(BuildContext context, bool isDark) {
                   final percent = data.progress;
                   final color = percent > 0.9
                       ? AppColors.error
-                      : (percent > 0.7 ? AppColors.warning : AppColors.primary);
+                      : (percent > 0.7 ? AppColors.warning : Dt.accent);
 
                   return Padding(
                     padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),

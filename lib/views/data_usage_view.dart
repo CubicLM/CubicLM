@@ -4,7 +4,6 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../services/traffic_service.dart';
 import '../theme/design_tokens.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// In-app Data Usage (Network tab → Usage). Reference layout: period
 /// pills, total card with Wi-Fi/Mobile + Download/Upload split, and a
@@ -190,8 +189,7 @@ class _DataUsageViewState extends State<DataUsageView>
                 if (d == null) {
                   return Center(
                       child: Text('Unavailable.',
-                          style: GoogleFonts
-                              .plusJakartaSans(
+                          style: appFont(
                                   color: Theme.of(context)
                                       .hintColor)));
                 }

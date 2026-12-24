@@ -90,7 +90,7 @@ void showEditDialog(BuildContext context, ChatMessage msg) {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: AppColors.primary),
+            borderSide: BorderSide(color: Dt.accent),
           ),
         ),
         onSubmitted: (_) => submit(),
@@ -162,7 +162,7 @@ Future<void> exportSession(BuildContext context, ChatSession session) async {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.description_outlined, color: AppColors.primary),
+              leading: Icon(Icons.description_outlined, color: Dt.accent),
               title: const Text('Export as Markdown'),
               subtitle: const Text('Perfect for documentation'),
               onTap: () {
@@ -376,7 +376,7 @@ void showChatActionsSheet(
               Icons.push_pin_outlined,
               size: 22,
               color: session.pinned
-                  ? AppColors.primary
+                  ? Dt.accent
                   : (isDark ? AppColors.textPrimary : Dt.textPrimary),
             ),
             title: Text(session.pinned ? 'Unpin chat' : 'Pin to top',
@@ -393,7 +393,7 @@ void showChatActionsSheet(
             leading: Icon(LucideIcons.userCog,
                 size: 22,
                 color: session.persona.isNotEmpty
-                    ? AppColors.primary
+                    ? Dt.accent
                     : (isDark ? AppColors.textPrimary : Dt.textPrimary)),
             title: Text(
                 session.persona.isNotEmpty ? 'Edit persona' : 'Set persona…',

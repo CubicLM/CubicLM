@@ -160,6 +160,7 @@ class SlideCanvas extends StatelessWidget {
                         Uint8List.fromList(logoBytes!),
                         height: 20,
                         fit: BoxFit.contain,
+                        cacheWidth: 140,
                       ),
                     ),
                 ],
@@ -300,6 +301,7 @@ class SlideCanvas extends StatelessWidget {
       return Image.memory(
         Uint8List.fromList(s.imageBytes!),
         fit: fit,
+        cacheWidth: 1920,
         errorBuilder: (_, __, ___) => const SizedBox.shrink(),
       );
     }

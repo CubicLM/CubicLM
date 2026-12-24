@@ -130,7 +130,7 @@ extension _ChatSidebarTiles on _ChatSidebarState {
                             ? Icons.push_pin_outlined
                             : Icons.push_pin_rounded,
                         size: 16,
-                        color: s.pinned ? AppColors.primary : null,
+                        color: s.pinned ? Dt.accent : null,
                       ),
                       const SizedBox(width: 10),
                       Text(s.pinned ? 'Unpin' : 'Pin to top',
@@ -153,7 +153,7 @@ extension _ChatSidebarTiles on _ChatSidebarState {
                       Icon(LucideIcons.userCog,
                           size: 16,
                           color:
-                              s.persona.isNotEmpty ? AppColors.primary : null),
+                              s.persona.isNotEmpty ? Dt.accent : null),
                       const SizedBox(width: 10),
                       Text(
                           s.persona.isNotEmpty
@@ -245,7 +245,7 @@ extension _ChatSidebarTiles on _ChatSidebarState {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
             color: active
-                ? AppColors.primary.withValues(alpha: 0.1)
+                ? Dt.accent.withValues(alpha: 0.1)
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
           ),
@@ -253,7 +253,7 @@ extension _ChatSidebarTiles on _ChatSidebarState {
             children: [
               Icon(LucideIcons.briefcase,
                   size: 16,
-                  color: active ? AppColors.primary : AppColors.textMuted),
+                  color: active ? Dt.accent : AppColors.textMuted),
               const SizedBox(width: 14),
               Expanded(
                 child: Text(
@@ -268,8 +268,8 @@ extension _ChatSidebarTiles on _ChatSidebarState {
                 ),
               ),
               if (active)
-                const Icon(LucideIcons.check,
-                    size: 14, color: AppColors.primary),
+                Icon(LucideIcons.check,
+                    size: 14, color: Dt.accent),
               IconButton(
                 icon: const Icon(LucideIcons.settings, size: 14),
                 onPressed: () => _showProjectSettings(context, p, isDark),

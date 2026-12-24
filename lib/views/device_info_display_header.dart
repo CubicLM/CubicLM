@@ -5,7 +5,6 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../theme/design_tokens.dart';
 import 'device_info_widgets.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Display tab: resolution header card.
 /// All values measured live (Display APIs + Settings.System reads, no
@@ -68,8 +67,7 @@ class DisplayHeader extends StatelessWidget {
                     CrossAxisAlignment.start,
                 children: [
                   Text(res,
-                      style: GoogleFonts
-                          .plusJakartaSans(
+                      style: appFont(
                               fontSize: 15,
                               fontWeight:
                                   FontWeight.w800)),
@@ -77,23 +75,20 @@ class DisplayHeader extends StatelessWidget {
                       (d?['builtIn'] == true)
                           ? 'Built-in Screen'
                           : 'External Screen',
-                      style: GoogleFonts
-                          .plusJakartaSans(
+                      style: appFont(
                               fontSize: 13,
                               fontWeight:
                                   FontWeight.w700)),
                   Text(
                       '${inches == '—' ? '—' : inches.split(' ').first} | ${nowHz > 0 ? '${nowHz.toStringAsFixed(1)} Hz' : '—'}',
-                      style: GoogleFonts
-                          .plusJakartaSans(
+                      style: appFont(
                               fontSize: 12.5,
                               fontWeight:
                                   FontWeight.w600,
                               color: Theme.of(context)
                                   .hintColor)),
                   Text(orient(),
-                      style: GoogleFonts
-                          .plusJakartaSans(
+                      style: appFont(
                               fontSize: 12.5,
                               fontWeight:
                                   FontWeight.w600,

@@ -66,9 +66,9 @@ extension _ChatBubbleHelpers on _ChatBubbleState {
         color: isDark
             ? Colors.white.withValues(alpha: 0.03)
             : Colors.black.withValues(alpha: 0.03),
-        border: const Border(
+        border: Border(
           left: BorderSide(
-            color: AppColors.primary,
+            color: Dt.accent,
             width: 3,
           ),
         ),

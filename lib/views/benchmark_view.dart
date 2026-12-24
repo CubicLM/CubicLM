@@ -12,7 +12,6 @@ import '../core/colors.dart';
 import '../services/inference_service.dart';
 import '../theme/design_tokens.dart';
 import 'device_info_widgets.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Live local-AI benchmark page (CubicDevice Info → Category →
 /// Benchmark). Warm-up (discarded) + 3 measured reps on the
@@ -208,8 +207,7 @@ class _BenchmarkViewState extends State<BenchmarkView> {
                                               0
                                           ? '${c.doneScore.value}'
                                           : '—'),
-                                  style: GoogleFonts
-                                      .plusJakartaSans(
+                                  style: appFont(
                                           fontSize: 34,
                                           fontWeight:
                                               FontWeight
@@ -218,8 +216,7 @@ class _BenchmarkViewState extends State<BenchmarkView> {
                                   running
                                       ? 'tok/s live'
                                       : 'CubicLM AI Score',
-                                  style: GoogleFonts
-                                      .plusJakartaSans(
+                                  style: appFont(
                                           fontSize: 11,
                                           color: Theme.of(
                                                   context)
@@ -240,8 +237,7 @@ class _BenchmarkViewState extends State<BenchmarkView> {
                                   ? '${c.phase.value} · ${(c.elapsedMs.value / 1000).toStringAsFixed(1)}s · ${c.liveTokens.value} tok'
                                   : c.phase.value,
                               textAlign: TextAlign.center,
-                              style: GoogleFonts
-                                  .plusJakartaSans(
+                              style: appFont(
                                       fontSize: 12,
                                       color: Theme.of(
                                               context)
@@ -326,8 +322,7 @@ class _BenchmarkViewState extends State<BenchmarkView> {
                       Row(
                         children: [
                           Text('LIVE INFERENCE',
-                              style: GoogleFonts
-                                  .plusJakartaSans(
+                              style: appFont(
                                       fontSize: 11,
                                       fontWeight:
                                           FontWeight.w800,
@@ -359,8 +354,7 @@ class _BenchmarkViewState extends State<BenchmarkView> {
                             c.liveText.value.isEmpty
                                 ? '…'
                                 : c.liveText.value,
-                            style: GoogleFonts
-                                .plusJakartaSans(
+                            style: appFont(
                                     fontSize: 12.5,
                                     height: 1.5),
                           ),
@@ -383,8 +377,7 @@ class _BenchmarkViewState extends State<BenchmarkView> {
                         CrossAxisAlignment.start,
                     children: [
                       Text('Errors',
-                          style: GoogleFonts
-                              .plusJakartaSans(
+                          style: appFont(
                                   fontSize: 13,
                                   fontWeight:
                                       FontWeight.w800,
@@ -396,8 +389,7 @@ class _BenchmarkViewState extends State<BenchmarkView> {
                               const EdgeInsets.only(
                                   top: 4),
                           child: Text(f,
-                              style: GoogleFonts
-                                  .plusJakartaSans(
+                              style: appFont(
                                       fontSize: 12)),
                         ),
                     ],
@@ -413,8 +405,7 @@ class _BenchmarkViewState extends State<BenchmarkView> {
                     Row(
                       children: [
                         Text('History',
-                            style: GoogleFonts
-                                .plusJakartaSans(
+                            style: appFont(
                                     fontSize: 13,
                                     fontWeight:
                                         FontWeight.w800)),
@@ -425,8 +416,7 @@ class _BenchmarkViewState extends State<BenchmarkView> {
                     const SizedBox(height: 6),
                     if (c.history.isEmpty)
                       Text('No runs yet.',
-                          style: GoogleFonts
-                              .plusJakartaSans(
+                          style: appFont(
                                   fontSize: 12,
                                   color: Theme.of(
                                           context)

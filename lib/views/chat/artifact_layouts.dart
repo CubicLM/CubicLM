@@ -24,8 +24,8 @@ extension _ArtifactLayouts on _ArtifactRendererState {
                     return ListTile(
                       dense: true,
                       selected: active,
-                      selectedTileColor: AppColors.primary.withValues(alpha: 0.1),
-                      leading: Icon(LucideIcons.fileCode, size: 14, color: active ? AppColors.primary : Dt.textSecondary),
+                      selectedTileColor: Dt.accent.withValues(alpha: 0.1),
+                      leading: Icon(LucideIcons.fileCode, size: 14, color: active ? Dt.accent : Dt.textSecondary),
                       title: Text(name, style: appFont(fontSize: 12, fontWeight: active ? FontWeight.bold : FontWeight.normal)),
                       onTap: () async {
                         try {
@@ -306,15 +306,15 @@ extension _ArtifactLayouts on _ArtifactRendererState {
       padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
       decoration: BoxDecoration(
         color: isDark
-            ? AppColors.primary.withValues(alpha: 0.08)
-            : AppColors.primary.withValues(alpha: 0.05),
+            ? Dt.accent.withValues(alpha: 0.08)
+            : Dt.accent.withValues(alpha: 0.05),
         border: Border(
-          top: BorderSide(color: AppColors.primary.withValues(alpha: 0.2)),
+          top: BorderSide(color: Dt.accent.withValues(alpha: 0.2)),
         ),
       ),
       child: Row(
         children: [
-          const Icon(LucideIcons.sparkles, size: 16, color: AppColors.primary),
+          Icon(LucideIcons.sparkles, size: 16, color: Dt.accent),
           const SizedBox(width: 8),
           Expanded(
             child: TextField(
@@ -342,8 +342,8 @@ extension _ArtifactLayouts on _ArtifactRendererState {
             }),
           ),
           IconButton(
-            icon: const Icon(LucideIcons.send,
-                size: 16, color: AppColors.primary),
+            icon: Icon(LucideIcons.send,
+                size: 16, color: Dt.accent),
             visualDensity: VisualDensity.compact,
             onPressed: _submitAskAi,
           ),
@@ -455,11 +455,11 @@ extension _ArtifactLayouts on _ArtifactRendererState {
             _hbtn(
               icon: Icon(_ideMode ? LucideIcons.layout : LucideIcons.folderTree,
                   size: 18,
-                  color: _ideMode ? AppColors.primary : Dt.textSecondary),
+                  color: _ideMode ? Dt.accent : Dt.textSecondary),
               onPressed: () => applyState(() => _ideMode = !_ideMode),
               tooltip: _ideMode ? 'Artifact Mode' : 'Project IDE Mode',
             ),
-          Icon(_getIcon(type), size: 18, color: AppColors.primary),
+          Icon(_getIcon(type), size: 18, color: Dt.accent),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -479,8 +479,8 @@ extension _ArtifactLayouts on _ArtifactRendererState {
             if (_editController.selection.isValid &&
                 !_editController.selection.isCollapsed)
               _hbtn(
-                icon: const Icon(LucideIcons.scissors,
-                    size: 18, color: AppColors.primary),
+                icon: Icon(LucideIcons.scissors,
+                    size: 18, color: Dt.accent),
                 onPressed: () {
                   final sel = _editController.selection;
                   final text = _editController.text.substring(sel.start, sel.end);
@@ -495,8 +495,8 @@ extension _ArtifactLayouts on _ArtifactRendererState {
               ),
             // Ask AI button.
             _hbtn(
-              icon: const Icon(LucideIcons.sparkles,
-                  size: 18, color: AppColors.primary),
+              icon: Icon(LucideIcons.sparkles,
+                  size: 18, color: Dt.accent),
               onPressed: () => applyState(() => _showAskAi = !_showAskAi),
               tooltip: 'Ask AI to iterate',
             ),
@@ -510,14 +510,14 @@ extension _ArtifactLayouts on _ArtifactRendererState {
             // HTML artifacts open in a full page (games need the space).
             if (type == 'html')
               _hbtn(
-                icon: const Icon(LucideIcons.maximize2,
-                    size: 18, color: AppColors.primary),
+                icon: Icon(LucideIcons.maximize2,
+                    size: 18, color: Dt.accent),
                 onPressed: () => _openFullPreview(title),
                 tooltip: 'Open full page',
               ),
             _hbtn(
-              icon: const Icon(LucideIcons.save,
-                  size: 18, color: AppColors.primary),
+              icon: Icon(LucideIcons.save,
+                  size: 18, color: Dt.accent),
               onPressed: _syncToDisk,
               tooltip: 'Save to Project Disk',
             ),
@@ -539,8 +539,8 @@ extension _ArtifactLayouts on _ArtifactRendererState {
             ),
             // Ask AI (also available in view mode).
             _hbtn(
-              icon: const Icon(LucideIcons.sparkles,
-                  size: 18, color: AppColors.primary),
+              icon: Icon(LucideIcons.sparkles,
+                  size: 18, color: Dt.accent),
               onPressed: () => applyState(() => _showAskAi = !_showAskAi),
               tooltip: 'Ask AI to iterate',
             ),

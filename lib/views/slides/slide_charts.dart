@@ -438,6 +438,7 @@ List<Widget> layoutBodyWidgets(Slide s, bool showImage,
         Uint8List.fromList(s.imageBytes!),
         width: double.infinity,
         fit: BoxFit.cover,
+        cacheWidth: 1600,
         errorBuilder: (_, __, ___) => const SizedBox.shrink(),
       ),
     ));

@@ -1,7 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
-import '../core/colors.dart';
 import '../theme/design_tokens.dart';
 
 /// A full-screen overlay for the immersive voice mode.
@@ -59,7 +58,7 @@ class _VoiceOverlayState extends State<VoiceOverlay>
                       center: Alignment.center,
                       radius: 1.5,
                       colors: [
-                        AppColors.primary.withValues(alpha: 0.15 + sin(_controller.value * pi) * 0.05),
+                        Dt.accent.withValues(alpha: 0.15 + sin(_controller.value * pi) * 0.05),
                         Colors.black,
                       ],
                     ),
@@ -158,7 +157,7 @@ class _AnimatedVoiceOrb extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: AppColors.primary.withValues(alpha: opacity),
+                  color: Dt.accent.withValues(alpha: opacity),
                   width: 2,
                 ),
               ),
@@ -167,7 +166,7 @@ class _AnimatedVoiceOrb extends StatelessWidget {
                 child: Container(
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppColors.primary.withValues(alpha: opacity * 0.5),
+                    color: Dt.accent.withValues(alpha: opacity * 0.5),
                   ),
                 ),
               ),
@@ -202,7 +201,7 @@ class _AudioEqualizerBars extends StatelessWidget {
               height: h,
               margin: const EdgeInsets.symmetric(horizontal: 3),
               decoration: BoxDecoration(
-                color: AppColors.primary,
+                color: Dt.accent,
                 borderRadius: BorderRadius.circular(2),
               ),
             );

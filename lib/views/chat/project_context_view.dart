@@ -26,7 +26,7 @@ class ProjectContextView extends StatelessWidget {
       decoration: BoxDecoration(
         color: isDark ? AppColors.surface : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+        border: Border.all(color: Dt.accent.withValues(alpha: 0.2)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.05),
@@ -43,10 +43,10 @@ class ProjectContextView extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.1),
+                  color: Dt.accent.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(LucideIcons.folderArchive, size: 20, color: AppColors.primary),
+                child: Icon(LucideIcons.folderArchive, size: 20, color: Dt.accent),
               ),
               const SizedBox(width: 12),
               Expanded(

@@ -101,8 +101,7 @@ class StorageStatusBar extends StatelessWidget {
                               hasStats
                                   ? '$freeTxt available'
                                   : 'Storage unavailable',
-                              style: GoogleFonts
-                                  .plusJakartaSans(
+                              style: appFont(
                                       fontSize: 13,
                                       fontWeight:
                                           FontWeight.w800),

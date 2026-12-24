@@ -159,7 +159,7 @@ class _ChatBubbleState extends State<ChatBubble> {
     // Entrance animation lives only in ChatView._MessageEntrance — a second
     // TweenAnimationBuilder here re-animates on every rebuild (jank + double motion).
     return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment:
@@ -172,13 +172,15 @@ class _ChatBubbleState extends State<ChatBubble> {
                 child: Container(
                   constraints: BoxConstraints(
                     maxWidth: MediaQuery.of(context).size.width *
-                        (isUser ? 0.82 : 0.92),
+                        (isUser ? 0.80 : 0.94),
                   ),
                   decoration: isUser
                       ? BoxDecoration(
-                          // Claude: user message = soft warm surface pill, flat.
-                          color: isDark ? Dt.pillMutedDark : Dt.pillMuted,
-                          borderRadius: BorderRadius.circular(20),
+                          // Gemini-style soft tonal pill, flat and minimal.
+                          color: isDark
+                              ? const Color(0xFF282A2C)
+                              : const Color(0xFFF0F4F9),
+                          borderRadius: BorderRadius.circular(22),
                         )
                       : null,
                   child: Padding(
@@ -405,29 +407,17 @@ class _ChatBubbleState extends State<ChatBubble> {
                           children: [
                             if (!isUser)
                               Padding(
-                                padding: const EdgeInsets.only(right: 8),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.primary
-                                        .withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(
-                                      color: AppColors.primary
-                                          .withValues(alpha: 0.2),
-                                      width: 0.5,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    _settings.inferenceMode.value == 'local'
-                                        ? 'Local GGUF'
-                                        : 'Cloud API',
-                                    style: appFont(
-                                      fontSize: 9.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.primary,
-                                    ),
+                                padding: const EdgeInsets.only(right: 10),
+                                child: Text(
+                                  _settings.inferenceMode.value == 'local'
+                                      ? 'Local'
+                                      : 'Cloud',
+                                  style: appFont(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w500,
+                                    color: isDark
+                                        ? const Color(0xFF9AA0A6)
+                                        : const Color(0xFF5F6368),
                                   ),
                                 ),
                               ),
@@ -620,15 +610,15 @@ class _ChatBubbleState extends State<ChatBubble> {
         const SizedBox(height: 12),
         Row(
           children: [
-            const Icon(LucideIcons.gitCompare,
-                size: 16, color: AppColors.primary),
+            Icon(LucideIcons.gitCompare,
+                size: 16, color: Dt.accent),
             const SizedBox(width: 8),
             Text(
               'Which response do you prefer?',
               style: appFont(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: AppColors.primary,
+                color: Dt.accent,
               ),
             ),
           ],
@@ -734,14 +724,14 @@ class _ChatBubbleState extends State<ChatBubble> {
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12)),
                 side:
-                    BorderSide(color: AppColors.primary.withValues(alpha: 0.5)),
+                    BorderSide(color: Dt.accent.withValues(alpha: 0.5)),
               ),
               child: Text(
                 'I prefer this',
                 style: appFont(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
+                  color: Dt.accent,
                 ),
               ),
             ),
@@ -793,7 +783,7 @@ void _showLatexDialog(BuildContext context, String latex) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Row(
         children: [
-          const Icon(LucideIcons.sigma, size: 20, color: AppColors.primary),
+          Icon(LucideIcons.sigma, size: 20, color: Dt.accent),
           const SizedBox(width: 8),
           Text('LaTeX Equation',
               style: appFont(fontWeight: FontWeight.w700)),
@@ -809,7 +799,7 @@ void _showLatexDialog(BuildContext context, String latex) {
             decoration: BoxDecoration(
               color: isDark ? AppColors.surface : Colors.grey.shade100,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+              border: Border.all(color: Dt.accent.withValues(alpha: 0.2)),
             ),
             child: Center(
               child: SelectableText(
@@ -827,7 +817,7 @@ void _showLatexDialog(BuildContext context, String latex) {
           child: const Text('Close'),
         ),
         FilledButton.icon(
-          style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+          style: FilledButton.styleFrom(backgroundColor: Dt.accent),
           icon: const Icon(LucideIcons.copy, size: 16),
           label: const Text('Copy LaTeX'),
           onPressed: () {

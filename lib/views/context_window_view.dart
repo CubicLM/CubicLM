@@ -10,7 +10,6 @@ import '../services/inference_service.dart';
 import '../services/usage_tracker_service.dart';
 import '../theme/design_tokens.dart';
 import '../views/hub/hub_widgets.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Full Context Window page (opens from the chat context bar/ring and
 /// from the Dashboard). OpenCode-desktop style details — session,
@@ -535,23 +534,20 @@ class _ContextWindowViewState extends State<ContextWindowView> {
                                 maxLines: 1,
                                 overflow:
                                     TextOverflow.ellipsis,
-                                style: GoogleFonts
-                                    .plusJakartaSans(
+                                style: appFont(
                                         fontSize: 12)),
                           ),
                         ],
                       ),
                       subtitle: Text(
                           '${fmtTime(msgs[i].timestamp.toLocal())} · ${fmtK(msgs[i].content.length ~/ 4)} tok',
-                          style: GoogleFonts
-                              .plusJakartaSans(
+                          style: appFont(
                                   fontSize: 11,
                                   color: Theme.of(context)
                                       .hintColor)),
                       children: [
                         SelectableText(msgs[i].content,
-                            style: GoogleFonts
-                                .plusJakartaSans(
+                            style: appFont(
                                     fontSize: 12.5,
                                     height: 1.5)),
                         const SizedBox(height: 8),
@@ -808,8 +804,7 @@ class _ContextWindowViewState extends State<ContextWindowView> {
                                 maxLines: 1,
                                 overflow:
                                     TextOverflow.ellipsis,
-                                style: GoogleFonts
-                                    .plusJakartaSans(
+                                style: appFont(
                                         fontSize: 12.5,
                                         fontWeight:
                                             FontWeight
@@ -817,8 +812,7 @@ class _ContextWindowViewState extends State<ContextWindowView> {
                           ),
                           Text(
                               '▲${fmtK((p['in'] as int? ?? 0))} ▼${fmtK((p['out'] as int? ?? 0))} · ${p['calls']} calls',
-                              style: GoogleFonts
-                                  .plusJakartaSans(
+                              style: appFont(
                                       fontSize: 11.5,
                                       color: Theme.of(
                                               context)

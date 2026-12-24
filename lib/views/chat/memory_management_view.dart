@@ -38,7 +38,7 @@ class MemoryManagementView extends StatelessWidget {
                 subtitle: Text('Allows the AI to store and recall personal facts, preferences, and context from previous chats.', 
                   style: appFont(fontSize: 12)),
                 value: _svc.isEnabled.value,
-                activeThumbColor: AppColors.primary,
+                activeThumbColor: Dt.accent,
                 contentPadding: EdgeInsets.zero,
                 onChanged: (v) => _svc.toggleEnabled(v),
               )),

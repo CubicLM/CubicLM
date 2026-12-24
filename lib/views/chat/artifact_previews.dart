@@ -264,8 +264,8 @@ extension _ArtifactPreviews on _ArtifactRendererState {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              const Icon(LucideIcons.terminal,
-                  size: 16, color: AppColors.primary),
+              Icon(LucideIcons.terminal,
+                  size: 16, color: Dt.accent),
               const SizedBox(width: 8),
               Text('Interactive Console',
                   style:
@@ -339,12 +339,12 @@ extension _ArtifactPreviews on _ArtifactRendererState {
             h4: baseStyle.copyWith(fontSize: 15, fontWeight: FontWeight.bold),
             strong: baseStyle.copyWith(fontWeight: FontWeight.bold),
             em: baseStyle.copyWith(fontStyle: FontStyle.italic),
-            listBullet: baseStyle.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold),
+            listBullet: baseStyle.copyWith(color: Dt.accent, fontWeight: FontWeight.bold),
             listIndent: 24,
             blockquote: baseStyle.copyWith(color: secondaryTextColor, fontSize: 14),
             blockquoteDecoration: BoxDecoration(
               color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.04),
-              border: const Border(left: BorderSide(color: AppColors.primary, width: 3)),
+              border: Border(left: BorderSide(color: Dt.accent, width: 3)),
               borderRadius: const BorderRadius.horizontal(right: Radius.circular(8)),
             ),
             blockquotePadding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
@@ -398,7 +398,7 @@ extension _ArtifactPreviews on _ArtifactRendererState {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.15),
+                  color: Dt.accent.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
@@ -406,7 +406,7 @@ extension _ArtifactPreviews on _ArtifactRendererState {
                   style: GoogleFonts.firaCode(
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.primary,
+                    color: Dt.accent,
                   ),
                 ),
               ),
@@ -433,15 +433,15 @@ extension _ArtifactPreviews on _ArtifactRendererState {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(LucideIcons.copy,
-                          size: 13, color: AppColors.primary),
+                      Icon(LucideIcons.copy,
+                          size: 13, color: Dt.accent),
                       const SizedBox(width: 4),
                       Text(
                         'Copy Code',
                         style: appFont(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.primary,
+                          color: Dt.accent,
                         ),
                       ),
                     ],

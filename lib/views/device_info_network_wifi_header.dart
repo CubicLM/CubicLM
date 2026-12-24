@@ -11,7 +11,6 @@ import '../core/colors.dart';
 import '../theme/design_tokens.dart';
 import 'data_usage_view.dart';
 import 'device_info_widgets.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Wi-Fi header card for the Network tab: status icon + IP/generation
 /// texts (live) alongside static Usage / Public IP buttons.
@@ -133,8 +132,7 @@ class NetworkWifiHeaderCard extends StatelessWidget {
                       (snap.data ?? const {}).isEmpty) {
                     return Text(
                         'Unavailable — check internet.',
-                        style: GoogleFonts
-                            .plusJakartaSans(
+                        style: appFont(
                                 color:
                                     AppColors.error));
                   }
@@ -241,15 +239,13 @@ class NetworkWifiHeaderCard extends StatelessWidget {
                         connected
                             ? 'Wi-Fi'
                             : 'Not connected',
-                        style: GoogleFonts
-                            .plusJakartaSans(
+                        style: appFont(
                                 fontSize: 16,
                                 fontWeight:
                                     FontWeight.w800)),
                     if (connected) ...[
                       Text(ip,
-                          style: GoogleFonts
-                              .plusJakartaSans(
+                          style: appFont(
                                   fontSize: 12.5,
                                   fontWeight:
                                       FontWeight.w600,
@@ -257,8 +253,7 @@ class NetworkWifiHeaderCard extends StatelessWidget {
                                           context)
                                       .hintColor)),
                       Text(gen,
-                          style: GoogleFonts
-                              .plusJakartaSans(
+                          style: appFont(
                                   fontSize: 12.5,
                                   fontWeight:
                                       FontWeight.w600,
@@ -290,8 +285,7 @@ class NetworkWifiHeaderCard extends StatelessWidget {
                     tapTargetSize:
                         MaterialTapTargetSize
                             .shrinkWrap,
-                    textStyle: GoogleFonts
-                        .plusJakartaSans(
+                    textStyle: appFont(
                             fontSize: 12,
                             fontWeight:
                                 FontWeight.w700),
@@ -315,8 +309,7 @@ class NetworkWifiHeaderCard extends StatelessWidget {
                     tapTargetSize:
                         MaterialTapTargetSize
                             .shrinkWrap,
-                    textStyle: GoogleFonts
-                        .plusJakartaSans(
+                    textStyle: appFont(
                             fontSize: 12,
                             fontWeight:
                                 FontWeight.w700),

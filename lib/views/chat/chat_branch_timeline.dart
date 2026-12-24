@@ -37,11 +37,11 @@ class ChatBranchTimeline extends StatelessWidget {
                 margin: const EdgeInsets.symmetric(horizontal: 4),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: active ? AppColors.primary : Colors.transparent,
+                  color: active ? Dt.accent : Colors.transparent,
                   border: Border.all(
                     color: active
-                        ? AppColors.primary
-                        : AppColors.primary.withValues(alpha: 0.3),
+                        ? Dt.accent
+                        : Dt.accent.withValues(alpha: 0.3),
                     width: 1.5,
                   ),
                 ),
@@ -51,7 +51,7 @@ class ChatBranchTimeline extends StatelessWidget {
                     style: appFont(
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
-                      color: active ? Colors.white : AppColors.primary,
+                      color: active ? Colors.white : Dt.accent,
                     ),
                   ),
                 ),
@@ -66,24 +66,24 @@ class ChatBranchTimeline extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.1),
+                  color: Dt.accent.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: AppColors.primary.withValues(alpha: 0.3),
+                    color: Dt.accent.withValues(alpha: 0.3),
                   ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.call_split_rounded,
-                        size: 12, color: AppColors.primary),
+                    Icon(Icons.call_split_rounded,
+                        size: 12, color: Dt.accent),
                     const SizedBox(width: 4),
                     Text(
                       'Tree View',
                       style: appFont(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.primary,
+                        color: Dt.accent,
                       ),
                     ),
                   ],
@@ -121,8 +121,8 @@ void showBranchTreeModal(
           children: [
             Row(
               children: [
-                const Icon(Icons.call_split_rounded,
-                    size: 20, color: AppColors.primary),
+                Icon(Icons.call_split_rounded,
+                    size: 20, color: Dt.accent),
                 const SizedBox(width: 10),
                 Text(
                   'Message Revision History (${revisions.length + 1} branches)',
@@ -160,14 +160,14 @@ void showBranchTreeModal(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: active
-                            ? AppColors.primary.withValues(alpha: 0.1)
+                            ? Dt.accent.withValues(alpha: 0.1)
                             : (isDark
                                 ? Colors.white.withValues(alpha: 0.04)
                                 : Colors.black.withValues(alpha: 0.03)),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: active
-                              ? AppColors.primary
+                              ? Dt.accent
                               : (isDark
                                   ? Colors.white.withValues(alpha: 0.08)
                                   : Colors.black.withValues(alpha: 0.08)),
@@ -182,12 +182,12 @@ void showBranchTreeModal(
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: active
-                                  ? AppColors.primary
+                                  ? Dt.accent
                                   : Colors.transparent,
                               border: Border.all(
                                 color: active
-                                    ? AppColors.primary
-                                    : AppColors.primary
+                                    ? Dt.accent
+                                    : Dt.accent
                                         .withValues(alpha: 0.4),
                               ),
                             ),
@@ -199,7 +199,7 @@ void showBranchTreeModal(
                                   fontWeight: FontWeight.w800,
                                   color: active
                                       ? Colors.white
-                                      : AppColors.primary,
+                                      : Dt.accent,
                                 ),
                               ),
                             ),
@@ -215,7 +215,7 @@ void showBranchTreeModal(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
                                     color: active
-                                        ? AppColors.primary
+                                        ? Dt.accent
                                         : (isDark
                                             ? AppColors.textSecondary
                                             : Dt.textSecondary),
@@ -237,8 +237,8 @@ void showBranchTreeModal(
                             ),
                           ),
                           if (active)
-                            const Icon(Icons.check_circle_rounded,
-                                size: 18, color: AppColors.primary),
+                            Icon(Icons.check_circle_rounded,
+                                size: 18, color: Dt.accent),
                         ],
                       ),
                     ),

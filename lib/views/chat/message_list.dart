@@ -203,8 +203,9 @@ class _MessageEntrance extends StatefulWidget {
 class _MessageEntranceState extends State<_MessageEntrance>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  late final Animation<double> _slide;
+  late final Animation<Offset> _slide;
   late final Animation<double> _fade;
+  late final Animation<double> _scale;
   bool _shouldAnimate = false;
 
   @override
@@ -214,22 +215,24 @@ class _MessageEntranceState extends State<_MessageEntrance>
 
     _controller = AnimationController(
       vsync: this,
-      duration: Dt.messageEnter,
+      duration: const Duration(milliseconds: 280),
     );
-    // Fixed px offset (not % of viewport height) — desktop slides stay subtle.
-    final height =
-        WidgetsBinding.instance.platformDispatcher.views.first.physicalSize.height /
-            WidgetsBinding.instance.platformDispatcher.views.first.devicePixelRatio;
-    final safeHeight = height > 0 ? height : 800.0;
-    _slide = Tween<double>(
-      begin: Dt.messageEnterDy / safeHeight,
-      end: 0.0,
-    ).animate(
-      CurvedAnimation(parent: _controller, curve: Dt.messageEnterCurve),
+    final curved = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeOutQuart,
     );
+    // Subtle GPU-composited glide + gentle scale + immediate easeOut fade.
+    _slide = Tween<Offset>(
+      begin: const Offset(0, 0.06),
+      end: Offset.zero,
+    ).animate(curved);
     _fade = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: const Interval(0.0, 0.7, curve: Curves.easeIn)),
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.0, 0.85, curve: Curves.easeOut),
+      ),
     );
+    _scale = Tween<double>(begin: 0.975, end: 1.0).animate(curved);
 
     final disableMotion = WidgetsBinding
             .instance.platformDispatcher.accessibilityFeatures.disableAnimations;
@@ -250,18 +253,16 @@ class _MessageEntranceState extends State<_MessageEntrance>
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) {
-        return Opacity(
-          opacity: _fade.value,
-          child: Transform.translate(
-            offset: Offset(0, MediaQuery.of(context).size.height * _slide.value),
-            child: child,
-          ),
-        );
-      },
-      child: widget.child,
+    if (!_shouldAnimate) return widget.child;
+    return FadeTransition(
+      opacity: _fade,
+      child: SlideTransition(
+        position: _slide,
+        child: ScaleTransition(
+          scale: _scale,
+          child: widget.child,
+        ),
+      ),
     );
   }
 }

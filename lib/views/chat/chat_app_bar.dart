@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
@@ -11,6 +9,7 @@ import '../../ffi/sd_ffi_bindings.dart';
 import '../../services/inference_service.dart';
 import '../../services/local_image_service.dart';
 import '../../theme/design_tokens.dart';
+import '../../widgets/model_switcher_sheet.dart';
 import 'chat_bars.dart';
 import 'chat_dialogs.dart';
 
@@ -21,19 +20,13 @@ ChatController get _c => Get.find<ChatController>();
 
 PreferredSizeWidget chatAppBar(BuildContext context, bool isDark) {
   final controller = _c;
+  final canvasBg = isDark ? const Color(0xFF131314) : Colors.white;
   return AppBar(
-    backgroundColor:
-        Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.8),
-    flexibleSpace: ClipRRect(
-      child: Obx(() => BackdropFilter(
-            filter: ImageFilter.blur(
-                sigmaX: AppColors.blurSigma, sigmaY: AppColors.blurSigma),
-            child: Container(color: Colors.transparent),
-          )),
-    ),
+    backgroundColor: canvasBg,
     surfaceTintColor: Colors.transparent,
+    scrolledUnderElevation: 0,
     elevation: 0,
-    titleSpacing: 0,
+    titleSpacing: 4,
     title: Obx(() {
       final sid = controller.currentSessionId.value;
       final settings = Get.find<SettingsController>();
@@ -50,14 +43,12 @@ PreferredSizeWidget chatAppBar(BuildContext context, bool isDark) {
               .replaceAll('.GGUF', '');
         } else if (localImage.isModelLoaded.value) {
           final backend = localImage.currentBackend.value;
-          final backendEmoji = backend == Backend.cpu ? '🖥' : '⚡';
           final backendName = backend.displayName.split(' ').first;
           model =
-              '$backendEmoji $backendName · ${localImage.loadedModelName.value.replaceAll('.gguf', '').replaceAll('.GGUF', '')}';
+              '$backendName · ${localImage.loadedModelName.value.replaceAll('.gguf', '').replaceAll('.GGUF', '')}';
         } else {
           model = 'chat_no_model'.tr;
         }
-        // Layout ellipsis handles truncation — no hard substring cut.
       } else {
         model = settings.selectedCloudModelName;
         if (settings.cloudProvider.value == 'custom' && model.isNotEmpty) {
@@ -66,48 +57,70 @@ PreferredSizeWidget chatAppBar(BuildContext context, bool isDark) {
       }
       final statusColor = isLocal
           ? (isLocalReady ? AppColors.success : AppColors.warning)
-          : Theme.of(context).primaryColor;
+          : const Color(0xFF4285F4);
       final title = sid.isEmpty
           ? 'CubicLM'
           : controller.sessions.firstWhereOrNull((s) => s.id == sid)?.title ??
               'Chat';
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title,
-              style: appFont(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 18,
-                  letterSpacing: -0.5,
-                  color: isDark ? AppColors.textPrimary : Dt.textPrimary),
-              overflow: TextOverflow.ellipsis),
-          const SizedBox(height: 3),
-          Row(children: [
-            Container(
-                width: 7,
-                height: 7,
-                decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: statusColor.withValues(alpha: 0.4),
-                        blurRadius: 4,
-                      )
-                    ],
-                    color: statusColor)),
-            const SizedBox(width: 6),
-            Expanded(
-                child: Text(
-                    '$model · ${isLocal ? 'chat_local'.tr : 'chat_cloud'.tr}',
-                    maxLines: 1,
-                    softWrap: false,
-                    overflow: TextOverflow.ellipsis,
-                    style: appFont(
-                        fontSize: 12,
-                        color: Theme.of(context).hintColor,
-                        fontWeight: FontWeight.w600))),
-          ]),
-        ]),
+      return InkWell(
+        onTap: () => showModelSwitcherSheet(context),
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                title,
+                style: appFont(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 16.5,
+                  letterSpacing: -0.3,
+                  color: isDark ? const Color(0xFFE3E3E3) : const Color(0xFF1F1F1F),
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 5.5,
+                    height: 5.5,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: statusColor.withValues(alpha: 0.9),
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  Flexible(
+                    child: Text(
+                      model,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                      style: appFont(
+                        fontSize: 11.5,
+                        color: isDark
+                            ? const Color(0xFF9AA0A6)
+                            : const Color(0xFF5F6368),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                  Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    size: 14,
+                    color: isDark
+                        ? const Color(0xFF9AA0A6)
+                        : const Color(0xFF5F6368),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
       );
     }),
     leading: Builder(
@@ -201,14 +214,14 @@ PreferredSizeWidget chatAppBar(BuildContext context, bool isDark) {
         );
       }),
       Padding(
-        padding: const EdgeInsets.only(right: 12),
+        padding: const EdgeInsets.only(right: 6),
         child: IconButton(
             tooltip: 'New Chat',
-            icon: Icon(LucideIcons.messageSquarePlus,
-                size: Dt.iconSize - 2,
+            icon: Icon(LucideIcons.edit,
+                size: 19,
                 color: isDark
-                    ? Theme.of(context).primaryColor
-                    : Theme.of(context).primaryColor),
+                    ? const Color(0xFFE3E3E3)
+                    : const Color(0xFF1F1F1F)),
             onPressed: () => controller.createNewChat()),
       ),
     ],

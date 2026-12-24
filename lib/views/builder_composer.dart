@@ -232,6 +232,7 @@ extension _AgentIdeComposer on _AgentIdeViewState {
                                       width: 30,
                                       height: 30,
                                       fit: BoxFit.cover,
+                                      cacheWidth: 90,
                                       gaplessPlayback: true,
                                     )
                                   : Icon(LucideIcons.image,
@@ -379,8 +380,7 @@ extension _AgentIdeComposer on _AgentIdeViewState {
                                                 const SizedBox(width: 4),
                                                 Text(
                                                   'Plan',
-                                                  style: GoogleFonts
-                                                      .plusJakartaSans(
+                                                  style: appFont(
                                                           fontSize: 11,
                                                           fontWeight:
                                                               FontWeight.w600,

@@ -4,7 +4,6 @@ import '../theme/design_tokens.dart';
 import 'device_info_category.dart';
 import 'device_info_category_widgets.dart';
 import 'device_info_widgets.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Hero card: your tier, score, equivalent-class line, era note and
 /// the "Why this score" bars. Fully static — inputs are plain values.
@@ -35,15 +34,13 @@ class CategoryHeroCard extends StatelessWidget {
                         CrossAxisAlignment.start,
                     children: [
                       Text('Your device',
-                          style: GoogleFonts
-                              .plusJakartaSans(
+                          style: appFont(
                                   fontSize: 11.5,
                                   color: Theme.of(
                                           context)
                                       .hintColor)),
                       Text(cat.name,
-                          style: GoogleFonts
-                              .plusJakartaSans(
+                          style: appFont(
                                   fontSize: 19,
                                   fontWeight:
                                       FontWeight
@@ -55,8 +52,7 @@ class CategoryHeroCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text('${score.total}',
-                        style: GoogleFonts
-                            .plusJakartaSans(
+                        style: appFont(
                                 fontSize: 26,
                                 fontWeight:
                                     FontWeight.w800,

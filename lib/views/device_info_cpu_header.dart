@@ -3,7 +3,6 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../theme/design_tokens.dart';
 import 'device_info_widgets.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// CPU tab: SoC header card (app card language).
 /// All values are static snapshots passed in as plain params.
@@ -55,15 +54,13 @@ class CpuSocHeader extends StatelessWidget {
                     const SizedBox(height: 4),
                     for (final cl in clusterLines)
                       Text(cl,
-                          style: GoogleFonts
-                              .plusJakartaSans(
+                          style: appFont(
                                   fontSize: 12,
                                   color: Theme.of(context)
                                       .hintColor)),
                     const SizedBox(height: 2),
                     Text(process ?? '—',
-                        style: GoogleFonts
-                            .plusJakartaSans(
+                        style: appFont(
                                 fontSize: 12,
                                 fontWeight:
                                     FontWeight.w600,

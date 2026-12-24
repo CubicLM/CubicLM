@@ -7,7 +7,9 @@ library;
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -129,15 +131,12 @@ class _ImageGalleryViewerState extends State<ImageGalleryViewer> {
     setState(() => _savingRotation = true);
     try {
       final bytes = await File(entry.path).readAsBytes();
-      final decoded = img.decodeImage(bytes);
-      if (decoded == null) {
+      final ext = entry.extension;
+      final encoded = await compute(
+          _rotateAndEncode, (bytes: bytes, turns: turns, ext: ext));
+      if (encoded == null) {
         throw Exception('Unsupported image format');
       }
-      final rotated = img.copyRotate(decoded, angle: turns * 90);
-      final ext = entry.extension;
-      final List<int> encoded = ext == 'png'
-          ? img.encodePng(rotated)
-          : img.encodeJpg(rotated, quality: 90);
       final outExt = ext == 'png' ? 'png' : 'jpg';
       final dot = entry.name.lastIndexOf('.');
       final stem = dot > 0 ? entry.name.substring(0, dot) : entry.name;
@@ -423,4 +422,15 @@ class _ImageGalleryViewerState extends State<ImageGalleryViewer> {
       ),
     );
   }
+}
+
+/// Decodes, quarter-turn rotates and re-encodes an image off the UI
+/// isolate (compute entry point). Returns null for unsupported input.
+List<int>? _rotateAndEncode(({Uint8List bytes, int turns, String ext}) args) {
+  final decoded = img.decodeImage(args.bytes);
+  if (decoded == null) return null;
+  final rotated = img.copyRotate(decoded, angle: args.turns * 90);
+  return args.ext == 'png'
+      ? img.encodePng(rotated)
+      : img.encodeJpg(rotated, quality: 90);
 }

@@ -8,7 +8,6 @@ import '../services/device_info_service.dart';
 import '../theme/design_tokens.dart';
 import 'device_info_category_widgets.dart';
 import 'device_info_widgets.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// AI sweet-spot card: quant/size lines are static inputs; only the
 /// "Room right now" line subscribes to free RAM (tiny Obx).
@@ -31,8 +30,7 @@ class CategoryAdviceCard extends StatelessWidget {
                     size: 18, color: Dt.accent),
                 const SizedBox(width: 8),
                 Text('AI sweet spot for this device',
-                    style: GoogleFonts
-                        .plusJakartaSans(
+                    style: appFont(
                             fontSize: 13.5,
                             fontWeight:
                                 FontWeight.w800)),

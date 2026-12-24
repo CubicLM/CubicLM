@@ -127,8 +127,8 @@ class PulsingTimerDotState extends State<PulsingTimerDot>
       child: Container(
         width: 6,
         height: 6,
-        decoration: const BoxDecoration(
-            color: AppColors.primary, shape: BoxShape.circle),
+        decoration: BoxDecoration(
+            color: Dt.accent, shape: BoxShape.circle),
       ),
     );
   }
@@ -148,7 +148,7 @@ class StepButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = enabled
-        ? AppColors.primary
+        ? Dt.accent
         : Theme.of(context).hintColor.withValues(alpha: 0.3);
     return GestureDetector(
       onTap: enabled ? onTap : null,
@@ -317,7 +317,7 @@ class ImageGenIndicatorState extends State<ImageGenIndicator> {
                 _fmtEta(eta),
                 style: appFont(
                   fontSize: 10,
-                  color: AppColors.primary.withValues(alpha: 0.6),
+                  color: Dt.accent.withValues(alpha: 0.6),
                   fontWeight: FontWeight.w700,
                 ),
               ),

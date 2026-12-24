@@ -55,7 +55,7 @@ class _ToolStepsWidgetState extends State<ToolStepsWidget> {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               child: Row(
                 children: [
-                  const Icon(LucideIcons.wrench, size: 15, color: AppColors.primary),
+                  Icon(LucideIcons.wrench, size: 15, color: Dt.accent),
                   const SizedBox(width: 8),
                   Text(
                     'Tools Used',
@@ -67,7 +67,7 @@ class _ToolStepsWidgetState extends State<ToolStepsWidget> {
                   ),
                   const SizedBox(width: 6),
                   // Count badges.
-                  _badge('${widget.steps.length}', AppColors.primary),
+                  _badge('${widget.steps.length}', Dt.accent),
                   if (failCount > 0) ...[
                     const SizedBox(width: 4),
                     _badge('$failCount failed', AppColors.error),
@@ -75,12 +75,12 @@ class _ToolStepsWidgetState extends State<ToolStepsWidget> {
                   const Spacer(),
                   // Streaming indicator.
                   if (widget.isStreaming)
-                    const SizedBox(
+                    SizedBox(
                       width: 14,
                       height: 14,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: AppColors.primary,
+                        color: Dt.accent,
                       ),
                     )
                   else
@@ -143,12 +143,12 @@ class _ToolStepsWidgetState extends State<ToolStepsWidget> {
               const SizedBox(height: 2),
               // Status icon.
               if (isRunning)
-                const SizedBox(
+                SizedBox(
                   width: 16,
                   height: 16,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: AppColors.primary,
+                    color: Dt.accent,
                   ),
                 )
               else

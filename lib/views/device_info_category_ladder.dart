@@ -4,7 +4,6 @@ import 'package:lucide_icons/lucide_icons.dart';
 import '../theme/design_tokens.dart';
 import 'device_info_category_widgets.dart';
 import 'device_info_widgets.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// SoC tier ladder card (S → D) with your band ticked.
 /// Fully static — [tier] is a plain value.
@@ -76,8 +75,7 @@ class CategoryLadderCard extends StatelessWidget {
                       ),
                       child: Center(
                         child: Text(t[0] as String,
-                            style: GoogleFonts
-                                .plusJakartaSans(
+                            style: appFont(
                                     fontSize: 11,
                                     fontWeight:
                                         FontWeight
@@ -89,8 +87,7 @@ class CategoryLadderCard extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(t[1] as String,
-                          style: GoogleFonts
-                              .plusJakartaSans(
+                          style: appFont(
                                   fontSize: 12,
                                   color: Theme.of(
                                           context)

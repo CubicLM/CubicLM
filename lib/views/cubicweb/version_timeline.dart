@@ -5,7 +5,6 @@ import '../../controllers/agent_controller.dart';
 import '../../services/agent_workspace.dart';
 import '../../theme/design_tokens.dart';
 import '../../utils/app_snackbar.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class VersionTimeline extends StatelessWidget {
   final bool isDark;
@@ -104,12 +103,12 @@ class VersionTimeline extends StatelessWidget {
                                         clipBehavior: Clip.antiAlias,
                                         child: thumb != null
                                             ? Image.memory(thumb,
-                                                fit: BoxFit.cover)
+                                                fit: BoxFit.cover,
+                                                cacheWidth: 300)
                                             : Center(
                                                 child: Text(
                                                   'V${checkpoints.length - i}',
-                                                  style: GoogleFonts
-                                                      .plusJakartaSans(
+                                                  style: appFont(
                                                     fontSize: 10,
                                                     fontWeight: FontWeight.bold,
                                                     color: isLatest

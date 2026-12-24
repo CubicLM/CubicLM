@@ -277,7 +277,7 @@ class _CodeBlockState extends State<_CodeBlock> {
                         icon: Icons.play_circle_outline_rounded,
                         label: 'code_preview'.tr,
                         showLabel: !compact,
-                        color: AppColors.primary,
+                        color: Dt.accent,
                         onTap: _openLivePreview,
                         isDark: isDark,
                       ),
@@ -288,7 +288,7 @@ class _CodeBlockState extends State<_CodeBlock> {
                         icon: Icons.terminal_rounded,
                         label: 'code_run_terminal'.tr,
                         showLabel: !compact,
-                        color: AppColors.primary,
+                        color: Dt.accent,
                         onTap: _runInTerminal,
                         isDark: isDark,
                       ),
@@ -346,7 +346,7 @@ class _CodeBlockState extends State<_CodeBlock> {
                           ? Icons.keyboard_arrow_down_rounded
                           : Icons.keyboard_arrow_up_rounded,
                       size: 16,
-                      color: AppColors.primary,
+                      color: Dt.accent,
                     ),
                     const SizedBox(width: 6),
                     Text(
@@ -356,7 +356,7 @@ class _CodeBlockState extends State<_CodeBlock> {
                       style: appFont(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.primary,
+                        color: Dt.accent,
                       ),
                     ),
                   ],

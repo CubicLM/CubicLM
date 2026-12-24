@@ -6,7 +6,6 @@ import '../controllers/device_info_controller.dart';
 import '../theme/design_tokens.dart';
 import 'device_info_widgets.dart';
 import 'storage_details_view.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Storage card extracted from DashboardTab._storageCard (pure move).
 class DashStorageCard extends StatelessWidget {
@@ -41,8 +40,7 @@ class DashStorageCard extends StatelessWidget {
                         children: [
                           Expanded(
                             child: Text('Internal Storage',
-                                style: GoogleFonts
-                                    .plusJakartaSans(
+                                style: appFont(
                                         fontSize: 13.5,
                                         fontWeight:
                                             FontWeight.w700)),
@@ -51,8 +49,7 @@ class DashStorageCard extends StatelessWidget {
                             total > 0
                                 ? '${(frac * 100).round()}%'
                                 : '—',
-                            style: GoogleFonts
-                                .plusJakartaSans(
+                            style: appFont(
                                     fontSize: 13,
                                     fontWeight:
                                         FontWeight.w800),

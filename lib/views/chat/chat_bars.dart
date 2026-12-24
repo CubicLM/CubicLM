@@ -175,7 +175,7 @@ Widget findBar(BuildContext context, bool isDark) {
             margin: const EdgeInsets.symmetric(horizontal: 6),
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.12),
+              color: Dt.accent.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
@@ -183,7 +183,7 @@ Widget findBar(BuildContext context, bool isDark) {
               style: appFont(
                 fontSize: 11,
                 fontWeight: FontWeight.w800,
-                color: AppColors.primary,
+                color: Dt.accent,
               ),
             ),
           );
@@ -364,7 +364,7 @@ Widget contextBar(BuildContext context, bool isDark) {
     if (data == null) return const SizedBox.shrink();
 
     final accent = data.isLocal
-        ? (data.warn ? AppColors.warning : AppColors.primary)
+        ? (data.warn ? AppColors.warning : Dt.accent)
         : Dt.accent;
     // Tap opens the full Context Window page (Local/Online tabs).
     return InkWell(
@@ -396,7 +396,7 @@ Widget contextRingButton(BuildContext context, bool isDark) {
     if (data == null) return const SizedBox.shrink();
 
     final accent = data.isLocal
-        ? (data.warn ? AppColors.warning : AppColors.primary)
+        ? (data.warn ? AppColors.warning : Dt.accent)
         : Dt.accent;
     return Tooltip(
       message: 'Context window: ${data.shortfall} tokens',
@@ -439,7 +439,7 @@ Widget contextRingButton(BuildContext context, bool isDark) {
 void _showContextDetails(
     BuildContext context, bool isDark, ContextWindowData data) {
   final accent = data.isLocal
-      ? (data.warn ? AppColors.warning : AppColors.primary)
+      ? (data.warn ? AppColors.warning : Dt.accent)
       : Dt.accent;
   showModalBottomSheet(
     context: context,
@@ -474,8 +474,8 @@ void _showContextDetails(
               width: double.infinity,
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary.withValues(alpha: 0.15),
-                  foregroundColor: AppColors.primary,
+                  backgroundColor: Dt.accent.withValues(alpha: 0.15),
+                  foregroundColor: Dt.accent,
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12)),
                 ),

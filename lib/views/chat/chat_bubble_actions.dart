@@ -29,7 +29,7 @@ extension _ChatBubbleActions on _ChatBubbleState {
               tooltip:
                   _rawMode ? 'prompt_view_rendered'.tr : 'prompt_view_raw'.tr,
               onTap: () => _refresh(() => _rawMode = !_rawMode),
-              color: _rawMode ? AppColors.primary : iconColor,
+              color: _rawMode ? Dt.accent : iconColor,
               size: iconSize,
             ),
             if (widget.onEdit != null)
@@ -46,7 +46,7 @@ extension _ChatBubbleActions on _ChatBubbleState {
                   : Icons.push_pin_outlined,
               tooltip: widget.message.isPinned ? 'Unpin from context' : 'Pin to context',
               onTap: () => Get.find<ChatController>().toggleMessagePin(widget.message),
-              color: widget.message.isPinned ? AppColors.primary : iconColor,
+              color: widget.message.isPinned ? Dt.accent : iconColor,
               size: iconSize,
             ),
             _actionButton(
@@ -108,7 +108,7 @@ extension _ChatBubbleActions on _ChatBubbleState {
               tooltip:
                   _rawMode ? 'prompt_view_rendered'.tr : 'prompt_view_raw'.tr,
               onTap: () => _refresh(() => _rawMode = !_rawMode),
-              color: _rawMode ? AppColors.primary : iconColor,
+              color: _rawMode ? Dt.accent : iconColor,
               size: iconSize,
             ),
             _actionButton(
@@ -219,7 +219,7 @@ extension _ChatBubbleActions on _ChatBubbleState {
                   : Icons.push_pin_outlined,
               tooltip: widget.message.isPinned ? 'Unpin from context' : 'Pin to context',
               onTap: () => Get.find<ChatController>().toggleMessagePin(widget.message),
-              color: widget.message.isPinned ? AppColors.primary : iconColor,
+              color: widget.message.isPinned ? Dt.accent : iconColor,
               size: iconSize - 2,
             ),
           ],
@@ -290,7 +290,7 @@ extension _ChatBubbleActions on _ChatBubbleState {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: active
-                            ? AppColors.primary
+                            ? Dt.accent
                             : (isDark ? AppColors.surfaceLight : Dt.hairline),
                       ),
                       child: Center(

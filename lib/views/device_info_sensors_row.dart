@@ -3,7 +3,6 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../theme/design_tokens.dart';
 import 'device_info_sensors_detail.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Sensors tab: one card per sensor (icon by kind,
 /// "name  Wakeup/Non-wakeup", Vendor, Type) + detail dialog.
@@ -110,23 +109,20 @@ class SensorRow extends StatelessWidget {
                   children: [
                     Text(
                         '${s['name'] ?? 'Unknown sensor'}  ${s['wakeup'] == true ? 'Wakeup' : 'Non-wakeup'}',
-                        style: GoogleFonts
-                            .plusJakartaSans(
+                        style: appFont(
                                 fontSize: 13.5,
                                 fontWeight:
                                     FontWeight.w800)),
                     const SizedBox(height: 2),
                     Text(
                         'Vendor : ${s['vendor'] ?? '—'}',
-                        style: GoogleFonts
-                            .plusJakartaSans(
+                        style: appFont(
                                 fontSize: 12,
                                 color: Theme.of(context)
                                     .hintColor)),
                     Text(
                         'Type : ${sensorTypeLabelFor(Map<String, dynamic>.from(s))}',
-                        style: GoogleFonts
-                            .plusJakartaSans(
+                        style: appFont(
                                 fontSize: 12,
                                 color: Theme.of(context)
                                     .hintColor)),

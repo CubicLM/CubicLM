@@ -58,8 +58,10 @@ class ChatView extends GetView<ChatController> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final canvasBg = isDark ? const Color(0xFF131314) : Colors.white;
     return Scaffold(
       key: (context as _ChatViewElement).scaffoldKey,
+      backgroundColor: canvasBg,
       drawer: ChatSidebar(isDark: isDark),
       appBar: chatAppBar(context, isDark),
       body: Stack(

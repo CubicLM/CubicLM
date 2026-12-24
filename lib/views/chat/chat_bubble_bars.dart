@@ -142,9 +142,9 @@ extension _ChatBubbleBars on _ChatBubbleState {
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: isDark ? 0.08 : 0.06),
+        color: Dt.accent.withValues(alpha: isDark ? 0.08 : 0.06),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.15)),
+        border: Border.all(color: Dt.accent.withValues(alpha: 0.15)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -153,11 +153,11 @@ extension _ChatBubbleBars on _ChatBubbleState {
             Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.15),
+                color: Dt.accent.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(6),
               ),
-              child: const Icon(LucideIcons.layout,
-                  size: 12, color: AppColors.primary),
+              child: Icon(LucideIcons.layout,
+                  size: 12, color: Dt.accent),
             ),
             const SizedBox(width: 6),
             Text('Artifacts',
@@ -165,19 +165,19 @@ extension _ChatBubbleBars on _ChatBubbleState {
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.3,
-                    color: AppColors.primary)),
+                    color: Dt.accent)),
             const SizedBox(width: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
               decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.12),
+                color: Dt.accent.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text('${artifacts.length}',
                   style: appFont(
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.primary)),
+                      color: Dt.accent)),
             ),
           ]),
           const SizedBox(height: 8),
@@ -208,12 +208,12 @@ extension _ChatBubbleBars on _ChatBubbleState {
                         : Colors.white,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                        color: AppColors.primary.withValues(alpha: 0.2)),
+                        color: Dt.accent.withValues(alpha: 0.2)),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(icon, size: 14, color: AppColors.primary),
+                      Icon(icon, size: 14, color: Dt.accent),
                       const SizedBox(width: 8),
                       Text(
                         title,

@@ -3,7 +3,6 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../theme/design_tokens.dart';
 import 'device_info_thermal_utils.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Thermal header: hottest zone + status chips. Fully static —
 /// inputs are plain values.
@@ -55,8 +54,7 @@ class ThermalHeaderCard extends StatelessWidget {
                   CrossAxisAlignment.start,
               children: [
                 Text('Thermal Status',
-                    style: GoogleFonts
-                        .plusJakartaSans(
+                    style: appFont(
                             fontSize: 13,
                             fontWeight:
                                 FontWeight.w700,
@@ -68,8 +66,7 @@ class ThermalHeaderCard extends StatelessWidget {
                     sensorCount == 0
                         ? '—'
                         : '${hot.toStringAsFixed(1)} °C',
-                    style: GoogleFonts
-                        .plusJakartaSans(
+                    style: appFont(
                             fontSize: 30,
                             fontWeight:
                                 FontWeight.w800)),

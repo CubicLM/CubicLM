@@ -17,14 +17,8 @@ extension AgentControllerVerify on AgentController {
       if (_cancelled) return null;
       final bytes = await web.takeScreenshot();
       if (bytes == null || bytes.isEmpty) return null;
-      try {
-        final decoded = img.decodeImage(bytes);
-        if (decoded == null) return base64Encode(bytes);
-        final resized = img.copyResize(decoded, width: 720);
-        return base64Encode(img.encodeJpg(resized, quality: 72));
-      } catch (_) {
-        return base64Encode(bytes);
-      }
+      final resized = await compute(_resizeShotJpeg, bytes);
+      return base64Encode(resized ?? bytes);
     } catch (_) {
       return null;
     }
@@ -43,38 +37,6 @@ return JSON.stringify({title:document.title,h1:(document.querySelector('h1')||{}
       if (r != null) return r.toString();
     } catch (_) {}
     return '';
-  }
-
-  /// Stitches per-device screenshots side by side (desktop | phone |
-  /// tablet) into one image the vision model can judge at once.
-  String? _montageShots(List<String> shotsB64) {
-    try {
-      final imgs = <img.Image>[];
-      for (final s in shotsB64) {
-        final d = img.decodeImage(base64Decode(s));
-        if (d == null) continue;
-        imgs.add(img.copyResize(d, height: 560));
-      }
-      if (imgs.isEmpty) return null;
-      if (imgs.length == 1) return shotsB64.first;
-      const gap = 12;
-      var totalW = gap;
-      var maxH = 0;
-      for (final i in imgs) {
-        totalW += i.width + gap;
-        if (i.height > maxH) maxH = i.height;
-      }
-      final out = img.Image(width: totalW, height: maxH);
-      img.fill(out, color: img.ColorRgb8(20, 20, 24));
-      var x = gap;
-      for (final i in imgs) {
-        img.compositeImage(out, i, dstX: x, dstY: 0);
-        x += i.width + gap;
-      }
-      return base64Encode(img.encodeJpg(out, quality: 72));
-    } catch (_) {
-      return shotsB64.isNotEmpty ? shotsB64.first : null;
-    }
   }
 
   // (verdict lives on the controller: lastReview)
@@ -209,7 +171,8 @@ return JSON.stringify({title:document.title,h1:(document.querySelector('h1')||{}
           }
           break;
         }
-        final montage = _montageShots(shots) ?? shots.first;
+        final montage =
+            await compute(_montageShotsTop, shots) ?? shots.first;
         final issues =
             await _reviewScreenshot(montage, labels.join(' | '));
         if (_cancelled) break;
@@ -391,5 +354,51 @@ return JSON.stringify({title:document.title,h1:(document.querySelector('h1')||{}
       }
     }
     return buf.toString();
+  }
+}
+
+/// Decodes + resizes a preview screenshot to 720px JPEG off the UI
+/// isolate (compute entry point).
+Uint8List? _resizeShotJpeg(Uint8List bytes) {
+  try {
+    final decoded = img.decodeImage(bytes);
+    if (decoded == null) return null;
+    final resized = img.copyResize(decoded, width: 720);
+    return Uint8List.fromList(img.encodeJpg(resized, quality: 72));
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Stitches per-device screenshots side by side (desktop | phone |
+/// tablet) into one image the vision model can judge at once.
+/// Runs in a background isolate via compute().
+String? _montageShotsTop(List<String> shotsB64) {
+  try {
+    final imgs = <img.Image>[];
+    for (final s in shotsB64) {
+      final d = img.decodeImage(base64Decode(s));
+      if (d == null) continue;
+      imgs.add(img.copyResize(d, height: 560));
+    }
+    if (imgs.isEmpty) return null;
+    if (imgs.length == 1) return shotsB64.first;
+    const gap = 12;
+    var totalW = gap;
+    var maxH = 0;
+    for (final i in imgs) {
+      totalW += i.width + gap;
+      if (i.height > maxH) maxH = i.height;
+    }
+    final out = img.Image(width: totalW, height: maxH);
+    img.fill(out, color: img.ColorRgb8(20, 20, 24));
+    var x = gap;
+    for (final i in imgs) {
+      img.compositeImage(out, i, dstX: x, dstY: 0);
+      x += i.width + gap;
+    }
+    return base64Encode(img.encodeJpg(out, quality: 72));
+  } catch (_) {
+    return shotsB64.isNotEmpty ? shotsB64.first : null;
   }
 }

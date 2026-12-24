@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:get/get.dart';
 import '../../controllers/settings_controller.dart';
-import '../../core/colors.dart';
 import '../../widgets/thinking_orb.dart';
 import '../../theme/design_tokens.dart';
 
@@ -101,7 +100,7 @@ class _ThoughtDisclosureState extends State<ThoughtDisclosure>
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final muted = Theme.of(context).hintColor;
-    const accentColor = AppColors.primary;
+    final accentColor = Dt.accent;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -238,8 +237,8 @@ class _ReasoningSteps extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 2),
             child: Row(
               children: [
-                const Icon(Icons.check_circle_outline_rounded,
-                    size: 12, color: AppColors.primary),
+                Icon(Icons.check_circle_outline_rounded,
+                    size: 12, color: Dt.accent),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(

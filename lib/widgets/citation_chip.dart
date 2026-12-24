@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../core/colors.dart';
 import '../theme/design_tokens.dart';
 
 class CitationChip extends StatelessWidget {
@@ -36,16 +35,16 @@ class CitationChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
         margin: const EdgeInsets.symmetric(horizontal: 2),
         decoration: BoxDecoration(
-          color: AppColors.primary.withValues(alpha: 0.1),
+          color: Dt.accent.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(4),
-          border: Border.all(color: AppColors.primary.withValues(alpha: 0.3), width: 0.5),
+          border: Border.all(color: Dt.accent.withValues(alpha: 0.3), width: 0.5),
         ),
         child: Text(
           '[$index]',
           style: appFont(
             fontSize: 10,
             fontWeight: FontWeight.w800,
-            color: AppColors.primary,
+            color: Dt.accent,
           ),
         ),
       ),

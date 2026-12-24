@@ -5,7 +5,6 @@ import 'package:lucide_icons/lucide_icons.dart';
 import '../controllers/device_info_controller.dart';
 import '../theme/design_tokens.dart';
 import 'device_info_widgets.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Memory tab: Internal Storage card with legend rows.
 /// Storage split from StatFs (system+vendor partitions measured).
@@ -128,8 +127,7 @@ class InternalStorageCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text('Internal Storage',
-                        style: GoogleFonts
-                            .plusJakartaSans(
+                        style: appFont(
                                 fontSize: 14,
                                 fontWeight:
                                     FontWeight.w800)),
@@ -153,8 +151,7 @@ class InternalStorageCard extends StatelessWidget {
                 spacing: 6,
                 children: [
                   Text('/data',
-                      style: GoogleFonts
-                          .plusJakartaSans(
+                      style: appFont(
                               fontSize: 12,
                               color: Theme.of(context)
                                   .hintColor)),

@@ -31,13 +31,13 @@ class StreamingBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = _c;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
       child: Align(
         alignment: Alignment.centerLeft,
         child: RepaintBoundary(
           child: Container(
             constraints: BoxConstraints(
-                maxWidth: MediaQuery.of(context).size.width * 0.92),
+                maxWidth: MediaQuery.of(context).size.width * 0.94),
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

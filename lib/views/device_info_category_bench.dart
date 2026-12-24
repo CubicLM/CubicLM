@@ -6,7 +6,6 @@ import '../theme/design_tokens.dart';
 import 'benchmark_view.dart';
 import 'device_info_category_widgets.dart';
 import 'device_info_widgets.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Benchmark promo card. Fully static.
 class CategoryBenchCard extends StatelessWidget {
@@ -37,8 +36,7 @@ class CategoryBenchCard extends StatelessWidget {
                     CrossAxisAlignment.start,
                 children: [
                   Text('Benchmark this device',
-                      style: GoogleFonts
-                          .plusJakartaSans(
+                      style: appFont(
                               fontSize: 13.5,
                               fontWeight:
                                   FontWeight.w800)),
@@ -46,8 +44,7 @@ class CategoryBenchCard extends StatelessWidget {
                       'Runs a live benchmark on your loaded local model: 1 discarded warm-up + 3 measured generations on the real inference engine.\n\nMeasured: generation tok/s, time-to-first-token, prompt-processing estimate, RAM before/peak, battery and thermal status, stability. Nothing is simulated — estimates are labeled est, unknowns show —.\n\nResult is a documented CubicLM AI Score (0–100) with history and JSON export.'),
                   Text(
                       'Live tok/s, TTFT, RAM, thermal + AI score.',
-                      style: GoogleFonts
-                          .plusJakartaSans(
+                      style: appFont(
                               fontSize: 12,
                               color: Theme.of(
                                       context)
@@ -73,8 +70,7 @@ class CategoryBenchCard extends StatelessWidget {
                     borderRadius:
                         BorderRadius.circular(
                             12)),
-                textStyle: GoogleFonts
-                        .plusJakartaSans(
+                textStyle: appFont(
                             fontSize: 12.5,
                             fontWeight:
                                 FontWeight.w700),

@@ -4,7 +4,6 @@ import 'package:get/get.dart';
 import '../controllers/device_info_controller.dart';
 import '../theme/design_tokens.dart';
 import 'device_info_widgets.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// CPU tab: live per-core frequency bars (Dashboard grid shows the same).
 /// The ONLY widget on this tab that rebuilds on the 2s sampling timer:
@@ -47,8 +46,7 @@ class CpuLiveFreqCard extends StatelessWidget {
                       SizedBox(
                         width: 64,
                         child: Text('Core $i',
-                            style: GoogleFonts
-                                .plusJakartaSans(
+                            style: appFont(
                                     fontSize: 12.5)),
                       ),
                       Expanded(
@@ -80,8 +78,7 @@ class CpuLiveFreqCard extends StatelessWidget {
                               ? freqFmt(freqs[i])
                               : '—',
                           textAlign: TextAlign.end,
-                          style: GoogleFonts
-                              .plusJakartaSans(
+                          style: appFont(
                                   fontSize: 12,
                                   fontWeight:
                                       FontWeight.w600),

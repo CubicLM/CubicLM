@@ -641,16 +641,14 @@ class SocTableView extends StatelessWidget {
                               _brandLogo(g.brand),
                               Expanded(
                                 child: Text(g.brand,
-                                    style: GoogleFonts
-                                        .plusJakartaSans(
+                                    style: appFont(
                                             fontSize: 14,
                                             fontWeight:
                                                 FontWeight
                                                     .w800)),
                               ),
                               Text('${g.chips.length}',
-                                  style: GoogleFonts
-                                      .plusJakartaSans(
+                                  style: appFont(
                                           fontSize: 12,
                                           fontWeight:
                                               FontWeight
@@ -795,16 +793,14 @@ class _SocAllTableViewState extends State<SocAllTableView> {
                           _brandLogo(e.key),
                           Expanded(
                             child: Text(e.key,
-                                style: GoogleFonts
-                                    .plusJakartaSans(
+                                style: appFont(
                                         fontSize: 14,
                                         fontWeight:
                                             FontWeight
                                                 .w800)),
                           ),
                           Text('${e.value.length}',
-                              style: GoogleFonts
-                                  .plusJakartaSans(
+                              style: appFont(
                                       fontSize: 12,
                                       fontWeight:
                                           FontWeight.w700,

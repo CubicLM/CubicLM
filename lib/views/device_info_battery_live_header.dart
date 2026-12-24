@@ -5,7 +5,6 @@ import 'package:lucide_icons/lucide_icons.dart';
 import '../controllers/device_info_controller.dart';
 import '../theme/design_tokens.dart';
 import 'device_info_widgets.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Live battery header for the Battery tab: current + temp row, icon +
 /// sparkline graph, power + status row. Only the tiny Obxs below
@@ -56,8 +55,7 @@ class BatteryLiveHeaderCard extends StatelessWidget {
                         ? '${ma.round()} mA'
                         : '—';
                     return Text('Current : $curTxt',
-                        style: GoogleFonts
-                            .plusJakartaSans(
+                        style: appFont(
                                 fontSize: 13.5,
                                 fontWeight:
                                     FontWeight.w800));
@@ -74,8 +72,7 @@ class BatteryLiveHeaderCard extends StatelessWidget {
                       ? '${tempC.toStringAsFixed(0)} °C'
                       : '—';
                   return Text(tempTxt,
-                      style: GoogleFonts
-                          .plusJakartaSans(
+                      style: appFont(
                               fontSize: 13.5,
                               fontWeight:
                                   FontWeight.w800));
@@ -147,8 +144,7 @@ class BatteryLiveHeaderCard extends StatelessWidget {
                         ? '—'
                         : '${watts.toStringAsFixed(2)} W';
                     return Text('Power : $powTxt',
-                        style: GoogleFonts
-                            .plusJakartaSans(
+                        style: appFont(
                                 fontSize: 13.5,
                                 fontWeight:
                                     FontWeight.w800));
@@ -172,8 +168,7 @@ class BatteryLiveHeaderCard extends StatelessWidget {
                           : status == 'Discharging'
                               ? 'Battery Discharging'
                               : status,
-                      style: GoogleFonts
-                          .plusJakartaSans(
+                      style: appFont(
                               fontSize: 13.5,
                               fontWeight:
                                   FontWeight.w800));

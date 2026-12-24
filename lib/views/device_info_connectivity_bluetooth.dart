@@ -4,7 +4,6 @@ import 'package:lucide_icons/lucide_icons.dart';
 import '../services/device_extra_service.dart';
 import '../theme/design_tokens.dart';
 import 'device_info_widgets.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Connectivity tab: Bluetooth section (header + card).
 /// Three states: not present / off (settings button) / on (details).
@@ -73,8 +72,7 @@ class BluetoothSection extends StatelessWidget {
                         borderRadius:
                             BorderRadius.circular(
                                 24)),
-                    textStyle: GoogleFonts
-                        .plusJakartaSans(
+                    textStyle: appFont(
                             fontSize: 13.5,
                             fontWeight:
                                 FontWeight.w700),
