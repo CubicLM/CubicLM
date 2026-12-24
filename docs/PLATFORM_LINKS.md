@@ -9,8 +9,8 @@ All three platforms' **About → Available On / What's New** sections import fro
 | Field | What it should be | Example |
 |-------|-------------------|---------|
 | `websiteUrl` | Your marketing / docs site root. If you have no site yet, use the GitHub repo URL. | `https://cubiclm.app` or `https://github.com/CubicLM/CubicLM` |
-| `desktopDownloadUrl` | Direct link to the Windows installer asset on your latest GitHub Release. | `https://github.com/CubicLM/CubicLM/releases/download/v1.0.5/CubicLM-1.0.5-windows-x64.msi` (or `.exe` / `.msix`) |
-| `androidDownloadUrl` | Direct link to the Android APK/AAB asset on your latest GitHub Release, or Play Store URL once published. | `https://github.com/CubicLM/CubicLM/releases/download/v1.0.5/CubicLM-1.0.5-android.apk` |
+| `desktopDownloadUrl` | Direct link to the Windows installer asset on your latest GitHub Release. | `https://github.com/CubicLM/CubicLM/releases/download/v1.19.0/cubiclm-v1.19.0-windows-x64.msi` (or `.exe` / `.msix`) |
+| `androidDownloadUrl` | Direct link to the Android APK/AAB asset on your latest GitHub Release, or Play Store URL once published. | `https://github.com/CubicLM/CubicLM/releases/download/v1.19.0/cubiclm-v1.19.0-android.apk` |
 | `changelogUrl` | Centralized changelog route. Must be a single URL that all platforms open. | `https://cubiclm.app/changelog` or `https://github.com/CubicLM/CubicLM/blob/main/CHANGELOG.md` |
 
 Optional: `iosDownloadUrl` if you later add iOS.
@@ -38,7 +38,7 @@ static const String changelogUrl = 'REPLACE_ME_WEBSITE_URL/changelog';
 
 ## Versioning (§5.5.5)
 
-`About` also shows `platformLabel • vX.Y.Z` where `vX.Y.Z` comes from `SettingsController.appVersion` (which reads `package_info_plus` → `pubspec.yaml` `version: 1.0.5+5`). The `+5` build number maps to Android `versionCode` and Windows `msix_version` — keep them in sync via `pubspec.yaml` as the single source.
+`About` also shows `platformLabel • vX.Y.Z` where `vX.Y.Z` comes from `SettingsController.appVersion` (which reads `package_info_plus` → `pubspec.yaml` `version: 1.19.0+29`). The `+5` build number maps to Android `versionCode` and Windows `msix_version` — keep them in sync via `pubspec.yaml` as the single source.
 
 ## Checklist after you fill
 

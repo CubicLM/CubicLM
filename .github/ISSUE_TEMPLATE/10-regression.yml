@@ -20,12 +20,51 @@ body:
         - label: I have searched for existing regression reports
           required: true
 
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 📱 Platform
+      options:
+        - Android
+        - Windows
+        - Web
+        - Multiple / all platforms
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: 📂 Area
+      options:
+        - Local inference (llama.cpp / LiteRT-LM / SD 1.5)
+        - Cloud providers / API server
+        - Chat / composer / bubbles / attachments
+        - Explore / Toolkit / Documents / Device Info / Text Detector
+        - CubicAgent Workspace / Terminal / Runtime
+        - CubicWeb / CubicApp / CubicData / Slides
+        - Downloads / storage / permissions
+        - Theming / Personalize / system logs
+        - Build / Windows / Web / docs
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: device-environment
+    attributes:
+      label: 🖥️ Device / Environment
+      description: OS version, device/SoC/RAM, Flutter version, model/backend if relevant.
+      placeholder: "Pixel 8, Android 14, 8GB RAM, Flutter 3.47.5, Qwen2.5-3B Q4_K_M"
+    validations:
+      required: true
+
   - type: input
     id: last-working-version
     attributes:
       label: ✅ Last Working Version
       description: The last version where this feature worked correctly.
-      placeholder: "e.g., v1.0.5+5 — Windows built from C:\\CLM without ATL errors"
+      placeholder: "e.g., v1.18.0 — Windows built from C:\\CLM without ATL errors"
     validations:
       required: true
 
@@ -34,7 +73,7 @@ body:
     attributes:
       label: ❌ Broken Since Version
       description: The version where the regression first appeared.
-      placeholder: "e.g., v1.1.0+6"
+      placeholder: "e.g., v1.19.0+29"
     validations:
       required: true
 
@@ -44,8 +83,8 @@ body:
       label: 🐛 What Regressed
       description: What behavior changed between working and broken versions?
       placeholder: |
-        In v1.0.5+5: `flutter build apk --release` succeeded with JDK 17.0.14 on C:\CLM.
-        In v1.1.0+6: same command fails with Cannot run program "C:\JDK17\bin\java".
+        In v1.18.0: `flutter build apk --release` succeeded with JDK 17.0.14 on C:\CLM.
+        In v1.19.0+29: same command fails with Cannot run program "C:\JDK17\bin\java".
     validations:
       required: true
 
@@ -63,7 +102,7 @@ body:
     id: logs
     attributes:
       label: 📋 Error Logs
-      description: `flutter analyze`, Gradle, or CMake logs.
+      description: '`flutter analyze`, Gradle, or CMake logs.'
       render: shell
     validations:
       required: false

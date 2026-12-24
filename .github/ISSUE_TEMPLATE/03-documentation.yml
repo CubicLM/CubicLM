@@ -58,7 +58,7 @@ body:
     attributes:
       label: 🔗 Link to Problematic Page
       description: Paste the URL or file path to the documentation with the issue.
-      placeholder: "https://github.com/abir2afridi/CubicLM/blob/main/docs/BUILD_AND_RUN.md or README.md#release-build"
+      placeholder: "https://github.com/CubicLM/CubicLM/blob/main/docs/BUILD_AND_RUN.md or README.md#release-build"
     validations:
       required: false
 
@@ -69,7 +69,7 @@ body:
       description: Describe what is incorrect, missing, or confusing.
       placeholder: |
         The documentation currently says / doesn't say [X].
-        For example: README says flutter build web just works, but since v1.1.0 Web is blocked by dart:ffi.
+        For example: README says flutter build web just works, but since v1.19.0 Web is blocked by dart:ffi.
     validations:
       required: true
 

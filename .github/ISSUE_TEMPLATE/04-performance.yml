@@ -53,7 +53,7 @@ body:
     attributes:
       label: 🎯 Expected Performance
       description: What do you think it should be? Cite a baseline or previous version.
-      placeholder: "e.g., under 2s cold start (v1.0.5), ~12 tok/s on Adreno, under 200MB"
+      placeholder: "e.g., under 2s cold start (v1.18.0), ~12 tok/s on Adreno, under 200MB"
     validations:
       required: true
 
@@ -78,7 +78,7 @@ body:
         1. Device: Pixel 8, 8GB RAM, Snapdragon 8 Gen 2 / Adreno
         2. Start CubicLM → chat auto-load ON → Qwen2.5-3B Q4_K_M resident
         3. Send 2k-token prompt via stream
-        4. Observe tok/s drop to 3.8 (was 12 in v1.0.5)
+        4. Observe tok/s drop to 3.8 (was 12 in v1.18.0)
     validations:
       required: true
 
@@ -94,12 +94,54 @@ body:
     validations:
       required: false
 
+  - type: dropdown
+    id: model-backend
+    attributes:
+      label: 🧠 Model / Backend
+      description: What was generating the tokens or handling the operation?
+      options:
+        - Local GGUF (llama.cpp)
+        - LiteRT-LM (.litertlm)
+        - Stable Diffusion 1.5
+        - Cloud provider
+        - No model (UI / startup / download / build)
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: model-name
+    attributes:
+      label: 📦 Model Name & Quantization
+      description: Exact model file and quant, if applicable.
+      placeholder: "e.g., Qwen2.5-3B-Instruct Q4_K_M"
+    validations:
+      required: false
+
+  - type: input
+    id: context-length
+    attributes:
+      label: 📏 Context Length / Prompt Size
+      description: Context window and prompt token count.
+      placeholder: "e.g., 4096 context, 1800-token prompt"
+    validations:
+      required: false
+
+  - type: input
+    id: device-thermal
+    attributes:
+      label: 🌡️ Device / Thermal / Power State
+      description: SoC, GPU, RAM, battery level and whether charging.
+      placeholder: "Pixel 7, Tensor G2, 8GB RAM, 62% battery, not charging, warm back"
+    validations:
+      required: false
+
   - type: input
     id: environment
     attributes:
       label: 🌐 Environment
       description: Device SoC/GPU, RAM, OS, Flutter version.
-      placeholder: "Pixel 7, Tensor G2, 8GB RAM, Android 14, Flutter 3.38.7, CubicLM v1.1.0+6"
+      placeholder: "Pixel 7, Tensor G2, 8GB RAM, Android 14, Flutter 3.47.5, CubicLM v1.19.0+29"
     validations:
       required: true
 

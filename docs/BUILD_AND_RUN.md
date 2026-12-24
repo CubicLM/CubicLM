@@ -58,7 +58,7 @@ flutter build windows           # → build/windows/runner/Release/cubiclm.exe
 
 - `lib/main.dart` is the single entry — `!kIsWeb && defaultTargetPlatform==TargetPlatform.windows` gates `window_manager`.
 - `.metadata` tracks `platforms: [root, android, windows, web, ios]` after `flutter create`.
-- `pubspec.yaml` `version: 1.0.5+5` is the single source for `About → vX.Y.Z` (via `package_info_plus` → `SettingsController.appVersion`).
+- `pubspec.yaml` `version: 1.19.0+29` is the single source for `About → vX.Y.Z` (via `package_info_plus` → `SettingsController.appVersion`).
 
 ## Windows Specifics
 

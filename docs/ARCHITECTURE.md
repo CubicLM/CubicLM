@@ -16,9 +16,9 @@ CubicLM/
 │   ├── widgets/              # chat_bubble (Sources+Skills chips), thinking_orb (9 states), model_switcher_sheet, app_snackbar (top spring), etc.
 │   ├── utils/                # app_snackbar, thought_parser
 │   └── shared/               # ← re-export of root shared/ for Flutter imports
-│       └── constants/platformLinks.dart  # single source for website/desktop/apk/changelog URLs
+│       └── constants/platform_links.dart  # single source for website/desktop/apk/changelog URLs
 ├── shared/                   # ← root single source (JS/TS mirror for future non-Flutter shells)
-│   ├── constants/platformLinks.dart   # Dart source — also mirrored as .ts if a Next.js shell is added
+│   ├── constants/platform_links.dart   # Dart source — also mirrored as .ts if a Next.js shell is added
 │   └── theme/tokens.dart     # (planned) spacing + breakpoint tokens consumed by lib/theme/design_tokens.dart
 ├── android/                  # Flutter Android shell: Gradle 8.14, minSdk 28, ModelDownloadService.kt (FGS, Range, START_STICKY), MainActivity channel
 ├── windows/                  # Flutter Windows shell (generated via `flutter create --platforms=windows`): runner/*.cpp, CMakeLists, app_icon.ico
@@ -35,7 +35,7 @@ CubicLM/
 
 | Category | Location | Shared? | Notes |
 |----------|----------|---------|-------|
-| API/network, cloud providers | `lib/services/cloud/` | **Yes** — all 18 providers + registry | Thin adapter per provider, same for Web/Android/Windows |
+| API/network, cloud providers | `lib/services/cloud/` | **Yes** — all 25 built-in providers + registry | Thin adapter per provider, same for Web/Android/Windows |
 | Auth/token | `lib/services/mcp/mcp_registry_service` + `flutter_secure_storage` | **Yes** | Token in secure storage (Android Keystore / Windows Credential Locker / Web IndexedDB via hive), never in `shared/` plaintext |
 | Validation, core algorithms | `lib/services/skills/skill_injector`, `lib/utils/thought_parser` | **Yes** | Pure Dart, no `dart:io` at import time |
 | Constants, types, theme | `lib/core/constants`, `lib/models`, `lib/theme/design_tokens` | **Yes** | `shared/theme/tokens.dart` will hold spacing/breakpoint tokens per §5.3 |

@@ -63,14 +63,9 @@ extension ChatControllerSend on ChatController {
       fileSize: fileSize > 0 ? fileSize : null,
       isQueued: isBusy,
     );
-    messages.add(userMsg);
-    _hive.saveMessage(userMsg.id, userMsg.toMap());
-
-    // Hide "Suggested next steps" on older bubbles immediately: the user
-    // has moved on (tapped a chip or typed), so previous chips must vanish.
-    // UI gating (showSuggestions only for last assistant msg) hides them
-    // instantly; clearing persistence keeps it gone after restart.
-    for (var j = 0; j < messages.length - 1; j++) {
+    // Hide "Suggested next steps" on older bubbles before adding the new
+    // message so the list only triggers a single smooth frame.
+    for (var j = 0; j < messages.length; j++) {
       if (messages[j].suggestions != null &&
           messages[j].suggestions!.isNotEmpty) {
         final cleared = messages[j].copyWithSuggestions(null);
@@ -78,6 +73,9 @@ extension ChatControllerSend on ChatController {
         unawaited(_hive.saveMessage(cleared.id, cleared.toMap()));
       }
     }
+
+    messages.add(userMsg);
+    unawaited(_hive.saveMessage(userMsg.id, userMsg.toMap()));
 
     textController.clear();
     inputText.value = '';
@@ -99,6 +97,10 @@ extension ChatControllerSend on ChatController {
     }
 
     unawaited(HapticFeedback.lightImpact());
+
+    // Let the user's bubble render & begin its entrance transition smoothly
+    // before heavier session/outbox/inference work runs on this isolate.
+    await WidgetsBinding.instance.endOfFrame;
 
     String? imgBase64 = imageBase64;
     if (imgBase64 == null && imagePath != null && !kIsWeb) {

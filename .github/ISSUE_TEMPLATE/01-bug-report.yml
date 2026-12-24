@@ -9,9 +9,9 @@ body:
     attributes:
       value: |
         ## 🐛 Bug Report
-        Thanks for taking the time to report a bug in **CubicLM** (`com.cubiclm.app` v1.1.0).
+        Thanks for taking the time to report a bug in **CubicLM** (`com.cubiclm.app` v1.19.0).
 
-        > ⚠️ **Before submitting:** Please [search existing issues](https://github.com/abir2afridi/CubicLM/issues) to make sure this hasn't been reported already.
+        > ⚠️ **Before submitting:** Please [search existing issues](https://github.com/CubicLM/CubicLM/issues) to make sure this hasn't been reported already.
 
   - type: checkboxes
     id: preflight
@@ -20,7 +20,7 @@ body:
       options:
         - label: I have searched existing issues and this is not a duplicate
           required: true
-        - label: I have read the [documentation](https://github.com/abir2afridi/CubicLM#readme)
+        - label: I have read the [documentation](https://github.com/CubicLM/CubicLM#readme)
           required: true
         - label: I am using a supported version of CubicLM
           required: true
@@ -31,10 +31,10 @@ body:
       label: 📦 Version
       description: Which version of CubicLM are you using?
       options:
-        - v1.1.0+6 (latest)
-        - v1.0.5+5
-        - v1.0.4
-        - v1.0.0
+        - v1.19.0+29 (latest)
+        - v1.18.0
+        - v1.17.1
+        - Older / custom build
         - Other (specify in additional context)
     validations:
       required: true

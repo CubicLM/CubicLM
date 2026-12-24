@@ -5,7 +5,7 @@
 
 set -e
 
-echo "🏷️  Creating labels for CubicLM (abir2afridi/CubicLM)..."
+echo "🏷️  Creating labels for CubicLM (CubicLM/CubicLM)..."
 echo "────────────────────────────────────────────────────────"
 
 # 🔴 Type Labels
@@ -71,4 +71,4 @@ gh label create "size: m"  --color "fef2c0" --description "📏 M: 51–200 line
 gh label create "size: l"  --color "f9d0c4" --description "📏 L: 201–500 lines changed" --force
 gh label create "size: xl" --color "d73a4a" --description "📏 XL: 500+ lines changed" --force
 
-echo "✅ Done! All labels synced for abir2afridi/CubicLM"
+echo "✅ Done! All labels synced for CubicLM/CubicLM"

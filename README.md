@@ -20,7 +20,7 @@ Computational Universe for Building Intelligent Learning Machines
 ### The Cross-Platform AI Chat Powerhouse
 
 **Run LLMs locally on your Android device** via GPU-accelerated **llama.cpp** 🦙 & Google's **LiteRT-LM** ⚡<br/>
-**Connect to 24 cloud providers** ☁️ · **Extend with Skills** 🧩 · **Built-in OpenAI-compatible API** 🔌
+**Connect to 25 built-in cloud providers** ☁️ · **Extend with Skills** 🧩 · **Built-in OpenAI-compatible API** 🔌
 
 <br/>
 
@@ -48,7 +48,7 @@ Computational Universe for Building Intelligent Learning Machines
 <table>
 <tr>
 <td align="center" width="16.66%">
-  <img src="https://img.shields.io/badge/23%2B-Cloud%20Providers-FF4D00?style=flat-square" alt="23+ Providers"/>
+  <img src="https://img.shields.io/badge/25-Built-in%20Providers-FF4D00?style=flat-square" alt="25 Built-in Providers"/>
   <br/><sub><b>Cloud AI</b></sub>
 </td>
 <td align="center" width="16.66%">
@@ -112,7 +112,7 @@ Computational Universe for Building Intelligent Learning Machines
 
 - 🔒 **Full offline capability** — download a model once, chat forever without internet
 - ⚡ **GPU acceleration** — Vulkan / OpenCL on Android for real-time token streaming
-- ☁️ **24 cloud providers** — swap between OpenAI, Anthropic, Gemini, Groq, or any OpenAI-compatible endpoint
+- ☁️ **25 built-in cloud providers** — swap between OpenAI, Anthropic, Gemini, Groq, or any OpenAI-compatible endpoint
 - 🏆 **Best Artificial Output** — 2–4 cloud models read, critique, debate & vote on each other's answers to produce one consensus final answer
 - 🧩 **Extensible** — Skills for prompt injection, MCP for live tools
 - 🔌 **Built-in API server** — turn your phone into an OpenAI-compatible endpoint on port `8080`
@@ -540,7 +540,7 @@ Computational Universe for Building Intelligent Learning Machines
 | Page | Topic | Icon |
 | :---: | :--- | :---: |
 | 1 | *Private by Default* | 🛡️ |
-| 2 | *Or Use Any Cloud* (23+ providers) | ☁️ |
+| 2 | *Or Use Any Cloud* (25 built-in providers) | ☁️ |
 | 3 | *Pick Your First Model* (recommended chip) | 🎯 |
 
 - Dots pagination + `Skip / Next / Start Chatting`
@@ -680,7 +680,7 @@ Controlled by `AppConstants.keyAutoLoadLastModel`:
   <h2 style="border-bottom: none; margin-top: 0; padding-top: 0;">Cloud AI Providers</h2>
 </div>
 
-> **23+ providers, one unified interface.** Every provider implements the same `CloudProvider` interface and registers in `CloudProviderRegistry`.
+> **25 built-in providers, one unified interface.** Every provider implements the same `CloudProvider` interface and registers in `CloudProviderRegistry`.
 
 <table>
 <tr>
@@ -3140,7 +3140,7 @@ There's no donation link — this is a passion project. If you build something c
 ### ✅ Shipped *(v1.12.0)*
 - [x] Android full support (llama.cpp + LiteRT-LM)
 - [x] Windows desktop (cloud-only)
-- [x] 23+ cloud providers
+- [x] 25 built-in cloud providers
 - [x] Skills + MCP
 - [x] Built-in OpenAI-compatible API server
 - [x] CubicWeb Builder (Toolkit)

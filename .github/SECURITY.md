@@ -2,23 +2,23 @@
 
 > **Do not report security vulnerabilities via public issues.** Use the private channels below.
 
-CubicLM (`abir2afridi/CubicLM`, `com.cubiclm.app` v1.1.0) stores API keys via `flutter_secure_storage` (Android Keystore / Keychain), handles model downloads via `ModelDownloadService.kt` (FGS, HTTP Range), and round-trips MCP tool calls — so we take security seriously.
+CubicLM (`CubicLM/CubicLM`, `com.cubiclm.app` v1.19.0) stores API keys via `flutter_secure_storage` (Android Keystore / Keychain), handles model downloads via `ModelDownloadService.kt` (FGS, HTTP Range), and round-trips MCP tool calls — so we take security seriously.
 
 ## 🛡️ Supported Versions
 
 | Version | Supported |
 |---------|-----------|
-| `1.1.0+6` (latest) | ✅ Yes — actively patched |
-| `1.0.5+5` | ⚠️ Security fixes only until next minor |
-| `< 1.0.5` | ❌ No |
+| `1.19.0+29` (latest) | ✅ Yes — actively patched |
+| `1.18.0` | ⚠️ Security fixes only until next minor |
+| `< 1.18.0` | ❌ No |
 
-We recommend always running the latest APK or Windows zip from [Releases](https://github.com/abir2afridi/CubicLM/releases).
+We recommend always running the latest APK or Windows zip from [Releases](https://github.com/CubicLM/CubicLM/releases).
 
 ## 📬 Reporting a Vulnerability
 
 ### 🛡️ GitHub Security Advisories (Preferred)
 
-[Report privately →](https://github.com/abir2afridi/CubicLM/security/advisories/new)
+[Report privately →](https://github.com/CubicLM/CubicLM/security/advisories/new)
 
 Only maintainers can see your report until a fix is released. Fastest path.
 

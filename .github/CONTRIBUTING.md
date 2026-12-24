@@ -1,8 +1,8 @@
 # 🤝 Contributing to CubicLM
 
-> Thanks for wanting to contribute to **CubicLM** (`com.cubiclm.app` v1.1.0) — a Flutter cross-platform AI chat app with local inference (`llama.cpp`, `LiteRT-LM`, `SD 1.5`) and 18 cloud providers.
+> Thanks for wanting to contribute to **CubicLM** (`com.cubiclm.app` v1.19.0) — a Flutter cross-platform AI chat app with local inference (`llama.cpp`, `LiteRT-LM`, `SD 1.5`) and 25 built-in cloud providers.
 
-Every contribution — bug fix, Skill, MCP tweak, or doc fix — is welcome. This guide is specific to **this** repository (`abir2afridi/CubicLM`).
+Every contribution — bug fix, Skill, MCP tweak, or doc fix — is welcome. This guide is specific to **this** repository (`CubicLM/CubicLM`).
 
 ---
 
@@ -10,7 +10,7 @@ Every contribution — bug fix, Skill, MCP tweak, or doc fix — is welcome. Thi
 
 ### 📋 Prerequisites
 
-- **Flutter** 3.3+ — `flutter --version` should show 3.38.7+ (Dart 3.10.7+). Install from https://docs.flutter.dev/get-started/install
+- **Flutter 3.47.5** — `flutter --version` should show 3.47.5 (Dart 3.13.4). Install from https://docs.flutter.dev/get-started/install
 - **Android:** Android SDK with `compileSdk 36`, `minSdk 28`, JDK **17** (Temurin 17.0.14 recommended — JDK 21/25 breaks the Kotlin 2.2.20 daemon)
 - **Windows:** Visual Studio 2022 BuildTools with `Microsoft.VisualStudio.Component.VC.ATL` (provides `atlstr.h` for `flutter_secure_storage_windows`) and `Microsoft.VisualStudio.Component.VC.Tools.x86.x64`, plus `nuget.exe` on `PATH` for `flutter_inappwebview_windows`
 - **Git** and a GitHub account
@@ -21,7 +21,7 @@ Every contribution — bug fix, Skill, MCP tweak, or doc fix — is welcome. Thi
 
 ```bash
 # 1. Clone
-git clone https://github.com/abir2afridi/CubicLM.git
+git clone https://github.com/CubicLM/CubicLM.git
 cd CubicLM
 
 # 2. Install pub deps (reads local_plugins/ overrides for llama_flutter_android)
@@ -30,8 +30,8 @@ flutter pub get
 # 3. Run (auto-picks device; specify one to force)
 flutter run                          # auto
 flutter run -d android               # Android — full local inference
-flutter run -d windows               # Windows — cloud-only (1280×800 window_manager)
-flutter run -d chrome                # Web — cloud-only (Hive IndexedDB), currently blocked by dart:ffi
+flutter run -d windows               # Windows — cloud + optional llama-server GGUF sidecar (1280×800 window_manager)
+flutter run -d chrome                # Web — cloud-only (Hive IndexedDB); local FFI unavailable
 
 # 4. Build (one-command for supported shells)
 pwsh -File scripts/build-all.ps1     # Windows
@@ -78,6 +78,8 @@ Use the issue forms at **Issues → New issue**:
 
 - 🐛 Bug Report — generic bugs (choose platform: Android / Windows / Web)
 - 📱 Mobile Bug Report — Android FGS / SoC / Hive / permissions
+- 🧠 Model / Runtime Issue — model download/load/switch, llama.cpp, LiteRT, Stable Diffusion, PRoot toolchains
+- 🔌 API Issue — local OpenAI-compatible server / provider routing
 - 🔧 Build / CI Failure — Flutter / Gradle / CMake / Firebase logs
 - 🔄 Regression Report — worked before, broken now (specify last working version)
 - ⚡ Performance Issue — include measured `tok/s`, cold-start, RAM
@@ -106,8 +108,8 @@ Open **✨ Feature Request** — start with the problem, then the solution. Scop
 
 ## 💬 Community
 
-- **Discussions:** https://github.com/abir2afridi/CubicLM/discussions — questions, ideas, show & tell
-- **Issues:** https://github.com/abir2afridi/CubicLM/issues — bugs and feature tracking
+- **Discussions:** https://github.com/CubicLM/CubicLM/discussions — questions, ideas, show & tell
+- **Issues:** https://github.com/CubicLM/CubicLM/issues — bugs and feature tracking
 - **Changelog:** [CHANGELOG.md](../CHANGELOG.md) — single source, linked from **About → What's New** on all platforms
 
 ---

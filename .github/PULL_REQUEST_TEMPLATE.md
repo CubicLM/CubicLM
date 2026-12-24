@@ -51,7 +51,7 @@
 1.
 2.
 
-**Test environment:** <!-- e.g., Pixel 8 Android 14, Windows 11 MSVC 14.51, Flutter 3.38.7, CubicLM v1.1.0+6 -->
+**Test environment:** <!-- e.g., Pixel 8 Android 14, Windows 11 MSVC 14.51, Flutter 3.38.7, CubicLM v1.19.0+29 -->
 
 ---
 

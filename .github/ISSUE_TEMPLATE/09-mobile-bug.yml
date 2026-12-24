@@ -17,7 +17,7 @@ body:
       options:
         - label: I have searched existing issues and this is not a duplicate
           required: true
-        - label: I have tested on the latest APK from [Releases](https://github.com/abir2afridi/CubicLM/releases)
+        - label: I have tested on the latest APK from [Releases](https://github.com/CubicLM/CubicLM/releases)
           required: true
 
   - type: dropdown
@@ -25,9 +25,9 @@ body:
     attributes:
       label: 📦 Version
       options:
-        - v1.1.0+6 (latest)
-        - v1.0.5+5
-        - v1.0.4
+        - v1.19.0+29 (latest)
+        - v1.18.0
+        - v1.17.1
         - Other
     validations:
       required: true
@@ -40,6 +40,39 @@ body:
       placeholder: "Pixel 8 — Snapdragon 8 Gen 2 / Adreno, 8GB RAM, Android 14"
     validations:
       required: true
+
+  - type: input
+    id: android-version
+    attributes:
+      label: 🤖 Android Version / Build
+      description: Android release, security patch, and OEM skin if relevant.
+      placeholder: "e.g., Android 14, One UI 6.1, build UP1A.231005.007"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: model-backend
+    attributes:
+      label: 🧠 Model / Backend
+      description: Which engine was active when the bug occurred?
+      options:
+        - Local GGUF (llama.cpp)
+        - LiteRT-LM (.litertlm)
+        - Stable Diffusion 1.5
+        - Cloud provider
+        - No model / app shell only
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: model-name
+    attributes:
+      label: 📦 Model Name & Quantization
+      description: Exact model file/quant or cloud model, if applicable.
+      placeholder: "e.g., Qwen2.5-3B-Instruct Q4_K_M"
+    validations:
+      required: false
 
   - type: dropdown
     id: area
@@ -80,7 +113,7 @@ body:
     id: logs
     attributes:
       label: 📋 Logs
-      description: `adb logcat` or **Nodes → Config → System Logs** export.
+      description: '`adb logcat` or **Nodes → Config → System Logs** export.'
       render: shell
     validations:
       required: false

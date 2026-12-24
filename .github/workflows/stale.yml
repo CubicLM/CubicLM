@@ -17,7 +17,7 @@ jobs:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           stale-issue-message: |
             💤 This issue has had no activity for 60 days and is marked as **stale**. It will be closed in 14 days if no further activity occurs.
-            If this is still relevant to **CubicLM** (`com.cubiclm.app` v1.1.0), please comment with updated reproduction (Flutter / platform / logs).
+            If this is still relevant to **CubicLM** (`com.cubiclm.app` v1.19.0), please comment with updated reproduction (Flutter / platform / logs).
           stale-pr-message: |
             💤 This PR has had no activity for 45 days and is marked as **stale**. Please rebase and address review comments — it will be closed in 14 days without activity.
           close-issue-message: |

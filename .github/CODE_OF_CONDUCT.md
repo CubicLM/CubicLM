@@ -2,7 +2,7 @@
 
 ## 💬 Our Pledge
 
-We as members, contributors, and leaders pledge to make participation in **CubicLM** (`abir2afridi/CubicLM`) a harassment-free experience for everyone, regardless of age, body size, visible or invisible disability, ethnicity, sex characteristics, gender identity and expression, level of experience, education, socio-economic status, nationality, personal appearance, race, religion, or sexual identity and orientation.
+We as members, contributors, and leaders pledge to make participation in **CubicLM** (`CubicLM/CubicLM`) a harassment-free experience for everyone, regardless of age, body size, visible or invisible disability, ethnicity, sex characteristics, gender identity and expression, level of experience, education, socio-economic status, nationality, personal appearance, race, religion, or sexual identity and orientation.
 
 We pledge to act and interact in ways that contribute to an open, welcoming, diverse, inclusive, and healthy community.
 
@@ -34,7 +34,7 @@ Community leaders are responsible for clarifying and enforcing standards of acce
 
 ## 📬 Reporting
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported via **[GitHub Discussions](https://github.com/abir2afridi/CubicLM/discussions)** (private message to maintainers) or by contacting the maintainers through the contact listed in [SECURITY.md](SECURITY.md). All complaints will be reviewed and investigated promptly and fairly, with confidentiality respected.
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported via **[GitHub Discussions](https://github.com/CubicLM/CubicLM/discussions)** (private message to maintainers) or by contacting the maintainers through the contact listed in [SECURITY.md](SECURITY.md). All complaints will be reviewed and investigated promptly and fairly, with confidentiality respected.
 
 ## ⚖️ Enforcement Guidelines
 

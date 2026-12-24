@@ -15,13 +15,13 @@ class PlatformLinks {
   static const String websiteUrl = 'https://cubiclm.vercel.app/';
 
   /// Direct download for Windows desktop installer (.exe / .msi).
-  static const String desktopDownloadUrl = 'https://github.com/abir2afridi/CubicLM/releases/latest';
+  static const String desktopDownloadUrl = 'https://github.com/CubicLM/CubicLM/releases/latest';
 
   /// Direct download for Android APK / AAB.
-  static const String androidDownloadUrl = 'https://github.com/abir2afridi/CubicLM/releases/latest';
+  static const String androidDownloadUrl = 'https://github.com/CubicLM/CubicLM/releases/latest';
 
   /// Centralized changelog — single source of truth.
-  static const String changelogUrl = 'https://github.com/abir2afridi/CubicLM/blob/main/CHANGELOG.md';
+  static const String changelogUrl = 'https://github.com/CubicLM/CubicLM/blob/main/CHANGELOG.md';
 
   /// Optional: iOS / other platforms (if you add them later)
   static const String iosDownloadUrl = '';

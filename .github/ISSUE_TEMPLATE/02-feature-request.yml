@@ -12,7 +12,7 @@ body:
 
         > 💡 **Tip:** The best feature requests explain the problem first, then propose a solution. We care about problems more than solutions.
         >
-        > 🗺️ Check [CHANGELOG.md](../../blob/main/CHANGELOG.md), [docs/ARCHITECTURE.md](../../blob/main/docs/ARCHITECTURE.md) and [Discussions](https://github.com/abir2afridi/CubicLM/discussions) before submitting — your idea might already be planned.
+        > 🗺️ Check [CHANGELOG.md](../../blob/main/CHANGELOG.md), [docs/ARCHITECTURE.md](../../blob/main/docs/ARCHITECTURE.md) and [Discussions](https://github.com/CubicLM/CubicLM/discussions) before submitting — your idea might already be planned.
 
   - type: checkboxes
     id: preflight
@@ -97,13 +97,20 @@ body:
       description: Which part of CubicLM is this about?
       options:
         - Local inference (llama.cpp / LiteRT-LM / SD 1.5)
-        - Cloud providers (OpenRouter, Hugging Face, Groq, etc.)
+        - Cloud providers (OpenRouter, Anthropic, Google, etc.)
         - Skills / MCP
         - Chat / composer / bubbles
-        - Explore (Local / Online / Skills / MCP hub)
+        - Explore / Toolkit hub
+        - CubicAgent Workspace / Terminal / Runtime
+        - CubicDocuments Converter (PDF / Office / OCR / Automata)
+        - CubicDevice Info
+        - CubicAI Text Detector & Humanizer
+        - CubicSlide Maker
+        - CubicWeb / CubicApp / CubicData builders
+        - CubicFiles Manager
         - Downloads & storage
         - OpenAI-compatible server (port 8080)
-        - Theming / Thinking Orbs / system logs
+        - Theming / Personalize / system logs
         - Build / Windows / docs
         - Other
     validations:
@@ -147,7 +154,7 @@ body:
         [Mockup image or description]
 
         Similar feature in LM Studio: [link]
-        Related discussion: https://github.com/abir2afridi/CubicLM/discussions/...
+        Related discussion: https://github.com/CubicLM/CubicLM/discussions/...
     validations:
       required: false
 

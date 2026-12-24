@@ -1,0 +1,119 @@
+name: 🧠 Model / Runtime Issue
+description: Report model download, load, switch, inference, LiteRT, Stable Diffusion or toolchain runtime problems
+title: "[Runtime]: "
+labels: [bug, needs-triage]
+assignees: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## 🧠 Model / Runtime Issue
+        Use this for model download/load/switch, llama.cpp, LiteRT-LM, Stable Diffusion, vision, and PRoot toolchain problems. For crashes on Android also consider **📱 Mobile Bug Report**.
+
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: ✅ Preflight Checklist
+      options:
+        - label: I have searched existing issues and this is not a duplicate
+          required: true
+        - label: I have checked CHANGELOG.md and docs/PLATFORM_DIFFERENCES.md
+          required: true
+        - label: I am using the latest release or a build from main
+          required: true
+
+  - type: dropdown
+    id: stage
+    attributes:
+      label: 🔄 Stage
+      options:
+        - Model download / pause / resume / extraction
+        - Model load / unload / instant switch
+        - Text inference (tokens, stop, context overflow)
+        - Vision / image understanding
+        - Stable Diffusion image generation
+        - LiteRT-LM (.litertlm)
+        - Runtime / toolchain install (PRoot, Node, Python, JVM, C/C++, PHP)
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 📱 Platform
+      options:
+        - Android
+        - Windows
+        - Web
+        - Multiple / all platforms
+    validations:
+      required: true
+
+  - type: dropdown
+    id: version
+    attributes:
+      label: 📦 Version
+      options:
+        - v1.19.0+29 (latest)
+        - v1.18.0
+        - v1.17.1
+        - Older / custom build
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: 🖥️ Device / SoC / RAM
+      description: Device model, SoC, GPU, RAM, Android/Windows version.
+      placeholder: "Pixel 8, Tensor G3, 8GB RAM, Android 14"
+    validations:
+      required: true
+
+  - type: input
+    id: model
+    attributes:
+      label: 📦 Model Name & Quantization
+      description: Exact filename, runtime, and quantization/backend if applicable.
+      placeholder: "Qwen2.5-3B-Instruct Q4_K_M · llama.cpp · Vulkan"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 🐛 What Happened
+      description: Include error text, progress percentage, and whether it reproduces after restart.
+      placeholder: |
+        Download reaches 60% then pause/resume fails with ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 🔁 Steps to Reproduce
+      placeholder: |
+        1. Go to Models → ...
+        2. Download ...
+        3. Tap ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 📋 Logs
+      description: Paste System Logs, `adb logcat`, or terminal output. Remove API keys.
+      render: shell
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: code-of-conduct
+    attributes:
+      label: 📜 Code of Conduct
+      options:
+        - label: I agree to follow CubicLM's [Code of Conduct](../CODE_OF_CONDUCT.md)
+          required: true

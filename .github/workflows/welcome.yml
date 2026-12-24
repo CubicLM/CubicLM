@@ -19,11 +19,11 @@ jobs:
           issue-message: |
             👋 **Welcome to CubicLM — thanks for opening your first issue!**
 
-            We're a Flutter AI chat app (`com.cubiclm.app` v1.1.0) — local `llama.cpp` / `LiteRT-LM` / `SD 1.5` + 18 cloud providers, one `lib/` for Android + Windows + Web.
+            We're a Flutter AI chat app (`com.cubiclm.app` v1.19.0) — local `llama.cpp` / `LiteRT-LM` / `SD 1.5` + 25 built-in cloud providers, one `lib/` for Android + Windows + Web.
 
             A maintainer will triage this shortly. In the meantime:
-            - Check [README](https://github.com/abir2afridi/CubicLM#readme), [docs/BUILD_AND_RUN.md](https://github.com/abir2afridi/CubicLM/blob/main/docs/BUILD_AND_RUN.md), and [CHANGELOG.md](https://github.com/abir2afridi/CubicLM/blob/main/CHANGELOG.md)
-            - For questions, **Discussions** (https://github.com/abir2afridi/CubicLM/discussions) is fastest
+            - Check [README](https://github.com/CubicLM/CubicLM#readme), [docs/BUILD_AND_RUN.md](https://github.com/CubicLM/CubicLM/blob/main/docs/BUILD_AND_RUN.md), and [CHANGELOG.md](https://github.com/CubicLM/CubicLM/blob/main/CHANGELOG.md)
+            - For questions, **Discussions** (https://github.com/CubicLM/CubicLM/discussions) is fastest
 
             🙏 Thanks for making CubicLM better!
           pr-message: |
