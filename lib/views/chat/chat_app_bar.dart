@@ -20,7 +20,9 @@ ChatController get _c => Get.find<ChatController>();
 
 PreferredSizeWidget chatAppBar(BuildContext context, bool isDark) {
   final controller = _c;
-  final canvasBg = isDark ? const Color(0xFF131314) : Colors.white;
+  final canvasBg = Color.lerp(Theme.of(context).scaffoldBackgroundColor,
+          Dt.accent, isDark ? 0.06 : 0.04) ??
+      Theme.of(context).scaffoldBackgroundColor;
   return AppBar(
     backgroundColor: canvasBg,
     surfaceTintColor: Colors.transparent,
@@ -57,7 +59,7 @@ PreferredSizeWidget chatAppBar(BuildContext context, bool isDark) {
       }
       final statusColor = isLocal
           ? (isLocalReady ? AppColors.success : AppColors.warning)
-          : const Color(0xFF4285F4);
+          : Dt.accent;
       final title = sid.isEmpty
           ? 'CubicLM'
           : controller.sessions.firstWhereOrNull((s) => s.id == sid)?.title ??
@@ -77,7 +79,7 @@ PreferredSizeWidget chatAppBar(BuildContext context, bool isDark) {
                   fontWeight: FontWeight.w600,
                   fontSize: 16.5,
                   letterSpacing: -0.3,
-                  color: isDark ? const Color(0xFFE3E3E3) : const Color(0xFF1F1F1F),
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
                 overflow: TextOverflow.ellipsis,
               ),
@@ -101,9 +103,7 @@ PreferredSizeWidget chatAppBar(BuildContext context, bool isDark) {
                       overflow: TextOverflow.ellipsis,
                       style: appFont(
                         fontSize: 11.5,
-                        color: isDark
-                            ? const Color(0xFF9AA0A6)
-                            : const Color(0xFF5F6368),
+                        color: Theme.of(context).hintColor,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -112,9 +112,7 @@ PreferredSizeWidget chatAppBar(BuildContext context, bool isDark) {
                   Icon(
                     Icons.keyboard_arrow_down_rounded,
                     size: 14,
-                    color: isDark
-                        ? const Color(0xFF9AA0A6)
-                        : const Color(0xFF5F6368),
+                    color: Theme.of(context).hintColor,
                   ),
                 ],
               ),
@@ -219,9 +217,7 @@ PreferredSizeWidget chatAppBar(BuildContext context, bool isDark) {
             tooltip: 'New Chat',
             icon: Icon(LucideIcons.edit,
                 size: 19,
-                color: isDark
-                    ? const Color(0xFFE3E3E3)
-                    : const Color(0xFF1F1F1F)),
+                color: Theme.of(context).colorScheme.onSurface),
             onPressed: () => controller.createNewChat()),
       ),
     ],

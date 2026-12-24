@@ -75,7 +75,9 @@ Widget inputBar(BuildContext context, bool isDark) {
             margin: const EdgeInsets.only(bottom: 12),
             constraints: const BoxConstraints(maxHeight: 220),
             decoration: BoxDecoration(
-              color: isDark ? AppColors.surface : Colors.white,
+              color: Color.lerp(Theme.of(context).colorScheme.surface, Dt.accent,
+                    isDark ? 0.12 : 0.07) ??
+                Theme.of(context).colorScheme.surface,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
                 color: Dt.accent.withValues(alpha: 0.25),
@@ -147,7 +149,9 @@ Widget inputBar(BuildContext context, bool isDark) {
             margin: const EdgeInsets.only(bottom: 12),
             constraints: const BoxConstraints(maxHeight: 220),
             decoration: BoxDecoration(
-              color: isDark ? AppColors.surface : Colors.white,
+              color: Color.lerp(Theme.of(context).colorScheme.surface, Dt.accent,
+                    isDark ? 0.12 : 0.07) ??
+                Theme.of(context).colorScheme.surface,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
                 color: Dt.accent.withValues(alpha: 0.25),
@@ -222,7 +226,9 @@ Widget inputBar(BuildContext context, bool isDark) {
             padding: const EdgeInsets.all(12),
             width: double.infinity,
             decoration: BoxDecoration(
-              color: isDark ? AppColors.surface : Colors.white,
+              color: Color.lerp(Theme.of(context).colorScheme.surface, Dt.accent,
+                    isDark ? 0.12 : 0.07) ??
+                Theme.of(context).colorScheme.surface,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: Dt.accent.withValues(alpha: 0.2)),
               boxShadow: [
@@ -498,7 +504,9 @@ Widget inputBar(BuildContext context, bool isDark) {
                 Container(
                   height: 34,
                   decoration: BoxDecoration(
-                    color: isDark ? AppColors.surface : Colors.white,
+                    color: Color.lerp(Theme.of(context).colorScheme.surface, Dt.accent,
+                    isDark ? 0.12 : 0.07) ??
+                Theme.of(context).colorScheme.surface,
                     borderRadius: BorderRadius.circular(17),
                     border: Border.all(
                         color: isDark
@@ -536,7 +544,9 @@ Widget inputBar(BuildContext context, bool isDark) {
         Container(
           padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E1F20) : const Color(0xFFF0F4F9),
+            color: Color.lerp(Theme.of(context).colorScheme.surface,
+                    Dt.accent, isDark ? 0.14 : 0.08) ??
+                Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(30),
             border: isDark
                 ? Border.all(color: Colors.white.withValues(alpha: 0.08))

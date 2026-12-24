@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../controllers/chat_controller.dart';
 import '../services/tts_service.dart';
+import '../theme/design_tokens.dart';
 import '../widgets/voice_overlay.dart';
 import 'chat/chat_app_bar.dart';
 import 'chat/chat_bars.dart';
@@ -58,7 +59,9 @@ class ChatView extends GetView<ChatController> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final canvasBg = isDark ? const Color(0xFF131314) : Colors.white;
+    final themeBg = Theme.of(context).scaffoldBackgroundColor;
+    final canvasBg =
+        Color.lerp(themeBg, Dt.accent, isDark ? 0.06 : 0.04) ?? themeBg;
     return Scaffold(
       key: (context as _ChatViewElement).scaffoldKey,
       backgroundColor: canvasBg,

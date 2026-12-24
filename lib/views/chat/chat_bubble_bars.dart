@@ -381,11 +381,11 @@ extension _ChatBubbleBars on _ChatBubbleState {
             Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: const Color(0xFF3B82F6).withValues(alpha: 0.12),
+                color: Dt.accent.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(6),
               ),
-              child: const Icon(LucideIcons.link2,
-                  size: 12, color: Color(0xFF3B82F6)),
+              child: Icon(LucideIcons.link2,
+                  size: 12, color: Dt.accent),
             ),
             const SizedBox(width: 6),
             Text('Sources',
@@ -393,19 +393,19 @@ extension _ChatBubbleBars on _ChatBubbleState {
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.3,
-                    color: const Color(0xFF3B82F6))),
+                    color: Dt.accent)),
             const SizedBox(width: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
               decoration: BoxDecoration(
-                color: const Color(0xFF3B82F6).withValues(alpha: 0.12),
+                color: Dt.accent.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text('${sources.length}',
                   style: appFont(
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
-                      color: const Color(0xFF3B82F6))),
+                      color: Dt.accent)),
             ),
           ]),
           const SizedBox(height: 8),
@@ -451,12 +451,12 @@ extension _ChatBubbleBars on _ChatBubbleState {
                             width: 14,
                             height: 14,
                             decoration: BoxDecoration(
-                              color: const Color(0xFF3B82F6)
+                              color: Dt.accent
                                   .withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(3),
                             ),
-                            child: const Icon(LucideIcons.globe,
-                                size: 8, color: Color(0xFF3B82F6)),
+                            child: Icon(LucideIcons.globe,
+                                size: 8, color: Dt.accent),
                           ),
                         ),
                       ),

@@ -176,10 +176,9 @@ class _ChatBubbleState extends State<ChatBubble> {
                   ),
                   decoration: isUser
                       ? BoxDecoration(
-                          // Gemini-style soft tonal pill, flat and minimal.
-                          color: isDark
-                              ? const Color(0xFF282A2C)
-                              : const Color(0xFFF0F4F9),
+                          // Soft tonal pill tinted with the Personalize accent.
+                          color: Dt.accent
+                              .withValues(alpha: isDark ? 0.30 : 0.12),
                           borderRadius: BorderRadius.circular(22),
                         )
                       : null,
