@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../controllers/chat_controller.dart';
+import '../../models/chat_session.dart';
 import '../../theme/design_tokens.dart';
 import 'artifact_renderer.dart';
 import 'chat_bubble.dart';
@@ -39,6 +41,12 @@ class ChatMessageList extends StatelessWidget {
 
       final streaming = controller.isStreaming.value;
       final n = controller.messages.length;
+      final currentSession = controller.sessions
+          .firstWhereOrNull((s) => s.id == controller.currentSessionId.value);
+      final branchedFrom =
+          (currentSession != null && currentSession.branchedFromId.isNotEmpty)
+              ? currentSession
+              : null;
 
       Widget chatStack = Stack(
         children: [
@@ -62,15 +70,19 @@ class ChatMessageList extends StatelessWidget {
                   parent: AlwaysScrollableScrollPhysics()),
               addAutomaticKeepAlives: false,
               addRepaintBoundaries: true,
-              itemCount: n + (streaming ? 1 : 0),
+              itemCount: n + (streaming ? 1 : 0) + (branchedFrom != null ? 1 : 0),
               itemBuilder: (_, i) {
-                if (i == n && streaming) {
+                if (branchedFrom != null && i == 0) {
+                  return _branchBanner(context, branchedFrom);
+                }
+                final msgIndex = branchedFrom != null ? i - 1 : i;
+                if (msgIndex == n && streaming) {
                   return StreamingBubble(isDark: isDark);
                 }
-                final msg = controller.messages[i];
+                final msg = controller.messages[msgIndex];
                 Widget? dateHeader;
-                if (i == 0 ||
-                    !isSameDay(controller.messages[i - 1].timestamp,
+                if (msgIndex == 0 ||
+                    !isSameDay(controller.messages[msgIndex - 1].timestamp,
                         msg.timestamp)) {
                   dateHeader = dateChip(msg.timestamp, isDark);
                 }
@@ -80,7 +92,7 @@ class ChatMessageList extends StatelessWidget {
                 // assistant reply and not streaming) shows
                 // "Suggested next steps". Older chips hide as
                 // soon as the user taps one / sends next msg.
-                final isLatestAssistant = i == n - 1 &&
+                final isLatestAssistant = msgIndex == n - 1 &&
                     !streaming &&
                     msg.role == 'assistant';
                 final bubble = ChatBubble(
@@ -185,6 +197,66 @@ class ChatMessageList extends StatelessWidget {
       });
     });
   }
+
+  /// Shown at the top of a branched chat: where it came from, with a
+  /// tap-back to the source chat.
+  Widget _branchBanner(BuildContext context, ChatSession session) {
+    final sourceTitle = session.branchedFromTitle.isEmpty
+        ? 'previous chat'
+        : session.branchedFromTitle;
+    final snippet = session.branchedFromSnippet;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => _c.openChat(session.branchedFromId),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: Dt.accent.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Dt.accent.withValues(alpha: 0.35)),
+          ),
+          child: Row(
+            children: [
+              Icon(LucideIcons.gitBranch, size: 16, color: Dt.accent),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Branched from "$sourceTitle"',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: appFont(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: Dt.accent,
+                      ),
+                    ),
+                    if (snippet.isNotEmpty)
+                      Text(
+                        snippet,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: appFont(
+                          fontSize: 11,
+                          color: Theme.of(context).hintColor,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Icon(Icons.open_in_new_rounded,
+                  size: 16, color: Theme.of(context).hintColor),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Ids that already played the entrance animation (process-wide, so a
@@ -205,7 +277,6 @@ class _MessageEntranceState extends State<_MessageEntrance>
   late final AnimationController _controller;
   late final Animation<Offset> _slide;
   late final Animation<double> _fade;
-  late final Animation<double> _scale;
   bool _shouldAnimate = false;
 
   @override
@@ -215,24 +286,23 @@ class _MessageEntranceState extends State<_MessageEntrance>
 
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 280),
+      duration: const Duration(milliseconds: 340),
     );
     final curved = CurvedAnimation(
       parent: _controller,
-      curve: Curves.easeOutQuart,
+      curve: Curves.easeOutCubic,
     );
-    // Subtle GPU-composited glide + gentle scale + immediate easeOut fade.
+    // Gentle GPU-composited fade + very slight upward settle (no shove/bounce).
     _slide = Tween<Offset>(
-      begin: const Offset(0, 0.06),
+      begin: const Offset(0, 0.035),
       end: Offset.zero,
     ).animate(curved);
     _fade = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.0, 0.85, curve: Curves.easeOut),
+        curve: const Interval(0.0, 0.9, curve: Curves.easeOut),
       ),
     );
-    _scale = Tween<double>(begin: 0.975, end: 1.0).animate(curved);
 
     final disableMotion = WidgetsBinding
             .instance.platformDispatcher.accessibilityFeatures.disableAnimations;
@@ -258,10 +328,7 @@ class _MessageEntranceState extends State<_MessageEntrance>
       opacity: _fade,
       child: SlideTransition(
         position: _slide,
-        child: ScaleTransition(
-          scale: _scale,
-          child: widget.child,
-        ),
+        child: widget.child,
       ),
     );
   }

@@ -8,8 +8,8 @@
 /// Contains: toggleSelectionMode(), toggleSelected(), deleteSelected(), selectedAsMarkdown(), chatHasModelPin
 ///   chatPinnedModelLabel, pinModelToChat(), clearChatModelPin(), _applySessionModel()
 ///   setCompareChallenger(), clearCompareChallenger(), _runComparison(), _isNetworkError()
-///   _friendlyGenerationError(), editMessage(), navigateRevision(), regenerateFromMessage()
-///   branchNewChat(), deleteMessage(), toggleMessagePin(), saveStreamingDraft()
+///   _friendlyGenerationError()
+///   deleteMessage(), toggleMessagePin(), saveStreamingDraft()
 ///   _dropStreamingDraft(), _saveAssistantMessage(), _handleUserScroll(), jumpToBottom()
 ///   pauseStreamingFollow(), resumeStreamingFollowIfNearBottom(), _scrollToBottom()
 ///   _persistImageFile(), _persistImageBytes(), _attachmentTypeForExtension()
@@ -310,239 +310,6 @@ extension ChatControllerMessages on ChatController {
     return '❌ Error: $s';
   }
 
-  void editMessage(ChatMessage msg, String newContent) {
-    if (isLoading.value || isStreaming.value) return;
-    if (msg.role != 'user') return;
-    final idx = messages.indexWhere((m) => m.id == msg.id);
-    if (idx < 0) return;
-
-    textController.clear();
-    inputText.value = '';
-
-    String? currentAssistantResponse;
-    if (idx + 1 < messages.length && messages[idx + 1].role == 'assistant') {
-      currentAssistantResponse = messages[idx + 1].content;
-    }
-
-    final allRevisions = List<Map<String, dynamic>>.from(msg.revisions ?? []);
-
-    if (allRevisions.isEmpty) {
-      allRevisions.add({
-        'content': msg.content,
-        'response': currentAssistantResponse,
-      });
-    } else {
-      allRevisions[msg.revisionIndex] = {
-        'content': msg.content,
-        'response': currentAssistantResponse,
-      };
-    }
-
-    allRevisions.add({
-      'content': newContent,
-      'response': null,
-    });
-
-    if (idx + 1 < messages.length && messages[idx + 1].role == 'assistant') {
-      _hive.deleteMessage(messages[idx + 1].id);
-      messages.removeAt(idx + 1);
-    }
-
-    final updated = ChatMessage(
-      id: msg.id,
-      chatId: msg.chatId,
-      role: msg.role,
-      content: newContent,
-      imageBase64: msg.imageBase64,
-      imagePath: msg.imagePath,
-      fileName: msg.fileName,
-      fileContent: msg.fileContent,
-      filePath: msg.filePath,
-      fileType: msg.fileType,
-      fileSize: msg.fileSize,
-      timestamp: msg.timestamp,
-      revisions: allRevisions,
-      revisionIndex: allRevisions.length - 1,
-    );
-    messages[idx] = updated;
-    _hive.saveMessage(updated.id, updated.toMap());
-
-    _generateAIResponse(
-      prompt: newContent,
-      imagePath: msg.imagePath,
-      imgBase64: msg.imageBase64,
-      fileType: msg.fileType,
-      filePath: msg.filePath,
-      insertAt: idx + 1,
-    );
-  }
-
-  void navigateRevision(ChatMessage msg, int direction) {
-    final revisions = msg.revisions;
-    if (revisions == null || revisions.isEmpty) return;
-
-    final targetIdx = msg.revisionIndex + direction;
-    if (targetIdx < 0 || targetIdx >= revisions.length) return;
-
-    var msgIdx = messages.indexWhere((m) => m.id == msg.id);
-    if (msgIdx < 0) return;
-    if (msgIdx == 0 && hasOlderMessages.value) {
-      unawaited(loadOlderMessages().then((_) {
-        navigateRevision(msg, direction);
-      }));
-      return;
-    }
-
-    String? currentResponse;
-    if (msgIdx + 1 < messages.length &&
-        messages[msgIdx + 1].role == 'assistant') {
-      currentResponse = messages[msgIdx + 1].content;
-    }
-
-    final updatedRevisions = List<Map<String, dynamic>>.from(revisions);
-    updatedRevisions[msg.revisionIndex] = {
-      'content': msg.content,
-      'response': currentResponse,
-    };
-
-    final targetRevision = updatedRevisions[targetIdx];
-    final targetContent = targetRevision['content'] as String;
-    final targetResponse = targetRevision['response'] as String?;
-
-    final updatedUser = ChatMessage(
-      id: msg.id,
-      chatId: msg.chatId,
-      role: msg.role,
-      content: targetContent,
-      imageBase64: msg.imageBase64,
-      imagePath: msg.imagePath,
-      fileName: msg.fileName,
-      fileContent: msg.fileContent,
-      filePath: msg.filePath,
-      fileType: msg.fileType,
-      fileSize: msg.fileSize,
-      timestamp: msg.timestamp,
-      revisions: updatedRevisions,
-      revisionIndex: targetIdx,
-    );
-    messages[msgIdx] = updatedUser;
-    _hive.saveMessage(updatedUser.id, updatedUser.toMap());
-
-    if (msgIdx + 1 < messages.length &&
-        messages[msgIdx + 1].role == 'assistant') {
-      if (targetResponse != null) {
-        final oldAssistant = messages[msgIdx + 1];
-        final updatedAssistant = ChatMessage(
-          id: oldAssistant.id,
-          chatId: oldAssistant.chatId,
-          role: oldAssistant.role,
-          content: targetResponse,
-          imageBase64: oldAssistant.imageBase64,
-          imagePath: oldAssistant.imagePath,
-          tokensPerSec: oldAssistant.tokensPerSec,
-          thoughtDurationSeconds: oldAssistant.thoughtDurationSeconds,
-          timestamp: oldAssistant.timestamp,
-        );
-        messages[msgIdx + 1] = updatedAssistant;
-        unawaited(_hive.saveMessage(updatedAssistant.id, updatedAssistant.toMap()));
-      } else {
-        _hive.deleteMessage(messages[msgIdx + 1].id);
-        messages.removeAt(msgIdx + 1);
-      }
-    } else if (targetResponse != null) {
-      final aiMsg = ChatMessage(
-        id: _uuid.v4(),
-        chatId: msg.chatId,
-        role: 'assistant',
-        content: targetResponse,
-      );
-      messages.insert(msgIdx + 1, aiMsg);
-      _hive.saveMessage(aiMsg.id, aiMsg.toMap());
-    }
-
-    messages.refresh();
-  }
-
-  void regenerateFromMessage(ChatMessage msg) {
-    if (isLoading.value || isStreaming.value) return;
-    var idx = messages.indexWhere((m) => m.id == msg.id);
-    if (idx < 0) return;
-
-    // Find the nearest preceding user message. Error/duplicate
-    // assistant replies (e.g. a saved network-error message followed
-    // by a successful retry reply) can sit between the user prompt
-    // and this reply, so the immediate predecessor is not reliable.
-    var userIdx = idx - 1;
-    while (userIdx >= 0 && messages[userIdx].role != 'user') {
-      userIdx--;
-    }
-    if (userIdx < 0) {
-      if (hasOlderMessages.value) {
-        unawaited(loadOlderMessages().then((_) {
-          regenerateFromMessage(msg);
-        }));
-      }
-      return;
-    }
-    final userMsg = messages[userIdx];
-
-    textController.clear();
-    inputText.value = '';
-
-    _hive.deleteMessage(msg.id);
-    messages.removeAt(idx);
-
-    _scrollToBottom(force: true);
-
-    _generateAIResponse(
-      prompt: userMsg.content,
-      imagePath: userMsg.imagePath,
-      imgBase64: userMsg.imageBase64,
-      fileType: userMsg.fileType,
-      filePath: userMsg.filePath,
-      insertAt: idx,
-    );
-  }
-
-  void branchNewChat(ChatMessage msg) {
-    if (isLoading.value || isStreaming.value) return;
-    final idx = messages.indexWhere((m) => m.id == msg.id);
-    if (idx < 0) return;
-
-    final stored = _hive.getMessagesForChat(msg.chatId);
-    final cutoff = msg.timestamp;
-    final historyToCopy = stored.map((m) => ChatMessage.fromMap(m)).toList()
-      ..sort((a, b) => a.timestamp.compareTo(b.timestamp));
-    historyToCopy.retainWhere((m) =>
-        m.id != msg.id &&
-        !m.timestamp.isAfter(cutoff) &&
-        (m.role == 'user' || m.role == 'assistant'));
-
-    createNewChat();
-
-    for (final m in historyToCopy) {
-      final copied = ChatMessage(
-        id: _uuid.v4(),
-        chatId: currentSessionId.value,
-        role: m.role,
-        content: m.content,
-        imageBase64: m.imageBase64,
-        imagePath: m.imagePath,
-        fileName: m.fileName,
-        fileContent: m.fileContent,
-        filePath: m.filePath,
-        fileType: m.fileType,
-        fileSize: m.fileSize,
-        tokensPerSec: m.tokensPerSec,
-        thoughtDurationSeconds: m.thoughtDurationSeconds,
-        timestamp: m.timestamp,
-      );
-      _hive.saveMessage(copied.id, copied.toMap());
-      messages.add(copied);
-    }
-    _scrollToBottom(force: true);
-  }
-
   void deleteMessage(ChatMessage msg) {
     final idx = messages.indexWhere((m) => m.id == msg.id);
     if (idx < 0) return;
@@ -676,18 +443,35 @@ extension ChatControllerMessages on ChatController {
 
   void _scrollToBottom({bool force = false}) {
     if (!force && isStreaming.value && !_followStreaming) return;
-    if (_scrollTimer?.isActive == true) return;
+    if (!force && _scrollTimer?.isActive == true) return;
+
+    if (force) {
+      _scrollTimer?.cancel();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!scrollController.hasClients) return;
+        final pos = scrollController.position;
+        final target = pos.maxScrollExtent;
+        final current = pos.pixels;
+        if ((target - current).abs() < 2) return;
+        scrollController.animateTo(
+          target,
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOutCubic,
+        );
+      });
+      return;
+    }
 
     final delay = isStreaming.value ? 24 : 32;
 
     _scrollTimer = Timer(Duration(milliseconds: delay), () {
       if (!scrollController.hasClients) return;
-      if (!force && isStreaming.value && !_followStreaming) return;
-      
+      if (isStreaming.value && !_followStreaming) return;
+
       final pos = scrollController.position;
       final target = pos.maxScrollExtent;
       final current = pos.pixels;
-      
+
       if ((target - current).abs() < 4) {
         if (target != current) scrollController.jumpTo(target);
         return;
@@ -695,16 +479,15 @@ extension ChatControllerMessages on ChatController {
 
       // While following a stream the content grows every tick — jump
       // instead of restarting an animation 40x/sec (visible jitter,
-      // wasted frames). Explicit sends (force: true) and non-streaming
-      // scrolls keep a smooth ease-out glide.
-      if (isStreaming.value && !force) {
+      // wasted frames).
+      if (isStreaming.value) {
         scrollController.jumpTo(target);
         return;
       }
 
       scrollController.animateTo(
         target,
-        duration: const Duration(milliseconds: 300),
+        duration: const Duration(milliseconds: 260),
         curve: Curves.easeOutCubic,
       );
     });

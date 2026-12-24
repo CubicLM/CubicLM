@@ -376,7 +376,8 @@ extension ChatControllerGeneration on ChatController {
       unawaited(_extractMemories(prompt, rawResponse));
 
       // ── Follow-up Suggestions ──
-      unawaited(_generateSuggestions(rawResponse));
+      unawaited(_generateSuggestions(rawResponse,
+          targetMessageId: aiMsgId));
 
       // ── Auto Categorization ──
       // Never chain another local generate onto an ERROR reply: the failed

@@ -203,7 +203,17 @@ extension ChatControllerSessions on ChatController {
 
     final parentSession = sessions.firstWhereOrNull((s) => s.id == oldSessionId);
     final newSessionId = _uuid.v4();
-    final newTitle = '${parentSession?.title ?? 'Chat'} (Fork)';
+    final parentTitle = parentSession?.title ?? 'Chat';
+    final targetSnippet = messages[targetIdx]
+        .content
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    final shortSnippet = targetSnippet.length > 42
+        ? '${targetSnippet.substring(0, 42)}…'
+        : targetSnippet;
+    var newTitle = '$parentTitle (Fork)';
+    if (shortSnippet.isNotEmpty) newTitle = '$newTitle · $shortSnippet';
+    if (newTitle.length > 70) newTitle = newTitle.substring(0, 70);
 
     final newSession = ChatSession(
       id: newSessionId,
@@ -212,6 +222,9 @@ extension ChatControllerSessions on ChatController {
       updatedAt: DateTime.now(),
       folderId: parentSession?.folderId,
       projectId: parentSession?.projectId,
+      branchedFromId: oldSessionId,
+      branchedFromTitle: parentTitle,
+      branchedFromSnippet: shortSnippet,
     );
 
     _hive.saveSession(newSessionId, newSession.toMap());

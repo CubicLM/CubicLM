@@ -42,6 +42,16 @@ class ChatSession {
   /// ID of the folder this chat belongs to.
   final String? folderId;
 
+  /// Branch provenance: source chat this branch was created from
+  /// (empty for normal chats). [branchedFromTitle] is the source
+  /// chat's title at branch time and [branchedFromSnippet] a short
+  /// preview of the message the branch was created from, so the
+  /// branch origin stays understandable and tappable back.
+  /// Old rows without the keys default to '' (safe migration).
+  final String branchedFromId;
+  final String branchedFromTitle;
+  final String branchedFromSnippet;
+
   ChatSession({
     required this.id,
     String? title,
@@ -59,6 +69,9 @@ class ChatSession {
     this.modelProvider = '',
     this.projectId,
     this.folderId,
+    this.branchedFromId = '',
+    this.branchedFromTitle = '',
+    this.branchedFromSnippet = '',
   })  : title = title ?? 'New Chat',
         createdAt = createdAt ?? DateTime.now(),
         updatedAt = updatedAt ?? DateTime.now();
@@ -80,6 +93,9 @@ class ChatSession {
         'modelProvider': modelProvider,
         'projectId': projectId,
         'folderId': folderId,
+        'branchedFromId': branchedFromId,
+        'branchedFromTitle': branchedFromTitle,
+        'branchedFromSnippet': branchedFromSnippet,
       };
 
   factory ChatSession.fromMap(Map<dynamic, dynamic> map) => ChatSession(
@@ -99,6 +115,9 @@ class ChatSession {
         modelProvider: map['modelProvider']?.toString() ?? '',
         projectId: map['projectId']?.toString(),
         folderId: map['folderId']?.toString(),
+        branchedFromId: map['branchedFromId']?.toString() ?? '',
+        branchedFromTitle: map['branchedFromTitle']?.toString() ?? '',
+        branchedFromSnippet: map['branchedFromSnippet']?.toString() ?? '',
       );
 
   ChatSession copyWith({
@@ -116,6 +135,9 @@ class ChatSession {
     String? modelProvider,
     String? projectId,
     String? folderId,
+    String? branchedFromId,
+    String? branchedFromTitle,
+    String? branchedFromSnippet,
   }) =>
       ChatSession(
         id: id,
@@ -134,5 +156,8 @@ class ChatSession {
         modelProvider: modelProvider ?? this.modelProvider,
         projectId: projectId ?? this.projectId,
         folderId: folderId ?? this.folderId,
+        branchedFromId: branchedFromId ?? this.branchedFromId,
+        branchedFromTitle: branchedFromTitle ?? this.branchedFromTitle,
+        branchedFromSnippet: branchedFromSnippet ?? this.branchedFromSnippet,
       );
 }

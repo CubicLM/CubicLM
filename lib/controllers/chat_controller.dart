@@ -56,6 +56,7 @@ import '../utils/artifact_parser.dart';
 
 part 'chat/chat_controller_sessions.dart';
 part 'chat/chat_controller_templates.dart';
+part 'chat/chat_controller_message_actions.dart';
 part 'chat/chat_controller_messages.dart';
 part 'chat/chat_controller_attachments.dart';
 part 'chat/chat_controller_generation.dart';
@@ -63,6 +64,7 @@ part 'chat/chat_controller_send.dart';
 part 'chat/chat_controller_oneshot.dart';
 part 'chat/chat_controller_outbox.dart';
 part 'chat/chat_controller_postturn.dart';
+part 'chat/chat_controller_suggestions.dart';
 part 'chat/chat_controller_tools.dart';
 part 'chat/chat_controller_find.dart';
 part 'chat/chat_controller_voice.dart';
