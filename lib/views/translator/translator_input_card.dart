@@ -143,27 +143,52 @@ class TranslatorInputCard extends StatelessWidget {
                 const Spacer(),
                 IconButton(
                   tooltip: listening ? 'Stop listening' : 'Voice input',
+                  padding: EdgeInsets.zero,
+                  constraints:
+                      const BoxConstraints(minWidth: 36, minHeight: 36),
+                  style: IconButton.styleFrom(
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap),
                   onPressed: c.toggleListening,
                   icon: Icon(listening ? LucideIcons.micOff : LucideIcons.mic,
                       size: 17, color: listening ? Dt.accent : hint),
                 ),
                 IconButton(
                   tooltip: 'Scan text from image',
+                  padding: EdgeInsets.zero,
+                  constraints:
+                      const BoxConstraints(minWidth: 36, minHeight: 36),
+                  style: IconButton.styleFrom(
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap),
                   onPressed: () => _showImageSourceSheet(context),
                   icon: Icon(LucideIcons.scanLine, size: 17, color: hint),
                 ),
                 IconButton(
                   tooltip: 'Translate a document file',
+                  padding: EdgeInsets.zero,
+                  constraints:
+                      const BoxConstraints(minWidth: 36, minHeight: 36),
+                  style: IconButton.styleFrom(
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap),
                   onPressed: c.pickDocumentAndTranslate,
                   icon: Icon(LucideIcons.fileText, size: 17, color: hint),
                 ),
                 IconButton(
                   tooltip: 'Paste',
+                  padding: EdgeInsets.zero,
+                  constraints:
+                      const BoxConstraints(minWidth: 36, minHeight: 36),
+                  style: IconButton.styleFrom(
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap),
                   onPressed: c.paste,
                   icon: Icon(LucideIcons.clipboardPaste, size: 17, color: hint),
                 ),
                 IconButton(
                   tooltip: 'Clear',
+                  padding: EdgeInsets.zero,
+                  constraints:
+                      const BoxConstraints(minWidth: 36, minHeight: 36),
+                  style: IconButton.styleFrom(
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap),
                   onPressed: len == 0 ? null : c.clearAll,
                   icon: Icon(LucideIcons.x, size: 17, color: hint),
                 ),

@@ -33,13 +33,17 @@ class TranslatorOutputCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Text(
-                  TranslatorController.labelOf(c.targetId.value),
-                  style: appFont(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.6,
-                      color: Dt.accent),
+                Flexible(
+                  child: Text(
+                    TranslatorController.labelOf(c.targetId.value),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: appFont(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.6,
+                        color: Dt.accent),
+                  ),
                 ),
                 const Spacer(),
                 if (busy)
@@ -50,6 +54,9 @@ class TranslatorOutputCard extends StatelessWidget {
                   ),
                 IconButton(
                   tooltip: isFav ? 'Remove from favorites' : 'Add to favorites',
+                  padding: EdgeInsets.zero,
+                  constraints:
+                      const BoxConstraints(minWidth: 36, minHeight: 36),
                   onPressed: hasOut ? c.toggleFavoriteCurrent : null,
                   icon: Icon(
                       isFav ? LucideIcons.star : LucideIcons.star,
@@ -58,21 +65,33 @@ class TranslatorOutputCard extends StatelessWidget {
                 ),
                 IconButton(
                   tooltip: 'Listen',
+                  padding: EdgeInsets.zero,
+                  constraints:
+                      const BoxConstraints(minWidth: 36, minHeight: 36),
                   onPressed: hasOut ? c.speakOutput : null,
                   icon: Icon(LucideIcons.volume2, size: 17, color: hint),
                 ),
                 IconButton(
                   tooltip: 'Share translation',
+                  padding: EdgeInsets.zero,
+                  constraints:
+                      const BoxConstraints(minWidth: 36, minHeight: 36),
                   onPressed: hasOut ? c.shareOutput : null,
                   icon: Icon(LucideIcons.share2, size: 17, color: hint),
                 ),
                 IconButton(
                   tooltip: 'Use as input (swap direction)',
+                  padding: EdgeInsets.zero,
+                  constraints:
+                      const BoxConstraints(minWidth: 36, minHeight: 36),
                   onPressed: hasOut ? c.useOutputAsInput : null,
                   icon: Icon(LucideIcons.repeat2, size: 17, color: hint),
                 ),
                 IconButton(
                   tooltip: 'Copy translation',
+                  padding: EdgeInsets.zero,
+                  constraints:
+                      const BoxConstraints(minWidth: 36, minHeight: 36),
                   onPressed: hasOut ? c.copyOutput : null,
                   icon: Icon(LucideIcons.copy, size: 17, color: hint),
                 ),
