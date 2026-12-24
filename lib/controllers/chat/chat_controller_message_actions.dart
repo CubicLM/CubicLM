@@ -225,7 +225,10 @@ extension ChatControllerMessageActions on ChatController {
     // page can show a tappable "branched from …" banner back to it.
     final sourceTitle =
         sessions.firstWhereOrNull((s) => s.id == msg.chatId)?.title ?? 'Chat';
-    final snippet = msg.content.replaceAll(RegExp(r'\s+'), ' ').trim();
+    final snippet = msg.content
+        .replaceAll(RegExp(r'<think>.*?</think>', dotAll: true), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
     final shortSnippet =
         snippet.length > 42 ? '${snippet.substring(0, 42)}…' : snippet;
     final baseTitle =

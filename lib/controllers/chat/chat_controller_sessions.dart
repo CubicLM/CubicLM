@@ -206,6 +206,7 @@ extension ChatControllerSessions on ChatController {
     final parentTitle = parentSession?.title ?? 'Chat';
     final targetSnippet = messages[targetIdx]
         .content
+        .replaceAll(RegExp(r'<think>.*?</think>', dotAll: true), ' ')
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
     final shortSnippet = targetSnippet.length > 42
