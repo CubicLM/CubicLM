@@ -317,6 +317,11 @@ void main() {
       expect(trustedrouter.supportsStreaming, isTrue);
       expect(trustedrouter.getModelListCandidates('k').first,
           'https://api.trustedrouter.com/v1/models');
+      expect(trustedrouter.buildAuthHeaders('k'), {
+        'Authorization': 'Bearer k',
+        'HTTP-Referer': 'https://cubiclm.app',
+        'X-Title': 'CubicLM',
+      });
     });
 
     test('TrustedRouter starts unkeyed with its own key and default model', () {

@@ -27,6 +27,15 @@ class TrustedRouterProvider extends OpenAICompatibleProvider {
   String? get modelListEndpoint => 'https://api.trustedrouter.com/v1/models';
 
   @override
+  Map<String, String> buildAuthHeaders(String apiKey) {
+    return {
+      'Authorization': 'Bearer $apiKey',
+      'HTTP-Referer': 'https://cubiclm.app',
+      'X-Title': 'CubicLM',
+    };
+  }
+
+  @override
   List<String> getModelListCandidates(String apiKey) => [
         'https://api.trustedrouter.com/v1/models',
       ];
