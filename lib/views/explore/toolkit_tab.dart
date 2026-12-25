@@ -18,6 +18,7 @@ import '../runtime/runtime_setup_view.dart';
 import '../slide_deck_view.dart';
 import '../terminal/terminal_view.dart';
 import '../translator_view.dart';
+import '../typing_speed_view.dart';
 
 /// Explore Toolkit tab cards with category filters & detailed info sheet.
 
@@ -253,6 +254,24 @@ List<_ToolSpec> _toolSpecs() => [
           'Info sheet explaining detection, limits and fair use'
         ],
         open: () => const AiTextDetectorView(),
+      ),
+      _ToolSpec(
+        icon: LucideIcons.keyboard,
+        title: 'CubicType Speed Checker',
+        category: 'Utilities',
+        shortDescription:
+            'Typing race with engine-start warm-up, live speed stats and record cars.',
+        fullDescription:
+            'Type a passage to race four cars: your present run, your past record, your lowest record and your best record. The engine only starts after you type continuously through READY, 1, 2, 3 — stall inside the countdown and the test is cancelled. Live stats show words per second, per millisecond and per nanosecond, sentences typed, every wrong keyword and wrong sentence, and both mistakes visibly cut your speed and score. Presets swap the vehicle and the environment: analog meter, car, bike or plane.',
+        features: const [
+          'Engine warm-up: READY → 1 → 2 → 3 with silencer smoke; stopping typing stalls it',
+          'Four cars: present, past, lowest and best records on one track',
+          'Words per second / millisecond / nanosecond, sentences and score',
+          'Wrong keywords and wrong sentences listed, and they slow the car down',
+          'Analog Meter (basic), Car, Bike and Plane presets with separate environments',
+          'Info sheet explaining the plan, rules and limits'
+        ],
+        open: () => const TypingSpeedView(),
       ),
       _ToolSpec(
         icon: LucideIcons.globe,
