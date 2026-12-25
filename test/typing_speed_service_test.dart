@@ -348,9 +348,9 @@ void main() {
               child: SizedBox(
                 width: width,
                 height: kTrackPreviewHeight,
-                child: TypingTrackView(
+                child: const TypingTrackView(
                   preset: TypingPreset.car,
-                  racers: const [
+                  racers: [
                     TrackRacer(
                       label: 'Present',
                       shortLabel: 'NOW',
