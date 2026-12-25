@@ -332,6 +332,15 @@ class CloudModelController extends GetxController {
       'meta/muse-spark-1.3',
       'minimax/minimax-m4',
     ],
+    'martllm': [
+      'deepseek/deepseek-v4-flash',
+      'deepseek/deepseek-v4-pro',
+      'google/gemini-4-neon',
+      'google/gemini-3.1-flash-lite',
+      'moonshotai/kimi-k3.1-pro',
+      'qwen/qwen3-coder',
+      'z-ai/glm-5.3',
+    ],
   };
 
   final allProviders = <CloudProviderInfo>[].obs;

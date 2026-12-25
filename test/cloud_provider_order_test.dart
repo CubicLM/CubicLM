@@ -338,6 +338,30 @@ void main() {
       expect(c.isConfigured('opper'), isFalse);
     });
 
+    test('MartLLM registered with its endpoints', () {
+      final martllm = CloudProviderRegistry.getById('martllm')!;
+      expect(martllm.name, 'MartLLM');
+      expect(martllm.endpoint, 'https://api.martllm.com/v1/chat/completions');
+      expect(martllm.supportsStreaming, isTrue);
+      expect(martllm.getModelListCandidates('k').first,
+          'https://api.martllm.com/v1/models');
+      expect(martllm.buildAuthHeaders('k'), {'Authorization': 'Bearer k'});
+    });
+
+    test('MartLLM starts unkeyed with its own key and default model', () {
+      final c = makeController();
+      final s = Get.find<SettingsController>();
+      expect(c.apiKeyFor('martllm'), isEmpty);
+      expect(c.isConfigured('martllm'), isFalse);
+      expect(c.activeModelFor('martllm'), 'deepseek/deepseek-v4-flash');
+      // Setting the MartLLM key touches no other provider.
+      s.martllmKey.value = 'martllm-test-key';
+      expect(c.apiKeyFor('martllm'), 'martllm-test-key');
+      expect(c.isConfigured('martllm'), isTrue);
+      expect(c.isConfigured('openrouter'), isFalse);
+      expect(c.isConfigured('trustedrouter'), isFalse);
+    });
+
     test('orderedProviders excludes unkeyed providers', () {
       final c = makeController();
       c.allProviders.clear();

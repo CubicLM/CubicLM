@@ -55,6 +55,7 @@ extension SettingsControllerLoading on SettingsController {
     opperKey.value = _keys.read(AppConstants.keyOpperKey);
     hopscotchKey.value = _keys.read(AppConstants.keyHopscotchKey);
     trustedrouterKey.value = _keys.read(AppConstants.keyTrustedRouterKey);
+    martllmKey.value = _keys.read(AppConstants.keyMartLlmKey);
     customCloudName.value = _hive.getSetting(AppConstants.keyCustomCloudName,
             defaultValue: 'Custom API') ??
         'Custom API';
@@ -506,6 +507,7 @@ extension SettingsControllerLoading on SettingsController {
     opperKeyController.text = opperKey.value;
     hopscotchKeyController.text = hopscotchKey.value;
     trustedrouterKeyController.text = trustedrouterKey.value;
+    martllmKeyController.text = martllmKey.value;
     customCloudNameController.text = customCloudName.value;
     customCloudBaseUrlController.text = customCloudBaseUrl.value;
     customCloudKeyController.text = customCloudKey.value;
@@ -538,6 +540,7 @@ extension SettingsControllerLoading on SettingsController {
     opperModelController.text = opperModel.value;
     hopscotchModelController.text = hopscotchModel.value;
     trustedrouterModelController.text = trustedrouterModel.value;
+    martllmModelController.text = martllmModel.value;
     customCloudModelController.text = customCloudModel.value;
   }
 
@@ -593,6 +596,8 @@ extension SettingsControllerLoading on SettingsController {
         return hopscotchKeyController;
       case 'trustedrouter':
         return trustedrouterKeyController;
+      case 'martllm':
+        return martllmKeyController;
       case 'custom':
         return customCloudKeyController;
       default:
@@ -652,6 +657,8 @@ extension SettingsControllerLoading on SettingsController {
         return hopscotchModelController;
       case 'trustedrouter':
         return trustedrouterModelController;
+      case 'martllm':
+        return martllmModelController;
       case 'custom':
         return customCloudModelController;
       default:

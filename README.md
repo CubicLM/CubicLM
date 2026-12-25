@@ -700,6 +700,7 @@ Controlled by `AppConstants.keyAutoLoadLastModel`:
 | **Opper** | European AI gateway, 700+ models behind one key, bare pool IDs like `claude-sonnet-4-6` |
 | **Hopscotch** | OpenAI-compatible LLM router, 500+ models behind one key, pinned `provider/model` IDs like `z-ai/glm-5.3` |
 | **TrustedRouter** | OpenAI-compatible LLM router on attested, encrypted gateways, `vendor/model` IDs like `deepseek/deepseek-v4-flash` |
+| **MartLLM** | OpenAI-compatible API for text, image, video, music and speech models behind one key, `maker/model` IDs like `deepseek/deepseek-v4-flash` |
 
 </td>
 <td width="50%" valign="top">
@@ -1766,6 +1767,7 @@ lib/
 │   │   │   ├── hopscotch_provider.dart
 │   │   │   ├── huggingface_provider.dart
 │   │   │   ├── kimi_provider.dart
+│   │   │   ├── martllm_provider.dart
 │   │   │   ├── mistral_provider.dart
 │   │   │   ├── nvidia_provider.dart
 │   │   │   ├── openai_compatible_provider.dart

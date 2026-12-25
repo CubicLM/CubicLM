@@ -25,6 +25,7 @@ import 'providers/apinex_provider.dart';
 import 'providers/opper_provider.dart';
 import 'providers/hopscotch_provider.dart';
 import 'providers/trustedrouter_provider.dart';
+import 'providers/martllm_provider.dart';
 
 /// Registry of all cloud AI providers.
 ///
@@ -59,6 +60,7 @@ class CloudProviderRegistry {
     'opper': OpperProvider(),
     'hopscotch': HopscotchProvider(),
     'trustedrouter': TrustedRouterProvider(),
+    'martllm': MartLlmProvider(),
   };
 
   /// Get a provider by its ID.
