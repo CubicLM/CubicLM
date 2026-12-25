@@ -349,6 +349,9 @@ class CloudService extends GetxService {
       case 'hopscotch':
         key = AppConstants.keyHopscotchKey;
         break;
+      case 'trustedrouter':
+        key = AppConstants.keyTrustedRouterKey;
+        break;
       case 'openai':
         key = AppConstants.keyOpenaiKey;
         break;
@@ -432,6 +435,9 @@ class CloudService extends GetxService {
       case 'hopscotch':
         return _hive.getSetting(AppConstants.keyHopscotchModel) ??
             'z-ai/glm-5.3';
+      case 'trustedrouter':
+        return _hive.getSetting(AppConstants.keyTrustedRouterModel) ??
+            'deepseek/deepseek-v4-flash';
       case 'custom':
         return _hive.getSetting(AppConstants.keyCustomCloudModel) ?? '';
       default:

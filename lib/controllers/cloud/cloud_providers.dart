@@ -151,6 +151,8 @@ extension CloudModelControllerProviders on CloudModelController {
         return _settings.opperModel.value;
       case 'hopscotch':
         return _settings.hopscotchModel.value;
+      case 'trustedrouter':
+        return _settings.trustedrouterModel.value;
       case 'custom':
         return _settings.customCloudModel.value;
       default:
@@ -210,6 +212,8 @@ extension CloudModelControllerProviders on CloudModelController {
         return _settings.opperKey.value;
       case 'hopscotch':
         return _settings.hopscotchKey.value;
+      case 'trustedrouter':
+        return _settings.trustedrouterKey.value;
       case 'stability':
         return _settings.stabilityKey.value;
       case 'custom':

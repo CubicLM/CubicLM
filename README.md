@@ -699,6 +699,7 @@ Controlled by `AppConstants.keyAutoLoadLastModel`:
 | **APInex** | One-key gateway — OpenAI / Anthropic / Gemini / DeepSeek / Kimi / Zhipu / xAI |
 | **Opper** | European AI gateway, 700+ models behind one key, bare pool IDs like `claude-sonnet-4-6` |
 | **Hopscotch** | OpenAI-compatible LLM router, 500+ models behind one key, pinned `provider/model` IDs like `z-ai/glm-5.3` |
+| **TrustedRouter** | OpenAI-compatible LLM router on attested, encrypted gateways, `vendor/model` IDs like `deepseek/deepseek-v4-flash` |
 
 </td>
 <td width="50%" valign="top">
@@ -1776,6 +1777,7 @@ lib/
 │   │   │   ├── stability_provider.dart
 │   │   │   ├── together_provider.dart
 │   │   │   ├── tokenrouter_provider.dart
+│   │   │   ├── trustedrouter_provider.dart
 │   │   │   ├── xai_provider.dart
 │   │   │   ├── xkiro_provider.dart
 │   │   │   └── zai_provider.dart

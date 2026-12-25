@@ -54,6 +54,7 @@ extension SettingsControllerLoading on SettingsController {
     apinexKey.value = _keys.read(AppConstants.keyApinexKey);
     opperKey.value = _keys.read(AppConstants.keyOpperKey);
     hopscotchKey.value = _keys.read(AppConstants.keyHopscotchKey);
+    trustedrouterKey.value = _keys.read(AppConstants.keyTrustedRouterKey);
     customCloudName.value = _hive.getSetting(AppConstants.keyCustomCloudName,
             defaultValue: 'Custom API') ??
         'Custom API';
@@ -504,6 +505,7 @@ extension SettingsControllerLoading on SettingsController {
     apinexKeyController.text = apinexKey.value;
     opperKeyController.text = opperKey.value;
     hopscotchKeyController.text = hopscotchKey.value;
+    trustedrouterKeyController.text = trustedrouterKey.value;
     customCloudNameController.text = customCloudName.value;
     customCloudBaseUrlController.text = customCloudBaseUrl.value;
     customCloudKeyController.text = customCloudKey.value;
@@ -535,6 +537,7 @@ extension SettingsControllerLoading on SettingsController {
     apinexModelController.text = apinexModel.value;
     opperModelController.text = opperModel.value;
     hopscotchModelController.text = hopscotchModel.value;
+    trustedrouterModelController.text = trustedrouterModel.value;
     customCloudModelController.text = customCloudModel.value;
   }
 
@@ -588,6 +591,8 @@ extension SettingsControllerLoading on SettingsController {
         return opperKeyController;
       case 'hopscotch':
         return hopscotchKeyController;
+      case 'trustedrouter':
+        return trustedrouterKeyController;
       case 'custom':
         return customCloudKeyController;
       default:
@@ -645,6 +650,8 @@ extension SettingsControllerLoading on SettingsController {
         return opperModelController;
       case 'hopscotch':
         return hopscotchModelController;
+      case 'trustedrouter':
+        return trustedrouterModelController;
       case 'custom':
         return customCloudModelController;
       default:
