@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **New cloud provider** - TrustedRouter (OpenAI-compatible LLM router at `api.trustedrouter.com/v1`, `vendor/model` IDs like `deepseek/deepseek-v4-flash`). 26 providers total.
+
 ## [1.20.0+30] - 2026-12-24
 
 ### Added
