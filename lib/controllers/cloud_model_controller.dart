@@ -314,6 +314,24 @@ class CloudModelController extends GetxController {
       'google-aistudio/gemini-4-neon',
       'google-aistudio/gemini-3.1-flash-lite',
     ],
+    'trustedrouter': [
+      'deepseek/deepseek-v4-flash',
+      'deepseek/deepseek-v4-pro',
+      'anthropic/claude-opus-5.6',
+      'anthropic/claude-sonnet-5.6',
+      'anthropic/claude-haiku-5.5',
+      'openai/gpt-6.2-sol',
+      'openai/gpt-6.3-astra',
+      'google/gemini-4-neon',
+      'google/gemini-3.8-flash',
+      'x-ai/grok-4.7',
+      'qwen/qwen3.8-max',
+      'moonshotai/kimi-k3.1-pro',
+      'z-ai/glm-5.4',
+      'mistralai/mistral-large-4',
+      'meta/muse-spark-1.3',
+      'minimax/minimax-m4',
+    ],
   };
 
   final allProviders = <CloudProviderInfo>[].obs;

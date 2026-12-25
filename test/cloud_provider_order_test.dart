@@ -309,6 +309,30 @@ void main() {
       expect(c.isConfigured('opper'), isFalse);
     });
 
+    test('TrustedRouter registered with its endpoints', () {
+      final trustedrouter = CloudProviderRegistry.getById('trustedrouter')!;
+      expect(trustedrouter.name, 'TrustedRouter');
+      expect(trustedrouter.endpoint,
+          'https://api.trustedrouter.com/v1/chat/completions');
+      expect(trustedrouter.supportsStreaming, isTrue);
+      expect(trustedrouter.getModelListCandidates('k').first,
+          'https://api.trustedrouter.com/v1/models');
+    });
+
+    test('TrustedRouter starts unkeyed with its own key and default model', () {
+      final c = makeController();
+      final s = Get.find<SettingsController>();
+      expect(c.apiKeyFor('trustedrouter'), isEmpty);
+      expect(c.isConfigured('trustedrouter'), isFalse);
+      expect(c.activeModelFor('trustedrouter'), 'deepseek/deepseek-v4-flash');
+      // Setting the TrustedRouter key touches no other provider.
+      s.trustedrouterKey.value = 'trustedrouter-test-key';
+      expect(c.apiKeyFor('trustedrouter'), 'trustedrouter-test-key');
+      expect(c.isConfigured('trustedrouter'), isTrue);
+      expect(c.isConfigured('openrouter'), isFalse);
+      expect(c.isConfigured('opper'), isFalse);
+    });
+
     test('orderedProviders excludes unkeyed providers', () {
       final c = makeController();
       c.allProviders.clear();

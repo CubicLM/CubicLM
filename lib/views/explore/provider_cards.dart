@@ -40,6 +40,7 @@ const Map<String, String> providerKeyUrls = {
   'zai': 'https://open.bigmodel.cn/usercenter/apikeys',
   'opper': 'https://platform.opper.ai/',
   'hopscotch': 'https://platform.hopscotchlabs.ai/keys',
+  'trustedrouter': 'https://trustedrouter.com/console/api-keys',
   'orcarouter': 'https://orcarouter.com/',
   'tokenrouter': 'https://tokenrouter.io/',
   'agentrouter': 'https://agentrouter.org/',
