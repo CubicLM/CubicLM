@@ -58,9 +58,31 @@ TptFileData _requireFile(Map<String, dynamic> v, String k,
     {String label = 'file'}) {
   final f = _f(v, k);
   if (f == null || f.bytes.isEmpty) {
-    throw ArgumentError('Please choose a $label first.');
+    final article = RegExp(r'^[aeiouAEIOU]').hasMatch(label) ? 'an' : 'a';
+    throw ArgumentError('Please choose $article $label first.');
   }
   return f;
+}
+
+/// Decodes JSON (or lenient JSON5-ish input is handled by callers) and
+/// turns parser failures into a single friendly, one-line error.
+dynamic _jsonDecodeOrThrow(String input, String label) {
+  try {
+    return jsonDecode(input);
+  } on FormatException catch (e) {
+    throw ArgumentError('Invalid $label: ${e.message} (at character ${e.offset}).');
+  }
+}
+
+/// Parses XML and turns parser failures into a friendly one-line error.
+XmlDocument _xmlParseOrThrow(String input) {
+  try {
+    return XmlDocument.parse(input);
+  } catch (e) {
+    final firstLine = e.toString().split('\n').first.replaceFirst(
+        RegExp(r'^XmlParserException:\s*'), '');
+    throw ArgumentError('Invalid XML: $firstLine');
+  }
 }
 
 // ── Bytes & text helpers ──────────────────────────────────────────────────
@@ -249,7 +271,9 @@ const Map<String, String> _basicColorNames = {
 
 _Rgb _parseColor(String input) {
   var s = input.trim().toLowerCase();
-  if (s.isEmpty) throw ArgumentError('Empty color');
+  if (s.isEmpty) {
+    throw ArgumentError('Enter a colour value (for example #3b82f6 or rgb(59, 130, 246)).');
+  }
   if (_basicColorNames.containsKey(s)) s = _basicColorNames[s]!;
   if (s.startsWith('#')) s = s.substring(1);
   if (RegExp(r'^[0-9a-f]{3,8}$').hasMatch(s)) {
@@ -433,7 +457,10 @@ String _fileNameBase(TptFileData f) {
 /// Tokenizes into words and everything between them (whitespace/punctuation
 /// stays attached to the preceding token in a deterministic way).
 List<String> _wordTokens(String text) =>
-    RegExp(r"[A-Za-z0-9\u00C0-\u024F']+").allMatches(text).map((m) => m[0]!).toList();
+    RegExp(r"[\p{L}\p{N}\p{M}'\u2019]+", unicode: true)
+        .allMatches(text)
+        .map((m) => m[0]!)
+        .toList();
 
 bool _isEmojiCodepoint(int cp) {
   return (cp >= 0x1F000 && cp <= 0x1FAFF) ||

@@ -266,6 +266,118 @@ void main() {
     });
   });
 
+  group('improvements (audit fixes)', () {
+    test('parser errors are friendly one-liners', () async {
+      final jsonErr = await TextProcessingToolkitService.run(
+          'json-minify', {'input': '{not json'}, data: fallback);
+      expect(jsonErr.ok, isFalse);
+      expect(jsonErr.error, contains('Invalid JSON'));
+      expect(jsonErr.error, isNot(contains('\n')));
+
+      final xmlErr = await TextProcessingToolkitService.run(
+          'xml-to-json', {'input': 'not xml at all'}, data: fallback);
+      expect(xmlErr.error, contains('Invalid XML'));
+
+      final numErr = await TextProcessingToolkitService.run(
+          'number-base', {'input': '12a45', 'fromBase': '10', 'toBase': '16'},
+          data: fallback);
+      expect(numErr.error, contains('not a valid base-10 number'));
+    });
+
+    test('bcrypt rejects malformed hashes with guidance', () async {
+      final result = await TextProcessingToolkitService.run(
+          'bcrypt',
+          {'text': '', 'compareString': 'x', 'compareHash': 'not-a-hash'},
+          data: fallback);
+      expect(result.error, contains('bcrypt hash'));
+    });
+
+    test('IBAN shows country name and bank code', () async {
+      final result = await TextProcessingToolkitService.run(
+          'iban-validator', {'input': 'DE89370400440532013000'},
+          data: fallback);
+      expect(result.output, contains('Germany'));
+      expect(result.output, contains('Bank code (BLZ): 37040044'));
+    });
+
+    test('MAC lookup derives EUI-64 link-local address', () async {
+      final result = await TextProcessingToolkitService.run(
+          'mac-lookup', {'mac': '20:37:06:12:34:56'}, data: fallback);
+      expect(result.output, contains('fe80::'));
+      expect(result.meta['linkLocal'], contains('fe80::'));
+    });
+
+    test('subnet calculator accepts ip + dotted mask pair', () async {
+      final result = await TextProcessingToolkitService.run(
+          'ipv4-subnet-calc', {'input': '192.168.1.1 255.255.255.0'},
+          data: fallback);
+      expect(result.output, contains('/24'));
+    });
+
+    test('text repeater refuses runaway output', () async {
+      final result = await TextProcessingToolkitService.run(
+          'text-repeater',
+          {'input': 'abcdefghij' * 100, 'times': 100000},
+          data: fallback);
+      expect(result.ok, isFalse);
+      expect(result.error, contains('1,000,000'));
+    });
+
+    test('slug folding handles letters NFD cannot decompose', () async {
+      final result = await TextProcessingToolkitService.run(
+          'slug-generator', {'input': 'Café Łódź München'},
+          data: fallback);
+      expect(result.output, contains('lodz'));
+      expect(result.output, contains('munchen'));
+      expect(result.output, contains('cafe'));
+    });
+
+    test('sort-lines natural mode orders embedded numbers', () async {
+      final result = await TextProcessingToolkitService.run(
+          'sort-lines',
+          {'input': 'item10\nitem2\nitem1', 'mode': 'natural'},
+          data: fallback);
+      final lines = result.output.split('\n');
+      expect(lines, ['item1', 'item2', 'item10']);
+    });
+
+    test('word frequency counts non-Latin words', () async {
+      final result = await TextProcessingToolkitService.run(
+          'word-frequency',
+          {'text': 'বাংলা ভাষা বাংলা'},
+          data: fallback);
+      expect(result.output, contains('Total words: 3'));
+      expect(result.output, contains('বাংলা'));
+    });
+
+    test('regex playground caps huge test text', () async {
+      final result = await TextProcessingToolkitService.run(
+          'regex-playground',
+          {
+            'pattern': r'\w+',
+            'flags': 'g',
+            'text': 'a' * 100001,
+            'replacement': '',
+          },
+          data: fallback);
+      expect(result.ok, isFalse);
+      expect(result.error, contains('100,000'));
+    });
+
+    test('empty input gets an explanatory detail note', () async {
+      final result = await TextProcessingToolkitService.run(
+          'case-converter', {'input': ''}, data: fallback);
+      expect(result.detail, contains('nothing to process'));
+    });
+
+    test('empty colour explains what to enter', () async {
+      final result = await TextProcessingToolkitService.run(
+          'contrast-checker', {'background': '', 'foreground': '#ffffff'},
+          data: fallback);
+      expect(result.error, contains('Enter a colour'));
+    });
+  });
+
   group('widget: browse and run', () {
     testWidgets('browse, search and run a tool from the catalog UI',
         (tester) async {
