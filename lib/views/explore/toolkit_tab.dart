@@ -16,6 +16,7 @@ import '../documents/documents_home_view.dart';
 import '../file_manager/file_manager_view.dart';
 import '../runtime/runtime_setup_view.dart';
 import '../slide_deck_view.dart';
+import '../cubic_repo_graph_view.dart';
 import '../terminal/terminal_view.dart';
 import '../text_processing_toolkit_view.dart';
 import '../translator_view.dart';
@@ -290,6 +291,23 @@ List<_ToolSpec> _toolSpecs() => [
           'Network, math, algebra, graphs & unit converters'
         ],
         open: () => const TextProcessingToolkitView(),
+      ),
+      _ToolSpec(
+        icon: LucideIcons.gitBranch,
+        title: 'CubicRepository Graph',
+        category: 'Dev Tools',
+        shortDescription:
+            'Map any GitHub repo or local folder as an interactive dependency graph.',
+        fullDescription:
+            'Native port of the RepoGraph codebase mapping engine: paste a public GitHub URL or import local files/folders, then explore a dependency graph with 5 layouts, 12 shape arrangements, 17 colour themes and animated edge styles. Architecture intelligence covers file trees, circular dependencies, orphans, complexity scores, duplicate files, CI pipelines, env keys and TODO/FIXME notes. A security scanner flags exposed API keys, tokens, credentials, database URLs and private keys with masked matching, AI fix prompts and manual guides. Double-tap any node to inspect the code with highlighted findings. Export as PNG, SVG, PDF report, JSON or Markdown. Local ingestion is fully on-device — nothing is uploaded.',
+        features: const [
+          'GitHub URL load + on-device local folder/file ingest + demo project',
+          'Interactive graph: zoom/pan, select, double-tap code inspector',
+          'Architecture + Security intelligence panels with masked secrets',
+          'Customise themes, layouts, shapes, edge styles & backgrounds',
+          'Export PNG, SVG, PDF, JSON and Markdown reports'
+        ],
+        open: () => const CubicRepoGraphView(),
       ),
       _ToolSpec(
         icon: LucideIcons.globe,

@@ -268,6 +268,7 @@ Computational Universe for Building Intelligent Learning Machines
 🧠 [Chat Context Memory](#-chat-context-memory-follow-ups-dont-get-lost)
 ☁️ [Cloud Providers](#️-cloud-ai-providers)
 🧰 [TextProcessing Toolkit](#-textprocessing-toolkit)
+🧭 [CubicRepository Graph](#-cubicrepository-graph)
 
 ---
 
@@ -923,7 +924,7 @@ curl http://<device-ip>:8080/v1/chat/completions \
 | Destination | Contents |
 | :--- | :--- |
 | 🔍 **Explore** | **Model Hub** (Local / Online / Skills / MCP scopes) |
-| 🧰 **Toolkit** | Agent Workspace · CubicFiles Manager · Termux-grade Terminal · Runtime & Toolchains · CubicDocuments Converter · Battle Arena · Best Artificial Output · CubicSlide Maker · CubicWeb Builder · CubicApp Builder · CubicTranslator · CubicAI Text Detector & Humanizer · CubicDataSheet |
+| 🧰 **Toolkit** | Agent Workspace · CubicFiles Manager · Termux-grade Terminal · Runtime & Toolchains · CubicDocuments Converter · Battle Arena · Best Artificial Output · CubicSlide Maker · CubicWeb Builder · CubicApp Builder · CubicTranslator · CubicAI Text Detector & Humanizer · CubicDataSheet · CubicRepository Graph · TextProcessing Toolkit |
 | ⚙️ **App Settings** | Six tabs — **General** (theme, orbs, language, startup), **Nodes** (local API server), **Config** (diagnostics, hardware, inference mode, system prompt, Skills, Custom MCP Server), **Parameters** (local model & imaging parameters), **Dev Tools** (Strict RAM guard, Developer tools, Linux runtime), **Data** (backups, export/import, usage stats, System logs, **auto cache clearing** — enable/disable with an every-1/3/7/15/30-days schedule and Clear now) |
 
 ### 💬 Chat & Sessions
@@ -1206,6 +1207,26 @@ Every result can be **saved, shared, opened or printed**, and each tool reports 
 - **Dedicated screens** — chronometer (laps), camera capture, text editor & scratchpad, HTML editor, pixel picker, emoji picker (140 searchable), palette collection (41 curated palettes), scientific calculator.
 - **Runtime data** — `assets/tpt/bip39.json` + `assets/tpt/oui.json.gz` (IEEE OUI registry) loaded lazily with graceful fallback.
 - **Hardened from audit** — friendly one-line parse errors, empty-input notes, runaway-output caps, Unicode word handling (incl. Bengali combining marks), 30 MP image guard. Covered by `test/text_processing_toolkit_test.dart`.
+
+---
+
+## 🧭 CubicRepository Graph
+
+> **Native codebase mapping engine** (ported from the RepoGraph web app at [git2hub.vercel.app](https://git2hub.vercel.app)) — paste a public GitHub URL or import local files/folders and explore the project as an interactive dependency graph. Reimplemented in Dart; no reference code copied. Open it from **Explore → Toolkit → CubicRepository Graph**.
+
+| Area | Capabilities |
+| :--- | :--- |
+| **Ingestion** | GitHub repo URL / `owner/repo` / `/tree/<branch>` links (Gists, blob, PR/issue links rejected with guidance), main→master fallback, 60 req/h rate-limit countdown, private/404/empty errors, 200-text-file cap; on-device **folder** and **multi-file** import (no upload); bundled **demo project**; recent sessions |
+| **Parsing** | ES imports, `require`/`import()`, `export … from`, HTML `src`/`href`, CSS `@import`/`url()`, Python imports (stdlib skipped, relative modules resolved), PHP include/require, Go local imports, Rust `mod`/`use`, Dart relative + `package:` imports; entry points, BFS reading order, `.gitignore`, tech stack from `package.json` |
+| **Graph** | Custom-painted canvas with zoom/pan, node badges (language, entry, orphan, test, config, complexity letter, security count, order), import/used-by counts, 5 layouts (force, hierarchy, circular, grid, radial), 13 shape arrangements, 5 edge styles (bezier, straight, step, animated pulse flow, chain), 6 background patterns, 17 themes, colour-by type/folder/depth/connections/complexity/size, filters (code/CSS/HTML/config/tests/orphans/entry), tap-to-select dimming, mini-map with viewport + tap-to-centre, presentation mode |
+| **Intelligence** | Architecture assessment, entry points, circular dependency warning, folder file tree, high-concentration clusters, complexity vectors (Low→Critical), code notes (TODO/FIXME/HACK/NOTE), CI pipeline triggers, env keys (values hidden), duplicate files; **Security scan** for API keys/tokens/webhooks/DB URLs/hardcoded credentials/private keys/sensitive files with placeholder + `node_modules`/`vendor`/`.git` filtering, severity grouping, masked matches, manual fix guides and copyable AI fix prompts |
+| **Code inspector** | Line-numbered viewer, red security lines with prev/next issue navigation, note/issue tags, history back/forward, copy code, node context sheet (open code, select, copy path, copy GitHub URL, imports + used-by) |
+| **Exports** | PNG (canvas capture), SVG, PDF report, JSON graph data, Markdown report — secrets always masked; full security report exports too |
+| **Developer profile** | Any GitHub owner from a loaded repo: avatar, bio, stats, language mix, recent repositories and activity (generalised from the reference profile page) |
+
+- **Service:** `lib/services/cubic_repo_graph_service.dart` + `lib/services/repo_graph/` (models, file types, parser, analysis, security, GitHub client, project loader/demo, layouts, exports).
+- **UI:** `lib/views/cubic_repo_graph_view.dart` + `lib/views/cubic_repo_graph/` (home, theme/painters + mini-map, canvas, intelligence panel, code viewer, sheets incl. guide).
+- **Tests:** `test/repo_graph_service_test.dart` (22 tests) + `test/repo_graph_view_test.dart` (7 widget tests) with a mocked GitHub client.
 
 ---
 
@@ -1892,6 +1913,16 @@ lib/
 │   │   ├── mcp_config.dart
 │   │   ├── mcp_connection.dart
 │   │   └── mcp_registry_service.dart
+│   ├── repo_graph/
+│   │   ├── rg_analysis.dart                  # complexity, orphans, cycles, CI, env keys, duplicates
+│   │   ├── rg_export.dart                    # JSON, Markdown & SVG exports
+│   │   ├── rg_file_types.dart                # extension → badge/language/colour + binary set
+│   │   ├── rg_github.dart                    # GitHub REST/raw client, errors, developer profile
+│   │   ├── rg_layouts.dart                   # force/hierarchy/circular/grid/radial + shape layouts
+│   │   ├── rg_models.dart                    # project/file/dependency/security models
+│   │   ├── rg_parser.dart                    # dependency regex resolver + entry points + gitignore
+│   │   ├── rg_project.dart                   # project assembly, local ingestion, demo project
+│   │   └── rg_security.dart                  # secret scanner, placeholders, masking, fix guides
 │   ├── runtime/
 │   │   ├── frameworks/
 │   │   │   ├── angular.dart
@@ -2012,6 +2043,7 @@ lib/
 │   ├── cloud_service.dart
 │   ├── code_interpreter_service.dart
 │   ├── crash_reporting_service.dart
+│   ├── cubic_repo_graph_service.dart
 │   ├── deploy_service.dart
 │   ├── device_diagnostics.dart
 │   ├── device_extra_service.dart
@@ -2219,6 +2251,13 @@ lib/
 │   │   ├── streaming_markdown.dart
 │   │   ├── template_sheets.dart
 │   │   └── thought_disclosure.dart
+│   ├── cubic_repo_graph/
+│   │   ├── rg_canvas.dart                    # graph canvas, filters, selection bar, mini-map
+│   │   ├── rg_code_view.dart                 # code inspector + security issue sheet
+│   │   ├── rg_home.dart                      # ingest screen, loading/error/rate-limit UI, recents
+│   │   ├── rg_sheets.dart                    # customize, export, repo info, developer profile, node context, guide
+│   │   ├── rg_side_panel.dart                # intelligence panel (architecture + security) & report sheet
+│   │   └── rg_theme_painters.dart            # 17 themes, graph painter, mini-map painter
 │   ├── cubicapp/
 │   │   ├── cubicapp_adb_manager.dart
 │   │   ├── cubicapp_ai_refactor.dart
@@ -2473,6 +2512,7 @@ lib/
 │   ├── builder_preview_pane.dart
 │   ├── chat_view.dart
 │   ├── context_window_view.dart
+│   ├── cubic_repo_graph_view.dart
 │   ├── cubicapp_builder_view.dart
 │   ├── data_usage_view.dart
 │   ├── device_info_android.dart
@@ -3230,6 +3270,7 @@ There's no donation link — this is a passion project. If you build something c
 - [x] **Chat polish** — branch provenance titles + tappable branched-from banner, robust follow-up suggestion chips, edit/regenerate/branch fixed after generation errors
 - [x] **Hopscotch provider** (25 cloud providers) + Opper gateway
 - [x] **TextProcessing Toolkit** — 165 native tools in 14 categories, one file per tool (`lib/services/text_processing_toolkit/tools/<slug>.dart`)
+- [x] **CubicRepository Graph** — native codebase mapping engine (GitHub/local ingestion, dependency graph, architecture + security intelligence, code inspector, exports)
 - [x] Project-wide per-feature file splits (one part file per feature, consolidated subfolders)
 
 ### ✅ Shipped *(v1.12.0)*
