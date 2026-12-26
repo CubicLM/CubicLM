@@ -1,4 +1,4 @@
-part of '../text_processing_toolkit_service.dart';
+part of '../../text_processing_toolkit_service.dart';
 
 /// Converter tools: Roman numerals, Base64 files, JSON/XML/CSV/TOML/YAML,
 /// binary, Unicode and document conversion.

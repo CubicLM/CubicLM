@@ -1,4 +1,4 @@
-part of '../text_processing_toolkit_service.dart';
+part of '../../text_processing_toolkit_service.dart';
 
 /// Special-presentation tools. These have dedicated interactive screens;
 /// this runner backs them (search, stats, fallbacks) so `run()` works for

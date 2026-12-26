@@ -1,4 +1,4 @@
-part of '../text_processing_toolkit_service.dart';
+part of '../../text_processing_toolkit_service.dart';
 
 /// Web helpers: meta/OG generators, keycode info, UA parser, HTTP status
 /// codes, JSON diff, MIME lookup, SafeLink decoding and device info.

@@ -1,4 +1,4 @@
-part of '../text_processing_toolkit_service.dart';
+part of '../../text_processing_toolkit_service.dart';
 
 /// Images & videos tools: QR/barcode generation, placeholder/SVG graphics,
 /// palettes and harmony, image edits/conversions, favicons and related

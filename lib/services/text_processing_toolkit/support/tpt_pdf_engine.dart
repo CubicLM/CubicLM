@@ -1,4 +1,4 @@
-part of '../text_processing_toolkit_service.dart';
+part of '../../text_processing_toolkit_service.dart';
 
 /// PDF tools: preflight report, sheet imposition (booklets / signatures /
 /// step-and-repeat) and mini-zine imposition from page images.

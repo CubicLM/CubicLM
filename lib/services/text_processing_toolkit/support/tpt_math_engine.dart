@@ -1,4 +1,4 @@
-part of '../text_processing_toolkit_service.dart';
+part of '../../text_processing_toolkit_service.dart';
 
 /// Math & measurement tools: expression evaluation, percentage/ETA
 /// calculators, a small symbolic algebra engine, graph data generation,

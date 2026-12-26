@@ -1963,23 +1963,24 @@ lib/
 │   │   └── text_detector_stats.dart
 │   ├── text_processing_toolkit/        # TextProcessing Toolkit — 165 tools, one file per tool
 │   │   ├── tools/                        # <slug>.dart ×165 — fields + runner per tool
-│   │   ├── tpt_advanced_engine.dart     # dispatch + shared helpers (advanced/ciphers)
-│   │   ├── tpt_catalog.dart              # 165-tool / 14-category catalog
-│   │   ├── tpt_common.dart               # shared readers, colour + byte helpers
-│   │   ├── tpt_converters.dart           # dispatch + shared helpers (converters)
-│   │   ├── tpt_dev_engine.dart           # dev dispatcher
-│   │   ├── tpt_dev_tools.dart            # dispatch + shared helpers (dev tools)
-│   │   ├── tpt_development.dart          # dispatch + shared helpers (development)
-│   │   ├── tpt_fields.dart               # field builders + dispatch to per-tool fields
-│   │   ├── tpt_math_engine.dart          # dispatch + expression parser / algebra core
-│   │   ├── tpt_media_engine.dart         # dispatch + shared image helpers
-│   │   ├── tpt_models.dart               # models + runtime asset loading (BIP39/OUI)
-│   │   ├── tpt_network_engine.dart       # dispatch + shared helpers (network/data)
-│   │   ├── tpt_pdf_engine.dart           # dispatch + shared helpers (PDF)
-│   │   ├── tpt_security_engine.dart      # dispatch + shared crypto helpers (EVP/Rabbit)
-│   │   ├── tpt_special_engine.dart       # dispatch (chronometer/camera/editors/...)
-│   │   ├── tpt_text_engine.dart          # dispatch + shared helpers (text/extractors)
-│   │   ├── tpt_web_engine.dart           # dispatch + shared helpers (web)
+│   │   ├── support/                      # dispatch + shared helpers (17 files)
+│   │   │   ├── tpt_advanced_engine.dart     # dispatch + shared helpers (advanced/ciphers)
+│   │   │   ├── tpt_catalog.dart              # 165-tool / 14-category catalog
+│   │   │   ├── tpt_common.dart               # shared readers, colour + byte helpers
+│   │   │   ├── tpt_converters.dart           # dispatch + shared helpers (converters)
+│   │   │   ├── tpt_dev_engine.dart           # dev dispatcher
+│   │   │   ├── tpt_dev_tools.dart            # dispatch + shared helpers (dev tools)
+│   │   │   ├── tpt_development.dart          # dispatch + shared helpers (development)
+│   │   │   ├── tpt_fields.dart               # field builders + dispatch to per-tool fields
+│   │   │   ├── tpt_math_engine.dart          # dispatch + expression parser / algebra core
+│   │   │   ├── tpt_media_engine.dart         # dispatch + shared image helpers
+│   │   │   ├── tpt_models.dart               # models + runtime asset loading (BIP39/OUI)
+│   │   │   ├── tpt_network_engine.dart       # dispatch + shared helpers (network/data)
+│   │   │   ├── tpt_pdf_engine.dart           # dispatch + shared helpers (PDF)
+│   │   │   ├── tpt_security_engine.dart      # dispatch + shared crypto helpers (EVP/Rabbit)
+│   │   │   ├── tpt_special_engine.dart       # dispatch (chronometer/camera/editors/...)
+│   │   │   ├── tpt_text_engine.dart          # dispatch + shared helpers (text/extractors)
+│   │   │   └── tpt_web_engine.dart           # dispatch + shared helpers (web)
 │   ├── tools/
 │   │   ├── file_tools/
 │   │   │   ├── file_tools_batch.dart

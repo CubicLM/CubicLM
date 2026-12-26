@@ -1,4 +1,4 @@
-part of '../text_processing_toolkit_service.dart';
+part of '../../text_processing_toolkit_service.dart';
 
 /// Crypto & security tools: bcrypt, CryptoJS-compatible OpenSSL-format
 /// encryption (AES / TripleDES / RC4 / Rabbit), password strength, HMAC,

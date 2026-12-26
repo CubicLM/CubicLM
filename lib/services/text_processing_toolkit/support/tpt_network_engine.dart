@@ -1,4 +1,4 @@
-part of '../text_processing_toolkit_service.dart';
+part of '../../text_processing_toolkit_service.dart';
 
 /// Network and data tools: IPv4/IPv6 helpers, MAC utilities, IBAN
 /// validation and phone number formatting.

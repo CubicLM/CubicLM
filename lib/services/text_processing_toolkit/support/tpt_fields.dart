@@ -1,4 +1,4 @@
-part of '../text_processing_toolkit_service.dart';
+part of '../../text_processing_toolkit_service.dart';
 
 TptField _txt(String key, String label,
         {String def = '', String? hint}) =>

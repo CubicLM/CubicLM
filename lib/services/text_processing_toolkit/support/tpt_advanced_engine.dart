@@ -1,4 +1,4 @@
-part of '../text_processing_toolkit_service.dart';
+part of '../../text_processing_toolkit_service.dart';
 
 /// Advanced text tools: invisible characters, Unicode cleaning/inspection,
 /// emoji management, ASCII banners, classical ciphers, lorem ipsum and

@@ -1,4 +1,4 @@
-part of '../text_processing_toolkit_service.dart';
+part of '../../text_processing_toolkit_service.dart';
 
 /// Canonical TextProcessing Toolkit catalog (165 tools, 14 categories).
 ///

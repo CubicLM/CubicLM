@@ -1,4 +1,4 @@
-part of '../text_processing_toolkit_service.dart';
+part of '../../text_processing_toolkit_service.dart';
 
 /// Developer tools, converters, web helpers and advanced text tools.
 Future<TptResult?> _runTptDevTool(

@@ -1,4 +1,4 @@
-part of '../text_processing_toolkit_service.dart';
+part of '../../text_processing_toolkit_service.dart';
 
 /// Declarative input kinds rendered by the generic Toolkit workbench.
 enum TptFieldKind { text, multiline, number, choice, toggle, color, file }
