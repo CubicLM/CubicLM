@@ -42,6 +42,8 @@ const Map<String, String> providerKeyUrls = {
   'hopscotch': 'https://platform.hopscotchlabs.ai/keys',
   'trustedrouter':
       'https://trustedrouter.com/console/api-keys?utm_source=cubiclm',
+  'martllm':
+      'https://martllm.com/signup?ref=agent:cubiclm&next=/dashboard/keys',
   'orcarouter': 'https://orcarouter.com/',
   'tokenrouter': 'https://tokenrouter.io/',
   'agentrouter': 'https://agentrouter.org/',

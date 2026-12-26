@@ -352,6 +352,9 @@ class CloudService extends GetxService {
       case 'trustedrouter':
         key = AppConstants.keyTrustedRouterKey;
         break;
+      case 'martllm':
+        key = AppConstants.keyMartLlmKey;
+        break;
       case 'openai':
         key = AppConstants.keyOpenaiKey;
         break;
@@ -437,6 +440,9 @@ class CloudService extends GetxService {
             'z-ai/glm-5.3';
       case 'trustedrouter':
         return _hive.getSetting(AppConstants.keyTrustedRouterModel) ??
+            'deepseek/deepseek-v4-flash';
+      case 'martllm':
+        return _hive.getSetting(AppConstants.keyMartLlmModel) ??
             'deepseek/deepseek-v4-flash';
       case 'custom':
         return _hive.getSetting(AppConstants.keyCustomCloudModel) ?? '';

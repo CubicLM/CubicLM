@@ -64,6 +64,8 @@ extension SettingsControllerCloud on SettingsController {
         return hopscotchModel.value;
       case 'trustedrouter':
         return trustedrouterModel.value;
+      case 'martllm':
+        return martllmModel.value;
       case 'custom':
         return customCloudModel.value;
       default:
@@ -291,6 +293,11 @@ extension SettingsControllerCloud on SettingsController {
         trustedrouterKeyController.text = trimmed;
         await _keys.write(AppConstants.keyTrustedRouterKey, trimmed);
         break;
+      case 'martllm':
+        martllmKey.value = trimmed;
+        martllmKeyController.text = trimmed;
+        await _keys.write(AppConstants.keyMartLlmKey, trimmed);
+        break;
       case 'custom':
         customCloudKey.value = trimmed;
         customCloudKeyController.text = trimmed;
@@ -445,6 +452,11 @@ extension SettingsControllerCloud on SettingsController {
         trustedrouterModel.value = model;
         trustedrouterModelController.text = model;
         await _hive.setSetting(AppConstants.keyTrustedRouterModel, model);
+        break;
+      case 'martllm':
+        martllmModel.value = model;
+        martllmModelController.text = model;
+        await _hive.setSetting(AppConstants.keyMartLlmModel, model);
         break;
       case 'custom':
         customCloudModel.value = model;
