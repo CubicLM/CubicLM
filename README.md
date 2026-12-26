@@ -267,7 +267,7 @@ Computational Universe for Building Intelligent Learning Machines
 🌐 [Web Access](#-web-access-independent-chat)
 🧠 [Chat Context Memory](#-chat-context-memory-follow-ups-dont-get-lost)
 ☁️ [Cloud Providers](#️-cloud-ai-providers)
-🧰 **TextProcessing Toolkit** — all 165 text/crypto/image/PDF/dev tools, fully on-device (Explore → Toolkit)
+🧰 [TextProcessing Toolkit](#-textprocessing-toolkit)
 
 ---
 
@@ -1188,6 +1188,27 @@ Every result can be **saved, shared, opened or printed**, and each tool reports 
 
 ---
 
+## 🧰 TextProcessing Toolkit
+
+> **All 165 tools from the TextProcessing Toolkit web app, reimplemented natively in Dart** — logic rewritten, no reference code copied, nothing leaves the device. Open it from **Explore → Toolkit**.
+
+| Category | Tools | Highlights |
+| :--- | :--- | --- |
+| Core Tools (5) · Text Utilities (29) · Extractors (5) | 39 | case/line/text transforms, casing styles, find-replace, word frequency, URL/email/phone/hashtag extraction |
+| Crypto & Security (11) | 11 | bcrypt (hash + verify), CryptoJS-compatible OpenSSL AES/TripleDES/RC4/**Rabbit** encrypt-decrypt, HMAC, RSA keygen (PEM), BIP39 mnemonics (10 bundled wordlists), ULID, TOTP, password strength |
+| Dev Tools (32) · Converters (11) | 43 | JSON/XML/YAML/TOML/CSV converters, formatters, JWT decoder, hash generator, SQL formatter, Docker run → Compose, doc converter (md/html/pdf/docx) |
+| Web (11) · Development (7) | 18 | device info, meta/OG generators, UA parser, SafeLink decoder, git/tailwind cheatsheets, crontab/chmod calculators |
+| Images & Videos (27) | 27 | QR (text + Wi-Fi) & barcode (PNG + SVG), placeholders, palettes/harmony/Tailwind shades, background removal, matte/scroll/social crop, colour-vision simulation, favicons, image convert/split/trace, SVG optimiser — plus PDF preflight, sheet imposition & zine imposition |
+| Network (6) · Math (5) · Measurement (4) · Data (2) · Advanced (10) | 27 | subnet/range/IPv6/MAC-OUI lookup, IBAN + phone formatting, expression evaluator, symbolic algebra (simplify/expand/factor/solve/differentiate/integrate), graph calculator, classical ciphers, emoji/Unicode inspector |
+
+- **One file per tool** — `lib/services/text_processing_toolkit/tools/<slug>.dart` holds that tool's declarative fields **and** runner; the domain `tpt_*_engine.dart` files keep only dispatch + shared helpers (`lib/services/text_processing_toolkit_service.dart` is the single entry point, `run()` never throws).
+- **Workbench UI** — searchable catalog with category chips; generic form workbench (text/number/choice/toggle/colour/file inputs) with image/swatches/gradient/graph previews and Save/Share for generated artifacts.
+- **Dedicated screens** — chronometer (laps), camera capture, text editor & scratchpad, HTML editor, pixel picker, emoji picker (140 searchable), palette collection (41 curated palettes), scientific calculator.
+- **Runtime data** — `assets/tpt/bip39.json` + `assets/tpt/oui.json.gz` (IEEE OUI registry) loaded lazily with graceful fallback.
+- **Hardened from audit** — friendly one-line parse errors, empty-input notes, runaway-output caps, Unicode word handling (incl. Bengali combining marks), 30 MP image guard. Covered by `test/text_processing_toolkit_test.dart`.
+
+---
+
 ## 🏆 Best Artificial Output *(Toolkit → Battle Arena)*
 
 > **A council of AI models that cross-examines itself.** Pick 2–4 cloud models, give them one prompt, and watch them answer, read every peer's output, score and critique each other **by name**, debate with the full marking board, vote — and merge the strongest points into one final consensus answer. Open it from the **Best Artificial Output** button in the Battle Arena AppBar or the Explore → Toolkit card; the **ⓘ info button** explains the whole flow in-app.
@@ -1940,6 +1961,25 @@ lib/
 │   │   ├── text_detector_models.dart
 │   │   ├── text_detector_sentences.dart
 │   │   └── text_detector_stats.dart
+│   ├── text_processing_toolkit/        # TextProcessing Toolkit — 165 tools, one file per tool
+│   │   ├── tools/                        # <slug>.dart ×165 — fields + runner per tool
+│   │   ├── tpt_advanced_engine.dart     # dispatch + shared helpers (advanced/ciphers)
+│   │   ├── tpt_catalog.dart              # 165-tool / 14-category catalog
+│   │   ├── tpt_common.dart               # shared readers, colour + byte helpers
+│   │   ├── tpt_converters.dart           # dispatch + shared helpers (converters)
+│   │   ├── tpt_dev_engine.dart           # dev dispatcher
+│   │   ├── tpt_dev_tools.dart            # dispatch + shared helpers (dev tools)
+│   │   ├── tpt_development.dart          # dispatch + shared helpers (development)
+│   │   ├── tpt_fields.dart               # field builders + dispatch to per-tool fields
+│   │   ├── tpt_math_engine.dart          # dispatch + expression parser / algebra core
+│   │   ├── tpt_media_engine.dart         # dispatch + shared image helpers
+│   │   ├── tpt_models.dart               # models + runtime asset loading (BIP39/OUI)
+│   │   ├── tpt_network_engine.dart       # dispatch + shared helpers (network/data)
+│   │   ├── tpt_pdf_engine.dart           # dispatch + shared helpers (PDF)
+│   │   ├── tpt_security_engine.dart      # dispatch + shared crypto helpers (EVP/Rabbit)
+│   │   ├── tpt_special_engine.dart       # dispatch (chronometer/camera/editors/...)
+│   │   ├── tpt_text_engine.dart          # dispatch + shared helpers (text/extractors)
+│   │   ├── tpt_web_engine.dart           # dispatch + shared helpers (web)
 │   ├── tools/
 │   │   ├── file_tools/
 │   │   │   ├── file_tools_batch.dart
@@ -2015,6 +2055,7 @@ lib/
 │   ├── stock_image_service.dart
 │   ├── storage_info_service.dart
 │   ├── text_detector_service.dart
+│   ├── text_processing_toolkit_service.dart
 │   ├── tool_service.dart
 │   ├── traffic_service.dart
 │   ├── tts_service.dart
@@ -2377,6 +2418,11 @@ lib/
 │   │   ├── terminal_shell.dart
 │   │   ├── terminal_view.dart
 │   │   └── terminal_widgets.dart
+│   ├── text_processing_toolkit/       # TextProcessing Toolkit screens (part files)
+│   │   ├── tpt_field_widgets.dart
+│   │   ├── tpt_result_preview.dart
+│   │   ├── tpt_sci_calc.dart
+│   │   ├── tpt_special_screens.dart
 │   ├── translator/
 │   │   ├── translator_action_button.dart
 │   │   ├── translator_conversation_view.dart
@@ -2541,6 +2587,7 @@ lib/
 │   ├── system_logs_view.dart
 │   ├── task_view.dart
 │   ├── toolkit_view.dart
+│   ├── text_processing_toolkit_view.dart
 │   ├── translator_view.dart
 │   ├── update_settings_view.dart
 │   └── update_view.dart
@@ -2612,12 +2659,15 @@ assets/
 ├── icons/
 │   ├── CubicLM.png                       # App icon (splash)
 │   └── CubicLM_Icon.png                  # App icon (launcher)
-└── skills/                               # 5 bundled starter skills
+├── skills/                               # 5 bundled starter skills
     ├── bn_en_translator.md
     ├── code_reviewer.md
     ├── creative_writer.md
     ├── efficient_prompting.md
     └── study_helper.md
+└── tpt/                             # TextProcessing Toolkit runtime data
+    ├── bip39.json                   # BIP39 wordlists (10 languages × 2048)
+    └── oui.json.gz                  # IEEE OUI registry (39,227 prefixes)
 
 docs/
 ├── ARCHITECTURE.md                       # One product, three shells
@@ -3178,6 +3228,7 @@ There's no donation link — this is a passion project. If you build something c
 - [x] **CubicAI Text Detector & Humanizer** — rainbow meter, ensemble + model-judge detection, two-pass humanize, in-screen model switcher
 - [x] **Chat polish** — branch provenance titles + tappable branched-from banner, robust follow-up suggestion chips, edit/regenerate/branch fixed after generation errors
 - [x] **Hopscotch provider** (25 cloud providers) + Opper gateway
+- [x] **TextProcessing Toolkit** — 165 native tools in 14 categories, one file per tool (`lib/services/text_processing_toolkit/tools/<slug>.dart`)
 - [x] Project-wide per-feature file splits (one part file per feature, consolidated subfolders)
 
 ### ✅ Shipped *(v1.12.0)*
