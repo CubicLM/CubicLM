@@ -267,6 +267,7 @@ Computational Universe for Building Intelligent Learning Machines
 🌐 [Web Access](#-web-access-independent-chat)
 🧠 [Chat Context Memory](#-chat-context-memory-follow-ups-dont-get-lost)
 ☁️ [Cloud Providers](#️-cloud-ai-providers)
+🧰 **TextProcessing Toolkit** — all 165 text/crypto/image/PDF/dev tools, fully on-device (Explore → Toolkit)
 
 ---
 

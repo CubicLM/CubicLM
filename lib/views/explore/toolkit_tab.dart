@@ -17,6 +17,7 @@ import '../file_manager/file_manager_view.dart';
 import '../runtime/runtime_setup_view.dart';
 import '../slide_deck_view.dart';
 import '../terminal/terminal_view.dart';
+import '../text_processing_toolkit_view.dart';
 import '../translator_view.dart';
 import '../typing_speed_view.dart';
 
@@ -272,6 +273,23 @@ List<_ToolSpec> _toolSpecs() => [
           'Info sheet explaining the plan, rules and limits'
         ],
         open: () => const TypingSpeedView(),
+      ),
+      _ToolSpec(
+        icon: LucideIcons.type,
+        title: 'TextProcessing Toolkit',
+        category: 'Utilities',
+        shortDescription:
+            'All 165 text, crypto, image, PDF & dev tools — fully on-device.',
+        fullDescription:
+            'Complete native port of the TextProcessing Toolkit web app: 165 tools across 14 categories (core text tools, extractors, crypto & security, dev formatters, converters, web helpers, images, PDF imposition, network, math, measurement and advanced ciphers). Everything runs with on-device Dart logic — no network, no uploads. Includes interactive chronometer, camera capture, text/HTML editors, pixel picker, emoji picker, palette collection, graph calculator and a full scientific calculator.',
+        features: const [
+          '165 tools in 14 categories, searchable',
+          'Text, extractors, ciphers & Unicode tools',
+          'CryptoJS-compatible AES/3DES/RC4/Rabbit, bcrypt, RSA, BIP39, TOTP',
+          'QR/barcode, palettes, image edits, favicons & PDF imposition',
+          'Network, math, algebra, graphs & unit converters'
+        ],
+        open: () => const TextProcessingToolkitView(),
       ),
       _ToolSpec(
         icon: LucideIcons.globe,
