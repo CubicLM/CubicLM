@@ -4,7 +4,7 @@ extension _CubicRepoGraphCanvasX on _CubicRepoGraphViewState {
   Widget _buildGraphScreen(BuildContext context) {
     final project = _project!;
     final derived = _derived!;
-    final theme = rgThemeById(_themeId);
+    final theme = _effectiveTheme();
     final files = _visibleFiles();
     final positions = _positionsFor(files);
     final idSet = positions.keys.toSet();
@@ -57,11 +57,17 @@ extension _CubicRepoGraphCanvasX on _CubicRepoGraphViewState {
     final graph = LayoutBuilder(
       builder: (context, constraints) {
         _viewport = Size(constraints.maxWidth, constraints.maxHeight);
+        if (_pendingFit) {
+          _pendingFit = false;
+          WidgetsBinding.instance
+              .addPostFrameCallback((_) => _fitView());
+        }
         return Stack(
           children: [
             Positioned.fill(
               child: InteractiveViewer(
                 transformationController: _transformController,
+                alignment: Alignment.topLeft,
                 constrained: false,
                 minScale: 0.12,
                 maxScale: 2.5,
@@ -72,19 +78,30 @@ extension _CubicRepoGraphCanvasX on _CubicRepoGraphViewState {
                     behavior: HitTestBehavior.opaque,
                     onTapUp: (details) {
                       final file = hitTest(details.localPosition);
-                      if (file != null) {
-                        _updateSelection(file.path);
-                      } else if (_selectedNode != null) {
-                        _rebuild(() => _selectedNode = null);
+                      if (file == null) {
+                        _lastTapPath = null;
+                        _lastTapAt = null;
+                        if (_selectedNode != null) {
+                          _rebuild(() => _selectedNode = null);
+                        }
+                        return;
                       }
-                    },
-                    onDoubleTapDown: (details) =>
-                        _doubleTapPosition = details.localPosition,
-                    onDoubleTap: () {
-                      final pos = _doubleTapPosition;
-                      if (pos == null) return;
-                      final file = hitTest(pos);
-                      if (file != null) _openCode(file.path);
+                      // Manual double-tap detection: InteractiveViewer's
+                      // scale arena can swallow onDoubleTap callbacks.
+                      final now = DateTime.now();
+                      final lastAt = _lastTapAt;
+                      final isDouble = _lastTapPath == file.path &&
+                          lastAt != null &&
+                          now.difference(lastAt) <
+                              const Duration(milliseconds: 700);
+                      _lastTapPath = file.path;
+                      _lastTapAt = now;
+                      if (isDouble) {
+                        _lastTapAt = null;
+                        _openCode(file.path);
+                      } else {
+                        _updateSelection(file.path);
+                      }
                     },
                     onLongPressStart: (details) {
                       final file = hitTest(details.localPosition);
@@ -321,7 +338,7 @@ extension _CubicRepoGraphCanvasX on _CubicRepoGraphViewState {
 
   Widget _buildStatsBar(
       BuildContext context, RgProjectData project, RgDerived derived) {
-    final theme = rgThemeById(_themeId);
+    final theme = _effectiveTheme();
     final items = <(IconData, String)>[
       (LucideIcons.files, '${project.files.length} files'),
       (LucideIcons.link, '${project.dependencies.length} links'),

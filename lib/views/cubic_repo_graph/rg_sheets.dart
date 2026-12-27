@@ -94,7 +94,8 @@ class _RgCustomizeSheetState extends State<RgCustomizeSheet> {
                   ],
                 ),
               ),
-              SingleChildScrollView(
+              Expanded(
+                child: SingleChildScrollView(
                 controller: controller,
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                 child: Column(
@@ -129,6 +130,7 @@ class _RgCustomizeSheetState extends State<RgCustomizeSheet> {
                     if (_tab == 3) _buildLayouts(),
                   ],
                 ),
+                ),
               ),
             ],
           ),
@@ -161,16 +163,27 @@ class _RgCustomizeSheetState extends State<RgCustomizeSheet> {
           itemBuilder: (context, i) {
             final t = rgThemes[i];
             final selected = widget.themeId == t.id;
+            final cs = Theme.of(context).colorScheme;
+            final isAppTheme = t.id == 'app';
+            final swatchBg = isAppTheme
+                ? Theme.of(context).scaffoldBackgroundColor
+                : t.background;
+            final swatchDot = isAppTheme
+                ? (cs.primary == Colors.white ? Dt.accent : cs.primary)
+                : t.accent;
+            final swatchText = isAppTheme ? cs.onSurface : t.text;
+            final swatchBorder =
+                isAppTheme ? Dt.hairline : t.border;
             return InkWell(
               onTap: () => widget.onTheme(t.id),
               borderRadius: BorderRadius.circular(10),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 decoration: BoxDecoration(
-                  color: t.background,
+                  color: swatchBg,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                      color: selected ? Dt.accent : t.border,
+                      color: selected ? Dt.accent : swatchBorder,
                       width: selected ? 2 : 1),
                 ),
                 child: Row(
@@ -179,7 +192,7 @@ class _RgCustomizeSheetState extends State<RgCustomizeSheet> {
                       width: 14,
                       height: 14,
                       decoration: BoxDecoration(
-                        color: t.accent,
+                        color: swatchDot,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -191,7 +204,7 @@ class _RgCustomizeSheetState extends State<RgCustomizeSheet> {
                           style: appFont(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w700,
-                              color: t.text)),
+                              color: swatchText)),
                     ),
                     if (selected)
                       Icon(LucideIcons.check,
@@ -1367,6 +1380,7 @@ class RgNodeContextSheet extends StatelessWidget {
   final VoidCallback onOpenCode;
   final VoidCallback onSelect;
   final void Function(String path) onOpenPath;
+  final VoidCallback? onExplainAi;
 
   const RgNodeContextSheet({
     super.key,
@@ -1376,6 +1390,7 @@ class RgNodeContextSheet extends StatelessWidget {
     required this.onOpenCode,
     required this.onSelect,
     required this.onOpenPath,
+    this.onExplainAi,
   });
 
   @override
@@ -1485,6 +1500,18 @@ class RgNodeContextSheet extends StatelessWidget {
                     icon: const Icon(LucideIcons.focus, size: 15),
                     label: const Text('Select on graph'),
                   ),
+                  if (onExplainAi != null)
+                    OutlinedButton.icon(
+                      onPressed: onExplainAi,
+                      icon: Icon(LucideIcons.sparkles,
+                          size: 15, color: Dt.accent),
+                      label: const Text('Explain with AI'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Dt.accent,
+                        side: BorderSide(
+                            color: Dt.accent.withValues(alpha: 0.5)),
+                      ),
+                    ),
                   OutlinedButton.icon(
                     onPressed: () async {
                       await Clipboard.setData(ClipboardData(text: file.path));

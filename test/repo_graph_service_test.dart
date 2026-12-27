@@ -579,6 +579,13 @@ void main() {
       final project = CubicRepoGraphService.loadDemo();
       final issues = RgSecurity.scan(project.files);
       expect(issues.any((i) => i.file == 'src/config/demo.ts'), isTrue);
+      expect(
+        issues
+            .where((i) => i.file == 'src/config/demo.ts')
+            .map((i) => i.secretType)
+            .toSet(),
+        containsAll(['OpenAI API Key', 'Hardcoded Password']),
+      );
       final md = RgExport.markdown(project, issues: issues);
       expect(md, contains('Security scan'));
       expect(md, contains('src/config/demo.ts'));
@@ -587,6 +594,56 @@ void main() {
       final json = jsonEncode(RgExport.jsonData(project, issues: issues));
       expect(json, contains('maskedMatch'));
       expect(json, isNot(contains('sk-dem0f1e2d3c4b5a69788796a5b4c3d2e1f0a9b8c7')));
+    });
+  });
+
+  group('AI context prompts', () {
+    test('explain prompt includes repo tree, neighbours and masked secrets', () {
+      final project = CubicRepoGraphService.loadDemo();
+      final appPrompt = RgAiContext.explainFile(project, 'src/App.tsx');
+      expect(appPrompt.user, contains('demo-app'));
+      expect(appPrompt.user, contains('src/App.tsx'));
+      expect(appPrompt.user, contains('Folder tree'));
+      expect(appPrompt.user, contains('src/components/Header.tsx'));
+      expect(appPrompt.user, contains('Used by'));
+      expect(appPrompt.user, contains('src/main.tsx'));
+      expect(appPrompt.system, contains('architect'));
+
+      final secretPrompt = RgAiContext.explainFile(project, 'src/config/demo.ts');
+      // Raw secrets must never reach the model prompt.
+      expect(secretPrompt.user,
+          isNot(contains('sk-dem0f1e2d3c4b5a69788796a5b4c3d2e1f0a9b8c7')));
+      expect(secretPrompt.user, isNot(contains('S3cureDemoPass!')));
+      expect(secretPrompt.user, contains('OpenAI API Key'));
+      expect(secretPrompt.user, contains('sk-d'));
+    });
+
+    test('explain prompt truncates very long files with a marker', () {
+      final big = 'x' * 20000;
+      final project = CubicRepoGraphService.loadFromFiles([
+        _input('root/big.ts', big),
+      ]);
+      final prompt = RgAiContext.explainFile(project, 'big.ts');
+      expect(prompt.user, contains('characters omitted'));
+      expect(prompt.user.length, lessThan(20000));
+    });
+
+    test('fix prompt is masked and references file + line', () {
+      final project = CubicRepoGraphService.loadDemo();
+      final issues = RgSecurity.scan(project.files);
+      final issue = issues.firstWhere((i) => i.secretType == 'OpenAI API Key');
+      final prompt = RgAiContext.fixIssue(project, issue);
+      expect(prompt.user, contains('src/config/demo.ts'));
+      expect(prompt.user, contains('line 4'));
+      expect(prompt.user,
+          isNot(contains('sk-dem0f1e2d3c4b5a69788796a5b4c3d2e1f0a9b8c7')));
+      expect(prompt.system, contains('security engineer'));
+    });
+
+    test('think tags are stripped from model answers', () {
+      expect(rgStripThinkTags('<think>secret reasoning</think>Answer'),
+          'Answer');
+      expect(rgStripThinkTags('Plain answer'), 'Plain answer');
     });
   });
 

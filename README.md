@@ -1218,14 +1218,15 @@ Every result can be **saved, shared, opened or printed**, and each tool reports 
 | :--- | :--- |
 | **Ingestion** | GitHub repo URL / `owner/repo` / `/tree/<branch>` links (Gists, blob, PR/issue links rejected with guidance), main→master fallback, 60 req/h rate-limit countdown, private/404/empty errors, 200-text-file cap; on-device **folder** and **multi-file** import (no upload); bundled **demo project**; recent sessions |
 | **Parsing** | ES imports, `require`/`import()`, `export … from`, HTML `src`/`href`, CSS `@import`/`url()`, Python imports (stdlib skipped, relative modules resolved), PHP include/require, Go local imports, Rust `mod`/`use`, Dart relative + `package:` imports; entry points, BFS reading order, `.gitignore`, tech stack from `package.json` |
-| **Graph** | Custom-painted canvas with zoom/pan, node badges (language, entry, orphan, test, config, complexity letter, security count, order), import/used-by counts, 5 layouts (force, hierarchy, circular, grid, radial), 13 shape arrangements, 5 edge styles (bezier, straight, step, animated pulse flow, chain), 6 background patterns, 17 themes, colour-by type/folder/depth/connections/complexity/size, filters (code/CSS/HTML/config/tests/orphans/entry), tap-to-select dimming, mini-map with viewport + tap-to-centre, presentation mode |
+| **Graph** | Custom-painted canvas with zoom/pan, node badges (language, entry, orphan, test, config, complexity letter, security count, order), import/used-by counts, 5 layouts (force, hierarchy, circular, grid, radial), 13 shape arrangements, 5 edge styles (bezier, straight, step, animated pulse flow, chain), 6 background patterns, 17 themes + **Follow App** (default — follows CubicLM light/dark mode and personalized accent), colour-by type/folder/depth/connections/complexity/size, filters (code/CSS/HTML/config/tests/orphans/entry), tap-to-select dimming, mini-map with viewport + tap-to-centre, presentation mode |
 | **Intelligence** | Architecture assessment, entry points, circular dependency warning, folder file tree, high-concentration clusters, complexity vectors (Low→Critical), code notes (TODO/FIXME/HACK/NOTE), CI pipeline triggers, env keys (values hidden), duplicate files; **Security scan** for API keys/tokens/webhooks/DB URLs/hardcoded credentials/private keys/sensitive files with placeholder + `node_modules`/`vendor`/`.git` filtering, severity grouping, masked matches, manual fix guides and copyable AI fix prompts |
 | **Code inspector** | Line-numbered viewer, red security lines with prev/next issue navigation, note/issue tags, history back/forward, copy code, node context sheet (open code, select, copy path, copy GitHub URL, imports + used-by) |
+| **AI explain / fix** | Sparkles button in the code inspector, node context sheet, or security issue hands the configured model (global model switcher, cloud or loaded local) the full repo tree summary + masked file content + imports/used-by, so it can explain any file in context or propose a security fix |
 | **Exports** | PNG (canvas capture), SVG, PDF report, JSON graph data, Markdown report — secrets always masked; full security report exports too |
 | **Developer profile** | Any GitHub owner from a loaded repo: avatar, bio, stats, language mix, recent repositories and activity (generalised from the reference profile page) |
 
 - **Service:** `lib/services/cubic_repo_graph_service.dart` + `lib/services/repo_graph/` (models, file types, parser, analysis, security, GitHub client, project loader/demo, layouts, exports).
-- **UI:** `lib/views/cubic_repo_graph_view.dart` + `lib/views/cubic_repo_graph/` (home, theme/painters + mini-map, canvas, intelligence panel, code viewer, sheets incl. guide).
+- **UI:** `lib/views/cubic_repo_graph_view.dart` + `lib/views/cubic_repo_graph/` (home, theme/painters + mini-map, canvas, intelligence panel, code viewer, sheets incl. guide, AI explain/fix sheet).
 - **Tests:** `test/repo_graph_service_test.dart` (22 tests) + `test/repo_graph_view_test.dart` (7 widget tests) with a mocked GitHub client.
 
 ---
@@ -1914,6 +1915,7 @@ lib/
 │   │   ├── mcp_connection.dart
 │   │   └── mcp_registry_service.dart
 │   ├── repo_graph/
+│   │   ├── rg_ai.dart                      # AI explain/fix prompts (repo tree + masked file context)
 │   │   ├── rg_analysis.dart                  # complexity, orphans, cycles, CI, env keys, duplicates
 │   │   ├── rg_export.dart                    # JSON, Markdown & SVG exports
 │   │   ├── rg_file_types.dart                # extension → badge/language/colour + binary set
@@ -2252,6 +2254,7 @@ lib/
 │   │   ├── template_sheets.dart
 │   │   └── thought_disclosure.dart
 │   ├── cubic_repo_graph/
+│   │   ├── rg_ai_sheet.dart                # Ask AI sheet (global model switcher, explain + fix)
 │   │   ├── rg_canvas.dart                    # graph canvas, filters, selection bar, mini-map
 │   │   ├── rg_code_view.dart                 # code inspector + security issue sheet
 │   │   ├── rg_home.dart                      # ingest screen, loading/error/rate-limit UI, recents

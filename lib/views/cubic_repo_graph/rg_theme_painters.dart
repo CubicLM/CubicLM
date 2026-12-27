@@ -29,6 +29,12 @@ class RgTheme {
 }
 
 const List<RgTheme> rgThemes = [
+  // Placeholder colours; the live 'app' theme is resolved from the app
+  // Theme/colorScheme in _effectiveTheme() at runtime.
+  RgTheme(
+      id: 'app', label: 'Follow App', background: Color(0xFFF8F4ED),
+      surface: Color(0xFFFBF9F4), border: Color(0xFFDDD2BD),
+      text: Color(0xFF2D2520), muted: Color(0xFF8A7E72), accent: Color(0xFFD97757), isDark: false),
   RgTheme(
       id: 'dark', label: 'Classic Dark', background: Color(0xFF0A0A0A),
       surface: Color(0xFF151515), border: Color(0xFF2E2E2E),
@@ -607,10 +613,12 @@ class _RgMiniMapPainter extends CustomPainter {
       final topLeft = MatrixUtils.transformPoint(inverse, Offset.zero);
       final bottomRight = MatrixUtils.transformPoint(
           inverse, Offset(viewport.width, viewport.height));
-      final rect = Rect.fromPoints(
+      var rect = Rect.fromPoints(
         map(topLeft.dx, topLeft.dy),
         map(bottomRight.dx, bottomRight.dy),
       );
+      rect = rect.intersect(
+          Rect.fromLTWH(offX, offY, canvasWidth * scale, canvasHeight * scale));
       final board = Offset.zero & size;
       final outside = Path.combine(
         PathOperation.difference,

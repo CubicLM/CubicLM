@@ -266,6 +266,84 @@ void main() {
     expect(find.text('Retry'), findsOneWidget);
   });
 
+  testWidgets('canvas tap selects a node and second tap opens code view',
+      (tester) async {
+    await _loadDemo(tester);
+    // Scan the canvas for a node hit point (selection bar shows "Code").
+    Offset? hit;
+    final size = tester.view.physicalSize / tester.view.devicePixelRatio;
+    outer:
+    for (var y = 140.0; y < size.height - 140; y += 26) {
+      for (var x = 30.0; x < size.width - 30; x += 26) {
+        await tester.tapAt(Offset(x, y));
+        await tester.pump(const Duration(milliseconds: 60));
+        if (find.text('More').evaluate().isNotEmpty) {
+          hit = Offset(x, y);
+          break outer;
+        }
+      }
+    }
+    expect(hit, isNotNull, reason: 'no canvas node responded to taps');
+    // Second tap on the same node quickly (manual double-tap window).
+    await tester.tapAt(hit!);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    // Code inspector sheet should be open (copy icon in its header).
+    expect(find.byIcon(LucideIcons.copy), findsWidgets);
+    expect(find.textContaining('lines'), findsWidgets);
+  });
+
+  testWidgets('AI sheet renders explain UI and surfaces model errors',
+      (tester) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final project = CubicRepoGraphService.loadDemo();
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: RgAiSheet(project: project, filePath: 'src/App.tsx'),
+      ),
+    ));
+    await tester.pump();
+    expect(find.text('Explain with AI'), findsOneWidget);
+    expect(find.textContaining('src/App.tsx'), findsWidgets);
+    expect(find.text('Ask AI'), findsOneWidget);
+    await tester.tap(find.text('Ask AI'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    // No model is configured in the test harness -> friendly error banner.
+    expect(find.byIcon(LucideIcons.alertTriangle), findsOneWidget);
+  });
+
+  testWidgets('AI fix sheet shows issue summary and prompt modes',
+      (tester) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final project = CubicRepoGraphService.loadDemo();
+    final issue = RgSecurity.scan(project.files)
+        .firstWhere((i) => i.secretType == 'OpenAI API Key');
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: RgAiSheet(project: project, issue: issue),
+      ),
+    ));
+    await tester.pump();
+    expect(find.text('Ask AI to fix'), findsOneWidget);
+    expect(find.textContaining('OpenAI API Key'), findsWidgets);
+    expect(find.textContaining('src/config/demo.ts'), findsWidgets);
+  });
+
+  testWidgets('graph follows app light theme by default', (tester) async {
+    await _loadDemo(tester);
+    final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    final bg = scaffold.backgroundColor;
+    expect(bg, isNotNull);
+    // Light app theme -> light (not the forced classic-dark) graph surface.
+    expect(bg!.toARGB32(), isNot(0xFF0A0A0A));
+    expect(bg.computeLuminance(), greaterThan(0.5));
+  });
+
   testWidgets('node context sheet lists imports and used-by', (tester) async {
     tester.view.physicalSize = const Size(420, 900);
     tester.view.devicePixelRatio = 1.0;

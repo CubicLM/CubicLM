@@ -242,7 +242,10 @@ class _RgIntelligenceSheetState extends State<RgIntelligenceSheet> {
               for (final p in project.entryPoints)
                 ActionChip(
                   visualDensity: VisualDensity.compact,
-                  label: Text(p, style: appFont(fontSize: 10.5)),
+                  backgroundColor:
+                      isDark ? Dt.pillMutedDark : Dt.pillMuted,
+                  labelStyle: appFont(fontSize: 10.5, color: Dt.textPrimary),
+                  label: Text(p),
                   onPressed: () => widget.onOpenCode(p),
                 ),
             ],

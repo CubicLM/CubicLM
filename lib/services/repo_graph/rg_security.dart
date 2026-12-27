@@ -113,11 +113,11 @@ class RgSecurity {
       RgSeverity.critical,
     ),
     'Hardcoded Password': (
-      r'''\b(?:password|passwd|pwd)\s*[:=]\s*["'][^"']{6,}["']''',
+      r'''(?:password|passwd|pwd)\s*[:=]\s*["'][^"']{6,}["']''',
       RgSeverity.high,
     ),
     'Hardcoded Secret': (
-      r'''\b(?:secret|api[_-]?key|apikey|auth[_-]?token|access[_-]?token|private[_-]?key|client[_-]?secret)\s*[:=]\s*["'][^"']{8,}["']''',
+      r'''(?:secret|api[_-]?key|apikey|auth[_-]?token|access[_-]?token|private[_-]?key|client[_-]?secret)\s*[:=]\s*["'][^"']{8,}["']''',
       RgSeverity.high,
     ),
     'RSA Private Key': (
@@ -309,7 +309,7 @@ class RgSecurity {
         'found a "${issue.secretType}" issue at $where.\n\n'
         '${issue.line > 0 ? 'Matched value (masked): $masked\n\n' : ''}'
         '1. Replace the hardcoded secret with an environment variable or a '
-        'secure secret store and add the file to .gitignore if needed.\n'
+        'secure secret store; keep secret-bearing env/config files out of version control.\n'
         '2. Keep the existing API and behaviour unchanged.\n'
         '3. Show the minimal diff for the affected file and explain how to '
         'rotate/revoke the exposed credential.';
@@ -350,7 +350,7 @@ class RgSecurity {
       steps.addAll([
         'Revoke/rotate the exposed key immediately (it must be treated as compromised).',
         'Replace the literal with an environment variable loaded at runtime.',
-        'Store it in a secret manager or CI/CD secrets and add the file to .gitignore if needed.',
+        'Store it in a secret manager or CI/CD secrets; keep secret-bearing env/config files out of version control.',
       ]);
     }
     steps.add('Re-run the security scan to confirm the issue is gone.');

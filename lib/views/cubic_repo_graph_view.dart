@@ -15,7 +15,12 @@ import 'package:pdf/pdf.dart' as pdf;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:url_launcher/url_launcher.dart';
 
+import '../controllers/cloud_model_controller.dart';
+import '../controllers/settings_controller.dart';
+import '../services/cloud_service.dart';
 import '../services/cubic_repo_graph_service.dart';
+import '../services/inference_service.dart';
+import '../widgets/model_switcher_sheet.dart';
 import '../services/hive_service.dart';
 import '../theme/design_tokens.dart';
 import '../utils/export_file.dart';
@@ -26,6 +31,7 @@ part 'cubic_repo_graph/rg_canvas.dart';
 part 'cubic_repo_graph/rg_side_panel.dart';
 part 'cubic_repo_graph/rg_code_view.dart';
 part 'cubic_repo_graph/rg_sheets.dart';
+part 'cubic_repo_graph/rg_ai_sheet.dart';
 
 /// CubicRepository Graph — native Repository Graph inside the Toolkit:
 /// load any public GitHub repo or local files, map dependencies, inspect
@@ -123,7 +129,7 @@ class _CubicRepoGraphViewState extends State<CubicRepoGraphView>
   RgDerived? _derived;
 
   // ── graph appearance ────────────────────────────────────────────────
-  String _themeId = 'dark';
+  String _themeId = 'app';
   String _layoutId = 'force';
   String _shapeId = 'auto';
   String _edgeStyle = 'bezier';
@@ -146,7 +152,9 @@ class _CubicRepoGraphViewState extends State<CubicRepoGraphView>
   // ── search / code view ──────────────────────────────────────────────
   String _searchQuery = '';
   bool _searchOpen = false;
-  Offset? _doubleTapPosition;
+  bool _pendingFit = false;
+  String? _lastTapPath;
+  DateTime? _lastTapAt;
 
   void _rebuild([VoidCallback? fn]) {
     setState(() {
@@ -196,6 +204,28 @@ class _CubicRepoGraphViewState extends State<CubicRepoGraphView>
       _anim.duration = Duration(seconds: speed);
       if (!_anim.isAnimating) _anim.repeat();
     }
+  }
+
+  /// Resolves the active graph theme. The default 'app' theme follows the
+  /// application light/dark mode and personalized accent; named presets
+  /// override it (as in the reference customization panel).
+  RgTheme _effectiveTheme() {
+    if (_themeId != 'app') return rgThemeById(_themeId);
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final isDark = cs.brightness == Brightness.dark;
+    final accent = cs.primary == Colors.white ? Dt.accent : cs.primary;
+    return RgTheme(
+      id: 'app',
+      label: 'Follow App',
+      background: theme.scaffoldBackgroundColor,
+      surface: isDark ? Dt.cardDark : Dt.card,
+      border: Dt.hairline,
+      text: cs.onSurface,
+      muted: cs.onSurfaceVariant,
+      accent: accent,
+      isDark: isDark,
+    );
   }
 
   // ── recent sessions (best-effort Hive) ──────────────────────────────
@@ -317,6 +347,7 @@ class _CubicRepoGraphViewState extends State<CubicRepoGraphView>
     _project = project;
     _derived = RgDerived.build(project);
     _selectedNode = null;
+    _pendingFit = true;
     _searchQuery = '';
     _searchOpen = false;
     _presentation = false;
@@ -558,24 +589,29 @@ class _CubicRepoGraphViewState extends State<CubicRepoGraphView>
     final files = _visibleFiles();
     final positions = _positionsFor(files);
     if (positions.isEmpty) return;
+    // Painter draws nodes at layout position + margin offset (160,160);
+    // fit must be computed in those canvas coordinates.
+    const margin = 160.0;
     var minX = double.infinity, minY = double.infinity;
     var maxX = -double.infinity, maxY = -double.infinity;
     for (final p in positions.values) {
-      minX = math.min(minX, p.x);
-      minY = math.min(minY, p.y);
-      maxX = math.max(maxX, p.x + 220);
-      maxY = math.max(maxY, p.y + 74);
+      final cx = p.x + margin;
+      final cy = p.y + margin;
+      minX = math.min(minX, cx);
+      minY = math.min(minY, cy);
+      maxX = math.max(maxX, cx + rgNodeWidth);
+      maxY = math.max(maxY, cy + rgNodeHeight);
     }
     const pad = 40.0;
     final w = maxX - minX + pad * 2;
     final h = maxY - minY + pad * 2;
-    if (w <= 0 || h <= 0 || _viewport.width <= 0 || _viewport.height <= 0) return;
-    final scale = math
-        .min(_viewport.width / w, _viewport.height / h)
-        .clamp(0.15, 1.2)
-        .toDouble();
-    final dx = (_viewport.width - w * scale) / 2 - (minX - pad) * scale;
-    final dy = (_viewport.height - h * scale) / 2 - (minY - pad) * scale;
+    final vw = _viewport.width;
+    // Reserve space for the bottom filter/colour controls overlay.
+    final vh = math.max(220.0, _viewport.height - 120);
+    if (w <= 0 || h <= 0 || vw <= 0 || _viewport.height <= 0) return;
+    final scale = math.min(vw / w, vh / h).clamp(0.1, 1.2).toDouble();
+    final dx = (vw - w * scale) / 2 - (minX - pad) * scale;
+    final dy = (vh - h * scale) / 2 - (minY - pad) * scale;
     _transformController.value = Matrix4.diagonal3Values(scale, scale, 1)
       ..setTranslationRaw(dx, dy, 0);
     if (mounted) setState(() {});
@@ -605,7 +641,7 @@ class _CubicRepoGraphViewState extends State<CubicRepoGraphView>
         project: project,
         initialPath: path,
         initialLine: line,
-        theme: rgThemeById(_themeId),
+        theme: _effectiveTheme(),
         onOpenPath: (p, {int? line}) {
           Navigator.of(context).pop();
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -703,7 +739,7 @@ class _CubicRepoGraphViewState extends State<CubicRepoGraphView>
         edgeStyle: _edgeStyle,
         edgeOpacity: _edgeOpacity,
         edgeThickness: _edgeThickness,
-        dark: rgThemeById(_themeId).isDark,
+        dark: _effectiveTheme().isDark,
         capturePng: _capturePng,
       ),
     );
@@ -764,6 +800,15 @@ class _CubicRepoGraphViewState extends State<CubicRepoGraphView>
             if (mounted) _openCode(p);
           });
         },
+        onExplainAi: () {
+          Navigator.of(sheetContext).pop();
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              rgOpenAiSheet(context,
+                  project: project, filePath: file.path);
+            }
+          });
+        },
       ),
     );
   }
@@ -775,7 +820,7 @@ class _CubicRepoGraphViewState extends State<CubicRepoGraphView>
   // ── build ───────────────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
-    final theme = rgThemeById(_themeId);
+    final theme = _effectiveTheme();
     final project = _project;
     return Scaffold(
       backgroundColor: project == null
@@ -808,10 +853,12 @@ class _CubicRepoGraphViewState extends State<CubicRepoGraphView>
         ),
       );
     }
+    final theme = _effectiveTheme();
+    final iconColor = theme.text.withValues(alpha: 0.78);
     final actions = <Widget>[
       IconButton(
         tooltip: 'Search files',
-        icon: const Icon(LucideIcons.search, size: 18, color: Colors.white70),
+        icon: Icon(LucideIcons.search, size: 18, color: iconColor),
         onPressed: () => setState(() {
           _searchOpen = !_searchOpen;
           if (!_searchOpen) _searchQuery = '';
@@ -819,17 +866,17 @@ class _CubicRepoGraphViewState extends State<CubicRepoGraphView>
       ),
       IconButton(
         tooltip: 'Intelligence',
-        icon: const Icon(LucideIcons.network, size: 18, color: Colors.white70),
+        icon: Icon(LucideIcons.network, size: 18, color: iconColor),
         onPressed: _openIntelligence,
       ),
       IconButton(
         tooltip: 'Customise',
-        icon: const Icon(LucideIcons.slidersHorizontal,
-            size: 18, color: Colors.white70),
+        icon: Icon(LucideIcons.slidersHorizontal,
+            size: 18, color: iconColor),
         onPressed: _openCustomize,
       ),
       PopupMenuButton<String>(
-        icon: const Icon(LucideIcons.moreVertical, size: 18, color: Colors.white70),
+        icon: Icon(LucideIcons.moreVertical, size: 18, color: iconColor),
         onSelected: (v) {
           switch (v) {
             case 'home':
@@ -868,10 +915,10 @@ class _CubicRepoGraphViewState extends State<CubicRepoGraphView>
       ),
     ];
     return AppBar(
-      backgroundColor: rgThemeById(_themeId).background,
+      backgroundColor: _effectiveTheme().background,
       elevation: 0,
       leading: IconButton(
-        icon: const Icon(LucideIcons.arrowLeft, color: Colors.white70),
+        icon: Icon(LucideIcons.arrowLeft, color: iconColor),
         onPressed: _goHome,
         tooltip: 'Back to ingest',
       ),
@@ -883,10 +930,10 @@ class _CubicRepoGraphViewState extends State<CubicRepoGraphView>
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: appFont(
-                  color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
+                  color: theme.text, fontWeight: FontWeight.w800, fontSize: 16)),
           Text(
             '${project.branch.isEmpty ? 'local' : project.branch} · ${project.files.length} files · ${project.dependencies.length} links',
-            style: appFont(fontSize: 10, color: Colors.white60),
+            style: appFont(fontSize: 10, color: theme.muted),
           ),
         ],
       ),

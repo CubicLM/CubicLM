@@ -267,7 +267,12 @@ extension _CubicRepoGraphHomeX on _CubicRepoGraphViewState {
               'facebook/react',
             ])
               ActionChip(
-                label: Text(sample, style: appFont(fontSize: 11)),
+                backgroundColor: isDark ? Dt.pillMutedDark : Dt.pillMuted,
+                label: Text(sample,
+                    style: appFont(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: isDark ? Colors.white70 : Dt.textPrimary)),
                 onPressed: _loading
                     ? null
                     : () {

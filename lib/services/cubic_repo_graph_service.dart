@@ -12,6 +12,7 @@ part 'repo_graph/rg_github.dart';
 part 'repo_graph/rg_project.dart';
 part 'repo_graph/rg_layouts.dart';
 part 'repo_graph/rg_export.dart';
+part 'repo_graph/rg_ai.dart';
 
 /// CubicRepository Graph — native port of the RepoGraph web app
 /// (https://git2hub.vercel.app): GitHub/local-folder codebase mapping with

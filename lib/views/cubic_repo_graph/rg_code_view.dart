@@ -170,6 +170,17 @@ class _RgCodeViewSheetState extends State<RgCodeViewSheet> {
                 ),
                 IconButton(
                   visualDensity: VisualDensity.compact,
+                  tooltip: 'Explain with AI',
+                  icon: Icon(LucideIcons.sparkles,
+                      size: 17, color: Dt.accent),
+                  onPressed: () => rgOpenAiSheet(
+                    context,
+                    project: widget.project,
+                    filePath: _path,
+                  ),
+                ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
                   tooltip: _wrap ? 'Disable wrapping' : 'Enable wrapping',
                   icon: Icon(
                       _wrap ? LucideIcons.wrapText : LucideIcons.alignLeft,
@@ -620,6 +631,22 @@ class _RgSecurityIssueSheetState extends State<RgSecurityIssueSheet> {
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 11),
                       ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    onPressed: () => rgOpenAiSheet(
+                      context,
+                      project: widget.project,
+                      issue: issue,
+                    ),
+                    icon: const Icon(LucideIcons.sparkles, size: 15),
+                    label: const Text('Ask AI to fix'),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 11),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10)),
                     ),
                   ),
                 ],
