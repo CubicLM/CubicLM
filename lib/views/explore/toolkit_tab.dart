@@ -16,6 +16,7 @@ import '../documents/documents_home_view.dart';
 import '../file_manager/file_manager_view.dart';
 import '../runtime/runtime_setup_view.dart';
 import '../slide_deck_view.dart';
+import '../cubic_dns_benchmark_view.dart';
 import '../cubic_repo_graph_view.dart';
 import '../terminal/terminal_view.dart';
 import '../text_processing_toolkit_view.dart';
@@ -308,6 +309,23 @@ List<_ToolSpec> _toolSpecs() => [
           'Export PNG, SVG, PDF, JSON and Markdown reports'
         ],
         open: () => const CubicRepoGraphView(),
+      ),
+      _ToolSpec(
+        icon: LucideIcons.gauge,
+        title: 'CubicDNS Benchmark',
+        category: 'Utilities',
+        shortDescription:
+            'Benchmark 294 global DNS resolvers with real DoH latency tests.',
+        fullDescription:
+            'Native NETPULSE-style DNS speed lab: 294 bundled providers across 89 countries and 7 regions with real DNS-over-HTTPS queries (no simulation). Run the full benchmark or test single providers, then explore the grid, sortable leaderboard, latency/reliability/score charts and an interactive world map. Provider details show IPv4/IPv6, DoH/DoT/Android Private DNS endpoints with copy actions, security score, privacy level and capability flags. The network profile fetches your public IP/geo, IPv6, VPN/datacenter heuristics, resolver guess and diagnostics, and results export to JSON, CSV, Markdown or PDF with a shareable top-3 summary.',
+        features: const [
+          'Real DoH tests (5 domains/provider) with reference scoring',
+          '294 providers · 89 countries · filters + search',
+          'Leaderboard, charts, world map, provider details',
+          'Network profile: geo/IPv6/VPN/resolver/diagnostics',
+          'Export JSON, CSV, Markdown, PDF + share top 3'
+        ],
+        open: () => const CubicDnsBenchmarkView(),
       ),
       _ToolSpec(
         icon: LucideIcons.globe,
