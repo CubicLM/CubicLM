@@ -44,6 +44,7 @@ const Map<String, String> providerKeyUrls = {
       'https://trustedrouter.com/console/api-keys?utm_source=cubiclm',
   'martllm':
       'https://martllm.com/signup?ref=agent:cubiclm&next=/dashboard/keys',
+  'aiapi-network': 'https://aiapi.network/keys',
   'orcarouter': 'https://orcarouter.com/',
   'tokenrouter': 'https://tokenrouter.io/',
   'agentrouter': 'https://agentrouter.org/',

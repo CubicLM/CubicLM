@@ -355,6 +355,9 @@ class CloudService extends GetxService {
       case 'martllm':
         key = AppConstants.keyMartLlmKey;
         break;
+      case 'aiapi-network':
+        key = AppConstants.keyAiapiNetworkKey;
+        break;
       case 'openai':
         key = AppConstants.keyOpenaiKey;
         break;
@@ -444,6 +447,9 @@ class CloudService extends GetxService {
       case 'martllm':
         return _hive.getSetting(AppConstants.keyMartLlmModel) ??
             'deepseek/deepseek-v4-flash';
+      case 'aiapi-network':
+        return _hive.getSetting(AppConstants.keyAiapiNetworkModel) ??
+            'deepseek-v4.1-flash';
       case 'custom':
         return _hive.getSetting(AppConstants.keyCustomCloudModel) ?? '';
       default:

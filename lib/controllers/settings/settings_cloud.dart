@@ -66,6 +66,8 @@ extension SettingsControllerCloud on SettingsController {
         return trustedrouterModel.value;
       case 'martllm':
         return martllmModel.value;
+      case 'aiapi-network':
+        return aiapiNetworkModel.value;
       case 'custom':
         return customCloudModel.value;
       default:
@@ -298,6 +300,11 @@ extension SettingsControllerCloud on SettingsController {
         martllmKeyController.text = trimmed;
         await _keys.write(AppConstants.keyMartLlmKey, trimmed);
         break;
+      case 'aiapi-network':
+        aiapiNetworkKey.value = trimmed;
+        aiapiNetworkKeyController.text = trimmed;
+        await _keys.write(AppConstants.keyAiapiNetworkKey, trimmed);
+        break;
       case 'custom':
         customCloudKey.value = trimmed;
         customCloudKeyController.text = trimmed;
@@ -457,6 +464,11 @@ extension SettingsControllerCloud on SettingsController {
         martllmModel.value = model;
         martllmModelController.text = model;
         await _hive.setSetting(AppConstants.keyMartLlmModel, model);
+        break;
+      case 'aiapi-network':
+        aiapiNetworkModel.value = model;
+        aiapiNetworkModelController.text = model;
+        await _hive.setSetting(AppConstants.keyAiapiNetworkModel, model);
         break;
       case 'custom':
         customCloudModel.value = model;

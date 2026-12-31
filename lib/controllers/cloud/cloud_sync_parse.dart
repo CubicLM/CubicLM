@@ -321,7 +321,7 @@ extension CloudModelControllerSyncParse on CloudModelController {
       // even if pricing metadata is missing.
       if (lowerId.contains(':free') || lowerId.contains('-free')) {
         if (!modelTags.contains('FREE')) modelTags.add('FREE');
-      } else if (modelTags.isEmpty) {
+      } else if (modelTags.isEmpty && provider != 'aiapi-network') {
         for (final pattern in freePatterns) {
           if (lowerId.contains(pattern) && lowerId.contains('flash')) {
             modelTags.add('FREE');

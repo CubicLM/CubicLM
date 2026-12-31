@@ -341,6 +341,11 @@ class CloudModelController extends GetxController {
       'qwen/qwen3-coder',
       'z-ai/glm-5.3',
     ],
+    'aiapi-network': [
+      'deepseek-v4.1-flash',
+      'glm-5.3-flash',
+      'gpt-6.1-terra',
+    ],
   };
 
   final allProviders = <CloudProviderInfo>[].obs;

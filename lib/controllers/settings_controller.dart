@@ -65,6 +65,7 @@ class SettingsController extends GetxController {
     AppConstants.keyHopscotchKey,
     AppConstants.keyTrustedRouterKey,
     AppConstants.keyMartLlmKey,
+    AppConstants.keyAiapiNetworkKey,
     AppConstants.keyCustomCloudKey,
     AppConstants.keyServerApiKey,
   ];
@@ -105,6 +106,7 @@ class SettingsController extends GetxController {
   final hopscotchKey = ''.obs;
   final trustedrouterKey = ''.obs;
   final martllmKey = ''.obs;
+  final aiapiNetworkKey = ''.obs;
   final customCloudName = 'Custom API'.obs;
   final customCloudBaseUrl = ''.obs;
   final customCloudKey = ''.obs;
@@ -138,6 +140,7 @@ class SettingsController extends GetxController {
   final hopscotchModel = 'z-ai/glm-5.3'.obs;
   final trustedrouterModel = 'deepseek/deepseek-v4-flash'.obs;
   final martllmModel = 'deepseek/deepseek-v4-flash'.obs;
+  final aiapiNetworkModel = 'deepseek-v4.1-flash'.obs;
   final customCloudModel = ''.obs;
   final globalSystemPrompt = AppConstants.systemPrompt.obs;
   final nvidiaModels = <String>[].obs;
@@ -388,6 +391,7 @@ class SettingsController extends GetxController {
   final hopscotchKeyController = TextEditingController();
   final trustedrouterKeyController = TextEditingController();
   final martllmKeyController = TextEditingController();
+  final aiapiNetworkKeyController = TextEditingController();
   final customCloudNameController = TextEditingController();
   final customCloudBaseUrlController = TextEditingController();
   final customCloudKeyController = TextEditingController();
@@ -421,6 +425,7 @@ class SettingsController extends GetxController {
   final hopscotchModelController = TextEditingController();
   final trustedrouterModelController = TextEditingController();
   final martllmModelController = TextEditingController();
+  final aiapiNetworkModelController = TextEditingController();
   final customCloudModelController = TextEditingController();
 
   Timer? _apiKeyDebounceTimer;
