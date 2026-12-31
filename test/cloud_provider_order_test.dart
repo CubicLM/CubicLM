@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 import 'package:cubiclm/controllers/cloud_model_controller.dart';
 import 'package:cubiclm/models/cloud_provider_info.dart';
@@ -360,6 +362,49 @@ void main() {
       expect(c.isConfigured('martllm'), isTrue);
       expect(c.isConfigured('openrouter'), isFalse);
       expect(c.isConfigured('trustedrouter'), isFalse);
+    });
+
+    test('AI API registered with its endpoints', () {
+      final aiapi = CloudProviderRegistry.getById('aiapi-network')!;
+      expect(aiapi.name, 'AI API (aiapi.network)');
+      expect(aiapi.endpoint, 'https://api.aiapi.network/v1/chat/completions');
+      expect(aiapi.supportsStreaming, isTrue);
+      expect(aiapi.getModelListCandidates('k').first,
+          'https://api.aiapi.network/v1/models');
+      expect(aiapi.buildAuthHeaders('k'), {'Authorization': 'Bearer k'});
+    });
+
+    test('AI API starts unkeyed with its own key and default model', () {
+      final c = makeController();
+      final s = Get.find<SettingsController>();
+      expect(c.apiKeyFor('aiapi-network'), isEmpty);
+      expect(c.isConfigured('aiapi-network'), isFalse);
+      expect(c.activeModelFor('aiapi-network'), 'deepseek-v4.1-flash');
+      // Setting the AI API key touches no other provider.
+      s.aiapiNetworkKey.value = 'aiapi-test-key';
+      expect(c.apiKeyFor('aiapi-network'), 'aiapi-test-key');
+      expect(c.isConfigured('aiapi-network'), isTrue);
+      expect(c.isConfigured('openrouter'), isFalse);
+      expect(c.isConfigured('martllm'), isFalse);
+    });
+
+    test('AI API flash models are not tagged FREE', () async {
+      final c = makeController();
+      final s = Get.find<SettingsController>();
+      s.aiapiNetworkKey.value = 'aiapi-test-key';
+      final client = MockClient((request) async {
+        expect(request.url.toString(), 'https://api.aiapi.network/v1/models');
+        expect(request.headers['Authorization'], 'Bearer aiapi-test-key');
+        return http.Response(
+            '{"data":[{"id":"deepseek-v4.1-flash","owned_by":"DeepSeek",'
+            '"type":"text","context_length":1000000}]}',
+            200);
+      });
+      await http.runWithClient(
+          () => c.refreshModels('aiapi-network'), () => client);
+      expect(c.modelsByProvider['aiapi-network'], ['deepseek-v4.1-flash']);
+      expect(c.modelTagsByProvider['aiapi-network']!['deepseek-v4.1-flash'],
+          ['1000K', 'DeepSeek']);
     });
 
     test('orderedProviders excludes unkeyed providers', () {

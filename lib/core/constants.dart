@@ -45,6 +45,7 @@ class AppConstants {
   static const String keyHopscotchKey = 'hopscotch_api_key';
   static const String keyTrustedRouterKey = 'trustedrouter_api_key';
   static const String keyMartLlmKey = 'martllm_api_key';
+  static const String keyAiapiNetworkKey = 'aiapi_network_api_key';
   static const String keyCustomCloudName = 'custom_cloud_name';
   static const String keyCustomCloudBaseUrl = 'custom_cloud_base_url';
   static const String keyCustomCloudKey = 'custom_cloud_api_key';
@@ -77,6 +78,7 @@ class AppConstants {
   static const String keyHopscotchModel = 'hopscotch_model';
   static const String keyTrustedRouterModel = 'trustedrouter_model';
   static const String keyMartLlmModel = 'martllm_model';
+  static const String keyAiapiNetworkModel = 'aiapi_network_model';
   static const String keyCustomCloudModel = 'custom_cloud_model';
   static const String keyGlobalSystemPrompt = 'global_system_prompt';
   static const String keyAutoTuneParams = 'auto_tune_params';

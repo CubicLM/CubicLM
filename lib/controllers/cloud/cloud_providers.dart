@@ -155,6 +155,8 @@ extension CloudModelControllerProviders on CloudModelController {
         return _settings.trustedrouterModel.value;
       case 'martllm':
         return _settings.martllmModel.value;
+      case 'aiapi-network':
+        return _settings.aiapiNetworkModel.value;
       case 'custom':
         return _settings.customCloudModel.value;
       default:
@@ -218,6 +220,8 @@ extension CloudModelControllerProviders on CloudModelController {
         return _settings.trustedrouterKey.value;
       case 'martllm':
         return _settings.martllmKey.value;
+      case 'aiapi-network':
+        return _settings.aiapiNetworkKey.value;
       case 'stability':
         return _settings.stabilityKey.value;
       case 'custom':

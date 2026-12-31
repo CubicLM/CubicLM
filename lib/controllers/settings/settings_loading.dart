@@ -56,6 +56,7 @@ extension SettingsControllerLoading on SettingsController {
     hopscotchKey.value = _keys.read(AppConstants.keyHopscotchKey);
     trustedrouterKey.value = _keys.read(AppConstants.keyTrustedRouterKey);
     martllmKey.value = _keys.read(AppConstants.keyMartLlmKey);
+    aiapiNetworkKey.value = _keys.read(AppConstants.keyAiapiNetworkKey);
     customCloudName.value = _hive.getSetting(AppConstants.keyCustomCloudName,
             defaultValue: 'Custom API') ??
         'Custom API';
@@ -508,6 +509,7 @@ extension SettingsControllerLoading on SettingsController {
     hopscotchKeyController.text = hopscotchKey.value;
     trustedrouterKeyController.text = trustedrouterKey.value;
     martllmKeyController.text = martllmKey.value;
+    aiapiNetworkKeyController.text = aiapiNetworkKey.value;
     customCloudNameController.text = customCloudName.value;
     customCloudBaseUrlController.text = customCloudBaseUrl.value;
     customCloudKeyController.text = customCloudKey.value;
@@ -541,6 +543,7 @@ extension SettingsControllerLoading on SettingsController {
     hopscotchModelController.text = hopscotchModel.value;
     trustedrouterModelController.text = trustedrouterModel.value;
     martllmModelController.text = martllmModel.value;
+    aiapiNetworkModelController.text = aiapiNetworkModel.value;
     customCloudModelController.text = customCloudModel.value;
   }
 
@@ -598,6 +601,8 @@ extension SettingsControllerLoading on SettingsController {
         return trustedrouterKeyController;
       case 'martllm':
         return martllmKeyController;
+      case 'aiapi-network':
+        return aiapiNetworkKeyController;
       case 'custom':
         return customCloudKeyController;
       default:
@@ -659,6 +664,8 @@ extension SettingsControllerLoading on SettingsController {
         return trustedrouterModelController;
       case 'martllm':
         return martllmModelController;
+      case 'aiapi-network':
+        return aiapiNetworkModelController;
       case 'custom':
         return customCloudModelController;
       default:
